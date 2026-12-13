@@ -5997,6 +5997,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     if (GFX_AUTO) setTimeout(() => showToast(GFX_AUTO === 'laptop' ? 'זוהה כרטיס מסך משולב: הופעלה איכות "נייד" להרצה חלקה (אפשר לשנות בתפריט הגרפיקה)' : 'זוהה רינדור בתוכנה: הופעלה איכות נמוכה'), 2500);
     setTimeout(() => { try { const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), rn = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; window.__gpuName = rn; if (/swiftshader|llvmpipe|software|basic render/i.test(rn)) showToast('הדפדפן מרנדר בתוכנה ללא כרטיס גרפי — הפעל "האצת חומרה" בהגדרות הדפדפן'); } catch (e) {} }, 6000);   // warn when WebGL runs on the CPU
+    let rAcc = 0; { const _r = renderer.render.bind(renderer); renderer.render = function (a, b) { const t = performance.now(); _r(a, b); rAcc += performance.now() - t; }; }   // PERF: CPU time spent inside render() calls, shown in the FPS overlay
     renderer.setPixelRatio(gfxPR());
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -16469,7 +16470,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       updateVisuals(dt);
       renderFrame();
       if (state.snap) { state.snap = false; shoot(); }
-      fpsN++; fpsT += dt; if (fpsT > 0.5) { document.getElementById('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
+      fpsN++; fpsT += dt; if (fpsT > 0.5) {
+        // PERF diagnostics: FPS plus where the time goes. "render CPU" = time the browser spends submitting GL calls; if it is small while FPS is low, the GPU (or the display / vsync) is the limit, not the code.
+        const _i = renderer.info, _g = window.__gpuName || ''; document.getElementById('fps').innerHTML = Math.round(fpsN / fpsT) + ' FPS · ' + (fpsT * 1000 / fpsN).toFixed(1) + ' ms<br><span style="font-size:10px;opacity:.8">render CPU ' + (rAcc / fpsN).toFixed(1) + ' ms · ' + _i.render.calls + ' calls · ' + Math.round(_i.render.triangles / 1000) + 'k tris · ' + renderer.domElement.width + '×' + renderer.domElement.height + '<br>' + _g.replace(/ANGLE \(|\)$/g, '').slice(0, 70) + '</span>'; fpsN = 0; fpsT = 0; rAcc = 0;
+      }
     }
 
     if (state.mission === 'rings' || state.mission === 'delivery') state.mission = 'free';
