@@ -4774,6 +4774,7 @@ else
     .se-h { display: flex; align-items: center; gap: 6px; } .se-h b { width: 20px; height: 20px; border-radius: 50%; background: #0ea5e9; color: #04111c; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex: none; } .se-h span { flex: 1; font-weight: 700; color: #e2e8f0; font-size: 12.5px; }
     .se-b { flex: none !important; display: flex; gap: 2px; } .se-b button { background: #1e293b; border: 0; color: #cbd5e1; border-radius: 6px; width: 22px; height: 22px; font-size: 10px; cursor: pointer; }
     .se-f { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11.5px; color: #94a3b8; align-items: center; }
+    .se-info { background:#0b1220; border:1px solid #1e293b; border-radius:10px; padding:6px 9px; font-size:12px; color:#cbd5e1; line-height:1.7 } .se-info .ok{color:#4ade80} .se-info .bad{color:#fb923c} .se-info .err{color:#f87171} .se-info b{color:#e2e8f0}
     .se-tool { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 10px; padding: 5px 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; } .se-tool.on { background: #0e7490; border-color: #22d3ee; }
     .adm-btn { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 10px; padding: 7px 10px; font-weight: 700; font-size: 13px; cursor: pointer; text-align: right; }
     .adm-btn:hover { background: #273449; } .adm-btn.on { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
@@ -5208,7 +5209,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   </div>
   <div id="modal-scn" class="fixed inset-0 bg-slate-950/95 hidden items-stretch justify-center p-2 sm:p-4" dir="rtl" style="z-index:68;background:rgba(2,6,23,.96)">
     <div class="w-full max-w-7xl flex flex-col gap-2 text-sm" style="width:100%;max-width:1400px;display:flex;flex-direction:column">
-      <div class="flex flex-wrap items-center gap-2"><b class="text-lg text-white">📋 עורך תרחיש</b><input id="se-name" class="fld flex-1 min-w-[200px] font-bold" placeholder="שם התרחיש"><label class="flex items-center gap-1 text-slate-300"><input type="checkbox" id="se-pub"> מפורסם למטיסים</label><button id="se-try" class="adm-btn">▶ נסה עכשיו</button><button id="se-save" class="adm-btn go">שמור</button><button data-close="modal-scn" class="adm-btn">סגור</button></div>
+      <div class="flex flex-wrap items-center gap-2"><b class="text-lg text-white">📋 עורך תרחיש</b><input id="se-name" class="fld flex-1 min-w-[200px] font-bold" placeholder="שם התרחיש"><label class="flex items-center gap-1 text-slate-300"><input type="checkbox" id="se-pub"> מפורסם למטיסים</label><button id="se-undo" class="adm-btn" title="ביטול (Ctrl+Z)">↶</button><button id="se-redo" class="adm-btn" title="חזרה (Ctrl+Y)">↷</button><button id="se-try" class="adm-btn">▶ נסה עכשיו</button><button id="se-save" class="adm-btn go">שמור</button><button data-close="modal-scn" class="adm-btn">סגור</button></div>
       <div class="flex-1 min-h-0 grid gap-2" style="grid-template-columns:minmax(0,1fr) 380px;width:100%">
         <div class="flex flex-col gap-2 min-h-0" style="display:flex;flex-direction:column">
           <div id="se-tools" class="flex flex-wrap gap-1"></div>
@@ -5228,7 +5229,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
             <label>מגבלת זמן (דק׳, 0=ללא) <input id="se-tl" type="number" min="0" max="60" class="fld w-full" dir="ltr"></label>
             <label class="col-span-2">גובה מרבי מותר (מ׳) <input id="se-alt" type="number" min="10" max="500" class="fld w-full" dir="ltr"></label>
           </div>
-          <div class="font-bold text-slate-200">שלבי המשימה</div>
+          <div id="se-info" class="se-info"></div>
+          <div class="font-bold text-slate-200">שלבי המשימה <span class="text-[10px] text-slate-500 font-normal">· Delete = מחיקה · Ctrl+D = שכפול · חצים = הזזה עדינה</span></div>
           <div id="se-steps" class="space-y-1"></div>
           <div class="font-bold text-slate-200">תקלות מתוכננות</div>
           <div class="flex flex-wrap gap-1 text-xs"><select id="se-ev-emg" class="fld"></select><select id="se-ev-at" class="fld"><option value="step">בתחילת</option><option value="time">אחרי זמן</option></select><select id="se-ev-step" class="fld"></select><input id="se-ev-sec" type="number" value="60" min="5" max="900" class="fld w-16 hidden" dir="ltr"><button id="se-ev-add" class="adm-btn go">הוסף</button></div>
@@ -9001,7 +9003,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), gest: null, gw: 0, acc: 0 };
     }
     // animated animals (Quaternius, CC0): dog, cow and horse replace the built ones once animals.js is in; sheep and goats stay built (no walk clip in the free packs)
-    const ANQ = { st: 0, src: {}, S: { dog: [0.22, 0.05], cow: [0.291, 0.02], horse: [0.253, 0], goat: [0.62, 0], sheep: [0.4, 0.54], chicken: [0.032, 0], rooster: [0.04, 0], camel: [1.2, 0] }, yaw: { goat: 0, sheep: Math.PI, chicken: 0, rooster: 0 }, camels: [] };
+    const ANQ = { st: 0, src: {}, S: { dog: [0.22, 0.05], cow: [0.291, 0.02], horse: [0.253, 0], goat: [0.62, 0], sheep: [0.4, 0.54], chicken: [0.032, 0], rooster: [0.04, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: 0, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
     // realistic coats: a fur/hide texture sampled triplanar in the mesh's own bind-pose space (so it rides with the skinning), with low-frequency mottling and darker, dusty lower legs
     function furTex() {
       if (ANQ.fur) return ANQ.fur;
@@ -9059,7 +9061,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = thermalObjects.length - 1; i >= 0; i--) if (old.has(thermalObjects[i].mesh)) thermalObjects.splice(i, 1);
       g.children.slice().forEach(c => g.remove(c));
       const root = THREE.SkeletonUtils.clone(S.scene), turn = new THREE.Group(); turn.add(root); g.add(turn);
-      const k = S.k * (0.92 + Math.random() * 0.14); turn.scale.setScalar(k); turn.position.y = S.lift * k / S.k; turn.rotation.y = ANQ.yaw[sk] || 0;   // the Quaternius packs already face a mover's front (−z)
+      const k = S.k * (0.92 + Math.random() * 0.14); turn.scale.setScalar(k); turn.position.y = S.lift * k / S.k; turn.rotation.y = ANQ.yaw[sk] || 0;   // ANQ.yaw turns each source model so its head leads along the mover's travel direction (−z); checked per species with the head bone (work/anidir.js)
       const coat = ANQ_COAT[sk] && ANQ_COAT[sk](); root.traverse(o => { if (o.isMesh) { if (coat && coat[o.material.name]) o.material = coat[o.material.name]; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, animal: true }); } });
       const mixer = new THREE.AnimationMixer(root), A = {}; for (const q in S.clips) A[q] = mixer.clipAction(S.clips[q]);
       const first = A.idle || A.walk; if (first) { first.play(); first.time = Math.random() * first.getClip().duration; }
@@ -9322,7 +9324,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
     }
     // ---------- realistic paths: walkers are routed round buildings / trees / water, vehicles keep to the right-hand lane and take rounded corners ----------
-    const footBlocked = (x, z, m) => isWaterAt(x, z) || colliders.some(c => !c.mission && (c.type === 'box' ? Math.abs(x - c.x) < c.hx + m && Math.abs(z - c.z) < c.hz + m : c.type === 'cyl' ? Math.hypot(x - c.x, z - c.z) < c.r + m : false));
+    // walkers never stand in water or inside a building: scene colliders, and on the real Israel map also the OSM building outlines
+    const rmBlocked = (x, z, m) => RM.on && state.map === 'israel' && RM.grid && rmNear(x, z, m + 1).some(b => b && (rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < m));
+    const footBlocked = (x, z, m) => isWaterAt(x, z) || rmBlocked(x, z, m) || colliders.some(c => !c.mission && (c.type === 'box' ? Math.abs(x - c.x) < c.hx + m && Math.abs(z - c.z) < c.hz + m : c.type === 'cyl' ? Math.hypot(x - c.x, z - c.z) < c.r + m : false));
     function footPath(pts, m = 0.7) {
       const out = [];
       for (let i = 0; i < pts.length; i++) {   // subdivide to ≤2.5 m, push every sample out of obstacles, then smooth twice
@@ -11346,8 +11350,35 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } catch (e) {} }, delay * 1000);
     }
     function polPlace(a, x, z) { a.x = x; a.z = z; a.g.position.set(x, terrainHeight(x, z), z); }
+    // mission walkers: a straight leg that would cross water or a building is replaced by a route found on a 1.5 m grid (A*, bounded search)
+    function footLegClear(ax, az, bx, bz, m) { const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 0.8)); for (let k = 1; k <= n; k++) { const t = k / n; if (footBlocked(ax + (bx - ax) * t, az + (bz - az) * t, m)) return false; } return true; }
+    function footRoute(ax, az, bx, bz, m = 0.45) {
+      if (footLegClear(ax, az, bx, bz, m)) return [[bx, bz]];
+      const C = 1.5, pad = 40, x0 = Math.min(ax, bx) - pad, z0 = Math.min(az, bz) - pad, W = Math.ceil((Math.abs(bx - ax) + pad * 2) / C) + 1, H = Math.ceil((Math.abs(bz - az) + pad * 2) / C) + 1;
+      if (W * H > 90000) return [[bx, bz]];
+      const id = (i, j) => j * W + i, cx = i => x0 + i * C, cz = j => z0 + j * C, blk = new Int8Array(W * H).fill(-1), g = new Float32Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1);
+      const bad = k => { if (blk[k] < 0) blk[k] = footBlocked(cx(k % W), cz((k / W) | 0), m) ? 1 : 0; return blk[k] === 1; };
+      const si = Math.round((ax - x0) / C), sj = Math.round((az - z0) / C), ti = Math.round((bx - x0) / C), tj = Math.round((bz - z0) / C), s0 = id(si, sj), t0 = id(ti, tj);
+      const open = [[0, s0]]; g[s0] = 0; let found = false, it = 0;
+      const push = (f, k) => { open.push([f, k]); let i = open.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (open[q][0] <= open[i][0]) break; [open[q], open[i]] = [open[i], open[q]]; i = q; } };
+      const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m2 = i; if (l < open.length && open[l][0] < open[m2][0]) m2 = l; if (r < open.length && open[r][0] < open[m2][0]) m2 = r; if (m2 === i) break; [open[m2], open[i]] = [open[i], open[m2]]; i = m2; } } return top; };
+      while (open.length && it++ < 40000) {
+        const [, k] = pop(); if (k === t0) { found = true; break; }
+        const i = k % W, j = (k / W) | 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue; const nk = id(ni, nj); if (nk !== t0 && bad(nk)) continue;
+          const ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[nk]) { g[nk] = ng; from[nk] = k; push(ng + Math.hypot(ti - ni, tj - nj), nk); } }
+      }
+      if (!found) return [[bx, bz]];
+      const pts = []; for (let k = t0; k !== s0 && k >= 0; k = from[k]) pts.push([cx(k % W), cz((k / W) | 0)]); pts.reverse(); pts[pts.length - 1] = [bx, bz];
+      const out = []; let cur = [ax, az];   // keep only the corners (string-pulling)
+      for (let i = 0; i < pts.length; i++) { const nx = pts[i + 1]; if (!nx || !footLegClear(cur[0], cur[1], nx[0], nx[1], m)) { out.push(pts[i]); cur = pts[i]; } }
+      return out;
+    }
     function polStep(a, dt) {
       let moving = false;
+      if (a.path.length && a._rp !== a.path) {   // a new path was given: route each leg round water and buildings
+        let x = a.x, z = a.z; const R = []; a.path.forEach(([tx, tz]) => { R.push(...footRoute(x, z, tx, tz)); x = tx; z = tz; }); a.path = R; a._rp = R;
+      }
       if (a.path.length) {
         const [tx, tz] = a.path[0], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
         if (d < 0.3) a.path.shift(); else { const s = Math.min(d, a.spd * dt); a.x += dx / d * s; a.z += dz / d * s; a.ry = Math.atan2(-dx, -dz); moving = true; }
@@ -13893,13 +13924,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (s.sec !== undefined) f += `<label>שניות ${num('sec', s.sec, 3, 120)}</label>`;
         if (s.dist !== undefined) f += `<label>טווח ${num('dist', s.dist, 15, 300, 5)}</label>`;
         if (s.obj !== undefined) f += `<select data-k="obj" class="fld">${Object.entries(SCN_OBJ).map(([k, v]) => `<option value="${k}"${k === s.obj ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
-        return `<div class="se-step${i === ED.sel ? ' on' : ''}" data-i="${i}"><div class="se-h"><b>${i + 1}</b><span>${D.ico} ${D.n}${D.loc ? (s.x === undefined ? ' <i style="color:#f87171">· לחץ על המפה</i>' : '') : ''}</span><span class="se-b"><button data-a="up" title="למעלה">▲</button><button data-a="dn" title="למטה">▼</button><button data-a="del" title="מחק" style="color:#f87171">✕</button></span></div>${f ? `<div class="se-f">${f}</div>` : ''}</div>`;
+        return `<div class="se-step${i === ED.sel ? ' on' : ''}" data-i="${i}"><div class="se-h"><b>${i + 1}</b><span>${D.ico} ${D.n}${D.loc ? (s.x === undefined ? ' <i style="color:#f87171">· לחץ על המפה</i>' : '') : ''}</span><span class="se-b"><button data-a="up" title="למעלה">▲</button><button data-a="dn" title="למטה">▼</button><button data-a="dup" title="שכפל">⧉</button><button data-a="del" title="מחק" style="color:#f87171">✕</button></span></div>${f ? `<div class="se-f">${f}</div>` : ''}</div>`;
       }).join('') || '<div class="text-slate-500 text-xs">אין שלבים — הוסף מהכלים למעלה</div>';
       box.querySelectorAll('.se-step').forEach(el => {
         const i = +el.dataset.i;
         el.addEventListener('click', e => { if (e.target.closest('input,select,button')) return; ED.sel = i; const s = sc.steps[i]; if (s.x !== undefined) { ED.view.cx = s.x; ED.view.cz = s.z; } scnEdSteps(); scnEdDraw(); });
         el.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.k; sc.steps[i][k] = k === 'obj' ? inp.value : +inp.value; scnEdDraw(); }));
-        el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { const a = b.dataset.a; if (a === 'del') sc.steps.splice(i, 1); else { const j = a === 'up' ? i - 1 : i + 1; if (j >= 0 && j < sc.steps.length) [sc.steps[i], sc.steps[j]] = [sc.steps[j], sc.steps[i]]; } ED.sel = -1; scnEdSteps(); scnEdDraw(); }));
+        el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { const a = b.dataset.a; if (a === 'del') sc.steps.splice(i, 1); else if (a === 'dup') { edDup(i); return; } else { const j = a === 'up' ? i - 1 : i + 1; if (j >= 0 && j < sc.steps.length) [sc.steps[i], sc.steps[j]] = [sc.steps[j], sc.steps[i]]; } ED.sel = -1; scnEdSteps(); scnEdDraw(); }));
       });
       // events
       const ev = document.getElementById('se-evs');
@@ -13907,6 +13938,33 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ev.querySelectorAll('[data-ev]').forEach(b => b.addEventListener('click', () => { sc.events.splice(+b.dataset.ev, 1); scnEdSteps(); }));
       document.getElementById('se-ev-step').innerHTML = sc.steps.map((s, i) => `<option value="${i}">שלב ${i + 1}</option>`).join('');
       document.getElementById('se-nfz-n').textContent = (sc.nfz || []).length;
+    }
+    // ---- editor helpers: undo/redo, duplicate, route stats, validation ----
+    const ED_SPEED = 12;   // m/s assumed cruise for the time estimate
+    const edSnap = () => JSON.stringify({ steps: ED.sc.steps, nfz: ED.sc.nfz || [], events: ED.sc.events || [] });
+    function edPush() { if (!ED) return; ED.hist = ED.hist || []; ED.redo = []; const j = edSnap(); if (ED.hist[ED.hist.length - 1] !== j) { ED.hist.push(j); if (ED.hist.length > 80) ED.hist.shift(); } }
+    function edRestore(j) { const o = JSON.parse(j); ED.sc.steps = o.steps; ED.sc.nfz = o.nfz; ED.sc.events = o.events; ED.sel = -1; scnEdSteps(); scnEdDraw(); }
+    function edUndo() { if (!ED || !ED.hist || !ED.hist.length) { showToast('אין מה לבטל'); return; } const cur = edSnap(); let j = ED.hist.pop(); while (j === cur && ED.hist.length) j = ED.hist.pop(); (ED.redo = ED.redo || []).push(cur); edRestore(j); }
+    function edRedo() { if (!ED || !ED.redo || !ED.redo.length) { showToast('אין מה לשחזר'); return; } ED.hist.push(edSnap()); edRestore(ED.redo.pop()); }
+    function edDup(i) { edPush(); const s = JSON.parse(JSON.stringify(ED.sc.steps[i])); if (s.x !== undefined) { s.x += 12; s.z += 12; } ED.sc.steps.splice(i + 1, 0, s); ED.sel = i + 1; scnEdSteps(); scnEdDraw(); }
+    function edInfo() {
+      const el = document.getElementById('se-info'); if (!el || !ED) return; const sc = ED.sc, issues = [];
+      let px = 0, pz = 12, dist = 0, tm = 0;
+      sc.steps.forEach((s, i) => {
+        const n = i + 1;
+        if (SCN_STEPS[s.t].loc && s.x === undefined) { issues.push(['err', `שלב ${n}: עדיין לא הוצב על המפה`]); return; }
+        if (s.x !== undefined) { const d = Math.hypot(s.x - px, s.z - pz); dist += d; tm += d / ED_SPEED; px = s.x; pz = s.z; if (Math.hypot(s.x, s.z) > 1100) issues.push(['bad', `שלב ${n}: רחוק מאוד מהבסיס`]); (sc.nfz || []).forEach(z => { if (Math.hypot(s.x - z.x, s.z - z.z) < z.r) issues.push(['err', `שלב ${n}: בתוך אזור אסור לטיסה`]); }); }
+        else if (s.t === 'rth') { const d = Math.hypot(px, pz - 12); dist += d; tm += d / ED_SPEED; px = 0; pz = 12; }
+        if (s.sec) tm += s.sec; if (s.t === 'takeoff') tm += s.alt / 4;
+        if (s.alt && sc.maxAlt && s.alt > sc.maxAlt) issues.push(['err', `שלב ${n}: גובה ${s.alt} מ׳ חורג מהמותר (${sc.maxAlt})`]);
+      });
+      if (sc.steps.length && sc.steps[0].t !== 'takeoff') issues.push(['bad', 'השלב הראשון אינו המראה']);
+      const last = sc.steps[sc.steps.length - 1]; if (last && last.t !== 'rth' && last.t !== 'land') issues.push(['bad', 'התרחיש לא מסתיים בנחיתה או חזרה הביתה']);
+      if (sc.steps.some(s => s.t === 'drop') && sc.drone && DRONE_SPECS[sc.drone] && !DRONE_SPECS[sc.drone].dropper) issues.push(['err', 'שלב הטלה דורש Matrice 400 או Sentinel G3']);
+      if (sc.timeLimit && tm > sc.timeLimit) issues.push(['bad', `הזמן המשוער (${Math.round(tm / 60)} דק׳) חורג ממגבלת הזמן`]);
+      const mm = Math.floor(tm / 60), ss = Math.round(tm % 60);
+      el.innerHTML = `<div>🧭 מסלול: <b>${dist >= 1000 ? (dist / 1000).toFixed(1) + ' ק״מ' : Math.round(dist) + ' מ׳'}</b> · זמן משוער: <b>${mm}:${String(ss).padStart(2, '0')}</b> דק׳ · ${sc.steps.length} שלבים</div>` +
+        (issues.length ? issues.map(([k, t]) => `<div class="${k}">${k === 'err' ? '⛔' : '⚠'} ${esc(t)}</div>`).join('') : '<div class="ok">✓ התרחיש תקין</div>');
     }
     const seCnv = () => document.getElementById('se-map-c');
     function seW2C(x, z) { const c = seCnv(), V = ED.view, sc = c.width / (2 * V.range); return [c.width / 2 + (x - V.cx) * sc, c.height / 2 + (z - V.cz) * sc]; }
@@ -13935,8 +13993,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         x.beginPath(); x.arc(a, b, 13, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
         x.fillStyle = '#fff'; x.font = 'bold 13px Roboto Condensed'; x.fillText(String(i + 1), a, b + 1);
         x.font = '13px sans-serif'; x.fillText(D.ico, a + 18, b - 12);
+        x.font = 'bold 11px Heebo'; x.textAlign = 'left'; x.lineWidth = 3; x.strokeStyle = '#020617'; x.strokeText(D.n, a + 18, b + 6); x.fillStyle = '#e2e8f0'; x.fillText(D.n, a + 18, b + 6); x.textAlign = 'center'; x.lineWidth = 1;
       });
       x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = 'bold 11px Heebo'; x.textAlign = 'left'; x.fillText(`${step} מ׳ בין קווים · גלגלת: זום · גרירה ימנית: הזזה`, 8, H - 8);
+      edInfo();
     }
     function scnEdSaveFrom() {
       const sc = ED.sc, $ = id => document.getElementById(id);
@@ -14024,6 +14084,24 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       $('se-city').addEventListener('change', e => { const c = ISR_CITIES.find(x => x[0] === e.target.value); if (c) { ED.sc.isr = { lat: c[1], lon: c[2], name: c[0] }; scnEdMap(); } });
       $('se-ev-at').addEventListener('change', e => { $('se-ev-step').classList.toggle('hidden', e.target.value !== 'step'); $('se-ev-sec').classList.toggle('hidden', e.target.value === 'step'); });
       $('se-ev-add').addEventListener('click', () => { const at = $('se-ev-at').value; ED.sc.events.push(at === 'step' ? { at, step: +$('se-ev-step').value || 0, emg: $('se-ev-emg').value } : { at, sec: +$('se-ev-sec').value || 60, emg: $('se-ev-emg').value }); scnEdSteps(); });
+      { const m = $('modal-scn');
+        const snapEv = e => { if (!ED) return; const t = e.target; if (t.closest && t.closest('#se-undo,#se-redo,#se-save,#se-try,[data-close],#se-ev-at')) return;
+          if (e.type === 'mousedown' && !(t.id === 'se-map-c' && e.button === 0)) return;
+          if (e.type === 'change' && !t.closest('#se-steps,#se-ev-add')) return;
+          if (e.type === 'click' && !t.closest('.se-tool,[data-a],[data-ev],#se-ev-add')) return; edPush(); };
+        ['mousedown', 'click', 'change'].forEach(ev => m.addEventListener(ev, snapEv, true));
+        $('se-undo').addEventListener('click', edUndo); $('se-redo').addEventListener('click', edRedo);
+        ['se-wx', 'se-hour', 'se-wdir', 'se-wkn', 'se-wg', 'se-tl', 'se-alt'].forEach(id => $(id).addEventListener('input', () => { if (!ED) return; ED.sc.maxAlt = +$('se-alt').value || ED.sc.maxAlt; ED.sc.timeLimit = Math.round(+$('se-tl').value * 60); edInfo(); }));
+        document.addEventListener('keydown', e => {
+          if (!ED || m.classList.contains('hidden')) return; const tg = e.target, typing = tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName);
+          if ((e.ctrlKey || e.metaKey) && !typing && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? edRedo() : edUndo(); return; }
+          if ((e.ctrlKey || e.metaKey) && !typing && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); edRedo(); return; }
+          if (typing || ED.sel < 0 || !ED.sc.steps[ED.sel]) return; const s = ED.sc.steps[ED.sel];
+          if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); edPush(); ED.sc.steps.splice(ED.sel, 1); ED.sel = -1; scnEdSteps(); scnEdDraw(); }
+          else if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); edDup(ED.sel); }
+          else if (s.x !== undefined && e.key.startsWith('Arrow')) { e.preventDefault(); edPush(); const d = e.shiftKey ? 10 : 2; if (e.key === 'ArrowLeft') s.x -= d; if (e.key === 'ArrowRight') s.x += d; if (e.key === 'ArrowUp') s.z -= d; if (e.key === 'ArrowDown') s.z += d; scnEdDraw(); }
+        });
+      }
       $('se-save').addEventListener('click', () => { if (scnEdSaveFrom()) showToast('התרחיש נשמר'); });
       $('se-try').addEventListener('click', () => { if (!scnEdSaveFrom()) return; const sc = scnGet(ED.sc.id); closeModal('modal-scn'); closeAllOverlays(); scnApply(sc); });
       $('scn-new').addEventListener('click', () => scnEditor(null));
@@ -15593,7 +15671,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
     // ---------- In-flight menu & HUD buttons ----------
     const menu = document.getElementById('menu');
-    ['p2-sim', 'gg-sim'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); toggleDjiMenu(false); menu.classList.toggle('hidden'); }));
+    ['p2-sim', 'gg-sim'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); toggleDjiMenu(false); menu.classList.toggle('hidden');
+      // open the menu under the ☰ button that was pressed (P2 has it top-right, the goggles view top-left)
+      if (!menu.classList.contains('hidden')) { const r = e.currentTarget.getBoundingClientRect(); menu.style.top = Math.round(r.bottom + 6) + 'px';
+        if (r.left + r.width / 2 > innerWidth / 2) { menu.style.left = 'auto'; menu.style.right = Math.max(6, Math.round(innerWidth - r.right)) + 'px'; } else { menu.style.right = 'auto'; menu.style.left = Math.max(6, Math.round(r.left)) + 'px'; } } }));
     ['p2-more', 'gg-more'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); menu.classList.add('hidden'); toggleDjiMenu(); }));
     document.getElementById('djim-x').addEventListener('click', () => toggleDjiMenu(false));
     document.addEventListener('pointerdown', e => {
