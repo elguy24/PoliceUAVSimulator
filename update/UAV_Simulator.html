@@ -11007,7 +11007,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (o.sign) { const p = new THREE.Mesh(CYL(0.02, 0.02, 1.2, 6), polMat(0x7a5a3c)); p.position.set(0.24, 1.9, -0.05); body.add(p); const s = new THREE.Mesh(BOX(0.7, 0.45, 0.03), polMat([0xf8fafc, 0xfde047, 0xfca5a5, 0x93c5fd][Math.floor(Math.random() * 4)])); s.position.set(0.24, 2.55, -0.05); body.add(s); }
       if (o.police) { const v = new THREE.Mesh(rbox(0.44, 0.5, 0.3, 0.06), polMat(0x111827)); v.position.set(0, 1.3, 0); body.add(v); const h = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), polMat(0x111827)); h.position.set(0, 1.73, 0); body.add(h); const sh = new THREE.Mesh(BOX(0.55, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.45 })); sh.position.set(0, 1.1, -0.38); body.add(sh); }
       missionGroup.add(g);
-      const A0 = Object.assign({ g, body, x: 0, z: 0, ry: 0, path: [], spd: 1.3, ph: Math.random() * 6, pose: '', act: 0 }, o); g.userData.actor = A0; return A0;
+      const A0 = Object.assign({ g, body, col: color, x: 0, z: 0, ry: 0, path: [], spd: 1.3, ph: Math.random() * 6, pose: '', act: 0 }, o); g.userData.actor = A0; POLA.push(A0); return A0;
+    }
+    // PERF: a mission actor (protester / officer) is ~7 draw calls (real model) or ~27 (built figure). When it is shorter than ~26 px on screen (distance AND zoom of the active camera
+    // are taken into account, so a zoomed gimbal still shows the full figure) it is swapped for one simple coloured body: crowds of 60+ cost ~1000+ draw calls otherwise.
+    const POLA = [], polLodM = {}, _plW = new THREE.Vector3(); let polLodN = 0, polLodG = null;
+    function polLOD() {
+      if ((++polLodN % 4) || !POLA.length) return;
+      const cam = state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera, tn = Math.tan(cam.fov * Math.PI / 360), H = window.innerHeight;
+      if (!polLodG) polLodG = new THREE.CylinderGeometry(0.24, 0.2, 1.75, 6).translate(0, 0.875, 0);
+      for (let i = POLA.length - 1; i >= 0; i--) {
+        const a = POLA[i]; if (!a.g.parent) { POLA.splice(i, 1); continue; } if (!a.g.visible) continue;
+        const px = 1.8 * H / (2 * Math.max(1, a.g.getWorldPosition(_plW).distanceTo(cam.position)) * tn), far = a.lod ? px < 34 : px < 24;
+        if (far === !!a.lod) continue;
+        a.lod = far;
+        if (far && !a.px) { const ck = a.col || 0x4b5563, m = polLodM[ck] || (polLodM[ck] = polMat(ck)); a.px = new THREE.Mesh(polLodG, m); a.g.add(a.px); thermalObjects.push({ mesh: a.px, origMat: m, heat: 1, person: true, cloth: true }); }
+        if (a.px) a.px.visible = far; a.body.visible = !far; const rw = a.g.userData.real && a.g.userData.real.wrap; if (rw) rw.visible = !far;   /* real (ara3d) figures live beside body, not in it */
+      }
     }
     const RIF = {};
     const AIM_L = [1.35, 1.2, 0.2, 0.9];
@@ -13401,7 +13417,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(CFX.scene, CFX.cam); renderer.autoClear = ac;
     }
     function renderFrame() {
-      perfAdapt();
+      polLOD(); perfAdapt();
       g3Update(); try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
       const spec = DRONE_SPECS[state.droneId], W = window.innerWidth, H = window.innerHeight;
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
