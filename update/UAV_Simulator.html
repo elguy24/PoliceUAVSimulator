@@ -16901,7 +16901,10 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 
   // 7: interface scale
   function uiScale() {
-    const apply = v => { v = +v || 1; [$('hud'), $('hub-overlay')].forEach(e => { if (e) e.style.zoom = v === 1 ? '' : v; }); LS.set('ui_scale', v); };
+    const apply = v => { v = +v || 1;
+      // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
+      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) ho.style.zoom = '';
+      [$('hud'), hc].forEach(e => { if (e) e.style.zoom = v === 1 ? '' : v; }); LS.set('ui_scale', v); };
     apply(LS.get('ui_scale') || 1); return apply;
   }
 
