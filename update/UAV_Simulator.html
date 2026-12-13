@@ -10422,9 +10422,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         r.position.copy(P(m)); u.base.copy(r.position);
       });
       if (C.kit && dropperParts.length) {
+        const [bx, by, bz] = C.kit;
+        if (window.CARS_J && window.CARS_J.dropper && CAPJ()) {
+          // the Blender release unit (6 carbon tubes, servo release pins, controller) bolted flat under the belly; its capsules become the drop slots
+          dropperParts.forEach(c => { if (c.parent) c.parent.remove(c); });
+          const K = dropKit(); K.g.scale.setScalar(k); K.g.position.copy(P([bx, by, bz])); droneGroup.add(K.g); dropperParts.length = 0; dropperParts.push(...K.caps);
+        } else {
         // rescue-capsule release unit bolted flat under the rear belly of the real airframe (the capsules keep their drop logic)
-        const [bx, by, bz] = C.kit, plate = new THREE.Mesh(new THREE.BoxGeometry(0.17 * k, 0.03 * k, 0.15 * k), DM.black); plate.position.copy(P([bx, by, bz - 0.015])); plate.castShadow = true; droneGroup.add(plate);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.17 * k, 0.03 * k, 0.15 * k), DM.black); plate.position.copy(P([bx, by, bz - 0.015])); plate.castShadow = true; droneGroup.add(plate);
         dropperParts.forEach((c, i) => { droneGroup.add(c); c.position.copy(P([bx + (i % 3 - 1) * 0.05, by + 0.03 - Math.floor(i / 3) * 0.06, bz - 0.055])); });
+        }
       }
       gimbalPivot.children.slice().forEach(c => gimbalPivot.remove(c)); gimbalPivot.userData.box = null;
       if (C.h20t) {
