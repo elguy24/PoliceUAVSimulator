@@ -6007,7 +6007,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     if (GFX_AUTO) setTimeout(() => showToast(GFX_AUTO === 'laptop' ? 'זוהה כרטיס מסך משולב: הופעלה איכות "נייד" להרצה חלקה (אפשר לשנות בתפריט הגרפיקה)' : 'זוהה רינדור בתוכנה: הופעלה איכות נמוכה'), 2500);
     setTimeout(() => { try { const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), rn = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; window.__gpuName = rn; if (/swiftshader|llvmpipe|software|basic render/i.test(rn)) showToast('הדפדפן מרנדר בתוכנה ללא כרטיס גרפי — הפעל "האצת חומרה" בהגדרות הדפדפן'); } catch (e) {} }, 6000);   // warn when WebGL runs on the CPU
-    let rAcc = 0; { const _r = renderer.render.bind(renderer); renderer.render = function (a, b) { const t = performance.now(); _r(a, b); rAcc += performance.now() - t; }; }   // PERF: CPU time spent inside render() calls, shown in the FPS overlay
+    let rAcc = 0, rCalls = 0, rTris = 0; { const _r = renderer.render.bind(renderer); renderer.render = function (a, b) { const t = performance.now(); _r(a, b); rAcc += performance.now() - t; rCalls += renderer.info.render.calls; rTris += renderer.info.render.triangles; }; }   // PERF: CPU time spent inside render() calls, shown in the FPS overlay
     renderer.setPixelRatio(gfxPR());
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -11484,7 +11484,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const typing = e => e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
 
     window.addEventListener('keydown', e => {
-      if (e.code === 'Escape') { closeAllOverlays(); return; }
+      if (e.code === 'Escape') {   // Esc: close whatever is open; with nothing open, leave the flight for the main menu (Guy)
+        const open = ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg', 'djim', 'menu', 'admin', 'gallery'].some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+        closeAllOverlays(); if (!open && !state.inHub && !typing(e)) { e.preventDefault(); goHub(); } return; }
       if (typing(e)) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Home'].includes(e.code)) e.preventDefault();
       if (e.code === 'Home') { toggleModal('modal-help'); return; }
@@ -15186,6 +15188,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
     function toggleModal(id) { const m = document.getElementById(id); m.classList.contains('hidden') ? openModal(id) : closeModal(id); }
+    document.addEventListener('fullscreenchange', () => { try { if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); else if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {} });
     function closeAllOverlays() {
       ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg'].forEach(closeModal); toggleDjiMenu(false);
       document.getElementById('menu').classList.add('hidden'); document.getElementById('admin').classList.add('hidden');
@@ -16515,7 +16518,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fpsN++; fpsT += dt; if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
         // PERF diagnostics: FPS plus where the time goes. "render CPU" = time the browser spends submitting GL calls; if it is small while FPS is low, the GPU (or the display / vsync) is the limit, not the code.
-        const _i = renderer.info, _g = window.__gpuName || ''; document.getElementById('fps').innerHTML = Math.round(fpsN / fpsT) + ' FPS · ' + (fpsT * 1000 / fpsN).toFixed(1) + ' ms<br><span style="font-size:10px;opacity:.8">render CPU ' + (rAcc / fpsN).toFixed(1) + ' ms · ' + _i.render.calls + ' calls · ' + Math.round(_i.render.triangles / 1000) + 'k tris · ' + renderer.domElement.width + '×' + renderer.domElement.height + '<br>' + _g.replace(/ANGLE \(|\)$/g, '').slice(0, 70) + '</span>'; fpsN = 0; fpsT = 0; rAcc = 0;
+        const _i = renderer.info, _g = window.__gpuName || ''; document.getElementById('fps').innerHTML = Math.round(fpsN / fpsT) + ' FPS · ' + (fpsT * 1000 / fpsN).toFixed(1) + ' ms<br><span style="font-size:10px;opacity:.8">render CPU ' + (rAcc / fpsN).toFixed(1) + ' ms · ' + Math.round(rCalls / fpsN) + ' calls/frame · ' + Math.round(rTris / fpsN / 1000) + 'k tris · ' + renderer.domElement.width + '×' + renderer.domElement.height + '<br>' + _g.replace(/ANGLE \(|\)$/g, '').slice(0, 70) + '</span>'; fpsN = 0; fpsT = 0; rAcc = 0; rCalls = 0; rTris = 0;
       }
     }
 
