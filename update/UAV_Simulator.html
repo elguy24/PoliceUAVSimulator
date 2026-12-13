@@ -5437,6 +5437,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       m400: {
         // DJI official: 980×760×480 mm, wheelbase 1070 mm, 9.74 kg with TB100, MTOW 15.8 kg, 25 m/s, ascent 10 / descent 8 m/s, yaw ⁦100°/s⁩, tilt ⁦35°⁩,
         // wind 12 m/s, 59 min, IP55, −20~50 °C, max takeoff altitude 7000 m, TB100 20254 mAh 48.23 V 977 Wh 13S, 25" props, O4 Enterprise, H30T payload
+        // study: /mnt/project-files/sim/drones/m400/study.md · modes N / S / F (F = T or A); front LEDs red, alternating red/green with motors on; aux light auto under 5 m
         id: 'm400', name: 'DJI Matrice 400', short: 'M400', mass: 9.74, mtow: 15.8, osd: 'p2', modes: ['N', 'S', 'ATTI'],
         maxSpeed: { N: 17, S: 25, ATTI: 25 }, ascent: { N: 6, S: 10, ATTI: 6 }, descent: { N: 5, S: 8, ATTI: 5 },
         tilt: { N: 30, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 80, S: 100, ATTI: 100 }, pitchRate: 260,
@@ -10675,7 +10676,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const atti = state.flightMode === 'ATTI' || state.gpsLost;
       const lowB = state.battery < state.limits.lowB;
       const setL = (L, hex, on) => { on = on && !state.stealth; L.mat.color.setHex(on ? hex : 0x111111); if (L.cad) L.cad.emissive.setHex(on ? hex : 0x000000); L.glow.visible = on && !(ledOcc && !LST.add) && (L.glow.userData.dirF ?? 1) > 0.02; L.glow.material.color.setHex(hex); };
-      ledFront.forEach(L => setL(L, state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));
+      ledFront.forEach(L => setL(L, spec.id === 'm400' && state.armed && !state.crashed && ((t * 1.0) % 1) >= 0.5 ? 0x22ff55 : state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));   /* M400 manual: front LEDs solid red with motors off, red / green alternating once the motors start */
       ledRear.forEach(L => {
         if (L.front) return setL(L, 0x22ff55, state.armed);
         if (state.crashed || (state.dmg && state.dmg.severe)) setL(L, 0xff2020, fast);
@@ -10684,7 +10685,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (atti) setL(L, 0xffd000, ((t * 1.2) % 1) < 0.5);
         else if (state.flightMode === 'M') setL(L, 0x33aaff, dbl);
         else if (spec.osd === 'p2' && (state.emg.rc || state.linkDrop)) setL(L, 0xffd000, fast);   /* RC signal lost: fast yellow */
-        else if (spec.osd === 'p2' && state.rtkOn !== false && /^(m300|m400|m30)$/.test(spec.id) && !state.gpsLost && !state.emg.gps) setL(L, ((t * 1.25) % 1) < 0.5 ? 0x22ff55 : 0x2f6bff, true);   /* RTK in use: alternating green / blue */
+        else if (spec.osd === 'p2' && state.rtkOn !== false && /^(m300)$/.test(spec.id) && !state.gpsLost && !state.emg.gps) setL(L, ((t * 1.25) % 1) < 0.5 ? 0x22ff55 : 0x2f6bff, true);   /* RTK in use: alternating green / blue */
         else if (spec.osd === 'p2' && state.flightMode === 'S') setL(L, 0x22ff55, fast);   /* S mode: fast green */
         else setL(L, 0x22ff55, state.armed ? ((t * 2) % 1) < 0.5 : dbl);   /* P/N with GNSS: slow green */
       });
