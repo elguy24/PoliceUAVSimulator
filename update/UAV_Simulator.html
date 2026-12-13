@@ -4623,6 +4623,14 @@ else
     #drop-ui .drop-wind { bottom: 6px; left: 6px; display: flex; align-items: center; gap: 4px; } #drop-warrow { width: 22px; height: 22px; transition: transform .2s; }
     #drop-ui .drop-btn { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); pointer-events: auto; background: #f97316; color: #1a0a00; font-weight: 800; border: 0; border-radius: 10px; padding: 5px 16px; cursor: pointer; }
     #trk-box { position: absolute; pointer-events: none; z-index: 2; }
+    /* Sentinel G3 + Kfir EO/IR: the Sentinel GCS video overlay replaces the DJI Pilot 2 camera chrome */
+    #ks-osd { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    #ks-ctl { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 3; font: 600 11px/1 'Roboto Mono', ui-monospace, monospace; }
+    #ks-ctl b { color: #e5e7eb; text-align: center; letter-spacing: 2px; padding: 2px 0 4px; text-shadow: 0 1px 2px #000; }
+    #ks-ctl button { min-width: 78px; padding: 7px 8px; color: #e5e7eb; background: rgba(12,16,20,.62); border: 1px solid rgba(229,231,235,.45); border-radius: 3px; letter-spacing: .5px; }
+    #ks-ctl button.on { background: rgba(229,231,235,.88); color: #0b0f14; }
+    body.ks-on #p2-camui, body.ks-on .p2-rightcol, body.ks-on #p2-lenstabs, body.ks-on #th-ui, body.ks-on .p2-pfd { display: none !important; }
+    body.ks-on #trk-box .c { border-color: #fff; } body.ks-on #trk-lbl { display: none; }
     #trk-box .c { position: absolute; width: 14px; height: 14px; border: 0 solid #2fd27a; }
     #trk-box .tl { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; } #trk-box .tr { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
     #trk-box .bl { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; } #trk-box .br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
@@ -4891,6 +4899,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="drop-bl" id="drop-drift"></div>
         <button class="drop-btn pe" id="drop-fire">הטל ⬇</button>
       </div>
+      <canvas id="ks-osd" class="hidden"></canvas>
+      <div id="ks-ctl" class="hidden pe"><b>KFIR</b><button data-ks="eo">EO</button><button data-ks="ir">IR</button><button data-ks="pol">WH/BH</button><button data-ks="zin">ZOOM +</button><button data-ks="zout">ZOOM −</button><button data-ks="trk">TRACK</button><button data-ks="geo">GEO</button><button data-ks="snap">SNAP</button><button data-ks="rec">REC</button><button data-ks="nadir">NADIR</button><button data-ks="fwd">FWD</button></div>
       <div id="trk-box" class="hidden"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span id="trk-lbl"></span></div>
       <div id="trk-panel" class="hidden osd pe"><span id="trk-state">בחר מטרה...</span><button data-tm="gimbal">גימבל בלבד</button><button data-tm="follow">מעקב</button><button data-tm="orbit">הקפה ↻</button><button data-tz>Auto Zoom</button><button id="trk-stop">✕</button></div>
       <div class="p2-map pe" id="p2-map" title="גלגלת: זום · לחיצה כפולה: איפוס · ⤢: גודל המפה"><canvas id="minimap-canvas" width="600" height="380"></canvas><div class="mapbtns"><button id="map-style" title="מפה / לוויין">🛰</button><button id="map-trail" class="on" title="הצג / הסתר שובל">〰</button><button id="map-clear" title="מחק שובל">🗑</button><button id="map-size" title="גודל המפה">⤢</button><button id="map-zin" title="זום פנימה (גם גלגלת העכבר)">+</button><button id="map-zout" title="זום החוצה">−</button></div></div>
@@ -5487,7 +5497,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     // M30T 48 MP, 16x optical / 200x, 640x512 IR; Mavic 3T 12 MP tele (162 mm ≈ 7x) / 56x hybrid, 640x512 IR. Live view is 1080p.
     Object.assign(DRONE_SPECS.m300, { optZoom: 23, zoomPx: 5184, thermW: 640 }); Object.assign(DRONE_SPECS.m400, { optZoom: 34, zoomPx: 7296, thermW: 1280 });
     Object.assign(DRONE_SPECS.m30, { optZoom: 16, zoomPx: 8000, thermW: 640 }); Object.assign(DRONE_SPECS.mavic3t, { optZoom: 7, zoomPx: 4000, thermW: 640 }); Object.assign(DRONE_SPECS.g3, { optZoom: 20, zoomPx: 4000, thermW: 640 });
-    Object.assign(DRONE_SPECS.m300, { gimbalYawRange: 320 }); Object.assign(DRONE_SPECS.m30, { gimbalYawRange: 90 }); Object.assign(DRONE_SPECS.mavic3t, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.avata2, { gimbalYawRange: 0 });
+    Object.assign(DRONE_SPECS.m300, { gimbalYawRange: 320 }); Object.assign(DRONE_SPECS.m30, { gimbalYawRange: 90 }); Object.assign(DRONE_SPECS.mavic3t, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.avata2, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { gimbalYawRange: 180 });
 
     const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };
     const GFX_PRESETS = {
@@ -6993,7 +7003,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const CAR_COLORS = [0xf2f2f0, 0xc3c6ca, 0x222326, 0x5a5f66, 0x1f3a66, 0x8e1c1c, 0xe8e6df, 0x3c4a3a];
     // ---------- Israeli licence plates: yellow with a blue IL strip (police: red with white digits), random numbers, one shared atlas ----------
     const PLATE_CIV = 56, PLATE_POL = 8, PLATE_W = 0.52, PLATE_H = 0.11;
-    const rDig = n => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+    const rDig = n => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join(''), PLATE_NUMS = [];
     const plateTex = toTex(cnv(1024, 1024, x => {
       const rr = (X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
       for (let i = 0; i < PLATE_CIV + PLATE_POL; i++) {
@@ -7008,7 +7018,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         x.fillStyle = '#fff'; x.font = 'bold 14px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText('IL', X + 17.5, Y + 42);
         // number: 7 digits "12-345-67" or 8 digits "123-45-678"; police "12-345" + מ
         const num = pol ? `${rDig(2)}-${rDig(3)}` : Math.random() < 0.6 ? `${rDig(3)}-${rDig(2)}-${rDig(3)}` : `${rDig(2)}-${rDig(3)}-${rDig(2)}`;
-        x.fillStyle = pol ? '#fff' : '#111'; x.font = "bold 38px 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif"; x.textBaseline = 'middle';
+        PLATE_NUMS[i] = pol ? num + ' מ' : num; x.fillStyle = pol ? '#fff' : '#111'; x.font = "bold 38px 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif"; x.textBaseline = 'middle';
         const nF = "bold 38px 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif", lF = 'bold 30px Arial, sans-serif';
         x.font = nF; const wN = x.measureText(num).width; x.font = lF; const wL = pol ? x.measureText('מ').width + 12 : 0;
         const room = W - 46, k = Math.min(1, room / (wN + wL)), x0 = -(wN + wL) / 2;
@@ -7038,8 +7048,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
     function plateItems(kind, carM) {
       const S = carDim(kind), i = plateIdx(kind), g = plateGeo(i), PM = window.CARS_J && window.CARS_J[kind] && window.CARS_J[kind].meta;
-      if (PM) return [{ geo: g, m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
-      return [{ geo: g, m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
+      if (PM) return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
+      return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
     }
     function placeCars(list) {
       const by = {}; list.forEach((c, i) => { if (c.kind === 'car') c.kind = ['car', 'hatch', 'suv', 'car', 'hatch', 'suv', 'car'][i % 7]; (by[c.kind] = by[c.kind] || []).push(c); });
@@ -8666,7 +8676,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const CARP = {};
     function carMesh(kind, color) {
       const parts = CARP[kind] || (CARP[kind] = carParts(kind)), g = new THREE.Group(), paint = carMats.paint.clone(); paint.color = lin(color);
-      plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, plateMat); m.applyMatrix4(p.m); g.add(m); });
+      plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, plateMat); m.applyMatrix4(p.m); g.add(m); if (p.num) g.userData.plate = p.num; });
       for (const cat in parts) { const m = new THREE.Mesh(parts[cat], cat === 'paint' ? paint : carMats[cat]); m.castShadow = cat !== 'light'; g.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 1.0, cat, hotJit: Math.random() * 12 }); }
       return g;
     }
@@ -9493,7 +9503,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       stepBirds(dt);
     }
     function trackCandidates() {
-      const arr = movers.map(mv => ({ ref: mv, pos: () => mv.g.position.clone().add(_mv.set(0, mv.kind === 'person' ? 1.0 : mv.animal ? 0.4 : 0.8, 0)), size: mv.size, name: mv.name, vel: () => mv.vel }));
+      const arr = movers.map(mv => ({ ref: mv, plate: mv.g && mv.g.userData && mv.g.userData.plate, pos: () => mv.g.position.clone().add(_mv.set(0, mv.kind === 'person' ? 1.0 : mv.animal ? 0.4 : 0.8, 0)), size: mv.size, name: mv.name, vel: () => mv.vel }));
       if (state.mission === 'search') missionTargets.forEach(t => arr.push({ ref: t, pos: () => new THREE.Vector3(t.x, t.y, t.z), size: 1.8, name: 'אדם', vel: () => new THREE.Vector3() }));
       return arr;
     }
@@ -9540,7 +9550,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function updateTrack(dt) {
       const tr = state.track, spec = DRONE_SPECS[state.droneId];
-      if (!tr) { state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
+      if (!tr) { if (!KS.geo) state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
       const P = tr.t.pos(), cp = gimbalCam.position, d = P.distanceTo(cp);
       if (d > 600 || state.emg.video || state.dmg.gimbal <= 0.05 || state.crashed || state.phase === 'falling') { stopTrack('Smart Track: המטרה אבדה'); logEvent('Smart Track: המטרה אבדה', 'warn'); return; }
       const dx = P.x - cp.x, dy = P.y - cp.y, dz = P.z - cp.z, hd = Math.hypot(dx, dz);
@@ -9574,6 +9584,107 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       out.vel = new THREE.Vector3(vx, 0, vz); out.yawTo = Math.atan2(-(P.x - craft.pos.x), -(P.z - craft.pos.z));
       inp.pit = 0; inp.rol = 0;
       return out;
+    }
+    // ---------- Sentinel G3 · Kfir EO/IR payload: Sentinel GCS video overlay ----------
+    // Aero Sentinel data: dual EO/IR turret, ×20 optical + ×2 digital, HFOV 60° → 3° (1.5° digital), thermal 1280×720 (white / black hot),
+    // pitch −45°…+135°, pan 360°, EO/IR object tracking, geolocation of the line of sight, licence-plate reading, recording with GPS metadata.
+    const KS = { on: false, t: 0, geo: null, cv: null, cx: null, lpr: null, lprT: 0 };
+    const _ksD = new THREE.Vector3(), _ksP = new THREE.Vector3();
+    function ksActive() { return !state.inHub && state.droneId === 'g3' && state.view === 'gimbal' && !state.dropCam; }
+    function ksLos() {   // where the camera's line of sight meets the ground (geolocation)
+      gimbalCam.getWorldDirection(_ksD); const o = gimbalCam.position; if (_ksD.y > -0.002) return null;
+      let a = 0, b = Math.min(4000, (o.y - terrainHeight(o.x, o.z) + 400) / -_ksD.y);
+      for (let i = 0; i < 40; i++) { const m = (a + b) / 2; _ksP.copy(o).addScaledVector(_ksD, m); if (_ksP.y > terrainHeight(_ksP.x, _ksP.z)) a = m; else b = m; }
+      _ksP.copy(o).addScaledVector(_ksD, b); return { p: _ksP.clone(), r: b };
+    }
+    function ksCmd(k) {
+      const spec = DRONE_SPECS.g3;
+      if (k === 'eo') setLens(state.zoomIdx > 0 ? 'zoom' : 'wide'); else if (k === 'ir') setLens('thermal');
+      else if (k === 'pol') { TH.pal = TH.pal === 'blackhot' ? 'whitehot' : 'blackhot'; playTone(880, 0.04); }
+      else if (k === 'zin') zoomStep(1); else if (k === 'zout') zoomStep(-1);
+      else if (k === 'trk') toggleTrack();
+      else if (k === 'geo') { if (KS.geo) { KS.geo = null; showToast('GEO HOLD בוטל'); } else { const L = ksLos(); if (L) { KS.geo = L.p; showToast('GEO HOLD: המצלמה נעולה על הנקודה'); } } }
+      else if (k === 'snap') { state.snap = true; }
+      else if (k === 'rec') { state.videoMode = true; state.recActive = !state.recActive; playTone(state.recActive ? 920 : 620, 0.1); }
+      else if (k === 'nadir') { KS.geo = null; state.gimbalPitch = Math.max(spec.gimbalRange[0], -90); state.gimbalYaw = 0; }
+      else if (k === 'fwd') { KS.geo = null; state.gimbalPitch = 0; state.gimbalYaw = 0; }
+    }
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ks]'); if (b) { e.stopPropagation(); ksCmd(b.dataset.ks); } }, true);
+    function ksGeoStep(dt) {   // GEO HOLD: the turret keeps pointing at a fixed ground point while the aircraft moves
+      if (!KS.geo || !ksActive() || state.track) { if (KS.geo && state.track) KS.geo = null; return; }
+      const d = _ksD.copy(KS.geo).sub(gimbalCam.position), hz = Math.hypot(d.x, d.z);
+      euler.setFromQuaternion(craft.quat, 'YXZ'); const el = THREE.MathUtils.radToDeg(Math.atan2(d.y, hz)), az = Math.atan2(-d.x, -d.z), cy = euler.y;
+      let rel = THREE.MathUtils.radToDeg(az - cy); rel = THREE.MathUtils.clamp(((rel + 540) % 360) - 180, -180, 180);
+      const g = DRONE_SPECS.g3.gimbalRange, k = 1 - Math.exp(-6 * dt);
+      state.gimbalPitch += (THREE.MathUtils.clamp(el, g[0], g[1]) - state.gimbalPitch) * k; state.gimbalYaw = (state.gimbalYaw || 0) + (rel - (state.gimbalYaw || 0)) * k;
+    }
+    function ksOsd(dt) {
+      const on = ksActive();
+      if (on !== KS.on) { KS.on = on; document.body.classList.toggle('ks-on', on); document.getElementById('ks-osd').classList.toggle('hidden', !on); document.getElementById('ks-ctl').classList.toggle('hidden', !on); if (!on) KS.geo = null; }
+      if (!on) return;
+      ksGeoStep(dt);
+      KS.t += dt; if (KS.t < 1 / 30) return; KS.t = 0;
+      const cv = KS.cv || (KS.cv = document.getElementById('ks-osd')), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const x = KS.cx || (KS.cx = cv.getContext('2d')); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+      const spec = DRONE_SPECS.g3, ir = state.lens === 'thermal', z = curZoom(), hfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2) * gimbalCam.aspect));
+      const FG = '#f2f4f5', fs = Math.round(THREE.MathUtils.clamp(H / 52, 11, 16));
+      x.font = `600 ${fs}px 'Roboto Mono', ui-monospace, Consolas, monospace`; x.textBaseline = 'top'; x.lineWidth = 1.6; x.strokeStyle = FG; x.fillStyle = FG;
+      x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3; x.shadowOffsetX = 0; x.shadowOffsetY = 1;
+      const T = (s, X, Y, al = 'left') => { x.textAlign = al; x.fillText(s, X, Y); };
+      const L = (a, b, c, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+      const cx = W / 2, cy = H / 2, lh = fs + 5, m = Math.max(16, W * 0.02), top = 64, lx = Math.max(200, W * 0.15);   /* left of lx: the flight buttons and the view menu */
+      // reticle: open cross with centre dot
+      const g0 = 9, g1 = Math.min(40, H * 0.05); L(cx - g1, cy, cx - g0, cy); L(cx + g0, cy, cx + g1, cy); L(cx, cy - g1, cx, cy - g0); L(cx, cy + g0, cx, cy + g1);
+      x.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
+      // corner field marks
+      const fx = W * 0.3, fy = H * 0.3, cl = 16; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const X = cx + sx * fx, Y = cy + sy * fy; L(X, Y, X - sx * cl, Y); L(X, Y, X, Y - sy * cl); });
+      // gimbal elevation scale (left)
+      const ex = lx + 4, e0 = cy - H * 0.2, e1 = cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
+      L(ex, e0, ex, e1); for (let v = eMax; v >= eMin; v -= 15) { const Y = ey(v), big = v % 45 === 0; L(ex, Y, ex + (big ? 10 : 5), Y); if (big) T(String(v), ex + 14, Y - fs / 2); }
+      const pY = ey(THREE.MathUtils.clamp(state.gimbalPitch, eMin, eMax)); x.beginPath(); x.moveTo(ex - 2, pY); x.lineTo(ex - 11, pY - 6); x.lineTo(ex - 11, pY + 6); x.closePath(); x.fill();
+      // pan scale (bottom), relative to the nose
+      const ax0 = cx - W * 0.16, ax1 = cx + W * 0.16, ay = H - 150, axp = v => ax0 + (v + 180) / 360 * (ax1 - ax0);
+      L(ax0, ay, ax1, ay); for (let v = -180; v <= 180; v += 30) { const X = axp(v), big = v % 90 === 0; L(X, ay, X, ay - (big ? 10 : 5)); if (big) T(String(v), X, ay + 4, 'center'); }
+      const gy = ((((-(state.gimbalYaw || 0)) + 540) % 360) - 180);   /* right of the nose = positive */ const pX = axp(gy); x.beginPath(); x.moveTo(pX, ay - 2); x.lineTo(pX - 6, ay - 12); x.lineTo(pX + 6, ay - 12); x.closePath(); x.fill();
+      // top-left: sensor block
+      euler.setFromQuaternion(craft.quat, 'YXZ'); let y = top; const hd = ((Math.round(-THREE.MathUtils.radToDeg(euler.y)) % 360) + 360) % 360;
+      T(ir ? `IR  ${TH.pal === 'blackhot' ? 'BH' : 'WH'}  1280x720` : `EO  DAY  ${z > 20 ? 'DZOOM' : 'OZOOM'}`, lx, y); y += lh;
+      T(`ZOOM x${z.toFixed(1)}   HFOV ${hfov.toFixed(hfov < 10 ? 1 : 0)}°`, lx, y); y += lh;
+      T(`STAB ON   ${state.track ? 'TRACK' : KS.geo ? 'GEO HOLD' : 'PILOT'}`, lx, y); y += lh;
+      // top-right: time / recording / aircraft
+      const d = new Date(), pad = n => String(n).padStart(2, '0');
+      y = top; T(`${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}  ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`, W - m - 110, y, 'right'); y += lh;
+      if (state.recActive) { KS.rec = (KS.rec || 0) + 1 / 30; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - m - 110 - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - m - 110, y, 'right'); } else { KS.rec = 0; T('STBY', W - m - 110, y, 'right'); } y += lh;
+      const [la, lo] = toLatLon(craft.pos.x, craft.pos.z);
+      T(`UAV ${la.toFixed(5)}N ${lo.toFixed(5)}E`, W - m - 110, y, 'right'); y += lh;
+      // bottom-left: line of sight and target geolocation
+      const losAz = ((hd - (state.gimbalYaw || 0)) % 360 + 360) % 360, G = ksLos();
+      y += 6;
+      T(`LOS  AZ ${losAz.toFixed(0).padStart(3, '0')}°  EL ${state.gimbalPitch.toFixed(0)}°`, lx, y); y += lh;
+      if (G) { const [tl, tn] = toLatLon(G.p.x, G.p.z); T(`TGT ${tl.toFixed(5)}N ${tn.toFixed(5)}E`, lx, y); y += lh; T(`SR ${G.r.toFixed(0)} m   GR ${Math.hypot(G.p.x - craft.pos.x, G.p.z - craft.pos.z).toFixed(0)} m   ELV ${(G.p.y + (state.map === 'israel' ? ISR.h0 : 0)).toFixed(0)} m`, lx, y); y += lh; }
+      else { T('TGT  ---  (LOS ABOVE HORIZON)', lx, y); y += lh; }
+      // bottom-right: aircraft state
+      const hs = Math.hypot(craft.vel.x, craft.vel.z) * 3.6; y = H - 30 - lh * 3;
+      T(`ALT ${state.agl.toFixed(0)} m AGL   GS ${hs.toFixed(0)} km/h`, W - m - 110, y, 'right'); y += lh;
+      T(`HDG ${hd.toFixed(0).padStart(3, '0')}°   BAT ${Math.round(state.battery)}%`, W - m - 110, y, 'right'); y += lh;
+      T(`LINK ${state.linkDrop || state.emg.rc ? '--' : '98'}%   GPS ${state.gpsLost || state.emg.gps ? 3 : 21}   ${String((state.flightTime || 0) / 60 | 0).padStart(2, '0')}:${pad((state.flightTime || 0) % 60 | 0)}`, W - m - 110, y, 'right'); y += lh;
+      // tracking + licence-plate reading
+      if (state.track) {
+        const t = state.track.t, P = t.pos(), dist = P.distanceTo(gimbalCam.position), pxM = H / (2 * dist * Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2));
+        const c = P.clone().project(gimbalCam), X = (c.x + 1) / 2 * W, Y = (1 - c.y) / 2 * H;
+        if (c.z < 1) { T(`TRK  ${dist.toFixed(0)} m  ${(t.vel().length() * 3.6).toFixed(0)} km/h`, X, Y + Math.max(20, t.size * pxM * 0.5) + 6, 'center'); }
+        if (t.plate) {
+          const plPx = 0.52 * pxM;   // plate width on screen
+          if (plPx > 38 && !ir) { KS.lprT += 1 / 30; } else KS.lprT = Math.max(0, KS.lprT - 1 / 15);
+          const ok = KS.lprT > 0.8, conf = Math.min(99, Math.round(70 + plPx / 4));
+          const s2 = ok ? `LPR  ${t.plate}  ${conf}%` : ir ? 'LPR  ---  (IR)' : plPx > 18 ? 'LPR  ...' : 'LPR  ---  ZOOM IN';
+          x.textAlign = 'center'; const w2 = x.measureText(s2).width + 18, bx = cx - w2 / 2, by = top + lh * 3.2;
+          x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(bx, by - 4, w2, lh + 6); x.strokeRect(bx, by - 4, w2, lh + 6); x.fillStyle = ok ? '#fde047' : FG; x.shadowBlur = 3; T(s2, cx, by, 'center'); x.fillStyle = FG;
+          if (ok && KS.lpr !== t.plate) { KS.lpr = t.plate; logEvent('LPR: ' + t.plate, 'ok'); playTone(1320, 0.06); }
+        }
+      } else KS.lprT = 0;
+      document.querySelectorAll('#ks-ctl [data-ks]').forEach(b => { const k = b.dataset.ks; b.classList.toggle('on', (k === 'eo' && !ir) || (k === 'ir' && ir) || (k === 'trk' && !!state.track) || (k === 'geo' && !!KS.geo) || (k === 'rec' && !!state.recActive)); });
     }
     function updateTrackHud() {
       const box = document.getElementById('trk-box'), tr = state.track;
@@ -16533,7 +16644,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         wasM = state.missionActive;
         const listener = state.view === 'chase' ? camera.position : _v3.set(0, terrainHeight(0, 18) + 1.7, 18);
         updateRotorSound(state.armed ? motorCmd : null, listener.clone ? listener.clone() : listener, dt);
-        document.getElementById('los-zoom').classList.toggle('hidden', state.view !== 'los'); updateHud(dt); try { updateLidarPanel(dt); } catch (e) {} updateThermalAGC(dt); updateThermalHud(); updateTrackHud(); updateDropHud(); tickDjiMenu(dt);
+        document.getElementById('los-zoom').classList.toggle('hidden', state.view !== 'los'); updateHud(dt); try { updateLidarPanel(dt); } catch (e) {} updateThermalAGC(dt); updateThermalHud(); updateTrackHud(); try { ksOsd(dt); } catch (e) { if (!KS.err) { KS.err = 1; console.warn('ks', e); } } updateDropHud(); tickDjiMenu(dt);
         admT -= dt; if (admT <= 0) { admT = 0.25; updateAdminLive(); }
       }
       updateDroneLights(now, dt);
