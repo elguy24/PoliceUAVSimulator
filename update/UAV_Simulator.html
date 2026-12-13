@@ -5998,7 +5998,9 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       let k = DYN.k;
       // PERF: thresholds follow the best frame rate this display/PC has shown (a 165 Hz monitor must not be satisfied with 57 fps): drop resolution below ~72% of it, climb back above ~90%
       DYN.peak = Math.min(240, Math.max(60, (DYN.peak || 60) * 0.995, fps)); const lo = Math.max(48, DYN.peak * 0.72), hi = Math.max(57, DYN.peak * 0.9);
-      if (fps < lo && k > 0.5) { k = Math.max(0.5, k - (fps < lo * 0.66 ? 0.15 : 0.08)); DYN.good = 0; }
+      // PERF: lowering the resolution only helps when the GPU is the limit. If the last drop bought less than ~12% fps the scene is CPU-bound (draw calls / skinning), so restore the sharpness and stop trying for 90 s
+      if (DYN.probe) { const pr = DYN.probe; DYN.probe = null; if (fps < pr.fps * 1.12) { k = pr.k; DYN.cpuUntil = now + 90000; DYN.good = 0; } }
+      else if (fps < lo && k > 0.6 && now > (DYN.cpuUntil || 0)) { DYN.probe = { k, fps }; k = Math.max(0.6, k - (fps < lo * 0.66 ? 0.15 : 0.08)); DYN.good = 0; }
       else if (fps > hi) { if (++DYN.good >= 3 && k < 1) { k = Math.min(1, k + 0.05); DYN.good = 0; } } else DYN.good = 0;
       if (k !== DYN.k) { DYN.k = k; renderer.setPixelRatio(gfxPR()); renderer.setSize(window.innerWidth, window.innerHeight); }
     }
