@@ -9783,7 +9783,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         [[1, 0], [0, 1]].forEach(([a, b]) => { const l = x.createLinearGradient(32 - a * 32, 32 - b * 32, 32 + a * 32, 32 + b * 32); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.5, 'rgba(255,255,255,0.95)'); l.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = l; if (a) x.fillRect(0, 30.5, 64, 3); else x.fillRect(30.5, 0, 3, 64); });
         disc(x, 8, 1, '255,255,255', 2); }), op: 1, px: 26, minK: 3 }
     };
-    let ledOcc = false, ledOccT = 0; const _ledF = new THREE.Vector3(), _ledC = new THREE.Vector3();
+    let ledOcc = false, ledOccT = 0, cadLed = null; const _ledF = new THREE.Vector3(), _ledC = new THREE.Vector3();
     const _sb = new THREE.Vector3();
     function sightBlocked(a, b) {
       const L = a.distanceTo(b); if (L < 3) return false;
@@ -10431,7 +10431,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); if (state.inHub) try { makeDroneThumbs(undefined, false); } catch (e2) {} });
     }
     function applyCad(spec) {
-      const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f]) return;
+      cadLed = null; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
       // drop the procedural airframe (keep the lights, the rotor groups and the gimbal pivot)
       const keep = new Set([spotlight, spotTarget, auxLight, auxTarget, gimbalPivot, ...rotors]);
@@ -10452,6 +10452,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       lamps.forEach(([L, , me]) => { keep.add(me); keep.add(L.glow); });
       droneGroup.children.slice().forEach(c => { if (!keep.has(c) && !dropperParts.includes(c)) droneGroup.remove(c); });
       const body = CADM[C.f].clone(); body.scale.setScalar(k); body.userData.cad = true; droneGroup.add(body);
+      { // the real LED windows of the CAD airframe light up (front = ledR, rear = ledG) and blink with the nav-light logic; the glow sprites only help at range (Guy: no "pom-poms" up close)
+        const mk = () => new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.25, metalness: 0, emissive: 0x000000, emissiveIntensity: 1.5 });
+        const cl = { R: mk(), G: mk() }; let hit = false;
+        body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const n = o.material.name; if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
+        if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
+      }
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
@@ -10545,7 +10551,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const dt_ = !!LST.add || dist < 30; if (g.material.depthTest !== dt_) g.material.depthTest = dt_;   // close up the airframe hides the far-side LEDs; far away they draw on top
         const rk = rearGlows.has(g) ? THREE.MathUtils.clamp(1 - (dist - 15) / 90, 0.3, 1) : 1;   // rear status LEDs shrink & dim with range so the red nose lights dominate
         const df = THREE.MathUtils.smoothstep(rearGlows.has(g) ? -ledFd : ledFd, -0.35, 0.1); g.userData.dirF = df;   // the LED lens faces forward / backward
-        g.material.opacity = LST.op * df * (rearGlows.has(g) ? 0.35 + 0.65 * rk : 1);
+        g.material.opacity = LST.op * df * (rearGlows.has(g) ? 0.35 + 0.65 * rk : 1) * (cadLed ? THREE.MathUtils.smoothstep(dist, 14, 38) : 1);   /* real LED windows carry the light up close; the sprite only fades in at range */
         const fk = rearGlows.has(g) ? 1 : THREE.MathUtils.clamp(Math.pow(12 / Math.max(dist, 12), 0.35), 0.4, 1);   // red nose lights get a little smaller with every step of range (≈0.8 at 24 m, 0.6 at 50 m, 0.45 at 120 m)
         g.scale.setScalar((LST.px ? THREE.MathUtils.clamp(LST.px * wpp, g.userData.base * LST.minK, 6) : g.userData.base * Math.min(1 + dist / 7, 26)) * rk * fk);
       });
@@ -10553,7 +10559,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const fast = ((t * 3) % 1) < 0.45;
       const atti = state.flightMode === 'ATTI' || state.gpsLost;
       const lowB = state.battery < state.limits.lowB;
-      const setL = (L, hex, on) => { on = on && !state.stealth; L.mat.color.setHex(on ? hex : 0x111111); L.glow.visible = on && !(ledOcc && !LST.add) && (L.glow.userData.dirF ?? 1) > 0.02; L.glow.material.color.setHex(hex); };
+      const setL = (L, hex, on) => { on = on && !state.stealth; L.mat.color.setHex(on ? hex : 0x111111); if (L.cad) L.cad.emissive.setHex(on ? hex : 0x000000); L.glow.visible = on && !(ledOcc && !LST.add) && (L.glow.userData.dirF ?? 1) > 0.02; L.glow.material.color.setHex(hex); };
       ledFront.forEach(L => setL(L, state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));
       ledRear.forEach(L => {
         if (L.front) return setL(L, 0x22ff55, state.armed);
@@ -11011,18 +11017,22 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // PERF: a mission actor (protester / officer) is ~7 draw calls (real model) or ~27 (built figure). When it is shorter than ~26 px on screen (distance AND zoom of the active camera
     // are taken into account, so a zoomed gimbal still shows the full figure) it is swapped for one simple coloured body: crowds of 60+ cost ~1000+ draw calls otherwise.
-    const POLA = [], polLodM = {}, _plW = new THREE.Vector3(); let polLodN = 0, polLodG = null;
+    const POLA = [], polLodM = {}, _plW = new THREE.Vector3(), _plM = new THREE.Matrix4(), _plS = new THREE.Sphere(), _plF = [new THREE.Frustum(), new THREE.Frustum(), new THREE.Frustum()]; let polLodN = 0, polLodG = null;
     function polLOD() {
-      if ((++polLodN % 4) || !POLA.length) return;
+      if ((++polLodN % 2) || !POLA.length) return;
       const cam = state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera, tn = Math.tan(cam.fov * Math.PI / 360), H = window.innerHeight;
       if (!polLodG) polLodG = new THREE.CylinderGeometry(0.24, 0.2, 1.75, 6).translate(0, 0.875, 0);
+      // PERF 2: figures outside every camera's view are not drawn at all (their skinned meshes have frustumCulled=false, so a zoomed-in gimbal still drew the whole crowd, in the shadow pass too)
+      [camera, gimbalCam, fpvCam].forEach((c, k) => _plF[k].setFromProjectionMatrix(_plM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)));
       for (let i = POLA.length - 1; i >= 0; i--) {
         const a = POLA[i]; if (!a.g.parent) { POLA.splice(i, 1); continue; } if (!a.g.visible) continue;
-        const px = 1.8 * H / (2 * Math.max(1, a.g.getWorldPosition(_plW).distanceTo(cam.position)) * tn), far = a.lod ? px < 34 : px < 24;
-        if (far === !!a.lod) continue;
-        a.lod = far;
-        if (far && !a.px) { const ck = a.col || 0x4b5563, m = polLodM[ck] || (polLodM[ck] = polMat(ck)); a.px = new THREE.Mesh(polLodG, m); a.g.add(a.px); thermalObjects.push({ mesh: a.px, origMat: m, heat: 1, person: true, cloth: true }); }
-        if (a.px) a.px.visible = far; a.body.visible = !far; const rw = a.g.userData.real && a.g.userData.real.wrap; if (rw) rw.visible = !far;   /* real (ara3d) figures live beside body, not in it */
+        a.g.getWorldPosition(_plW); const d = _plW.distanceTo(cam.position); _plS.center.copy(_plW); _plS.center.y += 0.9; _plS.radius = 2.4;
+        const inView = d < 10 || _plF[0].intersectsSphere(_plS) || _plF[1].intersectsSphere(_plS) || _plF[2].intersectsSphere(_plS);
+        const px = 1.8 * H / (2 * Math.max(1, d) * tn), st = !inView ? 2 : (a.lod ? px < 34 : px < 24) ? 1 : 0;
+        if (st === a.st) continue;
+        a.st = st; a.lod = st === 1;
+        if (st === 1 && !a.px) { const ck = a.col || 0x4b5563, m = polLodM[ck] || (polLodM[ck] = polMat(ck)); a.px = new THREE.Mesh(polLodG, m); a.g.add(a.px); thermalObjects.push({ mesh: a.px, origMat: m, heat: 1, person: true, cloth: true }); }
+        if (a.px) a.px.visible = st === 1; a.body.visible = st === 0; const rw = a.g.userData.real && a.g.userData.real.wrap; if (rw) rw.visible = st === 0;   /* real (ara3d) figures live beside body, not in it */
       }
     }
     const RIF = {};
@@ -15052,7 +15062,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         set('gg-mode', (state.gpsLost || state.emg.gps) && state.flightMode !== 'M' ? 'ATTI' : state.flightMode);
         set('gg-hs', (hs * GS[1]).toFixed(1)); set('gg-vs', (vs * GS[1]).toFixed(1)); set('gg-hsu', GS[0]); set('gg-vsu', GS[0]);
         set('gg-alt', (alt * LU[1]).toFixed(0)); set('gg-altu', LU[0]); set('gg-dist', (dist * LU[1]).toFixed(0)); set('gg-distu', LU[0]);
-        { const cr = document.querySelector('.gg-cross'); if (cr) cr.style.display = state.view === 'chase' ? 'none' : ''; }
+        { const cr = document.querySelector('.gg-cross'); if (cr) cr.style.display = (state.view === 'fpv' || state.view === 'gimbal') ? '' : 'none';   /* the flight marker belongs to the goggles view only: not in chase or the pilot's ground view (Guy) */ }
         $('gg-hz').setAttribute('transform', `rotate(${THREE.MathUtils.radToDeg(euler.z).toFixed(1)}) translate(0, ${(THREE.MathUtils.radToDeg(euler.x) * 2).toFixed(1)})`);
         { const W = [], wv = state.windNow || 0;
           if (state.emg.rc) W.push(['Remote controller signal lost', 'err']);
