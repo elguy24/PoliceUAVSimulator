@@ -14109,13 +14109,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.004, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(bf); bf.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02); };
         const osc = (t, dur, f0, f1, v, type = 'sine') => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02); };
         if (kind === 'release') {
-          // micro-servo: geared whine with a buzzy fundamental, ~110 ms sweep
-          const o = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t0); o.frequency.linearRampToValueAtTime(640, t0 + 0.09); o.frequency.linearRampToValueAtTime(380, t0 + 0.12);
-          bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 1.4; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.01); g.gain.setValueAtTime(0.07, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
-          o.connect(bp); bp.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.15);
-          nz(t0, 0.12, 4200, 3, 0.03);                                   // gear-train hiss
-          nz(t0 + 0.1, 0.018, 5200, 6, 0.22); osc(t0 + 0.1, 0.05, 2900, 2400, 0.05, 'triangle');   // pin snaps out of the tube mouth
-          nz(t0 + 0.115, 0.07, 900, 1.2, 0.09); osc(t0 + 0.115, 0.08, 210, 120, 0.12);                // capsule scrapes out of the carbon tube: hollow "thock"
+          // purely mechanical, no tones: servo horn ticks the latch open, the steel pin snaps back, the capsule slides out of the carbon tube with a hollow knock
+          nz(t0, 0.006, 3200, 1.2, 0.10, 'highpass'); nz(t0 + 0.014, 0.006, 2600, 1.2, 0.08, 'highpass');   // two servo ticks
+          nz(t0 + 0.05, 0.004, 4500, 0.8, 0.25, 'highpass'); nz(t0 + 0.05, 0.03, 1300, 3, 0.10);          // latch snap + short metallic ring-down
+          nz(t0 + 0.07, 0.05, 700, 1.1, 0.10); nz(t0 + 0.075, 0.09, 260, 0.9, 0.16, 'lowpass');            // capsule scraping out of the tube
+          osc(t0 + 0.078, 0.07, 150, 95, 0.07);                                                               // hollow knock as it clears the mouth
         } else {
           const wet = p && isWaterAt(p.x, p.z);
           if (wet) { nz(t0, 0.35, 1400, 0.8, 0.3); nz(t0 + 0.02, 0.5, 3200, 1.5, 0.12); osc(t0, 0.12, 380, 120, 0.12); }   // plop + splash
@@ -14185,7 +14183,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const m = state.mission === 'buoy' ? buoyMesh() : capsuleMesh(); if (smoke && state.mission !== 'buoy') capTint(m, true);
       m.position.copy(relAt); if (m.userData.real) m.position.y -= CAPJ().meta.L / 2; else m.position.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0)); missionGroup.add(m);
       const dr = { m, v: craft.vel.clone(), landed: false, n: idx + 1, rel: craft.pos.clone(), smoke };
-      if (m.userData.real) { dr.st = makeStreamer(m.position.clone().add(new THREE.Vector3(0, CAPJ().meta.L / 2, 0))); missionGroup.add(dr.st.mesh); dr.spin = (Math.random() - 0.5) * 3; }
+      if (m.userData.real) { dr.real = true; dr.spin = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5]; }   // (no streamer: Guy 2026-12-13)
       drops.push(dr); dropSfx('release', relAt);
       logEvent(`הוטלה קפסולה ${idx + 1}/${DROP_N} מגובה ${state.agl.toFixed(0)} מ׳`);
     }
@@ -14198,8 +14196,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           _rd.copy(d.v).sub(_rc.set(curWind.x, 0, curWind.z)); if (_rd.lengthSq() > 0.25) { _rd.normalize().negate(); d.q = d.q || new THREE.Quaternion(); _qd.setFromUnitVectors(_yUp, _rd); d.q.slerp(_qd, Math.min(1, dt * 4)); }
           d.ry = (d.ry || 0) + d.spin * dt; if (d.q) d.m.quaternion.copy(d.q).multiply(_qd.setFromAxisAngle(_yUp, d.ry));
           stepStreamer(d.st, _rv.set(0, CAPJ().meta.L / 2, 0).applyQuaternion(d.m.quaternion).add(p), dt, gy);
-        } else { d.m.rotation.x += dt * 4; d.m.rotation.z += dt * 2.5; }
-        const rest = d.st ? CAPJ().meta.R : 0.09;
+        } else if (!d.real) { d.m.rotation.x += dt * 4; d.m.rotation.z += dt * 2.5; }
+        if (d.real) { d.m.rotation.x += d.spin[0] * dt; d.m.rotation.y += d.spin[1] * dt; d.m.rotation.z += d.spin[2] * dt; }
+        const rest = d.real ? CAPJ().meta.R : 0.09;
         if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { startSmoke(p); logEvent('רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
       });
       // Xbox: RT releases a capsule, A toggles the drop camera
