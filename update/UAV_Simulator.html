@@ -6028,7 +6028,6 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     if (GFX_AUTO) setTimeout(() => showToast(GFX_AUTO === 'laptop' ? 'זוהה כרטיס מסך משולב: הופעלה איכות "נייד" להרצה חלקה (אפשר לשנות בתפריט הגרפיקה)' : 'זוהה רינדור בתוכנה: הופעלה איכות נמוכה'), 2500);
     setTimeout(() => { try { const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), rn = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; window.__gpuName = rn; if (/swiftshader|llvmpipe|software|basic render/i.test(rn)) showToast('הדפדפן מרנדר בתוכנה ללא כרטיס גרפי — הפעל "האצת חומרה" בהגדרות הדפדפן'); } catch (e) {} }, 6000);   // warn when WebGL runs on the CPU
-    let rAcc = 0, rCalls = 0, rTris = 0; { const _r = renderer.render.bind(renderer); renderer.render = function (a, b) { const t = performance.now(); _r(a, b); rAcc += performance.now() - t; rCalls += renderer.info.render.calls; rTris += renderer.info.render.triangles; }; }   // PERF: CPU time spent inside render() calls, shown in the FPS overlay
     renderer.setPixelRatio(gfxPR());
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -16670,8 +16669,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.snap) { state.snap = false; shoot(); }
       fpsN++; fpsT += dt; if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
-        // PERF diagnostics: FPS plus where the time goes. "render CPU" = time the browser spends submitting GL calls; if it is small while FPS is low, the GPU (or the display / vsync) is the limit, not the code.
-        const _i = renderer.info, _g = window.__gpuName || ''; document.getElementById('fps').innerHTML = Math.round(fpsN / fpsT) + ' FPS · ' + (fpsT * 1000 / fpsN).toFixed(1) + ' ms<br><span style="font-size:10px;opacity:.8">render CPU ' + (rAcc / fpsN).toFixed(1) + ' ms · ' + Math.round(rCalls / fpsN) + ' calls/frame · ' + Math.round(rTris / fpsN / 1000) + 'k tris · ' + renderer.domElement.width + '×' + renderer.domElement.height + '<br>' + _g.replace(/ANGLE \(|\)$/g, '').slice(0, 70) + '</span>'; fpsN = 0; fpsT = 0; rAcc = 0; rCalls = 0; rTris = 0;
+        document.getElementById('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0;
       }
     }
 
@@ -16694,5 +16692,175 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   })();
   </script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
+<style id="ui-polish">
+/* ===== UI polish (menus, HUD, graphics dialog) ===== */
+:root { --ui-ok: #22c55e; --ui-warn: #f59e0b; --ui-bad: #ef4444; --ui-txt2: #c3cedb; }
+@keyframes uiFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes uiPop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+
+/* 11: short transitions - menus, dialogs, panels (no layout cost) */
+.dji-card { animation: uiPop .18s ease; }
+#hub-overlay:not(.hidden) > div { animation: uiFade .25s ease; }
+.mg-grid.on, .gfx-pane.on { animation: uiFade .18s ease; }
+.hub-card, .map-btn, .hub-tool, .p2-lbtn, .p2-ic, .adm-btn { transition: transform .15s, background-color .15s, border-color .15s, box-shadow .15s, color .15s, opacity .15s; }
+@media (prefers-reduced-motion: reduce) { .dji-card, #hub-overlay > div, .mg-grid.on, .gfx-pane.on { animation: none; } }
+
+/* 12: readability - secondary text was too dark on dark */
+.text-slate-400, .text-slate-500 { color: var(--ui-txt2) !important; }
+.hub-cams { color: #b6c2d1; } .hub-desc { color: #e2e8f0; }
+#modal-gfx .text-xs, #modal-gfx .fld { font-size: 13px; }
+.hub-mdesc { color: #d3dce8 !important; }
+
+/* 4: hub background and title legibility */
+#hub-overlay::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 16, .45), rgba(5, 9, 16, .12) 40%, rgba(5, 9, 16, .35)); pointer-events: none; z-index: 0; }
+#hub-overlay > div { position: relative; z-index: 1; }
+.hub-title { text-shadow: 0 2px 22px #050910, 0 0 3px #050910; }
+.hub-fly { opacity: .82; }
+
+/* 1: mission groups as tabs + cards */
+.mg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mg-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 12px; font: 800 15px Rubik, Heebo, sans-serif; color: #dbe4ef; background: rgba(30, 41, 59, .7); border: 1px solid rgba(148, 163, 184, .25); cursor: pointer; }
+.mg-tab:hover { background: rgba(51, 65, 85, .85); }
+.mg-tab.on { background: #0ea5e9; color: #04111c; border-color: #38bdf8; box-shadow: 0 6px 18px -8px #0ea5e9; }
+.mg-tab small { font-weight: 700; opacity: .8; font-size: 12px; background: rgba(0, 0, 0, .22); border-radius: 999px; padding: 1px 8px; }
+.mg-tab.cur:not(.on) { border-color: #38bdf8; color: #7dd3fc; }
+.mg-grid { display: none; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: 100%; }
+.mg-grid.on { display: grid; }
+.mg-grid .map-btn { width: 100%; justify-content: flex-start; text-align: start; min-height: 56px; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.25; }
+.mg-grid .map-btn .ico { width: 22px; height: 22px; }
+.mg-grid .map-btn:hover:not([data-lock="1"]) { transform: translateY(-2px); box-shadow: 0 8px 20px -10px #0ea5e9; }
+
+/* 2: locked buttons - clearly "locked", not "broken" */
+[data-lock="1"] { opacity: 1 !important; filter: none !important; border: 1px dashed rgba(250, 204, 21, .6) !important; background: rgba(30, 41, 59, .55) !important; color: #d3dce8 !important; cursor: pointer; }
+[data-lock="1"]::after { content: '🔒'; margin-inline-start: auto; padding-inline-start: 8px; font-size: 15px; opacity: 1; filter: none; }
+[data-lock="1"] .ico { opacity: .6; }
+
+/* 3: drone cards - the last flown drone is highlighted */
+.hub-card { position: relative; }
+.hub-card.sel { border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 14px 34px -14px var(--c); }
+.hub-card.sel::after { content: 'הרחפן האחרון שלך'; position: absolute; top: 10px; left: 10px; background: var(--c); color: #04111c; font: 800 12px Heebo, sans-serif; padding: 3px 10px; border-radius: 999px; z-index: 2; }
+.hub-card:hover { box-shadow: 0 16px 36px -14px var(--c); }
+.hub-go { letter-spacing: .01em; }
+.hub-chips span { border: 1px solid rgba(148, 163, 184, .22); }
+
+/* 5: minimal HUD (toggle: the ◐ button in the top bar, or the ` key) */
+body.hud-min .p2-left, body.hud-min .p2-views, body.hud-min .p2-lenstabs, body.hud-min .p2-expo, body.hud-min .p2-rightcol .p2-lbtn:not(#btn-pv), body.hud-min #drop-chip { display: none !important; }
+body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
+#ui-min { display: inline-flex; align-items: center; opacity: .85; } #ui-min.on { color: #38bdf8; opacity: 1; }
+
+/* 7: UI scale (90-150%) and a larger minimum hit area for the HUD buttons */
+.p2-lbtn { min-width: 44px; min-height: 44px; }
+.p2-ic { min-width: 36px; min-height: 36px; }
+
+/* 8: one warning language: green = OK, amber = caution, red = alert */
+.p2-warnnum.zero { background: rgba(34, 197, 94, .25); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, .6); }
+.p2-warnnum.warn { background: var(--ui-warn); color: #111; }
+.p2-warnnum.err { background: var(--ui-bad); color: #fff; animation: uiBlink 1s steps(2) infinite; }
+@keyframes uiBlink { 50% { opacity: .55; } }
+.p2-warntxt.ok, .p2-status.ok { --c: var(--ui-ok); } .p2-warntxt.err { background: var(--ui-bad); }
+.p2-status { text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+
+/* 9: graphics dialog with tabs */
+.gfx-tabs { display: flex; gap: 6px; border-bottom: 1px solid rgba(148, 163, 184, .2); padding-bottom: 8px; }
+.gfx-tab { flex: 1; padding: 8px 6px; border-radius: 10px; font: 800 14px Rubik, Heebo, sans-serif; color: #cbd5e1; background: rgba(30, 41, 59, .6); border: 1px solid rgba(148, 163, 184, .2); cursor: pointer; }
+.gfx-tab.on { background: #0ea5e9; color: #04111c; border-color: #38bdf8; }
+.gfx-pane { display: none; }
+.gfx-pane + .gfx-pane.on { border-top: 1px dashed rgba(148, 163, 184, .25); padding-top: 10px; } .gfx-pane.on { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.gfx-pane .col-span-full { grid-column: 1 / -1; }
+#gfx-sum { background: rgba(14, 165, 233, .1); border: 1px solid rgba(14, 165, 233, .35); border-radius: 10px; padding: 8px 12px; color: #bae6fd; font-size: 13px; font-weight: 700; }
+</style>
+<script id="ui-polish-js">
+/* ===== UI polish: DOM-only helpers (no dependency on the simulator's internals) ===== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
+
+  // 1 + 2: mission buttons grouped into tabs, locked buttons explained
+  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest', 'screen']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
+  function buildMissionTabs() {
+    const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')]; if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
+    const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
+    GROUPS.forEach(([title, ids], gi) => {
+      const g = document.createElement('div'); g.className = 'mg-grid'; ids.forEach(id => { const b = btns.find(x => x.dataset.mission === id); if (b) { g.appendChild(b); used.add(b); } });
+      btns.filter(b => !used.has(b) && gi === GROUPS.length - 1).forEach(b => { g.appendChild(b); used.add(b); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'mg-tab'; t.innerHTML = title + '<small>' + g.children.length + '</small>'; t.addEventListener('click', () => show(gi));
+      tabs.appendChild(t); tabEls.push(t); grids.push(g);
+    });
+    host.appendChild(tabs); grids.forEach(g => host.appendChild(g));
+    function curGroup() { const i = grids.findIndex(g => [...g.children].some(b => /bg-sky-500/.test(b.className))); return i < 0 ? 0 : i; }
+    function show(i) { grids.forEach((g, k) => { g.classList.toggle('on', k === i); tabEls[k].classList.toggle('on', k === i); }); mark(); }
+    function mark() { const c = curGroup(); tabEls.forEach((t, k) => t.classList.toggle('cur', k === c)); }
+    show(curGroup());
+    new MutationObserver(mark).observe(host, { attributes: true, attributeFilter: ['class'], subtree: true });
+  }
+  function lockTips() {
+    const hub = $('hub-overlay'); if (!hub) return;
+    const tip = () => hub.querySelectorAll('[data-lock="1"]').forEach(b => { if (!b.title) b.title = 'נעול — התחבר או הירשם כדי לפתוח'; });
+    new MutationObserver(tip).observe(hub, { attributes: true, attributeFilter: ['data-lock'], subtree: true }); tip();
+  }
+
+  // 3: highlight the drone flown last
+  function lastDrone() {
+    const cards = $('hub-cards'); if (!cards) return;
+    const mark = () => { const id = LS.get('ui_last_drone'); cards.querySelectorAll('.hub-card').forEach(c => c.classList.toggle('sel', !!id && !!c.querySelector('[data-launch="' + id + '"]'))); };
+    new MutationObserver(mark).observe(cards, { childList: true }); mark();
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-launch]'); if (b && b.dataset.lock !== '1') LS.set('ui_last_drone', b.dataset.launch); }, true);
+  }
+
+  // 5: minimal HUD
+  function minHud() {
+    const right = document.querySelector('.p2-right'); if (!right || $('ui-min')) return;
+    const b = document.createElement('button'); b.className = 'p2-ic'; b.id = 'ui-min'; b.type = 'button'; b.title = 'מצב מינימלי — מסתיר כפתורים צדדיים [`]'; b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v16" opacity=".6"/></svg>'; right.insertBefore(b, $('p2-adm') || right.firstChild);
+    const set = on => { document.body.classList.toggle('hud-min', on); b.classList.toggle('on', on); LS.set('ui_min', on ? '1' : '0'); };
+    b.addEventListener('click', () => set(!document.body.classList.contains('hud-min')));
+    document.addEventListener('keydown', e => { if (e.code === 'Backquote' && !e.ctrlKey && !e.altKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { set(!document.body.classList.contains('hud-min')); e.preventDefault(); } });
+    set(LS.get('ui_min') === '1');
+  }
+
+  // 7: interface scale
+  function uiScale() {
+    const apply = v => { v = +v || 1; [$('hud'), $('hub-overlay')].forEach(e => { if (e) e.style.zoom = v === 1 ? '' : v; }); LS.set('ui_scale', v); };
+    apply(LS.get('ui_scale') || 1); return apply;
+  }
+
+  // 8: warning badge colour follows the state (0 = green, caution = amber, alert = red)
+  function warnBadge() {
+    const n = $('p2-warnnum'), t = $('p2-warntxt'); if (!n || !t) return;
+    const upd = () => { const v = parseInt(n.textContent, 10) || 0, err = t.classList.contains('err'); n.classList.toggle('zero', v === 0 && !err); n.classList.toggle('err', err); n.classList.toggle('warn', v > 0 && !err); };
+    new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true }); new MutationObserver(upd).observe(t, { attributes: true, attributeFilter: ['class'] }); upd();
+  }
+
+  // 9: graphics dialog in three tabs with a live summary
+  function gfxTabs(applyScale) {
+    const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
+    const L = id => { const e = $(id); return e && (e.closest('label') || e); };
+    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-post']]];
+    const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
+    const els = panes.map(([title, ids], i) => {
+      const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'gfx-tab'; t.textContent = title; t.addEventListener('click', () => sel(i)); tabs.appendChild(t); return [t, p];
+    });
+    const lab = document.createElement('label'); lab.className = 'space-y-1'; lab.innerHTML = '<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>';
+    els[0][1].appendChild(lab); const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
+    // "הכל": every setting on one page
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'gfx-tab'; all.textContent = 'הכל'; all.addEventListener('click', () => sel(-1)); tabs.appendChild(all);
+    function sel(i) { els.forEach(([t, p], k) => { t.classList.toggle('on', i === -1 || k === i); p.classList.toggle('on', i === -1 || k === i); }); all.classList.toggle('on', i === -1); LS.set('ui_gfx_tab', i); }
+    const note = [...card.children].find(c => c.tagName === 'P'), anchor = note || card.lastElementChild;
+    card.insertBefore(sum, anchor); card.insertBefore(tabs, anchor); els.forEach(([, p]) => card.insertBefore(p, anchor)); sel(Math.max(-1, Math.min(2, parseInt(LS.get('ui_gfx_tab'), 10) || 0)));
+    [...card.querySelectorAll(':scope > .grid')].forEach(g => { if (!g.children.length) g.remove(); });
+    const txt = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent : ''; };
+    const upd = () => { sum.textContent = 'רזולוציה: ' + txt('gfx-res') + ' · צללים: ' + txt('gfx-shadow') + ' · טווח ראייה: ' + txt('gfx-view') + ' · דינמית: ' + ($('gfx-dyn') && $('gfx-dyn').checked ? 'פעילה' : 'כבויה'); };
+    card.addEventListener('change', upd); new MutationObserver(upd).observe(m, { attributes: true, attributeFilter: ['class'] }); upd();
+  }
+
+  function init() {
+    once(() => { const ap = uiScale(); once(minHud); once(warnBadge); once(() => gfxTabs(ap)); });
+    once(lockTips); once(lastDrone);
+    let n = 0; const iv = setInterval(() => { once(buildMissionTabs); if (($('hub-mbtns') && $('hub-mbtns').dataset.mg) || ++n > 60) clearInterval(iv); }, 150);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
