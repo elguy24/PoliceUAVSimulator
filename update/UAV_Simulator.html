@@ -5448,9 +5448,12 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         snd: { bpf: 78, blades: 2, tone: 0.55, noise: 0.95, whine: 0.04 }, propGuard: 0, dropper: 6, lidar: { range: [0.5, 100], powerLine: 35, fov: [360, 58], pps: 520000, wl: 905, eye: 'Class 1', upper: { range: [0.5, 25], fov: [60, 60] }, down: { range: [0.3, 8], fov: [60, 60] }, mmw: { fov: 45, wire12: 36, wire216: 50 } }
       },
       m30: {
+        // DJI official (study: /mnt/project-files/sim/drones/m30t/study.md): 470×585×215 mm, wheelbase 668 mm, 3.77 kg, MTOW 4.069 kg, 23 m/s, ascent 6 / descent 5 m/s,
+        // pitch 150°/s, yaw 100°/s, tilt 35° (25° with forward vision), wind 12 m/s, IP55, 41 min, gimbal pan ±90° / tilt −120…+45°, zoom 5–16× optical / 200× hybrid,
+        // IR 640×512 (1280×1024 SR) DFOV 61°, LRF 3–1200 m, FPV 1080p DFOV 161°, vision fwd 0.6–38 m / others 0.5–33 m, ToF 0.1–10 m, aux light effective 5 m
         id: 'm30', name: 'DJI Matrice 30T', short: 'M30T', mass: 3.77, mtow: 4.069, osd: 'p2', modes: ['N', 'S', 'ATTI'],
         maxSpeed: { N: 17, S: 23, ATTI: 23 }, ascent: { N: 6, S: 6, ATTI: 6 }, descent: { N: 5, S: 5, ATTI: 5 },
-        tilt: { N: 25, S: 35, ATTI: 35 }, yawRate: { N: 100, S: 150, ATTI: 100 }, pitchRate: 150,
+        tilt: { N: 35, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 150,
         windRes: 12, windTO: 12, ceiling: 7000, temp: [-20, 50], ip: 'IP55', flightMin: 41, volt: 26.1, mah: 5880, batteries: 2, batName: 'TB30', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 38, hasBeacon: true, acro: false, gimbal: 'M30T', gimbalRange: [-120, 45],
         zoomLevels: [1, 2, 5, 16, 50, 100, 200], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16], lrf: [3, 1200],
