@@ -10426,7 +10426,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         cadState = 2;
         if (state.inHub) { try { makeDroneThumbs(undefined, false); } catch (e) { console.warn('cad thumbs', e); } ['m300', 'm400', 'm30', 'mavic3t', 'avata2', 'g3'].forEach((d, i) => setTimeout(() => { try { if (state.inHub) makeDroneThumbs(d); } catch (e) {} }, 600 + i * 500)); }
         else buildDroneMesh();
-      }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); });
+      }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); if (state.inHub) try { makeDroneThumbs(undefined, false); } catch (e2) {} });
     }
     function applyCad(spec) {
       const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f]) return;
@@ -15291,6 +15291,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const bctx = big.getContext('2d'), id = bctx.createImageData(W * SS, Hh * SS);
         const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
         renderer.shadowMap.autoUpdate = false;
+        const cadPend = cadState === 1 || (cadState === 0 && !!THREE.GLTFLoader);
         ['m300', 'm400', 'm30', 'mavic3t', 'avata2', 'g3'].filter(d => !only || d === only).forEach(dId => {
           state.droneId = dId; buildDroneMesh(); droneGroup.traverse(o => { if (o.isMesh && o.userData.cs) o.castShadow = true; }); tsc.add(droneGroup); droneGroup.position.set(0, 0, 0); droneGroup.quaternion.identity(); droneGroup.visible = true;
           // only the airframe: no light glows, sprites, light cones or helper objects
@@ -15303,8 +15304,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(tsc, cam); renderer.readRenderTargetPixels(rt, 0, 0, W * SS, Hh * SS, buf); renderer.setRenderTarget(null);
           const rowB = W * SS * 4; for (let y = 0; y < Hh * SS; y++) id.data.set(buf.subarray((Hh * SS - 1 - y) * rowB, (Hh * SS - y) * rowB), y * rowB);
           bctx.putImageData(id, 0, 0); cx.drawImage(big, 0, 0, W, Hh);
-          const img = document.getElementById('thumb-' + dId); img.src = cv.toDataURL('image/jpeg', 0.9); img.classList.add('ok');
-          if (!fast) {   // live 360 turn on the card: keep a copy of this airframe for the small turntable view
+          const img = document.getElementById('thumb-' + dId); img.src = cv.toDataURL('image/jpeg', 0.9); if (!cadPend) img.classList.add('ok');   /* while the CAD airframes load, keep the card empty instead of flashing the old built-in model */
+          if (!fast && !cadPend) {   // live 360 turn on the card: keep a copy of this airframe for the small turntable view
             const o = droneGroup.clone(true); o.updateMatrixWorld(true);
             HUBLIVE[dId] = { cad: cadState === 2, obj: o, c: c.clone(), rad, v0: cam.position.clone().sub(c), tgt: new THREE.Vector3(c.x, c.y - rad * (dId === 'g3' ? 0.12 : 0.06), c.z), floorY: floor.position.y, ph: 0 };
           }
