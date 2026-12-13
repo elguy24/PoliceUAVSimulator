@@ -4787,6 +4787,8 @@ else
     /* every modal fits the window: the card scrolls inside instead of running off the screen */
     .fixed.inset-0 > .dji-card, .fixed.inset-0 > div.rounded-2xl { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
     .fixed.inset-0.items-center { align-items: center; }
+    #p2.tele-off .p2-pfd, #p2.tele-off .p2-expo, #p2.tele-off .p2-map, #p2.tele-off #p2-rtk, #p2.tele-off .p2-sat, #p2.tele-off #p2-rc, #p2.tele-off #p2-batt, #p2.tele-off #lidar-panel, #p2.tele-off #p2-ztxt, #p2.tele-off #p2-lrf { visibility: hidden !important; }
+    #btn-tele.on { background: rgba(16,185,129,.35); }
   </style>
 </head>
 <body>
@@ -4842,6 +4844,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <button class="p2-lbtn on" id="btn-oa" title="חיישני מניעת התנגשות [O]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a10 10 0 0116 0M7 18a6 6 0 0110 0"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg><span style="font-size:9px" id="oa-lbl">OA ON</span></button>
         <button class="p2-lbtn hidden" id="btn-mreset" title="איפוס המשימה — התחלה מחדש"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span style="font-size:8px">איפוס</span></button>
         <button class="p2-lbtn" id="btn-stealth" title="Stealth Mode — כיבוי כל הנורות [N]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-0.4 1-1.3 2.4-2.6 3.7M6.3 6.6C4.2 8 2.6 10 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.6-1.3M9.9 9.9a3 3 0 004.2 4.2"/></svg><span style="font-size:8px">STEALTH</span></button>
+        <button class="p2-lbtn" id="btn-tele" title="הסתרת נתוני טיסה וטלמטריה במסך [0]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg><span style="font-size:8px">DATA</span></button>
       </div>
       <div class="p2-views" id="p2-views">
         <button data-view="chase"><i class="vk">1</i><span>מצלמת מעקב</span></button>
@@ -5467,7 +5470,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         maxSpeed: { N: 8, S: 16, M: 27, ATTI: 16 }, ascent: { N: 6, S: 9, M: 9, ATTI: 6 }, descent: { N: 6, S: 9, M: 9, ATTI: 6 },
         tilt: { N: 25, S: 35, M: 85, ATTI: 35 }, yawRate: { N: 150, S: 240, M: 480, ATTI: 150 }, pitchRate: 480,
         windRes: 10.7, windTO: 10.7, ceiling: 5000, temp: [-10, 40], ip: null, flightMin: 23, volt: 14.76, mah: 2150, batteries: 1, batName: 'Avata 2', hotSwap: false,
-        hasThermal: false, hasZoom: false, hasLRF: false, hasOA: true, sensing: 'back', oaRange: 20, hasBeacon: false, acro: true, gimbal: 'Avata', gimbalRange: [-85, 80],
+        hasThermal: false, hasZoom: false, hasLRF: false, hasOA: true, sensing: 'down', oaRange: 0, hasBeacon: false, acro: true, gimbal: 'Avata', gimbalRange: [-85, 80],
         zoomLevels: [1], wideDfov: 155, irDfov: 60, irZoom: [1], lrf: null,
         angResp: 13, accelGain: 3.4, brakeGain: 5.0, dragQuad: 0.012, dragLin: 0.08, scale: 0.55, groundClearance: 0.09, dirSpeed: [1, 1, 1],
         snd: { bpf: 560, blades: 3, tone: 0.35, noise: 0.6, whine: 0.35 }, propGuard: 3
@@ -5510,12 +5513,13 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       armed: false, spoolUpTimer: 0, crashed: false, gpsLost: false, recActive: false, recTimer: 0, cscTimer: 0, disarmTimer: 0,
       batt: [100, 100], battery: 100, missionTimer: 0, missionActive: false, gateIdx: 0, pkgDropped: false, minimapExpanded: false,
       phase: 'idle', auto: null, auxMode: 'auto', beacon: true, lrfOn: false, videoMode: false, flightTime: 0, swaps: 0,
-      emg: {}, limits: { maxAlt: 120, fence: 500, rthAlt: 40, fs: 'rth', lowB: 30, critB: 15, rthB: 10, oa: true, score: true },
+      emg: {}, limits: { maxAlt: 120, fence: 500, rthAlt: 40, fs: 'rth', lowB: 30, critB: 10, rthB: 15, landB: 8, oa: true, score: true },
       dmg: null, isr: { lat: 31.7683, lon: 35.2137, name: 'ירושלים' },
       rcCfg: { thr: 1, yaw: 0, pit: 3, rol: 2, invThr: true, invYaw: false, invPit: true, invRol: false, modeSwAxis: -1, modeSwBtn: 4 }
     };
     try { const s = localStorage.getItem('dji_web_rc_cfg'); if (s) Object.assign(state.rcCfg, JSON.parse(s)); } catch (e) {}
     try { const s = localStorage.getItem('dji_sim_limits'); if (s) Object.assign(state.limits, JSON.parse(s)); } catch (e) {}
+    if (!state.limits.bv2) { state.limits.bv2 = 1; state.limits.critB = 10; state.limits.landB = 8; if ((state.limits.rthB ?? 15) <= 10) state.limits.rthB = 15; }   // 2026-12: critical at 10 %, forced landing at 8 % (Guy)
 
     // ==================== PROCEDURAL PBR & PROP BLUR TEXTURES ====================
     function makeGroundTex(size) {
@@ -5730,7 +5734,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         AU.windLP = ctx.createBiquadFilter(); AU.windLP.type = 'lowpass'; AU.windLP.frequency.value = 380;
         AU.windG = ctx.createGain(); AU.windG.gain.value = 0;
         ns2.connect(AU.windLP); AU.windLP.connect(AU.windG); AU.windG.connect(AU.master);
-        AU.rainHP = ctx.createBiquadFilter(); AU.rainHP.type = 'highpass'; AU.rainHP.frequency.value = 2500;
+        AU.rainHP = ctx.createBiquadFilter(); AU.rainHP.type = 'highpass'; AU.rainHP.frequency.value = 3200;
         AU.rainG = ctx.createGain(); AU.rainG.gain.value = 0;
         ns2.connect(AU.rainHP); AU.rainHP.connect(AU.rainG); AU.rainG.connect(AU.master); ns2.start();
         AU.vib = 0; AU.ready = true;
@@ -5764,7 +5768,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       if (!AU.ready) return;
       const ctx = audioCtx, t = ctx.currentTime, spec = DRONE_SPECS[state.droneId], S = spec.snd;
       const running = state.armed && !state.crashed && thr;
-      const amb = state.weather === 'rain' || state.weather === 'storm' ? (state.weather === 'storm' ? 0.18 : 0.1) : 0;
+      const amb = state.weather === 'rain' || state.weather === 'storm' ? (state.weather === 'storm' ? 0.055 : 0.03) : 0;   // rain hiss sits well under the rotor sound (Guy: it was louder than the drone)
       AU.rainG.gain.setTargetAtTime(state.muted ? 0 : amb, t, 0.3);
       const ws = curWind ? curWind.length() : 0;
       AU.windG.gain.setTargetAtTime(state.muted ? 0 : Math.min(0.35, ws * ws * 0.0016), t, 0.25);
@@ -9552,7 +9556,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'rng', l: 'מרחק בלימה כלפי מטה', min: 0.5, max: 3, step: 0.1, u: 'm', g: () => state.oaDB, s: v => { state.oaDB = v; if (state.oaDW < v + 0.5) state.oaDW = v + 0.5; } },
           { t: 'rng', l: 'מרחק התראה כלפי מטה', min: 1, max: 10, step: 0.5, u: 'm', g: () => state.oaDW, s: v => { state.oaDW = Math.max(v, state.oaDB + 0.5); } },
           { t: 'tog', l: 'הצג מפת מכ״ם במצפן', g: () => state.radar, s: v => { state.radar = v; } },
-          { t: 'inf', l: 'כיסוי חיישנים', v: () => spec.sensing === 'none' ? 'אין חיישני מכשולים' : spec.sensing === 'back' ? 'מטה ואחורה (0.5–20 מ׳)' : `כל הכיוונים (עד ${spec.oaRange} מ׳)` },
+          { t: 'inf', l: 'כיסוי חיישנים', v: () => spec.sensing === 'none' ? 'אין חיישני מכשולים' : spec.sensing === 'down' ? 'מטה בלבד (מצלמות ראייה + ToF תחתונים, ללא בלימה אופקית)' : spec.sensing === 'back' ? 'מטה ואחורה (0.5–20 מ׳)' : `כל הכיוונים (עד ${spec.oaRange} מ׳)` },
           { t: 'sel', l: 'אורות עזר תחתונים', o: [['auto', 'אוטומטי'], ['on', 'דולקים'], ['off', 'כבויים']], g: () => state.auxMode, s: v => { state.auxMode = v; } },
           { t: 'tog', l: 'נורת אזהרה (Beacon)', g: () => state.beacon, s: v => { state.beacon = v; } },
           { t: 'tog', l: 'נורות זרועות קדמיות', g: () => state.armLeds, s: v => { state.armLeds = v; } },
@@ -10346,8 +10350,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // drop the procedural airframe (keep the lights, the rotor groups and the gimbal pivot)
       const keep = new Set([spotlight, spotTarget, auxLight, auxTarget, gimbalPivot, ...rotors]);
       // navigation lights keep blinking: their glows move onto the LED windows of the real airframe
-      const LP = C.leds, navs = LP ? [...ledFront.map(l => [l, LP.f]), ...ledRear.map(l => [l, LP.r])] : [];
-      navs.forEach(([l, q]) => { const me = droneGroup.children.find(c => c.material === l.mat); if (!me) return; const sx = me.position.x < 0 ? -1 : 1, at = P([sx * q[0], q[1], q[2]]); me.position.copy(at); me.visible = false; l.glow.position.copy(at); keep.add(me); keep.add(l.glow); });
+      const LP = C.leds;
+      if (LP && !ledFront.length && !ledRear.length) {   // airframes built without procedural LEDs (Sentinel G3): make the 4 arm lights here
+        [[-1, LP.f, 1], [1, LP.f, 1], [-1, LP.r, 0], [1, LP.r, 0]].forEach(([sx, q, front]) => {
+          const mat = new THREE.MeshBasicMaterial({ color: front ? 0xff2020 : 0x22ff55, toneMapped: false }), m = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), mat);
+          m.position.set(sx * 0.1, 0, front ? -0.1 : 0.1); droneGroup.add(m);
+          const g = glowSprite(front ? 0xff2a2a : 0x2aff60, 0.045 * S); g.material.opacity = 0.7; droneGroup.add(g); (front ? ledFront : ledRear).push({ mat, glow: g }); ledGlows.push(g);
+        });
+      }
+      const navs = LP ? [...ledFront.map(l => [l, LP.f]), ...ledRear.map(l => [l, LP.r])] : [];
+      navs.forEach(([l, q]) => { const me = droneGroup.children.find(c => c.material === l.mat); if (!me) return; const sx = me.position.x < 0 ? -1 : 1, at = P([sx * q[0], q[1], q[2]]); me.position.copy(at); me.visible = false; l.glow.position.copy(at); l.glow.position.z += (q === LP.f ? -1 : 1) * 0.035 * k; l.glow.position.x += sx * 0.012 * k; /* just outside the LED window, so the arm / motor mesh does not swallow the glow up close */ keep.add(me); keep.add(l.glow); });
       if (!LP) { ledGlows.forEach(g => { g.visible = false; }); ledFront.length = ledRear.length = 0; }
       // top strobe beacon and bottom auxiliary lights keep working: snapped onto the real airframe's top / belly below
       const lamps = [...beaconParts.map(b => [b, 1]), ...auxParts.map(a => [a, -1])].map(([L, dir]) => [L, dir, droneGroup.children.find(c => c.material === L.mat)]).filter(e => e[2]);
@@ -10359,7 +10371,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         lamps.forEach(([L, dir, me]) => {
           const q = dir > 0 ? C.bea : C.aux; if (!q) { droneGroup.remove(me); droneGroup.remove(L.glow); return; }
           const at = dir > 0 ? P(q) : P([(sx.a++ % 2 ? 1 : -1) * q[2], q[0], q[1]]);
-          me.position.copy(at).y += dir * 0.002; L.glow.position.copy(at).y += dir * 0.006;
+          me.position.copy(at).y += dir * 0.002; L.glow.position.copy(at).y += dir * 0.03 * k;
           (dir > 0 ? kept.b : kept.a).push(L);
         });
         beaconParts.length = 0; auxParts.length = 0; beaconParts.push(...kept.b); auxParts.push(...kept.a);
@@ -11383,6 +11395,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (k === 'KeyK') toggleLrf();
       if (k === 'KeyY') toggleTrack();
       if (k === 'KeyN') toggleStealth();
+      if (k === 'Digit0') toggleTele();
       if (k === 'KeyJ') { const pk = palKeys(); TH.pal = pk[(pk.indexOf(TH.pal) + 1) % pk.length]; savePrefs(); showToast('פלטה תרמית: ' + PALETTES[TH.pal][0]); }
       if (k === 'KeyO') toggleOA();
       if (k === 'KeyP') { if (state.dropCam && hasDropper()) releaseCapsule(); else state.snap = true; }
@@ -11604,7 +11617,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (target !== state.flightMode) setFlightMode(target);
         }
       }
-      if (state.emg.rc) { thr = yaw = pit = rol = gimb = 0; }
+      if (state.emg.rc || state.linkDrop) { thr = yaw = pit = rol = gimb = 0; }
       return { thr, yaw, pit, rol, gimb };
     }
 
@@ -11701,7 +11714,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (dist > 40) continue;
         let rel = Math.atan2(dx, -dz) + yaw; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const s = Math.floor(rel / (Math.PI / 6)) % 12;
-        if (spec.sensing === 'back' && (s < 5 || s > 7)) continue;
+        if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
         if (dist > spec.oaRange) continue;
         oaSectors[s] = Math.min(oaSectors[s], dist);
       }
@@ -11710,14 +11723,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (b.top < y0 - 0.2) continue;
           const [d, , , px, pz] = rmEdge(b, craft.pos.x, craft.pos.z); if (d > Math.min(40, spec.oaRange)) continue;
           let rel = Math.atan2(px - craft.pos.x, -(pz - craft.pos.z)) + yaw; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-          const s = Math.floor(rel / (Math.PI / 6)) % 12; if (spec.sensing === 'back' && (s < 5 || s > 7)) continue;
+          const s = Math.floor(rel / (Math.PI / 6)) % 12; if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
           oaSectors[s] = Math.min(oaSectors[s], d);
         }
       }
       if (G3 && G3.on && G3.loaded) {   // real-world buildings / terrain from the Google 3D tiles
         const R = Math.min(spec.oaRange, 40);
         for (let s = 0; s < 12; s++) {
-          if (spec.sensing === 'back' && (s < 5 || s > 7)) continue;
+          if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
           const a = (s + 0.5) * Math.PI / 6 - yaw; _g3d.set(Math.sin(a), 0, -Math.cos(a));
           G3.ray.set(craft.pos, _g3d); G3.ray.far = R; const h = G3.ray.intersectObject(G3.tiles.group, true);
           if (h.length) oaSectors[s] = Math.min(oaSectors[s], h[0].distance);
@@ -11737,7 +11750,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function oaLimit(vDes, spec) {
       oaBraking = false;
-      if (!spec.hasOA || !state.oaOn || !state.limits.oa || state.emg.vision || state.flightMode !== 'N') return vDes;
+      if (!spec.hasOA || !state.oaOn || !state.limits.oa || state.emg.vision || state.flightMode !== 'N' || spec.sensing === 'down') return vDes;   // Avata 2: downward vision only, no horizontal braking
       const sp = vDes.length(); if (sp < 0.2) return vDes;
       const y0 = craft.pos.y - spec.groundClearance;
       const dir = tv2.copy(vDes).divideScalar(sp);
@@ -11792,10 +11805,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         state.battNeed = { rth: rthNeed, land: landNeed };
         const beep = (k, seq, every) => { const t = performance.now(); if (!bs[k] || t - bs[k] > every) { bs[k] = t; djiBeep(seq); } };
         if (B <= L.lowB && !bs.low) { bs.low = true; showToast('אזהרת סוללה נמוכה — חזור הביתה או נחת בהקדם'); logEvent(`אזהרת סוללה נמוכה (${B.toFixed(0)}%)`, 'warn'); }
-        if (B <= critB && !bs.crit) { bs.crit = true; showToast('סוללה קריטית — לא בטוח להמשיך לטוס, נחת מיד!'); logEvent(`אזהרת סוללה קריטית (${B.toFixed(0)}%)`, 'err'); }
-        if (!bs.forced && (B <= landNeed || B <= 3)) {
+        if (B <= critB && !bs.crit) { bs.crit = true; showToast(`מצב סוללה קריטי (${critB}%): נחת מיד! ב-${L.landB ?? 8}% תתחיל נחיתה כפויה במקום`); logEvent(`אזהרת סוללה קריטית (${B.toFixed(0)}%)`, 'err'); }
+        if (!bs.forced && (B <= (L.landB ?? 8) || B <= Math.min(landNeed, 6))) {
           bs.forced = true; state.critLand = true; state.auto = 'land'; state.autoForced = true; state.lowRthDone = true;
-          showToast('סוללה קריטית — נחיתה אוטומטית. לא ניתן לבטל: ניתן להזיז את הרחפן לצדדים'); logEvent(`נחיתה אוטומטית בסוללה קריטית (${B.toFixed(0)}%)`, 'err');
+          showToast('סוללה קריטית: נחיתה כפויה במקום. מקלות: תזוזה לצדדים, הרמת גז מאטה את הירידה ומחזיקה ריחוף (לא ניתן לבטל)'); logEvent(`נחיתה אוטומטית בסוללה קריטית (${B.toFixed(0)}%)`, 'err');
         } else if (!bs.forced && !state.lowRthDone && gpsOK && state.auto !== 'rth' && state.auto !== 'land' && (B <= rthNeed || B <= L.rthB)) {
           state.lowRthActive = true;
           if (state.lowRthT === undefined) { state.lowRthT = 10; logEvent(`Smart RTH — הסוללה מספיקה רק לחזרה הביתה (${B.toFixed(0)}%)`, 'warn'); }
@@ -11821,7 +11834,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (state.auto === 'land' && state.critLand) {
         out.vel = null;   // horizontal = pilot's sticks
         const base = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.6 : -0.6;
-        out.vy = inp.thr > 0.1 && state.battery > 0.5 ? Math.min(1, inp.thr * 1.2) : inp.thr < -0.1 ? Math.min(base, inp.thr * (spec.descent.N || 3)) : base;
+        // like DJI: the descent can't be cancelled, but throttle-up fights it (half stick ≈ half the sink rate, full stick holds a hover, the last 15 % of stick climbs at most 0.5 m/s)
+        out.vy = inp.thr > 0.05 && state.battery > 0.5 ? (inp.thr < 0.85 ? base * (1 - inp.thr / 0.85) : (inp.thr - 0.85) / 0.15 * 0.5) : inp.thr < -0.1 ? Math.min(base, inp.thr * (spec.descent.N || 3)) : base;
         if (state.agl < 2 && isWaterAt(craft.pos.x, craft.pos.z) && (!state._lpT || performance.now() - state._lpT > 3000)) { state._lpT = performance.now(); showToast('נחיתה כפויה מעל מים — הזז את הרחפן ליבשה!'); }
       }
       else if (state.auto === 'land') { out.vy = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.6 : -0.5; if (state.landProt && !state.autoForced && state.agl < 1.2 && isWaterAt(craft.pos.x, craft.pos.z)) { out.vy = 0; if (!state._lpT || performance.now() - state._lpT > 4000) { state._lpT = performance.now(); showToast('הגנת נחיתה: משטח לא מתאים (מים) — הזז את הרחפן'); } } }
@@ -12190,7 +12204,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (-targetVy > lim) targetVy = -lim;
         }
         if (spec.hasOA && state.oaOn && state.limits.oa && !state.emg.vision && md === 'N' && spec.sensing !== 'none') {
-          if (targetVy > 0 && state.oaUp < 99) { const al = Math.sqrt(2 * 3 * Math.max(0, state.oaUp - state.oaUB)); if (targetVy > al) { targetVy = al; oaBraking = true; } }
+          if (targetVy > 0 && state.oaUp < 99 && spec.sensing !== 'down') { const al = Math.sqrt(2 * 3 * Math.max(0, state.oaUp - state.oaUB)); if (targetVy > al) { targetVy = al; oaBraking = true; } }
           if (targetVy < -0.7 && state.phase === 'air' && state.oaDown < state.oaDB + 0.5 && !state.auto) targetVy = -0.7;   // slows to a gentle descent near the surface (landing still possible)
         }
         if (mode !== 'ATTI') {
@@ -12428,7 +12442,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const EMG = [
       ['motor', 'כשל מנוע', '⚙'], ['prop', 'פגיעה במדחף (רעידות)', '🌀'], ['gps', 'אובדן GPS (ATTI)', '🛰'], ['compass', 'הפרעת מצפן', '🧭'],
       ['rc', 'אובדן קשר RC', '📡'], ['video', 'אובדן שידור וידאו', '📺'], ['batlow', 'סוללה קריטית', '🔋'], ['cell', 'כשל תא סוללה', '⚡'],
-      ['gust', 'משב רוח חזק', '💨'], ['imu', 'שגיאת IMU', '📐'], ['vision', 'כשל חיישני ראייה', '👁'], ['spoof', 'ספופינג GNSS (הטעיית מיקום)', '🎭'], ['rain', 'טיסה בגשם (חדירת מים)', '🌧']
+      ['gust', 'משב רוח חזק', '💨'], ['imu', 'שגיאת IMU', '📐'], ['vision', 'כשל חיישני ראייה', '👁'], ['spoof', 'ספופינג GNSS (הטעיית מיקום)', '🎭'], ['link', 'קשר לסירוגין (אובדן חלקי)', '📶'], ['rain', 'טיסה בגשם (חדירת מים)', '🌧']
     ];
     state.pendingEmg = [];
     function triggerEmg(id, on = true) {
@@ -12439,10 +12453,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (id === 'prop') { state.dmg.props[mi] = 0.45; applyDamageVisuals(); }
       if (id === 'gps') { state.gpsLost = true; }
       if (id === 'rain') {
-        const ip = /^IP\d\d$/.test(spec.ip || '') ? spec.ip : '', rate = /^IP[5-6]/.test(ip) ? 0.05 : /^IP4/.test(ip) ? 0.22 : 1;
+        const ip = /^IP\d\d$/.test(spec.ip || '') ? spec.ip : '', wd = ip ? +ip[3] : 0, rate = wd >= 4 ? 0 : wd >= 3 ? 0.3 : 1;   // 2nd IP digit = water: 4 splashing (M300 IP45), 5 water jets (M400 / M30T IP55): rated for flight in rain, no ingress
         state.rainEmg = { t: 0, water: 0, rate, prevWeather: state.weather, stage: 0 };
         state.weather = 'rain'; applyEnv(); const sel = document.getElementById('env-weather'); if (sel) sel.value = 'rain';
-        showToast(ip ? `גשם — ${spec.short} בעל תקן ${ip}: ${rate < 0.1 ? 'עמיד לגשם, חיישני הראייה עלולים להיפגע' : 'עמידות חלקית — הגבל את משך הטיסה'}` : `גשם — ל-${spec.short} אין תקן IP! נחת בהקדם`);
+        showToast(ip && rate === 0 ? `גשם: ${spec.short} בתקן ${ip}, מאושר לטיסה בגשם. מים לא יחדרו, אבל חיישני הראייה והמצלמה מושפעים` : ip ? `גשם: ${spec.short} בתקן ${ip}, עמידות חלקית בלבד. הגבל את משך הטיסה` : `גשם: ל-${spec.short} אין תקן עמידות למים. נחת בהקדם!`);
       }
       if (id === 'spoof') {
         // GNSS spoofing: the receiver keeps a "valid" fix (fewer satellites, icon stays white) but the solution is pulled away.
@@ -12482,8 +12496,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (R.water > 55) step(4, () => { logEvent('גשם: כשל מערכת — השבתת מנועים', 'err'); state.dmg.motors = state.dmg.motors.map(m => m * 0.2); });
       if (state.phase === 'air') state.battery = Math.max(0, state.battery - dt * 0.012); // extra power draw in rain
     }
+    // intermittent partial link loss (interference / obstruction / antenna orientation): weak bars, short RC dropouts in which
+    // the aircraft brakes and hovers, video freezes / breaks up. Dropouts stay under ~2.5 s, so the 3 s failsafe rarely fires.
+    function stepLinkEmg(dt) {
+      if (!state.emg.link) { if (state.linkDrop || state.linkVid) { state.linkDrop = state.linkVid = false; } state.linkE = null; return; }
+      const L = state.linkE || (state.linkE = { t: 0, next: 1 + Math.random() * 3, dur: 0, vid: 0 });
+      if (L.dur > 0) { L.dur -= dt; if (L.dur <= 0) { state.linkDrop = false; L.next = 2 + Math.random() * 7; } }
+      else if ((L.next -= dt) <= 0) { L.dur = 0.3 + Math.random() * 2.2; state.linkDrop = true; if (Math.random() < 0.3) logEvent('קשר RC לסירוגין: נתק של ' + L.dur.toFixed(1) + ' שנ׳', 'warn'); }
+      if (L.vid > 0) { L.vid -= dt; if (L.vid <= 0) state.linkVid = false; } else if (state.linkDrop || Math.random() < dt * 0.35) { state.linkVid = true; L.vid = 0.2 + Math.random() * (state.linkDrop ? 1.6 : 0.6); }
+    }
     function stepEmergencies(dt) {
-      stepRainEmg(dt);
+      stepRainEmg(dt); stepLinkEmg(dt);
       for (let i = state.pendingEmg.length - 1; i >= 0; i--) { const p = state.pendingEmg[i]; p.t -= dt; if (p.t <= 0) { state.pendingEmg.splice(i, 1); triggerEmg(p.id); if (p.asg) asgDone(p.asg); } }
     }
 
@@ -13082,10 +13105,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         float d=texture2D(tDepth,uv).r, z=lin(d); bool sky=d>=0.99999;
         if(uDOF>0.0){
           float f=uFocD>0.0?uFocD:texture2D(tFocus,vec2(0.5)).r, zz=sky?2000.0:z;
-          // thin-lens circle of confusion around the focus plane (the drone in chase / pilot view): a sharp band from 0.7f to 1.35f keeps the whole aircraft crisp,
-          // then the background softens gradually towards infinity and very close foreground (grass at the bottom of the frame) softens a little
-          float far=clamp((1.0-1.35*f/max(zz,0.01))*1.25,0.0,1.0), nr=clamp((0.7*f-zz)/max(0.7*f,0.01),0.0,1.0)*0.55;
-          float coc=max(far,nr);
+                    // distance-only softening (Guy): the aircraft and everything near it stay sharp; blur starts well beyond the focus distance and grows slowly toward the horizon
+          float d0=max(3.0*f,70.0), coc=clamp((zz-d0)/(d0*5.0),0.0,1.0)*0.85;
           if(coc>0.01){ vec3 acc=col; float rad=coc*uDOF; vec2 px=1.0/uRes;
             for(int i=0;i<12;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+0.5)/12.0)*rad; acc+=T(uv+vec2(cos(a),sin(a))*r*px); }
             col=mix(col,acc/13.0,smoothstep(0.0,0.5,coc)); }
@@ -13270,7 +13291,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
       const mainCam = state.inHub ? camera : state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera;
       if (Math.abs(mainCam.aspect - W / H) > 1e-3) { mainCam.aspect = W / H; mainCam.updateProjectionMatrix(); }
-      const vl = state.emg.video && onboard;
+      const vl = (state.emg.video || state.linkVid) && onboard;
       if (vl !== state._vl) { state._vl = vl; document.getElementById('vlost').classList.toggle('hidden', !vl); }
       const dVis = !onboard, gDead = state.dmg.gimbal <= 0.05 && state.view === 'gimbal';
       droneGroup.visible = dVis;
@@ -13288,7 +13309,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           pc.aspect = r.width / r.height; pc.updateProjectionMatrix();
           renderer.setScissorTest(true); renderer.setScissor(r.left, H - r.bottom, r.width, r.height); renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
           droneGroup.visible = false;
-          if (state.emg.video || (pc === gimbalCam && state.dmg.gimbal <= 0.05)) { renderer.setClearColor(0x000000, 1); renderer.clear(); }
+          if (state.emg.video || state.linkVid || (pc === gimbalCam && state.dmg.gimbal <= 0.05)) { renderer.setClearColor(0x000000, 1); renderer.clear(); }
           else if (pc === gimbalCam && state.lens === 'thermal') renderThermal(pc, r.left, H - r.bottom, r.width, r.height);
           else { const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, pc); renderer.shadowMap.autoUpdate = au; }
           renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
@@ -14670,6 +14691,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.phase === 'falling') w.push(['Aircraft out of control!', 'err']);
       if (state.phase === 'tumble') w.push(['Crash detected — motors stopped', 'err']);
       if (state.emg.rc) w.push(['RC signal lost', 'err']);
+      else if (state.emg.link) w.push([state.linkDrop ? 'RC signal lost' : 'Weak RC / video signal. Adjust antennas', state.linkDrop ? 'err' : 'warn']);
       if (state.gpsLost || state.emg.gps) w.push(['GNSS signal weak — ATTI mode', 'err']);
       if (spoofOn() && state.spoof.jumped && state.flightMode !== 'ATTI') w.push(['GNSS positioning abnormal. Fly with caution', 'warn']);
       if (state.emg.compass) w.push(['Compass error — exit P-GPS mode', 'err']);
@@ -14719,7 +14741,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function drawFpvPFD() {
       const spec = DRONE_SPECS[state.droneId], on = !state.inHub && state.view === 'fpv' && spec.osd !== 'gg';
       if (!PFD.cv) { if (!on) return; const c = document.createElement('canvas'); c.id = 'pfd'; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3'; document.body.appendChild(c); PFD.cv = c; PFD.g = c.getContext('2d'); }
-      const c = PFD.cv, g = PFD.g; c.style.display = on ? 'block' : 'none'; if (!on) return;
+      const c = PFD.cv, g = PFD.g; c.style.display = on && !state.teleOff ? 'block' : 'none'; if (!on || state.teleOff) return;
       const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -14773,7 +14795,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         set('p2-status', st); $('p2-status').className = 'p2-status ' + sc;
         $('p2-rtk').classList.toggle('hidden', state.rtkOn === false || spec.id === 'mavic3t' || state.gpsLost || state.emg.gps || state.flightMode === 'ATTI');
         set('p2-sat', state.flightMode === 'ATTI' ? 0 : state.gpsLost || state.emg.gps ? 3 : spoofOn() ? 10 + (Math.floor(state.flightTime / 7) % 3) : 19 + (Math.floor(state.flightTime / 20) % 6));
-        $('p2-rc').classList.toggle('bad', !!state.emg.rc); set('p2-rcbars', state.emg.rc ? '✕' : dist > 2000 ? '▮▮▯' : '▮▮▮');
+        $('p2-rc').classList.toggle('bad', !!state.emg.rc); set('p2-rcbars', state.emg.rc || state.linkDrop ? '✕' : state.emg.link ? '▮▯▯' : dist > 2000 ? '▮▮▯' : '▮▮▮');
         const cls = b => b <= (state.limits.critB ?? 15) ? 'crit' : b <= state.limits.lowB ? 'low' : '';
         const bh = spec.batteries > 1 ? state.batt.map(b => `<span class="p2-bcell ${cls(b)}">${Math.round(b)}</span>`).join('') : `<span class="p2-bcell ${cls(state.battery)}" style="min-width:16px;padding:0 2px">▮</span><span class="p2-bsingle">${Math.round(state.battery)}%<br>${state.volt.toFixed(1)}V</span>`;
         if ($('p2-batt').innerHTML !== bh) $('p2-batt').innerHTML = bh;
@@ -15351,7 +15373,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function toggleOA() {
       const spec = DRONE_SPECS[state.droneId];
       state.oaOn = !state.oaOn; playTone(state.oaOn ? 880 : 440, 0.08);
-      showToast(state.oaOn ? `חישת מכשולים פעילה${spec.sensing === 'back' ? ' (ב-Avata 2: לאחור ולמטה בלבד)' : ''} · בלימה במצב N` : 'חישת מכשולים כבויה — אין בלימה אוטומטית!');
+      showToast(state.oaOn ? `חישת מכשולים פעילה${spec.sensing === 'down' ? ' (ב-Avata 2: חיישנים תחתונים בלבד, ללא בלימה מפני מכשולים)' : spec.sensing === 'back' ? ' (לאחור ולמטה בלבד)' : ''} · בלימה במצב N` : 'חישת מכשולים כבויה — אין בלימה אוטומטית!');
       logEvent('חישת מכשולים ' + (state.oaOn ? 'הופעלה' : 'כובתה'), state.oaOn ? 'info' : 'warn');
       document.getElementById('btn-oa').classList.toggle('on', state.oaOn); document.getElementById('oa-lbl').textContent = state.oaOn ? 'OA ON' : 'OA OFF';
       document.querySelector('[data-act=oa]').textContent = '🛡 חיישני התנגשות: ' + (state.oaOn ? 'פעילים' : 'כבויים');
@@ -15359,6 +15381,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('btn-oa').addEventListener('click', toggleOA);
     document.getElementById('btn-mreset').addEventListener('click', () => { ['score-card', 'exam-card'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.add('hidden'); }); document.querySelectorAll('.exam-card').forEach(e => { const o = e.closest('.fixed'); if (o) o.remove(); }); resetCraft(); buildMission(); showToast('המשימה אופסה — מתחילים מחדש'); logEvent('איפוס משימה'); });
     document.getElementById('btn-stealth').addEventListener('click', () => toggleStealth());
+    function toggleTele(force) { state.teleOff = force ?? !state.teleOff; document.getElementById('p2').classList.toggle('tele-off', state.teleOff); document.getElementById('btn-tele').classList.toggle('on', state.teleOff); state.fpvHide = state.teleOff; showToast(state.teleOff ? 'נתוני הטיסה מוסתרים (0 להצגה)' : 'נתוני הטיסה מוצגים'); }
+    document.getElementById('btn-tele').addEventListener('click', () => toggleTele());
     document.querySelectorAll('#los-zoom [data-lz]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLosZoom(b.dataset.lz); }));
     setLosZoom('auto');
     // ---- free look: hold the mouse wheel (middle button) and move the mouse to orbit the camera around the aircraft ----
