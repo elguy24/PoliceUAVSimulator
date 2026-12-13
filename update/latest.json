@@ -1,7 +1,7 @@
 {
- "version": "1.9.19",
+ "version": "1.9.20",
  "html": "UAV_Simulator.html",
- "sha256": "e508d83ca3ec80839ccd57957eb5727537f65c105cbf5efe32e9e4522a0691f0",
- "size": 24601044,
- "notes": "M400 עם מצלמת H30T; משימת המפגינים הוסרה"
+ "sha256": "e23d1feeda7c1b6576dd2cf0dc5743e711692d4e7cf2e17a3328cba71056b558",
+ "size": 24601719,
+ "notes": "Mavic 3T: זום אופטי 7×, 10 פלטות תרמיות רשמיות"
 }

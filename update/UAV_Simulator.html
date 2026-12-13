@@ -5461,12 +5461,15 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         snd: { bpf: 128, blades: 2, tone: 0.6, noise: 0.85, whine: 0.08 }, propGuard: 0
       },
       mavic3t: {
+        // DJI official (study: /mnt/project-files/sim/drones/mavic3t/study.md, enterprise.dji.com/mavic-3-enterprise/specs): 920 g, MTOW 1050 g, N 15 / S fwd 21 side 20 back 19 m/s,
+        // ascent 6/8, descent 6, tilt 30/35°, max angular velocity 200°/s, wind 12 m/s, 45 min, 5000 mAh 15.4 V, gimbal tilt −90…+35° (no pan), wide 48 MP DFOV 84°,
+        // tele 12 MP 162 mm eq. (≈7× optical, 56× hybrid), IR 640×512 DFOV 61° 28× digital, 10 palettes (no Red Hot), vision fwd 0.5–20 m. Yaw rate per mode: not published (estimate).
         id: 'mavic3t', name: 'DJI Mavic 3T', short: 'Mavic 3T', mass: 0.92, mtow: 1.05, osd: 'p2', modes: ['N', 'S', 'ATTI'],
         maxSpeed: { N: 15, S: 21, ATTI: 21 }, ascent: { N: 6, S: 8, ATTI: 6 }, descent: { N: 6, S: 6, ATTI: 6 },
         tilt: { N: 30, S: 35, ATTI: 35 }, yawRate: { N: 90, S: 200, ATTI: 90 }, pitchRate: 200,
         windRes: 12, windTO: 12, ceiling: 6000, temp: [-10, 40], ip: null, flightMin: 45, volt: 15.4, mah: 5000, batteries: 1, batName: 'Mavic 3E', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: false, hasOA: true, sensing: 'omni', oaRange: 20, hasBeacon: true, acro: false, gimbal: 'M3T', gimbalRange: [-90, 35],
-        zoomLevels: [1, 2, 5.6, 14, 28, 56], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16, 28], lrf: null,
+        zoomLevels: [1, 2, 7, 14, 28, 56], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16, 28], lrf: null, irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
         angResp: 10, accelGain: 2.6, brakeGain: 4.2, dragQuad: 0.016, dragLin: 0.1, scale: 0.72, groundClearance: 0.12, dirSpeed: [1, 20 / 21, 19 / 21],
         snd: { bpf: 205, blades: 2, tone: 0.5, noise: 0.7, whine: 0.12 }, propGuard: 0
       },
