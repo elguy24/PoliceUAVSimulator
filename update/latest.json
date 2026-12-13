@@ -1,7 +1,7 @@
 {
- "version": "1.9.15",
+ "version": "1.9.16",
  "html": "UAV_Simulator.html",
- "sha256": "93d2f73a5a9bc89cce37bc34c30aeb63dbd8ffd043620c2893a99c1a55a8b54e",
- "size": 24230045,
- "notes": "מצלמת ה-G3 (Kfir) בתצוגת תחנת השליטה של Sentinel: EO/IR, זום x40, מעקב, איכון מטרה, GEO HOLD וקריאת לוחיות רישוי"
+ "sha256": "a9231c6210d6c77d00e358fbdeb9056151f50d0422ee149529c731674ab0bf2b",
+ "size": 24231215,
+ "notes": "Matrice 300: מצב P, עמידות רוח 15 מ'/ש', נוריות סטטוס לפי המדריך (RTK, S, אובדן שלט), תאורת עזר מתחת ל-5 מ'"
 }

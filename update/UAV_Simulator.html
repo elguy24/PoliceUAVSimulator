@@ -5421,10 +5421,14 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     // Official figures (DJI spec sheets): speeds m/s, angles deg, DFOV deg. N/S/ATTI for enterprise, N/S/M for Avata 2.
     const DRONE_SPECS = {
       m300: {
-        id: 'm300', name: 'DJI Matrice 300 RTK', short: 'M300 RTK', mass: 6.3, mtow: 9, osd: 'p2', modes: ['N', 'S', 'ATTI'],
+        // DJI official (study: /mnt/project-files/sim/drones/m300/study.md): 810×670×430 mm, wheelbase 895 mm, 6.3 kg with 2× TB60, MTOW 9 kg,
+        // P 17 / S 23 m/s, ascent 6, descent 5 m/s, pitch 300°/s, yaw 100°/s, tilt 30° (25° with forward vision), wind 15 m/s (12 at take-off/landing),
+        // IP45, −20…50 °C, 55 min, ceiling 5000 m (7000 m with high-altitude props), vision 0.7–40 m fwd/back, 0.6–30 m sides/up/down, ToF 0.1–8 m.
+        // The RC flight-mode switch is P / S / T (DJI's "N" = P on this aircraft).
+        id: 'm300', name: 'DJI Matrice 300 RTK', short: 'M300 RTK', mass: 6.3, mtow: 9, osd: 'p2', modes: ['N', 'S', 'ATTI'], modeLbl: { N: 'P' },
         maxSpeed: { N: 17, S: 23, ATTI: 23 }, ascent: { N: 5, S: 6, ATTI: 6 }, descent: { N: 4, S: 5, ATTI: 4 },
         tilt: { N: 30, S: 30, ATTI: 30 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 300,
-        windRes: 12, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP45', flightMin: 55, volt: 52.8, mah: 5935, batteries: 2, batName: 'TB60', hotSwap: true,
+        windRes: 15, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP45', flightMin: 55, volt: 52.8, mah: 5935, batteries: 2, batName: 'TB60', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 40, hasBeacon: true, acro: false, gimbal: 'H20T', gimbalRange: [-120, 30],
         zoomLevels: [1, 2, 4, 8, 23, 50, 100, 200], wideDfov: 82.9, irDfov: 40.6, irZoom: [1, 2, 4, 8], lrf: [3, 1200],
         angResp: 6.5, accelGain: 1.5, brakeGain: 2.6, dragQuad: 0.014, dragLin: 0.06, scale: 1.35, groundClearance: 0.49, dirSpeed: [1, 1, 1],
@@ -10679,14 +10683,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (lowB) setL(L, 0xff2020, ((t * 1.5) % 1) < 0.5);
         else if (atti) setL(L, 0xffd000, ((t * 1.2) % 1) < 0.5);
         else if (state.flightMode === 'M') setL(L, 0x33aaff, dbl);
-        else setL(L, 0x22ff55, state.armed ? ((t * 2) % 1) < 0.5 : dbl);
+        else if (spec.osd === 'p2' && (state.emg.rc || state.linkDrop)) setL(L, 0xffd000, fast);   /* RC signal lost: fast yellow */
+        else if (spec.osd === 'p2' && state.rtkOn !== false && /^(m300|m400|m30)$/.test(spec.id) && !state.gpsLost && !state.emg.gps) setL(L, ((t * 1.25) % 1) < 0.5 ? 0x22ff55 : 0x2f6bff, true);   /* RTK in use: alternating green / blue */
+        else if (spec.osd === 'p2' && state.flightMode === 'S') setL(L, 0x22ff55, fast);   /* S mode: fast green */
+        else setL(L, 0x22ff55, state.armed ? ((t * 2) % 1) < 0.5 : dbl);   /* P/N with GNSS: slow green */
       });
       const bOn = !state.stealth && state.beacon && spec.hasBeacon && (((t * 0.9) % 1) < 0.05 || (((t * 0.9) % 1) > 0.14 && ((t * 0.9) % 1) < 0.19));
       beaconParts.forEach(b => { b.mat.color.setHex(bOn ? 0xffffff : 0x444444); b.glow.visible = bOn; b.glow.scale.setScalar(b.glow.userData.base * Math.min(1 + dist / 6, 40)); });
       // DJI auxiliary bottom light: AUTO turns on in low light during take-off / landing (below ~5 m) — ON / OFF manual
       const agl = craft.pos.y - spec.groundClearance - terrainHeight(craft.pos.x, craft.pos.z);
       const dark = sunElev < 0.12 || state.weather === 'storm' || state.weather === 'fog';
-      const auxOn = !state.crashed && !state.stealth && (state.auxMode === 'on' || (state.auxMode === 'auto' && (dark || sunElev < 0.12 || state.weather === 'fog' || state.weather === 'storm') && state.armed && agl < 6));
+      const auxOn = !state.crashed && !state.stealth && (state.auxMode === 'on' || (state.auxMode === 'auto' && (dark || sunElev < 0.12 || state.weather === 'fog' || state.weather === 'storm') && state.armed && agl < 5));
       state.auxActive = auxOn;
       auxParts.forEach(a => { a.mat.color.setHex(auxOn ? 0xffffff : 0x333333); a.glow.visible = auxOn; });
       auxLight.intensity = auxOn ? 3.2 : 0;
@@ -15062,7 +15069,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return w;
     }
     function statusLine(spec) {
-      const mode = (state.gpsLost || state.emg.gps) && state.flightMode !== 'M' ? 'ATTI' : state.flightMode;
+      const mode0 = (state.gpsLost || state.emg.gps) && state.flightMode !== 'M' ? 'ATTI' : state.flightMode, mode = ((DRONE_SPECS[state.droneId] || {}).modeLbl || {})[mode0] || mode0;
       if (state.crashed) return ['Aircraft crashed', 'err'];
       if (state.phase === 'falling') return ['Aircraft out of control', 'err'];
       if (!state.armed) return [mode === 'ATTI' ? 'Ready to GO (ATTI)' : 'Ready to GO (GPS)', mode === 'ATTI' ? '' : 'ok'];
@@ -15071,7 +15078,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.auto === 'takeoff') return ['Taking off', ''];
       if (state.auto === 'hover') return ['Hovering — RC lost', 'err'];
       if (state.phase !== 'air') return [`${mode} mode - Motors started`, 'ok'];
-      return [`${mode} mode - ${({ N: 'GPS', S: 'Sport', ATTI: 'Attitude', M: 'Manual' })[mode] || mode}`, mode === 'ATTI' ? 'err' : ''];
+      return [`${mode} mode - ${({ N: 'GPS', S: 'Sport', ATTI: 'Attitude', M: 'Manual' })[mode0] || mode}`, mode0 === 'ATTI' ? 'err' : ''];
     }
     function showBanner(id, txt) { const e = $(id); if (!e) return; if (txt) { e.textContent = txt; e.classList.remove('hidden'); } else e.classList.add('hidden'); }
     let hudT = 0, mapT = 0;
