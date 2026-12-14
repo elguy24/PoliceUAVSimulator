@@ -1,7 +1,7 @@
 {
- "version": "1.9.59",
+ "version": "1.9.60",
  "html": "UAV_Simulator.html",
- "sha256": "d6c60ca44de3c349ccdc2fed3e61095f3a141a398ada8c5f24d1fb8f14364ebf",
- "size": 36813440,
- "notes": "FlyCart 100: האפור זהה למטריס 4, הסוללות באותו אפור, הפס השחור בגוף נצבע"
+ "sha256": "efe92266bb6007c5e410616ebd68fbdd08ba4acbd7f5e753bcb90af078a5ad06",
+ "size": 36813692,
+ "notes": "FlyCart 100: הסוללות באפור של מטריס 4 (תוקנה תאורה הפוכה), הפס השחור בתורן ה-GNSS נצבע אפור"
 }
