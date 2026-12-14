@@ -6079,8 +6079,10 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
       // scaled up by CSS; the HUD / text stay sharp because they are HTML. Raise "res" in the graphics menu for a sharper (slower) picture.
       const cap = Math.sqrt(3.7e6 * rs * rs / Math.max(1, window.innerWidth * window.innerHeight));
+      if (typeof state !== 'undefined' && state.inHub) return Math.max(0.35, Math.min(base, cap) * 0.5);   // PERF: the menu background sits under a dark blurred overlay
       return Math.max(0.5, Math.min(base, cap) * (gfx.dyn !== false ? DYN.k : 1));
     }
+    function applyPR() { const pr = gfxPR(); if (Math.abs(renderer.getPixelRatio() - pr) > 1e-3) { renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight); } }
     function perfAdapt() {
       const now = performance.now(); if (!DYN.t0) { DYN.t0 = now; return; } DYN.n++;
       const el = now - DYN.t0; if (el < 1500) return;
@@ -14176,7 +14178,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const fitNear = (cam, maxN) => { const h = cam.position.y - terrainHeight(cam.position.x, cam.position.z), n = THREE.MathUtils.clamp(h * 0.02, 0.08, maxN); if (Math.abs(cam.near - n) > 0.01) { cam.near = n; cam.updateProjectionMatrix(); } };
       fitNear(camera, state.view === 'los' ? 1.5 : 0.45); fitNear(gimbalCam, 4); fitNear(fpvCam, 0.6);
       // PERF: the sun shadow map is re-rendered every 2nd frame (static world; 60+ Hz shadow updates are indistinguishable) - saves a whole extra geometry pass per frame
-      shFrameN++; renderer.shadowMap.autoUpdate = state.inHub || !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
+      shFrameN++; renderer.shadowMap.autoUpdate = state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (state.inHub || !renderPost(mainCam, W, H)) renderer.render(scene, mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
@@ -15622,8 +15624,48 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       scrTask(Math.max(0, i)); playTone(660, 0.06); logEvent(`מבחן מיון: מעבר למשימה ${scr.task + 1}`);
     }
     function scrEnd() { scrRestoreWind(); scrClear(); missionTargets.length = 0; scr.task = 3; scr.brief = false; document.getElementById('scr-brief').classList.add('hidden'); document.getElementById('scr-msg').classList.add('hidden'); state.missionActive = false; if (state.missionTimer <= 1) state.missionTimer = 1.01; }
+
+    // ---- screening: a short written assessment of the candidate for the examiner (rule-based, from the measured metrics) ----
+    function scrMetrics(i) {
+      const M = scr.m || {}, t = +(scr.airT0 || 0).toFixed(0), k = { t, crash: !!state.crashed && !M.carHit };
+      if (i === 0) Object.assign(k, { hoops: scr.hi || 0, touches: M.touches || 0 });
+      else if (i === 1) Object.assign(k, { md: M.n ? M.dSum / M.n : null, dMax: M.dMax || 0, resets: M.resets || 0, half: scr.step === 'in' });
+      else if (i === 2) { Object.assign(k, { carHit: M.carHit || '', rel: M.rel || 0 }); try { const [lx, lz] = deckLocal(craft.pos.x, craft.pos.z); k.off = Math.hypot(lx, lz); k.dDeck = scr.train ? Math.hypot(craft.pos.x - scr.train.pos.x, craft.pos.z - scr.train.pos.z) : null; } catch (e) {} }
+      return k;
+    }
+    function scrNarr(i, r) {
+      const k = r.k || {}, out = [];
+      if (/דולגה/.test(r.detail || '')) return 'המשימה לא בוצעה.';
+      if (k.crash) return i === 0 ? `התרסק במהלך מסלול החישוקים${k.hoops ? ` אחרי ${k.hoops} מתוך 12 חישוקים` : ' כבר בתחילת המסלול'}; שליטה לא בטוחה בקרבת מכשולים.` : i === 1 ? 'התרסק בתרגיל הייצוב (ATTI); לא שלט ברחפן ללא החזקת מיקום.' : 'התרסק בתרגיל הנחיתה על הרכבת.';
+      if (i === 0) {
+        out.push(k.touches === 0 ? 'עבר את 12 החישוקים בלי לגעת — שליטה מדויקת' : k.touches <= 3 ? `עבר את המסלול עם ${k.touches === 1 ? 'נגיעה אחת' : k.touches + ' נגיעות'} — שליטה סבירה, עם מקום לדיוק` : `נגע ${k.touches} פעמים בחישוקים — חוסר דיוק בתמרון במרחב צפוף`);
+        out.push(k.t <= 100 ? `קצב מהיר (${k.t} שנ׳)` : k.t <= 150 ? `קצב סביר (${k.t} שנ׳)` : `איטי (${k.t} שנ׳), כנראה זהירות יתר או היסוס`);
+      } else if (i === 1) {
+        const md = k.md ?? 99;
+        out.push(md < 0.8 ? `ייצוב טוב מאוד במצב ATTI (סטייה ממוצעת ${md.toFixed(1)} מ׳)` : md < 1.6 ? `ייצוב סביר במצב ATTI (סטייה ממוצעת ${md.toFixed(1)} מ׳)` : `התקשה לייצב ללא GPS (סטייה ממוצעת ${md.toFixed(1)} מ׳)`);
+        out.push(k.resets === 0 ? 'לא יצא מהעיגול ושמר על כיוון האף' : k.resets <= 4 ? `${k.resets} איפוסים — תיקונים מאוחרים לרוח או לכיוון` : `${k.resets} איפוסים — מתקשה לפצות על רוח ולשמור כיוון אף, במיוחד אחרי סבסוב 180°`);
+      } else {
+        if (k.carHit) return `פגע ${k.carHit} — גישה לא בטוחה למטרה נעה; תרגיל לא הושלם.`;
+        if (!r.pass) return `לא נחת על הרכבת בזמן${k.dDeck != null ? ` (נשאר ${Math.round(k.dDeck)} מ׳ מהמנחת)` : ''} — קושי בהתאמת מהירות וגישה למטרה נעה.`;
+        out.push(k.t <= 45 ? `נחת על הרכבת הנוסעת במהירות (${k.t} שנ׳)` : `נחת על הרכבת אחרי ${k.t} שנ׳`);
+        out.push((k.off ?? 9) < 0.6 ? 'נחיתה מרוכזת במנחת' : 'נחיתה מחוץ למרכז המנחת');
+        out.push((k.rel ?? 9) < 1 ? 'התאים מהירות לרכבת לפני הנגיעה' : `מהירות יחסית בנגיעה ${(k.rel || 0).toFixed(1)} מ׳/ש׳ — נגיעה חדה`);
+      }
+      return out.join('; ') + '.';
+    }
+    function scrSummary(res, total, pass) {
+      const nm = ['מסלול החישוקים', 'הייצוב במצב ATTI', 'הנחיתה על הרכבת'], best = res.map((r, i) => [r.score, i]).sort((a, b) => b[0] - a[0]), crashes = res.filter(r => r.k && r.k.crash).length;
+      let t = pass ? `המועמד עבר את מבחן המיון (ציון ${total}).` : `המועמד לא עבר את מבחן המיון (ציון ${total}).`;
+      if (best[0][0] >= 70) t += ` החוזקה הבולטת: ${nm[best[0][1]]}.`;
+      const weak = res.map((r, i) => [r, i]).filter(([r]) => !r.pass).map(([, i]) => nm[i]);
+      if (weak.length) t += ` לשיפור: ${weak.join(', ')}.`;
+      if (crashes) t += ` ${crashes > 1 ? `${crashes} התרסקויות` : 'התרסקות אחת'} במהלך המבחן.`;
+      t += total >= 80 ? ' המלצה: מתאים להמשך הכשרה.' : total >= 60 ? ' המלצה: מתאים בכפוף לתרגול נוסף.' : ' המלצה: נדרש תרגול משמעותי לפני הכשרה.';
+      return t;
+    }
     function scrFinish(score, pass, detail) {
-      scr.res[scr.task] = { name: scrName(scr.task), score: Math.max(0, Math.min(100, Math.round(score))), pass, detail: `${detail} · רוח ${scr.wind ?? 0} קשר`, at: new Date().toLocaleTimeString('he-IL') };
+      scr.res[scr.task] = { name: scrName(scr.task), score: Math.max(0, Math.min(100, Math.round(score))), pass, detail: `${detail} · רוח ${scr.wind ?? 0} קשר`, at: new Date().toLocaleTimeString('he-IL'), k: scrMetrics(scr.task) };
+      try { scr.res[scr.task].narr = scrNarr(scr.task, scr.res[scr.task]); } catch (e) {}
       playTone(1174, 0.25); showToast(`משימה ${scr.task + 1} הסתיימה`);
       logEvent(`מבחן מיון · משימה ${scr.task + 1}: ${pass ? 'עבר' : 'נכשל'} (${Math.round(score)})`, pass ? 'ok' : 'warn');
       const next = [scr.task + 1, scr.task + 2, 0, 1, 2].map(k => k % 3).find(k => !scr.res[k] && k !== scr.task);
@@ -15746,12 +15788,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!scr) return;
       const res = scr.res.map((r, i) => r || { name: scrName(i), score: 0, pass: false, detail: 'לא בוצעה (דולגה)' });
       const total = Math.round(res.reduce((a, r) => a + r.score, 0) / 3), pass = res.every(r => r.pass);
+      res.forEach((r, i) => { if (!r.narr) try { r.narr = scrNarr(i, r); } catch (e) {} }); let summ = ''; try { summ = scrSummary(res, total, pass); } catch (e) {}
       document.getElementById('crs-hud').classList.add('hidden');
       logEvent(`מבחן מיון הסתיים · ${pass ? 'עבר' : 'נכשל'} · ציון ${total}`, pass ? 'ok' : 'warn');
       // full results are stored for the admin dashboard only
       let all = []; try { all = JSON.parse(localStorage.getItem('dji_sim_screen') || '[]'); } catch (e) {}
-      all.unshift({ at: new Date().toLocaleString('he-IL'), pilot: curUser ? curUser.name : 'אורח', u: pUid(), drone: DRONE_SPECS[state.droneId].name, map: state.map, wind: `${state.scrWind ?? 5}/${state.scrWind2 ?? 5}`, time: +state.missionTimer.toFixed(0), total, pass, res });
-      recordPerf({ m: 'screen', d: DRONE_SPECS[state.droneId].name, s: total, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, pass, res, detail: `רוח ${state.scrWind ?? 5} קשר (משימה 2: ${state.scrWind2 ?? 5} קשר)` });
+      all.unshift({ at: new Date().toLocaleString('he-IL'), pilot: curUser ? curUser.name : 'אורח', u: pUid(), drone: DRONE_SPECS[state.droneId].name, map: state.map, wind: `${state.scrWind ?? 5}/${state.scrWind2 ?? 5}`, time: +state.missionTimer.toFixed(0), total, pass, res, summ });
+      recordPerf({ m: 'screen', d: DRONE_SPECS[state.droneId].name, s: total, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, pass, res, summ, detail: `${summ ? summ + ' ' : ''}רוח ${state.scrWind ?? 5} קשר (משימה 2: ${state.scrWind2 ?? 5} קשר)` });
       try { localStorage.setItem('dji_sim_screen', JSON.stringify(all.slice(0, 60))); } catch (e) {}
       let log = []; try { log = JSON.parse(localStorage.getItem('dji_sim_log') || '[]'); } catch (e) {} log.unshift({ m: 'screen', d: DRONE_SPECS[state.droneId].name, s: total, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, at: new Date().toLocaleString('he-IL') }); try { localStorage.setItem('dji_sim_log', JSON.stringify(log.slice(0, 40))); } catch (e) {}
       let el = document.getElementById('score-card'); if (el) el.remove();
@@ -16398,7 +16441,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('isr-lat').value = state.isr.lat; document.getElementById('isr-lon').value = state.isr.lon;
     document.querySelectorAll('[data-kit]').forEach(c => c.addEventListener('change', () => { setKit(c.dataset.kit, c.checked); try { makeDroneThumbs(c.dataset.kit); } catch (e) {} if (state.droneId === c.dataset.kit && !state.inHub) buildDroneMesh(); showToast(c.checked ? 'הרחפן ימריא עם מערכת ההטלה' : 'הרחפן ימריא בלי מערכת הטלה'); }));
     document.querySelectorAll('[data-launch]').forEach(b => b.addEventListener('click', () => {
-      initAudio(); state.inHub = false; hubMusic(false); showCursor();
+      initAudio(); state.inHub = false; applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setKit(id, true); setTimeout(() => showToast('המשימה דורשת מערכת הטלה — המערכת הותקנה'), 300); } }
@@ -16422,7 +16465,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       buildMission();
     });
     document.getElementById('hub-scn-sel').addEventListener('change', e => { const sc = scnGet(e.target.value); if (sc) scnApply(sc); });
-    function goHub() { state.inHub = true; const ho = document.getElementById('hub-overlay'); ho.classList.remove('hidden'); ho.scrollTop = 0; requestAnimationFrame(() => { ho.scrollTop = 0; ho.dispatchEvent(new Event('scroll')); }); hubMusic(true); showCursor(); document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.add('hidden'); }
+    function goHub() { state.inHub = true; applyPR(); const ho = document.getElementById('hub-overlay'); ho.classList.remove('hidden'); ho.scrollTop = 0; requestAnimationFrame(() => { ho.scrollTop = 0; ho.dispatchEvent(new Event('scroll')); }); hubMusic(true); showCursor(); document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.add('hidden'); }
     document.getElementById('p2-back').addEventListener('click', goHub);
     document.getElementById('hub-env').addEventListener('click', () => openModal('modal-env'));
     document.getElementById('hub-gfx').addEventListener('click', () => { fillGfx(); openModal('modal-gfx'); });
@@ -16762,7 +16805,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('adm-events').innerHTML = state.events.map(e => `<div class="${col[e.lvl] || ''}"><span class="font-mono text-slate-500">${e.t}</span> ${e.msg}</div>`).join('') || '<div class="text-slate-500">אין אירועים</div>';
       let scl = []; try { scl = JSON.parse(localStorage.getItem('dji_sim_screen') || '[]'); } catch (e) {}
       const live = state.mission === 'screen' && scr && scr.task < 3 ? `<div style="border:1px dashed #38bdf8;border-radius:8px;padding:6px;margin-bottom:6px"><b>מבחן פעיל עכשיו</b> — משימה ${scr.task + 1}/3 · ${scr.res.map((r, i) => `${i + 1}: ${r ? `${r.score} ${r.pass ? '✓' : '✗'}` : '—'}`).join(' · ')}</div>` : '';
-      document.getElementById('adm-screen').innerHTML = live + (scl.length ? scl.map(x => `<div style="border-bottom:1px solid #ffffff14;padding:6px 0"><div>${x.pilot ? `👤 <b>${esc(x.pilot)}</b> · ` : ''}<b style="color:${x.pass ? '#4ade80' : '#f87171'}">${x.total} · ${x.pass ? 'עבר' : 'נכשל'}</b> · ${x.at} · ${x.drone} · רוח ${x.wind} kn · ${x.time} שנ׳</div>${x.res.map((r, i) => `<div style="color:#cbd5e1">${i + 1}. ${r.name} — <b style="color:${r.pass ? '#4ade80' : '#f87171'}">${r.score} ${r.pass ? '✓' : '✗'}</b><div style="color:#94a3b8">${r.detail}</div></div>`).join('')}</div>`).join('') : (live ? '' : '<div class="text-slate-500">אין עדיין תוצאות</div>'));
+      document.getElementById('adm-screen').innerHTML = live + (scl.length ? scl.map(x => `<div style="border-bottom:1px solid #ffffff14;padding:6px 0"><div>${x.pilot ? `👤 <b>${esc(x.pilot)}</b> · ` : ''}<b style="color:${x.pass ? '#4ade80' : '#f87171'}">${x.total} · ${x.pass ? 'עבר' : 'נכשל'}</b> · ${x.at} · ${x.drone} · רוח ${x.wind} kn · ${x.time} שנ׳</div>${x.summ ? `<div style="color:#e2e8f0;background:#0ea5e914;border-radius:6px;padding:4px 6px;margin:3px 0">📝 ${esc(x.summ)}</div>` : ''}${x.res.map((r, i) => `<div style="color:#cbd5e1">${i + 1}. ${r.name} — <b style="color:${r.pass ? '#4ade80' : '#f87171'}">${r.score} ${r.pass ? '✓' : '✗'}</b>${r.narr ? `<div style="color:#e2e8f0">${esc(r.narr)}</div>` : ''}<div style="color:#94a3b8">${r.detail}</div></div>`).join('')}</div>`).join('') : (live ? '' : '<div class="text-slate-500">אין עדיין תוצאות</div>'));
       let log = []; try { log = JSON.parse(localStorage.getItem('dji_sim_log') || '[]'); } catch (e) {}
       document.getElementById('adm-log').innerHTML = log.length ? '<table class="w-full"><tr class="text-slate-400"><th class="text-right">תאריך</th><th>משימה</th><th>רחפן</th><th>זמן</th><th>ניקוד</th></tr>' + log.slice(0, 25).map(r => `<tr><td>${r.at}</td><td>${MNAMES[r.m] || r.m}</td><td>${(r.d || '').replace('DJI ', '')}</td><td>${r.t ?? ''}</td><td class="text-emerald-300 font-bold">${r.s}</td></tr>`).join('') + '</table>' : '<div class="text-slate-500">אין רשומות משימה</div>';
     }
@@ -16859,7 +16902,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const passTxt = r => r.pass === true ? '<span class="pl-ok">עבר ✓</span>' : r.pass === false ? '<span class="pl-bad">נכשל ✗</span>' : '<span class="pl-ok">הושלם</span>';
       const mRows = M.map(r => {
         const hide = r.m === 'screen' && !asAdmin;
-        const det = r.m === 'screen' && asAdmin && r.res ? `<div class="pl-mut" style="font-size:12px">${r.res.map((x, i) => `${i + 1}. ${esc(x.name)} — ${x.score} ${x.pass ? '✓' : '✗'}`).join(' · ')}</div>` : r.detail ? `<div class="pl-mut" style="font-size:12px">${esc(r.detail)}</div>` : '';
+        const det = r.m === 'screen' && asAdmin && r.res ? `<div class="pl-mut" style="font-size:12px">${r.summ ? `<div style="color:#e2e8f0">📝 ${esc(r.summ)}</div>` : ''}${r.res.map((x, i) => `<div>${i + 1}. ${esc(x.name)} — ${x.score} ${x.pass ? '✓' : '✗'}${x.narr ? ` · ${esc(x.narr)}` : ''}</div>`).join('')}</div>` : r.detail ? `<div class="pl-mut" style="font-size:12px">${esc(r.detail)}</div>` : '';
         return `<tr><td>${fmtDate(r.ts)}</td><td><b>${esc(MNAMES[r.m] || r.m)}</b>${det}</td><td>${esc((r.d || '').replace('DJI ', ''))}</td><td>${r.t != null ? fmtDur(r.t) : ''}</td><td>${hide ? '<span class="pl-mut">אצל הבוחן</span>' : `<b>${r.s ?? ''}</b>`}</td><td>${hide ? '<span class="pl-mut">בוצע</span>' : passTxt(r)}</td></tr>`;
       }).join('');
       const fRows = F.map(r => `<tr><td>${fmtDate(r.ts)}</td><td>${esc((r.d || '').replace('DJI ', ''))}</td><td>${esc(MNAMES[r.mission] || r.mission || '')}</td><td>${fmtDur(r.t || 0)}</td><td>${r.alt ?? ''} מ׳</td><td>${r.emg && r.emg.length ? r.emg.map(e => esc(emgName(e))).join(', ') : '<span class="pl-mut">—</span>'}</td><td>${r.crash ? '<span class="pl-bad">התרסקות</span>' : '<span class="pl-ok">נחיתה תקינה</span>'}</td></tr>`).join('');
@@ -17572,12 +17615,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         PIPS.v2.set(Math.round(r.left * pr), Math.round((H - r.bottom) * pr)); renderer.copyFramebufferToTexture(PIPS.v2, PIPS.tex); PIPS.ok = true;
       } catch (e) { PIPS.ok = false; }
     }
+    const HUBF = { n: 0, dt: 0 };
     function loop(now) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
       updateWind(dt);
       if (state.inHub) {
-        updateMovers(dt); realPeopleStep(dt);
+        HUBF.n++; HUBF.dt += dt; if (HUBF.n % 3 === 0) { updateMovers(HUBF.dt); realPeopleStep(HUBF.dt); HUBF.dt = 0; }
         // cinematic menu orbit: slow eased drift around the aircraft on the pad, smoothed height and gaze (no terrain jitter)
         const H = hubCam; H.t += dt;
         const ang = H.t * 0.085 + Math.sin(H.t * 0.031) * 0.6, rad = 26 + Math.sin(H.t * 0.047) * 9, cx = craft.pos.x, cz = craft.pos.z;
@@ -17609,7 +17653,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       updateDroneLights(now, dt);
       stepWeatherFx(dt); stepFx(dt); stepWash(dt); stepSfx(dt); updateContactShadow();
       updateVisuals(dt);
-      renderFrame();
+      if (!state.inHub || HUBF.n % 2 === 0) renderFrame();
       if (state.snap) { state.snap = false; shoot(); }
       fpsN++; fpsT += dt; if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
