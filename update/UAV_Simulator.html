@@ -10598,6 +10598,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const n = o.material.name; if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
         if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
       }
+      if (!CADM[C.f].userData.wound) {   // every CAD airframe: re-wind triangles that disagree with their (outward) normals — drawn double-sided they were lit from inside and showed as glossy / dark patches (Guy: M30T, Mavic 3 and the rest); plastic stays matte
+        CADM[C.f].userData.wound = 1; const wd = new Set();
+        body.traverse(o => { if (!o.isMesh || !o.geometry.index || wd.has(o.geometry)) return; wd.add(o.geometry);
+          const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index; if (!N) return; let fl = 0;
+          for (let t = 0; t < I.count; t += 3) { const a0 = I.getX(t), b0 = I.getX(t + 1), c0 = I.getX(t + 2);
+            const ux = P.getX(b0) - P.getX(a0), uy = P.getY(b0) - P.getY(a0), uz = P.getZ(b0) - P.getZ(a0), vx = P.getX(c0) - P.getX(a0), vy = P.getY(c0) - P.getY(a0), vz = P.getZ(c0) - P.getZ(a0);
+            if ((uy * vz - uz * vy) * (N.getX(a0) + N.getX(b0) + N.getX(c0)) + (uz * vx - ux * vz) * (N.getY(a0) + N.getY(b0) + N.getY(c0)) + (ux * vy - uy * vx) * (N.getZ(a0) + N.getZ(b0) + N.getZ(c0)) < 0) { I.setX(t + 1, c0); I.setX(t + 2, b0); fl++; } }
+          if (fl) I.needsUpdate = true; });
+        const md = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (md.has(m) || !(/^(shell|trim|batt|gimbal|body2?|motor)$/.test(m.name) || (m.name === 'carbon' && !/^m(300|400)$/.test(C.f)))) return; md.add(m);   /* 'carbon' is real carbon (clear-coated) only on the M300 / M400 arms; on the Mavic / M4T / Avata CAD it tags plastic parts */
+          if ('clearcoat' in m) { m.clearcoat = Math.min(m.clearcoat, 0.05); m.clearcoatRoughness = Math.max(m.clearcoatRoughness, 0.6); } m.roughness = Math.max(m.roughness, m.name === 'motor' ? 0.42 : 0.55); m.side = THREE.DoubleSide; m.needsUpdate = true; }); });
+      }
       if (C.f === 'm4t' && !CADM[C.f].userData.uni) {   // Matrice 4T (Guy's DJI photos): light grey matte body, charcoal gimbal: re-wind the CAD triangles to their normals and keep every body part matte (no clearcoat sheen)
         CADM[C.f].userData.uni = 1; const wound = new Set();
         body.traverse(o => { if (!o.isMesh || !o.geometry.index || wound.has(o.geometry)) return; wound.add(o.geometry);
@@ -12379,7 +12390,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function stepPhysics(dt) {
       if (state.inHub) return;
       const spec = DRONE_SPECS[state.droneId];
-      const inpRaw = readInputs();
+      const inpRaw = readInputs(); state._yawStick = inpRaw.yaw;
       let inp = Object.assign({}, inpRaw);
       const bottomY = craft.pos.y - spec.groundClearance;
       const wlB = waterLevelAt(craft.pos.x, craft.pos.z), gyB = surfaceHeight(craft.pos.x, craft.pos.z, bottomY);
@@ -12575,6 +12586,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         { const sx = gustSway(0, spec), sz = gustSway(1, spec); if (sx || sz) craft.quat.multiply(_gq.setFromEuler(_ge.set(sx, 0, sz, 'YXZ'))); }
         // vertical: landing protection, altitude limit, power limits
         if (targetVy < 0 && state.agl < 1.3 && md !== 'S' && !state.auto) targetVy = Math.max(targetVy, -0.7);
+        // Avata 2 (Guy): in flight it may not sink below 30 cm AGL; only a clear landing gets lower: throttle held fully down while almost stationary for ~1 s (or an auto landing / RTH)
+        if (spec.id === 'avata2' && state.phase === 'air') {
+          const hv0 = Math.hypot(craft.vel.x, craft.vel.z), want = inp.thr < -0.85 && hv0 < 1.2;
+          state._avLand = want ? (state._avLand || 0) + dt : 0;
+          if (!state.auto && state._avLand < 1 && state.agl < 0.3 + 0.15 && targetVy < 0) targetVy = Math.max(targetVy, (0.3 - state.agl) * 2.5);
+        }
         // DJI-style touchdown: in the last 50 cm the descent rate is eased off to a gentle ~0.3 m/s (all modes except Manual)
         if (targetVy < 0 && state.agl < 0.5) targetVy = Math.max(targetVy, -(0.18 + state.agl * 0.3));
         // gentle lift-off: climb rate builds up over the first ~3 m (DJI aircraft leave the ground smoothly, not with a jump)
@@ -12889,7 +12906,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       cam.quaternion.copy(craft.quat).multiply(tq.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch), 0, 0)));
       if (state.flightMode !== 'M') { const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ'); e.z = 0; cam.quaternion.setFromEuler(e); }
     }
-    const SMG = { init: false, g: new THREE.Quaternion(), f: new THREE.Quaternion() };   // low-passed camera attitudes (motion comfort)
+    const SMG = { init: false, g: new THREE.Quaternion(), g1: new THREE.Quaternion(), f: new THREE.Quaternion(), p: new THREE.Vector3(), pi: false };   // low-passed camera attitudes (motion comfort)
     function updateCams(dt) {
       const spec = DRONE_SPECS[state.droneId];
       euler.setFromQuaternion(craft.quat, 'YXZ'); const yaw = euler.y;
@@ -12897,15 +12914,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (gimbalPivot && gimbalPivot.visible) gimbalPivot.getWorldPosition(_gp); else _gp.copy(craft.pos);
       gimbalCam.position.copy(_gp).add(_v3.set(0, -0.07 * S, 0));
       const g = state.dmg.gimbal, gRoll = g < 0.6 ? (1 - g) * 0.4 + Math.sin(performance.now() * 0.02) * (1 - g) * 0.03 : 0;
-      const jit = AU.vib * 0.0004 * (Math.random() - 0.5);
+      const jit = AU.vib * 0.0004 * 0.02 * (Math.random() - 0.5);   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
+      // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
+      let gYaw = yaw;
+      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 || Math.abs(dY) > 0.25 ? 6 : 0.4; SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
+      else SMG.yi = yaw;
       if (spec.id === 'avata2') avataLook(gimbalCam);
-      else gimbalCam.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch) + jit + (state.gimbalMode === 'fpv' ? euler.x * 0.6 : 0), yaw + THREE.MathUtils.degToRad(state.gimbalYaw), gRoll + jit + (state.gimbalMode === 'fpv' ? euler.z : 0), 'YXZ'));
+      else gimbalCam.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch) + jit + (state.gimbalMode === 'fpv' ? euler.x * 0.6 : 0), gYaw + THREE.MathUtils.degToRad(state.gimbalYaw), gRoll + jit + (state.gimbalMode === 'fpv' ? euler.z : 0), 'YXZ'));
       const fov = lensFov(); if (Math.abs(gimbalCam.fov - fov) > 0.01) { gimbalCam.fov = THREE.MathUtils.lerp(gimbalCam.fov, fov, 1 - Math.exp(-10 * dt)); gimbalCam.updateProjectionMatrix(); }
       fpvCam.position.copy(craft.pos).add(_v3.set(0, 0.03 * S, -0.22 * S).applyQuaternion(craft.quat));
       if (spec.id === 'avata2') avataLook(fpvCam); else fpvCam.quaternion.copy(craft.quat).multiply(tq.setFromEuler(new THREE.Euler(-0.17, 0, 0)));;
       if (AU.vib) fpvCam.rotateZ((Math.random() - 0.5) * AU.vib * 0.003);
       { const kg = spec.id === 'avata2' ? 12 : 3.0, kf = 16;   // gimbal: heavy damping (almost still); FPV: light damping that removes buffeting but keeps the feel of the controls
-        if (!SMG.init || SMG.g.angleTo(gimbalCam.quaternion) > 0.9) SMG.g.copy(gimbalCam.quaternion); else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
+        // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
+        const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
+        if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
+        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-4 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-4 * dt)); }
+        else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
+        if (two) {   // the camera's position: velocity-predicted follow, so turbulence bobbing is removed without lagging behind the drone
+          if (!SMG.pi || SMG.p.distanceTo(gimbalCam.position) > 2) { SMG.p.copy(gimbalCam.position); SMG.pi = true; }
+          else { SMG.p.addScaledVector(craft.vel, dt).lerp(gimbalCam.position, 1 - Math.exp(-3 * dt)); }
+          gimbalCam.position.copy(SMG.p);
+        } else SMG.pi = false;
         if (!SMG.init || SMG.f.angleTo(fpvCam.quaternion) > 0.9) SMG.f.copy(fpvCam.quaternion); else SMG.f.slerp(fpvCam.quaternion, 1 - Math.exp(-kf * dt));
         SMG.init = true; gimbalCam.quaternion.copy(SMG.g); fpvCam.quaternion.copy(SMG.f); }
       const ff = spec.id === 'avata2' ? 100 : 95; if (fpvCam.fov !== ff) { fpvCam.fov = ff; fpvCam.updateProjectionMatrix(); }
