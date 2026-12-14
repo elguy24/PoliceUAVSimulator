@@ -13025,7 +13025,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (n === 'fccarbon') o.material = new THREE.MeshPhysicalMaterial({ name: n, color: o.material.color, roughness: 0.32, metalness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.25, side: THREE.DoubleSide });
         else if (n === 'fcbody' || n === 'fcgrey') { o.material.envMapIntensity = 1.1; o.material.roughness = Math.max(o.material.roughness, 0.58); } });
       const hk = body.getObjectByName('fcorange');
-      if (hk) { hk.parent.remove(hk); FC.hook.children.slice().forEach(c => FC.hook.remove(c)); hk.position.set(0, 0.5, -0.07); FC.hook.add(hk); FC.hookAlways = true; }
+      if (hk) { hk.parent.remove(hk); FC.hook.children.slice().forEach(c => FC.hook.remove(c));
+        // the GLB node carries its own (quantization) transform: hang the hook by its real top from the cable end, and the cargo from the hook's bottom
+        const mk = hk.isMesh ? hk : hk.getObjectByProperty('isMesh', true);
+        if (mk) { const A = mk.geometry.attributes.position, arr = A.array, n = A.normalized ? (arr instanceof Int16Array ? 32767 : arr instanceof Int8Array ? 127 : arr instanceof Uint16Array ? 65535 : arr instanceof Uint8Array ? 255 : 1) : 1;   // meshopt-quantized: denormalize by hand
+          const bb = new THREE.Box3(), v = new THREE.Vector3(); hk.updateMatrix(); const m4 = hk.matrix.clone(); if (mk !== hk) { mk.updateMatrix(); m4.multiply(mk.matrix); }
+          for (let q = 0; q < A.count; q++) { v.set(A.getX(q) / n, A.getY(q) / n, A.getZ(q) / n).applyMatrix4(m4); bb.expandByPoint(v); }
+          const c = bb.getCenter(new THREE.Vector3()); hk.position.x -= c.x; hk.position.y -= bb.max.y; hk.position.z -= c.z; FC.g.drop = FC.g.drop0 = Math.min(0.4, Math.max(0.05, bb.max.y - bb.min.y)); }
+        FC.hook.add(hk); FC.hookAlways = true; }
     }
     function fcBar(on) {
       let b = document.getElementById('fc-bar');
