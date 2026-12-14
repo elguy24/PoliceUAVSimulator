@@ -5228,7 +5228,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div id="ng-msg" class="text-xs min-h-4 text-rose-400"></div>
       <button id="ng-ok" class="adm-btn go w-full text-center" style="padding:10px">כניסה</button>
       <details class="text-[11px] text-slate-500"><summary class="cursor-pointer">הגדרות חיבור</summary>
-        <div class="flex gap-2 mt-2"><input id="ng-url" class="fld flex-1" dir="ltr" placeholder="https://hebrew-sky-pilot.lovable.app"><button id="ng-url-save" class="adm-btn">שמור</button></div>
+        <div class="flex gap-2 mt-2"><input id="ng-url" class="fld flex-1" dir="ltr" placeholder="https://police-uav-sim.lovable.app"><button id="ng-url-save" class="adm-btn">שמור</button></div>
         <div id="ng-url-st" class="mt-1"></div>
       </details>
     </div>
@@ -16937,7 +16937,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Active when the simulator runs inside the desktop app (window.desktopApp) or is opened with ?server=https://…
     const NET = (() => {
       const app = window.desktopApp || null, qs = new URLSearchParams(location.search).get('server');
-      let base = (LS.get('dji_net_url', '') || qs || (app && app.serverUrl) || 'https://hebrew-sky-pilot.lovable.app').replace(/\/+$/, '');
+      let base = (LS.get('dji_net_url', '').replace(/hebrew-sky-pilot\.lovable\.app/, 'police-uav-sim.lovable.app') || qs || (app && app.serverUrl) || 'https://police-uav-sim.lovable.app').replace(/\/+$/, '');
       // central registration is the default everywhere (Guy, 2026-12-14); opt out with config.json "networkOff": true, ?offline=1 or LS dji_net_off.
       // If the server can't be reached at all (no internet, blocked host), the simulator falls back to local mode instead of locking the pilot out.
       let enabled = !((app && app.networkOff) || LS.get('dji_net_off', false) || new URLSearchParams(location.search).get('offline') === '1');
