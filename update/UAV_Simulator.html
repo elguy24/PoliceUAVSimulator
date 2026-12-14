@@ -4961,6 +4961,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="hub">🏠 מסך פתיחה</button>
     <button data-act="dji">⚙ הגדרות רחפן (DJI Pilot 2)</button>
     <button data-act="reset">↺ איפוס ותיקון רחפן [R]</button>
+    <button data-act="home">📍 הזזת נקודת ההמראה</button>
     <button data-act="env">🌦 מזג אוויר, זמן ורוח</button>
     <button data-act="gfx">🖥 גרפיקה ואיכות</button>
     <button data-act="rc">🎮 שלט RC-N3 / גיימפד</button>
@@ -5874,7 +5875,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
     // a one-shot positioned in the world: distance attenuation + air absorption, stereo pan around the listener
     const _sl = new THREE.Vector3(), _sr = new THREE.Vector3();
-    function sfxListener() { return state.inHub ? camera.position : state.view === 'chase' ? camera.position : state.view === 'los' ? _sl.set(0, terrainHeight(0, 18) + 1.7, 18) : craft.pos; }
+    function sfxListener() { return state.inHub ? camera.position : state.view === 'chase' ? camera.position : state.view === 'los' ? _sl.set(HOME.x, terrainHeight(HOME.x, HOME.z + 6) + 1.7, HOME.z + 6) : craft.pos; }
     function spatial(p, ref = 12) {
       const L = sfxListener(), d = Math.max(1, p.distanceTo(L)), ctx = audioCtx;
       const g = ctx.createGain(); g.gain.value = Math.min(1, ref / d);
@@ -6459,6 +6460,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
 
     const thermalObjects = [];
     const minimapBuildings = [];
+    var HOME = { x: 0, z: 12 }, homePadMesh = null, pilotMatMesh = null;   // take-off point (movable in free flight, see hpick)
     const LAND_PADS = [];   // marked landing pads: descents over them slow down from ~3 m AGL (like a pilot / landing protection would)
     const colliders = [];
 
@@ -7370,8 +7372,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const lights = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; lights.push(M4(Math.cos(a) * 5.6, terrainHeight(0, 12) + 0.08, 12 + Math.sin(a) * 5.6)); }
       instanced(new THREE.CylinderGeometry(0.1, 0.12, 0.16, 10), FM.greenLight, lights, 0.3, false);
       const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 20), new THREE.MeshStandardMaterial({ color: lin(0x0ea5e9), roughness: 0.6 }));
-      pm.position.set(0, terrainHeight(0, 18) + 0.03, 18); worldGroup.add(pm);
-      pilotFigure(); humanizePilot();
+      pm.position.set(0, terrainHeight(0, 18) + 0.03, 18); worldGroup.add(pm); pilotMatMesh = pm;
+      pilotFigure(); humanizePilot(); homeSync();
     }
     function addWater(L) {
       const m = new THREE.Mesh(waterDepth(new THREE.RingGeometry(0.01, L.r * 1.3, 72, 28).rotateX(-Math.PI / 2), L.x, L.z, WATER_Y), FM.water);
@@ -9808,7 +9810,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     };
     function djiMenuTabs() {
       const spec = DRONE_SPECS[state.droneId], L = state.limits, sv = (k, v) => { L[k] = v; try { localStorage.setItem('dji_sim_limits', JSON.stringify(L)); } catch (e) {} };
-      const dist = Math.hypot(craft.pos.x, craft.pos.z - 12), maxZ = spec.zoomLevels[spec.zoomLevels.length - 1];
+      const dist = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z), maxZ = spec.zoomLevels[spec.zoomLevels.length - 1];
       return [
         ['fc', DJIC.fc, 'בקר טיסה', [
           { t: 'sel', l: 'מצב טיסה', o: spec.modes.map(m => [m, { N: 'N — מצב GPS (מיקום)', S: 'S — מצב ספורט', ATTI: 'ATTI — ללא לוויינים', M: 'M — ידני (Acro)' }[m]]), g: () => state.flightMode, s: v => setFlightMode(v) },
@@ -12076,7 +12078,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const tv1 = new THREE.Vector3(), tv2 = new THREE.Vector3(), tq = new THREE.Quaternion();
     function newDamage() { return { props: [1, 1, 1, 1], motors: [1, 1, 1, 1], arms: [0, 0, 0, 0], gimbal: 1, battery: 1, body: 1, severe: false, destroyed: false, water: false, tree: false, notes: [] }; }
     state.dmg = newDamage();
-    const homePos = () => new THREE.Vector3(0, 0, 12);
+    // take-off / home point (Guy: movable in free flight). Default = the base helipad (0, 12); the pilot stands 6 m south of it
+    const homePos = () => new THREE.Vector3(HOME.x, 0, HOME.z);
     const isWaterAt = (x, z) => state.map === 'israel' ? (isrWaterAt(x, z) !== null && rawHeight(x, z) < isrWaterAt(x, z)) : (inWater(x, z, 0) && rawHeight(x, z) < WATER_Y);
     // water surface height at x,z (null on land) — the aircraft must hit the surface, not fly down to the lake bed or sit on top of the sea
     const waterLevelAt = (x, z) => { if (state.map === 'israel') { const wl = isrWaterAt(x, z); return wl !== null && rawHeight(x, z) < wl ? wl : null; } return inWater(x, z, 0) && rawHeight(x, z) < WATER_Y ? WATER_Y : null; };
@@ -12661,8 +12664,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (ws > spec.windRes) vDes.addScaledVector(windH, (1 - spec.windRes / ws) * 0.9);
           if (state.emg.compass) { const a = Math.min(1.2, state.flightTime * 0.02) * 0.9; vDes.add(new THREE.Vector3(Math.cos(state.flightTime * 0.9), 0, Math.sin(state.flightTime * 0.9)).multiplyScalar(1.2 + a * 3)); }
           if (!state.auto) { oaDecel = Math.max(1.5, Math.min(4.5, 9.81 * Math.tan(maxTilt) * 0.8)); oaTau = 1 / Math.max(0.5, Math.min(spec.accelGain, spec.brakeGain)); vDes = oaLimit(vDes, spec); }
-          const hd = Math.hypot(craft.pos.x, craft.pos.z - 12), lim = state.limits.fence;
-          if (hd > lim - 2 && !spoofOn()) { const out = new THREE.Vector3(craft.pos.x, 0, craft.pos.z - 12).normalize(), k = vDes.dot(out); if (k > 0) vDes.addScaledVector(out, -k * 1.05); state.fenceHit = true; } else state.fenceHit = false;
+          const hd = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z), lim = state.limits.fence;
+          if (hd > lim - 2 && !spoofOn()) { const out = new THREE.Vector3(craft.pos.x - HOME.x, 0, craft.pos.z - HOME.z).normalize(), k = vDes.dot(out); if (k > 0) vDes.addScaledVector(out, -k * 1.05); state.fenceHit = true; } else state.fenceHit = false;
           const stickFree = !ap.vel && Math.abs(inp.pit) < 0.05 && Math.abs(inp.rol) < 0.05;
           // GNSS/vision position hold: once the aircraft has stopped after the sticks are released it locks the spot, and a gust that pushes it off is flown back
           if (stickFree && !state.auto && !state.emg.gps) { if (!craft._hold && velH.length() < 0.3) craft._hold = { x: craft.pos.x, z: craft.pos.z }; if (craft._hold) { const ex = craft._hold.x - craft.pos.x, ez = craft._hold.z - craft.pos.z, el = Math.hypot(ex, ez); if (el > 8) craft._hold = null; else { const k = Math.min(1.5, el * 0.8) / Math.max(el, 1e-3); vDes.x += ex * k; vDes.z += ez * k; } } } else craft._hold = null;
@@ -12709,7 +12712,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (targetVy < 0 && state.agl < 0.5) targetVy = Math.max(targetVy, -(0.18 + state.agl * 0.3));
         // gentle lift-off: climb rate builds up over the first ~3 m (DJI aircraft leave the ground smoothly, not with a jump)
         if (targetVy > 0 && !state.auto && state.agl < 3) targetVy = Math.min(targetVy, 0.8 + state.agl * 1.1);
-        const altHome = craft.pos.y - spec.groundClearance - terrainHeight(0, 12);
+        const altHome = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z);
         if (altHome >= state.limits.maxAlt && targetVy > 0) { targetVy = 0; state.altCap = true; } else state.altCap = false;
         const aslNow = homeASL() + altHome; if (aslNow >= spec.ceiling && targetVy > 0) { targetVy = 0; state.ceilingHit = true; }
         if (targetVy > 0) targetVy *= 1 - Math.min(0.35, Math.max(0, aslNow) / spec.ceiling * 0.3);
@@ -12870,7 +12873,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.battery = spec.batteries > 1 ? (state.batt[0] + state.batt[1]) / 2 : state.batt[0];
       if (state.battery <= 0.05 && state.armed && !state.crashed && state.phase === 'air' && state.agl > 0.3) { state.armed = false; state.critLand = false; startFalling('הסוללה התרוקנה באוויר — המנועים כבו והרחפן נופל'); }
       state.volt = spec.volt * (0.83 + 0.17 * state.battery / 100) * (state.emg.cell ? 0.93 : 1) - (state.armed ? 0.02 * spec.volt * Math.max(0, motorCmd[0] - 0.4) : 0);
-      const onPad = Math.hypot(craft.pos.x, craft.pos.z - 12) < 5.2 && state.agl < 0.3;
+      const onPad = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 5.2 && state.agl < 0.3;
       const canSwap = onPad && !state.armed && !state.crashed && !state.swapT && state.battery < 99.5;
       document.getElementById('btn-swap').classList.toggle('hidden', !canSwap);
       if (state.swapT !== undefined && state.swapT !== null) {
@@ -13069,7 +13072,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         camera.lookAt(craft.pos.x, craft.pos.y + 0.15 * spec.size, craft.pos.z);
         if (camera.fov !== 65) { camera.fov = 65; camera.updateProjectionMatrix(); }
       } else if (state.view === 'los') {
-        const pilot = _v3.set(0, terrainHeight(0, 18) + 1.7 + (state.losEye || 0), 18);
+        const pilot = _v3.set(HOME.x, terrainHeight(HOME.x, HOME.z + 6) + 1.7 + (state.losEye || 0), HOME.z + 6);
         // frame the aircraft together with the horizon (sky) and the ground beneath it, so its height above the ground reads clearly
         const dx = craft.pos.x - pilot.x, dz = craft.pos.z - pilot.z, hd = Math.max(0.5, Math.hypot(dx, dz));
         const e = Math.atan2(craft.pos.y - pilot.y, hd), gE = Math.atan2(terrainHeight(craft.pos.x, craft.pos.z) - pilot.y, hd), D2R = Math.PI / 180;
@@ -13816,7 +13819,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       raycaster.set(o, dir); raycaster.far = Math.min(best, 1200); raycaster.near = 0;
       const hits = raycaster.intersectObjects(lrfTargets, false);
       if (hits.length && hits[0].distance >= 3) best = hits[0].distance;
-      if (best <= 1200) { const p = o.clone().addScaledVector(dir, best); state.lrf = { d: best, p, asl: homeASL() + p.y - terrainHeight(0, 12), ll: toLatLon(p.x, p.z) }; }
+      if (best <= 1200) { const p = o.clone().addScaledVector(dir, best); state.lrf = { d: best, p, asl: homeASL() + p.y - terrainHeight(HOME.x, HOME.z), ll: toLatLon(p.x, p.z) }; }
       else state.lrf = { d: null };
     }
 
@@ -14057,7 +14060,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (s.cnt / s.tot * 100 >= s.pct) { scnScanPaint(s); scnStepDone(true, `כוסה ${Math.round(s.cnt / s.tot * 100)}%`); }
       }
       else if (s.t === 'land') { if (landed && hd < s.r) scnStepDone(true, `דיוק ${hd.toFixed(1)} מ׳`); }
-      else if (s.t === 'rth') { if (landed && Math.hypot(craft.pos.x, craft.pos.z - 12) < 6) scnStepDone(true); }
+      else if (s.t === 'rth') { if (landed && Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 6) scnStepDone(true); }
       if (R.steps[R.i] === s && s.to && !wait && R.t - R.stepT0 - (s.dl || 0) > s.to) {
         if (s.opt) scnStepDone(false, 'דולג — חריגה מזמן השלב'); else { s.res = { ok: false, t: +(R.t - R.stepT0).toFixed(1), note: 'חריגה מזמן השלב' }; scnEnd(false, 'חריגה מזמן השלב'); return; }
       }
@@ -14701,7 +14704,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.slots = Array.from({ length: DROP_N }, () => type); state.dropLeft = DROP_N;
       dropperParts.forEach((p, k) => { p.visible = true; capTint(p, type === 'smoke'); });
     }
-    function canReload() { return hasDropper() && (state.phase === 'ground' || state.phase === 'idle' || !state.armed) && Math.hypot(craft.pos.x, craft.pos.z - 12) < 4 && state.agl < 1; }
+    function canReload() { return hasDropper() && (state.phase === 'ground' || state.phase === 'idle' || !state.armed) && Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 4 && state.agl < 1; }
     function reloadDropper() {
       if (!hasDropper()) return;
       if (DROP_MISSIONS.includes(state.mission)) { showToast('במשימות ההטלה אין טעינה חוזרת'); playTone(220, 0.1); return; }
@@ -15517,8 +15520,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       euler.setFromQuaternion(craft.quat, 'YXZ');
       const hdg = ((Math.round(-THREE.MathUtils.radToDeg(euler.y)) % 360) + 360) % 360;
       const sbH = spoofVelBias(), hs = sbH ? Math.hypot(craft.vel.x + sbH.x, craft.vel.z + sbH.z) : Math.hypot(craft.vel.x, craft.vel.z), vs = craft.vel.y;
-      const alt = craft.pos.y - spec.groundClearance - terrainHeight(0, 12), EPh = dispPos();
-      const dist = Math.hypot(EPh.x, EPh.z - 12), asl = homeASL() + alt;
+      const alt = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z), EPh = dispPos();
+      const dist = Math.hypot(EPh.x - HOME.x, EPh.z - HOME.z), asl = homeASL() + alt;
       const remain = state.battery / 100 * spec.flightMin * 60 * 0.92;
       const rthPct = Math.min(95, state.battNeed && state.armed ? state.battNeed.rth : 5 + (dist / 10 + Math.max(0, alt) / 3 + 20) / (spec.flightMin * 60) * 100);
       const W = warnings(spec), [st, sc] = statusLine(spec);
@@ -15620,7 +15623,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         c.restore(); }
       c.restore();
       // home point & pilot (RC)
-      const hb = Math.atan2(0 - craft.pos.x, -(12 - craft.pos.z)) * 180 / Math.PI, rel = (hb - hdg) * Math.PI / 180, hr = Math.min(R - 28, 30 + dist * 0.8);
+      const hb = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) * 180 / Math.PI, rel = (hb - hdg) * Math.PI / 180, hr = Math.min(R - 28, 30 + dist * 0.8);
       c.fillStyle = '#f6b73c'; c.beginPath(); c.arc(Math.sin(rel) * hr, -Math.cos(rel) * hr, 14, 0, 7); c.fill(); c.fillStyle = '#111'; c.font = 'bold 18px Roboto Condensed'; c.fillText('H', Math.sin(rel) * hr, -Math.cos(rel) * hr + 1);
       // aircraft
       c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -28); c.lineTo(18, 22); c.lineTo(0, 12); c.lineTo(-18, 22); c.closePath(); c.fill();
@@ -15689,7 +15692,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       ctx.fillStyle = sat ? 'rgba(225,225,220,0.85)' : '#e3dfd8'; ctx.strokeStyle = sat ? 'transparent' : '#cfc9bf'; ctx.lineWidth = 1;
       minimapBuildings.forEach(b => { if (!vis(b.x, b.z, 30)) return; const [mx, mz] = M(b.x, b.z); ctx.fillRect(mx - b.w * sc / 2, mz - b.d * sc / 2, b.w * sc, b.d * sc); if (!sat) ctx.strokeRect(mx - b.w * sc / 2, mz - b.d * sc / 2, b.w * sc, b.d * sc); });
-      const [hx0, hz0] = M(0, 12);
+      const [hx0, hz0] = M(HOME.x, HOME.z);
       ctx.strokeStyle = 'rgba(229,72,77,0.85)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx0, hz0, state.limits.fence * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       // flight trail
       if (state.showTrail && track.length > 1) {
@@ -15706,7 +15709,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       missionTargets.forEach((t, i) => { const [x, z] = M(t.x, t.z); ctx.fillStyle = t.found ? '#22c55e' : (state.mission === 'rings' || isCourse()) && i === state.gateIdx ? '#22c55e' : (isCourse() && i < state.gateIdx) ? '#64748b' : '#f97316'; ctx.beginPath(); ctx.arc(x, z, 5, 0, 7); ctx.fill(); });
       if (state.lrf && state.lrf.p) { const [x, z] = M(state.lrf.p.x, state.lrf.p.z); ctx.fillStyle = '#f39222'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, z - 9); ctx.lineTo(x + 7, z); ctx.lineTo(x, z + 9); ctx.lineTo(x - 7, z); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      const [px, pz] = M(0, 18); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
+      const [px, pz] = M(HOME.x, HOME.z + 6); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
       ctx.fillStyle = '#f6b73c'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(hx0, hz0, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 13px Arial'; ctx.fillText('H', hx0, hz0 + 4.5);
       euler.setFromQuaternion(craft.quat, 'YXZ');
       ctx.save(); ctx.translate(w / 2, h / 2);
@@ -15756,10 +15759,34 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cycleFlightMode() { const md = DRONE_SPECS[state.droneId].modes; setFlightMode(md[(md.indexOf(state.flightMode) + 1) % md.length]); }
     function toggleSpotlight() { state.spotlight = !state.spotlight; spotlight.intensity = state.spotlight ? 6 : 0; }
     function cycleAux() { const m = ['auto', 'on', 'off']; state.auxMode = m[(m.indexOf(state.auxMode) + 1) % 3]; showToast('אורות עזר תחתונים: ' + { auto: 'אוטומטי (באור חלש בהמראה/נחיתה)', on: 'דולקים', off: 'כבויים' }[state.auxMode]); }
+    // free flight only: missions, the screening test and scenarios are laid out around the base pad
+    function homeAllowed() { return state.mission === 'free'; }
+    function homeKey() { return 'dji_sim_home_' + (state.map === 'israel' ? 'isr_' + (state.isr && state.isr.name || '') : state.map); }
+    function homeSync() {
+      if (!homeAllowed()) { HOME.x = 0; HOME.z = 12; }
+      else { try { const j = JSON.parse(localStorage.getItem(homeKey()) || 'null'); if (j && isFinite(j.x) && isFinite(j.z)) { HOME.x = j.x; HOME.z = j.z; } else { HOME.x = 0; HOME.z = 12; } } catch (e) { HOME.x = 0; HOME.z = 12; } }
+      const moved = Math.hypot(HOME.x, HOME.z - 12) > 3;
+      // the pilot and his ground mat stand 6 m south of the take-off point; a moved take-off point gets a portable landing pad
+      const py = terrainHeight(HOME.x, HOME.z + 6);
+      if (pilotGroup) { pilotGroup.position.set(HOME.x, py, HOME.z + 6); }
+      if (pilotMatMesh) pilotMatMesh.position.set(HOME.x, py + 0.03, HOME.z + 6);
+      if (!homePadMesh) {
+        const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+        x.fillStyle = '#f97316'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill(); x.fillStyle = '#1f2937'; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.fill();
+        x.fillStyle = '#f8fafc'; x.font = 'bold 150px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('H', 128, 136);
+        const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        homePadMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.012, 40), [new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 })]);
+        homePadMesh.receiveShadow = true; homePadMesh.rotation.y = 0;
+      }
+      if (homePadMesh.parent !== worldGroup) worldGroup.add(homePadMesh);
+      homePadMesh.visible = moved; homePadMesh.position.set(HOME.x, surfaceHeight(HOME.x, HOME.z) + 0.006, HOME.z);
+      if (moved && !LAND_PADS.some(p => p.home)) LAND_PADS.push({ x: HOME.x, z: HOME.z, r: 0.8, home: true });
+      LAND_PADS.forEach(p => { if (p.home) { p.x = HOME.x; p.z = HOME.z; p.r = moved ? 0.8 : 0; } });
+    }
     function resetCraft() {
       if ((state.mission === 'exam' && state.exam) || (state.mission === 'screen' && scr)) { if (!state.inHub) setTimeout(buildMission, 0); }
       const spec = DRONE_SPECS[state.droneId]; stopTrack(); state.gimbalYaw = 0; if (spec.dropper) resetDropper(); else if (state.dropCam) toggleDropCam(false);
-      craft.pos.set(0, surfaceHeight(0, 12) + spec.groundClearance, 12); craft.vel.set(0, 0, 0); craft.quat.identity(); craft.acroThr = 0; craft.angVel.set(0, 0, 0);
+      homeSync(); craft.pos.set(HOME.x, surfaceHeight(HOME.x, HOME.z) + spec.groundClearance, HOME.z); craft.vel.set(0, 0, 0); craft.quat.identity(); craft.acroThr = 0; craft.angVel.set(0, 0, 0); craft._hold = null; craft._holdY = null;
       document.getElementById('load-prog').classList.add('hidden');
       Object.assign(state, { tumble: null, upMax: 0, loadT: null, armed: false, crashed: false, spoolUpTimer: 0, cscTimer: 0, auto: null, autoForced: false, phase: 'idle', lowRthDone: false, lowRthT: undefined, lowRthMsg: '', lowRthActive: false, critLand: false, bst: {}, swapT: null, flightTime: 0 });
       state.batt = [100, 100]; state.dmg = newDamage(); clearFx();
@@ -16006,7 +16033,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (b.dataset.act === 'dji') { menu.classList.add('hidden'); toggleDjiMenu(true); return; }
       menu.classList.add('hidden');
       const a = b.dataset.act;
-      if (a === 'hub') goHub(); if (a === 'reset') resetCraft(); if (a === 'env') openModal('modal-env');
+      if (a === 'hub') goHub(); if (a === 'reset') resetCraft(); if (a === 'home') hpickOpen(); if (a === 'env') openModal('modal-env');
       if (a === 'gfx') { fillGfx(); openModal('modal-gfx'); } if (a === 'rc') openModal('modal-rc'); if (a === 'help') openModal('modal-help');
       if (a === 'photo') state.snap = true; if (a === 'admin') askPin();
       if (a === 'sound') toggleMute();
@@ -16767,6 +16794,80 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       window.__areaPick = open;
     })();
 
+    // ---------- move the take-off point (free flight): a real top-down render of the map, click a clear flat spot ----------
+    let hpickOpen = () => {};
+    (() => {
+      const md = document.createElement('div'); md.id = 'modal-hpick';
+      md.style.cssText = 'position:fixed;inset:0;z-index:76;background:#020617ee;display:none;flex-direction:column;padding:14px;gap:10px;direction:rtl;font-family:Heebo,sans-serif';
+      md.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e2e8f0;font-weight:700"><b style="color:#facc15;font-size:19px">📍 הזזת נקודת ההמראה</b><span style="color:#94a3b8;font-weight:500;font-size:14px">לחץ על המפה במקום פנוי ומישורי · גלגלת: זום · גרירה: הזזה</span><span style="flex:1"></span>
+          <span id="hp-info" dir="ltr" style="font-family:monospace;color:#7dd3fc"></span>
+          <button id="hp-go" disabled style="background:#22c55e;color:#04110a;border:0;border-radius:12px;padding:9px 20px;font-weight:800;font-size:15px;cursor:pointer;opacity:.45">✓ קבע נקודת המראה</button>
+          <button id="hp-def" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer">↺ חזרה למנחת הבסיס</button>
+          <button id="hp-x" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer">ביטול</button></div>
+        <div id="hp-warn" style="display:none;padding:8px 12px;border-radius:12px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font-weight:700"></div>
+        <div style="flex:1;min-height:0;border-radius:14px;overflow:hidden;border:1px solid #ffffff22"><canvas id="hp-c" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none"></canvas></div>`;
+      document.body.appendChild(md);
+      const $ = id => md.querySelector('#' + id), cv = $('hp-c'), cx = cv.getContext('2d');
+      let V = null, pick = null, drag = null, rf = 0, img = null, imgV = null, rt = 0;
+      const ext = () => state.map === 'israel' ? (RM.on ? RM.E : 600) - 20 : 560;
+      const P = (x, z) => [cv.width / 2 + (x - V.x) * V.s, cv.height / 2 + (z - V.z) * V.s], Wd = (px, py) => [V.x + (px - cv.width / 2) / V.s, V.z + (py - cv.height / 2) / V.s];
+      const lbl = (t, x, y, f) => { cx.font = f; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = 4; cx.strokeStyle = '#000'; cx.strokeText(t, x, y); cx.fillStyle = '#fff'; cx.fillText(t, x, y); };
+      function render() {   // straight-down orthographic render of the live scene (everything that is on the map)
+        const W = cv.width, H = cv.height, hw = W / 2 / V.s, hh = H / 2 / V.s;
+        const hide = [skyDome, droneGroup, droneShadow, contact, rain, dust, fxGroup].filter(Boolean), vis = hide.map(g => g.visible), fog = scene.fog, sz = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
+        try {
+          const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 6000); cam.up.set(0, 0, -1); cam.position.set(V.x, 3000, V.z); cam.lookAt(V.x, 0, V.z); cam.updateMatrixWorld();
+          hide.forEach(g => { g.visible = false; }); scene.fog = null; renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.render(scene, cam);
+          if (!img) img = document.createElement('canvas'); img.width = W; img.height = H; img.getContext('2d').drawImage(renderer.domElement, 0, 0); imgV = { x: V.x, z: V.z, s: V.s };
+        } catch (e) { img = null; }
+        hide.forEach((g, i) => { g.visible = vis[i]; }); scene.fog = fog; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y);
+      }
+      function reRender() { clearTimeout(rt); rt = setTimeout(() => { render(); draw(); }, 160); }
+      function draw() {
+        cancelAnimationFrame(rf); rf = requestAnimationFrame(() => {
+          cx.fillStyle = '#1b2430'; cx.fillRect(0, 0, cv.width, cv.height);
+          if (img && imgV) { const k = V.s / imgV.s, [a, b] = P(imgV.x - cv.width / 2 / imgV.s, imgV.z - cv.height / 2 / imgV.s); cx.drawImage(img, a, b, cv.width * k, cv.height * k); }
+          const E = ext(); { const [a, b] = P(-E, -E); cx.strokeStyle = '#facc15'; cx.setLineDash([10, 6]); cx.lineWidth = 2; cx.strokeRect(a, b, 2 * E * V.s, 2 * E * V.s); cx.setLineDash([]); }
+          { const [x, y] = P(0, 12); cx.strokeStyle = '#94a3b8'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(8, 5.3 * V.s), 0, 7); cx.stroke(); lbl('מנחת הבסיס', x, y - Math.max(8, 5.3 * V.s) - 6, 'bold 12px Heebo'); }
+          { const [x, y] = P(HOME.x, HOME.z); cx.fillStyle = '#f6b73c'; cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, 10, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = '#111'; cx.font = 'bold 13px Arial'; cx.textAlign = 'center'; cx.fillText('H', x, y + 5); }
+          if (pick) { const [x, y] = P(pick.x, pick.z), r = Math.max(7, 4.5 * V.s); cx.fillStyle = pick.bad ? 'rgba(239,68,68,.35)' : 'rgba(34,197,94,.35)'; cx.strokeStyle = pick.bad ? '#ef4444' : '#22c55e'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke();
+            const [qx, qy] = P(pick.x, pick.z + 6); cx.fillStyle = '#1a73e8'; cx.beginPath(); cx.arc(qx, qy, 6, 0, 7); cx.fill();
+            lbl(pick.bad ? '✗ לא מתאים' : '✓ נקודת המראה חדשה', x, y - r - 10, 'bold 14px Heebo'); }
+          const bar = [5, 10, 20, 50, 100, 200, 500].filter(v => v * V.s < 160).pop() || 5; cx.fillStyle = '#fff'; cx.fillRect(14, cv.height - 18, bar * V.s, 4); lbl(bar + ' m', 14 + bar * V.s / 2, cv.height - 24, 'bold 13px Arial');
+          lbl('N ↑', cv.width - 30, 26, 'bold 15px Arial');
+        });
+      }
+      function setPick(x, z) {
+        const E = ext(); if (Math.abs(x) > E || Math.abs(z) > E) { showToast('הנקודה מחוץ לשטח המפה'); return; }
+        let why = ''; try { why = isrSiteProblem(x, z); } catch (e) {}
+        if (!why) { try { if (isrSiteProblem(x, z + 6)) why = 'אין מקום פנוי למטיס 6 מ׳ מדרום לנקודה'; } catch (e) {} }
+        pick = { x, z, bad: !!why };
+        $('hp-info').textContent = `${x.toFixed(0)}, ${z.toFixed(0)} · ${Math.round(Math.hypot(x, z - 12))} m מהבסיס`;
+        const w = $('hp-warn'); w.style.display = why ? '' : 'none'; w.textContent = why ? `⚠ הנקודה לא מתאימה להמראה: ${why}. צריך קרקע פנויה ומישורית ברדיוס של כ-5 מ׳.` : '';
+        const g = $('hp-go'); g.disabled = !!why; g.style.opacity = why ? 0.45 : 1; draw();
+      }
+      function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width | 0); cv.height = Math.max(200, r.height | 0); render(); draw(); }
+      function apply(x, z) {
+        try { if (Math.hypot(x, z - 12) < 1) localStorage.removeItem(homeKey()); else localStorage.setItem(homeKey(), JSON.stringify({ x: +x.toFixed(2), z: +z.toFixed(2) })); } catch (e) {}
+        md.style.display = 'none'; resetCraft(); logEvent(Math.hypot(x, z - 12) < 1 ? 'נקודת ההמראה הוחזרה למנחת הבסיס' : `נקודת ההמראה הוזזה (${Math.round(Math.hypot(x, z - 12))} מ׳ מהבסיס)`);
+        showToast(Math.hypot(x, z - 12) < 1 ? 'נקודת ההמראה: מנחת הבסיס' : '📍 נקודת ההמראה הוזזה · ה-Home וה-RTH מעודכנים');
+      }
+      hpickOpen = () => {
+        if (!homeAllowed()) { showToast('הזזת נקודת ההמראה זמינה בטיסה חופשית'); return; }
+        if (state.phase === 'air' || state.armed) { showToast('נחת וכבה מנועים לפני הזזת נקודת ההמראה'); return; }
+        pick = null; $('hp-warn').style.display = 'none'; $('hp-info').textContent = ''; const g = $('hp-go'); g.disabled = true; g.style.opacity = 0.45;
+        md.style.display = 'flex'; requestAnimationFrame(() => { const r = cv.getBoundingClientRect(); V = { x: HOME.x, z: HOME.z, s: Math.min(r.width, r.height) / 260 }; size(); });
+      };
+      cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height, [x, z] = Wd(px, py); V.s = THREE.MathUtils.clamp(V.s * (e.deltaY < 0 ? 1.3 : 1 / 1.3), 0.4, 25); const [x2, z2] = Wd(px, py); V.x += x - x2; V.z += z - z2; draw(); reRender(); }, { passive: false });
+      cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, vx: V.x, vz: V.z, moved: false }; });
+      cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(), k = cv.width / r.width, dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k; if (Math.hypot(dx, dy) > 4) drag.moved = true; if (drag.moved) { V.x = drag.vx - dx / V.s; V.z = drag.vz - dy / V.s; draw(); } });
+      cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d) return; if (d.moved) { reRender(); return; } const r = cv.getBoundingClientRect(); const [x, z] = Wd((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); setPick(x, z); });
+      window.addEventListener('resize', () => { if (md.style.display === 'flex') size(); });
+      $('hp-go').onclick = () => { if (pick && !pick.bad) apply(pick.x, pick.z); };
+      $('hp-def').onclick = () => apply(0, 12);
+      $('hp-x').onclick = () => { md.style.display = 'none'; };
+    })();
+
     // ---------- hub: animated "more drones below" arrow instead of the scrollbar ----------
     (() => {
       const ov = document.getElementById('hub-overlay'), ar = document.getElementById('hub-more'); document.body.appendChild(ar);   // out of the overlay so it stays pinned to the screen corner
@@ -16933,10 +17034,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     })();
     function updateAdminLive() {
       if (document.getElementById('admin').classList.contains('hidden')) return;
-      const spec = DRONE_SPECS[state.droneId], alt = craft.pos.y - spec.groundClearance - terrainHeight(0, 12), EPa = dispPos(), ll = toLatLon(EPa.x, EPa.z);
+      const spec = DRONE_SPECS[state.droneId], alt = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z), EPa = dispPos(), ll = toLatLon(EPa.x, EPa.z);
       document.getElementById('adm-live').textContent = `${spec.short} · ${state.phase.toUpperCase()} · ${mmss(state.flightTime)}`;
       document.getElementById('adm-telemetry').innerHTML = [
-        ['Mode', state.flightMode + (state.gpsLost ? ' (ATTI)' : '') + (state.auto ? ' · ' + state.auto.toUpperCase() : '')], ['Alt / Dist', `${alt.toFixed(1)} m / ${Math.hypot(craft.pos.x, craft.pos.z - 12).toFixed(0)} m`],
+        ['Mode', state.flightMode + (state.gpsLost ? ' (ATTI)' : '') + (state.auto ? ' · ' + state.auto.toUpperCase() : '')], ['Alt / Dist', `${alt.toFixed(1)} m / ${Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z).toFixed(0)} m`],
         ['H.S / V.S', `${(Math.hypot(craft.vel.x, craft.vel.z) * KMH).toFixed(1)} / ${(craft.vel.y * KMH).toFixed(1)} km/h`], ['Battery', state.batt.slice(0, spec.batteries).map(b => b.toFixed(0) + '%').join(' / ') + ` · ${state.volt.toFixed(1)}V`],
         ['Wind', `${((state.windNow || 0) * KN).toFixed(1)} kn from ⁦${state.wind.dir}°⁩`], ['Position', `⁦${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}⁩`],
         ['Damage', state.dmg.destroyed ? 'DESTROYED' : state.dmg.severe ? 'SEVERE' : state.dmg.props.some(p => p < 1) || state.dmg.gimbal < 1 ? 'MINOR' : 'none'],
@@ -17071,7 +17172,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         updateMissions(dt);
         if (wasM && !state.missionActive && (state.missionTimer > 1 || (rescue && rescue.hits.length >= DROP_N))) finishMission();
         wasM = state.missionActive;
-        const listener = state.view === 'chase' ? camera.position : _v3.set(0, terrainHeight(0, 18) + 1.7, 18);
+        const listener = state.view === 'chase' ? camera.position : _v3.set(HOME.x, terrainHeight(HOME.x, HOME.z + 6) + 1.7, HOME.z + 6);
         updateRotorSound(state.armed ? motorCmd : null, listener.clone ? listener.clone() : listener, dt);
         document.getElementById('los-zoom').classList.toggle('hidden', state.view !== 'los'); updateHud(dt); try { updateLidarPanel(dt); } catch (e) {} updateThermalAGC(dt); updateThermalHud(); updateTrackHud(); try { ksOsd(dt); } catch (e) { if (!KS.err) { KS.err = 1; console.warn('ks', e); } } updateDropHud(); tickDjiMenu(dt);
         admT -= dt; if (admT <= 0) { admT = 0.25; updateAdminLive(); }
