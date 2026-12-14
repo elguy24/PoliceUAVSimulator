@@ -9076,7 +9076,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), gest: null, gw: 0, acc: 0 };
     }
     // animated animals (Quaternius, CC0): dog, cow and horse replace the built ones once animals.js is in; sheep and goats stay built (no walk clip in the free packs)
-    const ANQ = { st: 0, src: {}, S: { dog: [0.22, 0.05], cow: [0.291, 0.02], horse: [0.253, 0], goat: [0.62, 0], sheep: [0.4, 0.54], chicken: [0.032, 0], rooster: [0.04, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: 0, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
+    const ANQ = { st: 0, src: {}, S: { dog: [0.33, 0.27], cow: [0.92, 0.53], horse: [1.05, 0.8], goat: [0.62, 0.48], sheep: [0.28, 0.38], chicken: [0.04, 0], rooster: [0.05, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: 0, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
     // realistic coats: a fur/hide texture sampled triplanar in the mesh's own bind-pose space (so it rides with the skinning), with low-frequency mottling and darker, dusty lower legs
     function furTex() {
       if (ANQ.fur) return ANQ.fur;
@@ -12364,9 +12364,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['spot', 'זרקור (L)', () => rcKey('KeyL')], ['aux', 'אביזר נוסף (U)', () => rcKey('KeyU')], ['oa', 'חיישני מכשולים (O)', () => rcKey('KeyO')], ['motors', 'הנעת / כיבוי מנועים (Space)', () => rcKey('Space')]
     ];
     const RCB_NAMES = { b1: 'כפתור 1 (A)', b2: 'כפתור 2 (RT)', b3: 'כפתור 3 (X)', b4: 'כפתור 4 (RB)', dial2: 'חוגה ימנית (מצלמה)' };
-    const RCB_DEF = { map: { b1: 'rth', b2: 'shutter', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
+    const RCB_DEF = { swap1: 1, map: { b1: 'shutter', b2: 'rth', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
     let RCB = JSON.parse(JSON.stringify(RCB_DEF));
-    try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) RCB = Object.assign(RCB, v); } catch (e) {}
+    try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) { if (!v.swap1 && v.map.b1 === 'rth' && v.map.b2 === 'shutter') { v.map.b1 = 'shutter'; v.map.b2 = 'rth'; } v.swap1 = 1; RCB = Object.assign(RCB, v); } } catch (e) {}
     const rcbSave = () => { try { localStorage.setItem('dji_rc_btnmap', JSON.stringify(RCB)); } catch (e) {} };
     const rcbPrev = {}; let rcbLearn = null, rcbDialT = 0, rcbPrevSw = null;
     function rcbSources(R) {
@@ -15519,7 +15519,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         });
         line.push(new THREE.Vector3(H.x, 1, H.z));
         const curve = new THREE.CatmullRomCurve3(line), lg = new THREE.BufferGeometry().setFromPoints(curve.getPoints(line.length * 14));
-        const guide = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.8, gapSize: 0.8, transparent: true, opacity: 0.5 })); guide.computeLineDistances(); add(guide);
+        // guide path: solid dark dashes (thin tubes ~6 cm thick) instead of a 1 px faint line, readable over grass and against the sky (Guy, 2026-12-14)
+        { const L = curve.getLength(), dash = 0.9, gap = 0.55, n = Math.floor(L / (dash + gap)), geo = new THREE.CylinderGeometry(0.03, 0.03, dash, 6, 1).rotateX(Math.PI / 2);
+          const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0x1b2433, fog: true }), n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1);
+          for (let i = 0; i < n; i++) { const u = (i * (dash + gap) + dash / 2) / L, P = curve.getPointAt(Math.min(1, u)), T = curve.getTangentAt(Math.min(1, u)); q.setFromUnitVectors(Z, T); m4.compose(P, q, one); im.setMatrixAt(i, m4); }
+          im.frustumCulled = false; add(im); lg.dispose(); }
         scr.hi = 0; scr.m = { touches: 0, touchCD: 0, inTouch: false };
         pts.forEach(p => missionTargets.push({ x: p.x, y: 0, z: p.z }));
       } else if (i === 1) {
