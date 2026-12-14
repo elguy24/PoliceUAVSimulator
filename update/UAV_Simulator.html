@@ -5235,7 +5235,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   </div>
   <div id="modal-auth" class="fixed inset-0 z-[72] bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl w-full max-w-md p-5 space-y-3">
-      <div class="flex gap-2"><button id="au-tab-in" class="au-tab on">התחברות</button><button id="au-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
+      <div id="au-note" class="hidden text-xs rounded-lg p-2" style="background:#78350f55;border:1px solid #f59e0b88;color:#fde68a"></div><div class="flex gap-2"><button id="au-tab-in" class="au-tab on">התחברות</button><button id="au-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
       <div id="au-in" class="space-y-2">
         <label class="au-l">מספר אישי או מייל<input id="au-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
         <label class="au-l">סיסמה<input id="au-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label><label class="flex items-center gap-2 text-xs text-slate-400" id="au-rem-l"><input id="au-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
@@ -16791,7 +16791,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('au-in').classList.toggle('hidden', m !== 'in'); document.getElementById('au-reg').classList.toggle('hidden', m !== 'reg');
       document.getElementById('au-ok').textContent = m === 'in' ? 'כניסה' : 'הרשמה'; document.getElementById('au-err').textContent = '';
     }
-    function openAuth(m = 'in') { ['au-id', 'au-pw', 'rg-name', 'rg-unit', 'rg-num', 'rg-email', 'rg-pw', 'rg-pw2'].forEach(i => { document.getElementById(i).value = ''; }); { const li = LS.get('dji_sim_lastid', ''); if (li) document.getElementById('au-id').value = li; } auTab(m); openModal('modal-auth'); setTimeout(() => document.getElementById(m === 'in' ? 'au-id' : 'rg-name').focus(), 50); }
+    function openAuth(m = 'in') { ['au-id', 'au-pw', 'rg-name', 'rg-unit', 'rg-num', 'rg-email', 'rg-pw', 'rg-pw2'].forEach(i => { document.getElementById(i).value = ''; }); { const li = LS.get('dji_sim_lastid', ''); if (li) document.getElementById('au-id').value = li; } { const n = document.getElementById('au-note'), off = typeof NET === 'undefined' || !NET.enabled; n.classList.toggle('hidden', !off); if (off) n.textContent = NET && NET.why === 'artifact' ? 'בגרסת הדפדפן הזו (קישור claude.ai) אין חיבור לשרת המדור, כי הדפדפן חוסם חיבור לשרתים חיצוניים. הרשמה כאן נשמרת רק בדפדפן הזה ולא מגיעה למדריך. לרישום מרכזי השתמש בתוכנה המותקנת (גרסה 1.9.37 ומעלה).' : 'אין חיבור לשרת המדור. הרשמה כאן נשמרת רק במחשב הזה ולא מגיעה למדריך. בדוק את החיבור לאינטרנט והפעל מחדש את הסימולטור.'; } auTab(m); openModal('modal-auth'); setTimeout(() => document.getElementById(m === 'in' ? 'au-id' : 'rg-name').focus(), 50); }
     async function auSubmit() {
       const err = t => { document.getElementById('au-err').textContent = t; }, v = id => document.getElementById(id).value.trim();
       const us = pUsers();
@@ -16992,7 +16992,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         try { const j = await api('/api/me'); if (!user) unlock(j.user); else user = j.user; }
         catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) { if (e.net) goLocal(); else lock(e.message); } }
       }
-      function goLocal() { enabled = false; const g = $('net-gate'); g.classList.add('hidden'); g.classList.remove('flex'); showToast('אין חיבור לשרת המדור — הסימולטור פועל במצב מקומי (הרשמות נשמרות רק במחשב זה)'); }
+      let why = '';
+      function goLocal() { enabled = false; why = /claudeusercontent|claude\.ai|claude\.site/.test(location.hostname + document.referrer) ? 'artifact' : 'net'; const g = $('net-gate'); g.classList.add('hidden'); g.classList.remove('flex'); showToast('אין חיבור לשרת המדור — הסימולטור פועל במצב מקומי (הרשמות נשמרות רק במחשב זה)'); }
       async function probe() { if (tok) return check(); try { const j = await api('/api/health'); if (!j || !j.ok) goLocal(); } catch (e) { goLocal(); } }
       async function logout() { try { await api('/api/logout', {}); } catch (e) {} setTok(''); lock('התנתקת.'); }
       // ---- records: every flight / mission result goes to the server (queued while offline) ----
@@ -17061,7 +17062,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         } catch (e) {}
       }
       async function adminAct(lid, act) { const u = pUsers().find(x => x.id === lid); if (!u || !u.sid) return; try { await api(`/api/admin/users/${u.sid}/${act}`, {}); showToast(act === 'approve' ? `${u.name} אושר ✓` : act === 'remove' ? `${u.name} הוסר` : 'בוצע'); } catch (e) { showToast(e.message); } await syncUsers(true); }
-      return { get enabled() { return enabled; }, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
+      return { get enabled() { return enabled; }, get why() { return why; }, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
     })();
     NET.init();
 
