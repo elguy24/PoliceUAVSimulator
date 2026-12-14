@@ -15800,7 +15800,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!scr) return;
       if (scr.guide && scr.guide.im) { scr.guide.im.parent && scr.guide.im.parent.remove(scr.guide.im); scr.guide.im.geometry.dispose(); scr.guide.im.material.dispose(); }
       curve = curve || (scr.guide && scr.guide.curve); parent = parent || (scr.guide && scr.guide.parent); if (!curve || !parent) return;
-      const L = curve.getLength(), sty = scrGuideSty, arrows = sty === 'arrows', step = arrows ? 1.3 : 1.45, n = Math.floor(L / step);
+      // the path starts and ends just outside the landing pad (pad r 5.4 m, edge lights 5.6 m) instead of over the H (Guy, 2026-12-14)
+      const L = curve.getLength(), sty = scrGuideSty, arrows = sty === 'arrows', step = arrows ? 1.3 : 1.45, H0 = curve.getPointAt(0), PADC = 6.4, out = u => { const P = curve.getPointAt(u); return Math.hypot(P.x - H0.x, P.z - H0.z) > PADC; };
+      let u0 = 0, u1 = 1; for (let k = 0; k <= 400 && !out(u0); k++) u0 = k / 400; for (let k = 400; k >= 0 && !out(u1); k--) u1 = k / 400;
+      const s0 = u0 * L, Ls = Math.max(step, (u1 - u0) * L), n = Math.max(1, Math.floor(Ls / step));
       let geo;
       if (arrows) {   // flat chevron ">" pointing along +z, two thin bars 0.4 m long, 3 cm thick
         const bar = new THREE.CylinderGeometry(0.015, 0.015, 0.4, 5, 1).rotateX(Math.PI / 2), mk = sgn => new THREE.Matrix4().makeRotationY(sgn * 0.6).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.2));
@@ -15809,11 +15812,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const mat = new THREE.MeshBasicMaterial({ color: sty === 'pulse' ? 0xffffff : 0x1b2433, fog: true }), im = new THREE.InstancedMesh(geo, mat, n);
       if (sty === 'pulse') { for (let i = 0; i < n; i++) im.setColorAt(i, GUIDE_DARK); im.instanceColor.needsUpdate = true; }
       im.frustumCulled = false; im.visible = scrGuideOn; parent.add(im);
-      scr.guide = { im, curve, parent, L, n, step, sty, off: 0, t: 0, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), one: new THREE.Vector3(1, 1, 1), Z: new THREE.Vector3(0, 0, 1), c: new THREE.Color() };
+      scr.guide = { im, curve, parent, L, n, step, s0, sty, off: 0, t: 0, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), one: new THREE.Vector3(1, 1, 1), Z: new THREE.Vector3(0, 0, 1), c: new THREE.Color() };
       scrGuidePlace(); }
     function scrGuidePlace() {
       const G = scr && scr.guide; if (!G) return;
-      for (let i = 0; i < G.n; i++) { let d = i * G.step + G.off + 0.45; d = ((d % (G.n * G.step)) + G.n * G.step) % (G.n * G.step); const u = Math.min(1, d / G.L), P = G.curve.getPointAt(u), T = G.curve.getTangentAt(u); G.q.setFromUnitVectors(G.Z, T); G.m4.compose(P, G.q, G.one); G.im.setMatrixAt(i, G.m4); }
+      for (let i = 0; i < G.n; i++) { let d = i * G.step + G.off + 0.45; d = G.s0 + ((d % (G.n * G.step)) + G.n * G.step) % (G.n * G.step); const u = Math.min(1, d / G.L), P = G.curve.getPointAt(u), T = G.curve.getTangentAt(u); G.q.setFromUnitVectors(G.Z, T); G.m4.compose(P, G.q, G.one); G.im.setMatrixAt(i, G.m4); }
       G.im.instanceMatrix.needsUpdate = true; }
     function scrGuideStep(dt) {
       const G = scr && scr.guide; if (!G || !G.im.visible) return;
