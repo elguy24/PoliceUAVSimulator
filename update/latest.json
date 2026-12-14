@@ -1,7 +1,7 @@
 {
- "version": "1.9.47",
+ "version": "1.9.48",
  "html": "UAV_Simulator.html",
- "sha256": "6e48ec080b86d775e658b8dfc2b58790c8ab2ad474ab92d34ecacfb02f8af1df",
- "size": 27103147,
- "notes": "שביל החישוקים מתחיל ונגמר מחוץ למשטח הנחיתה"
+ "sha256": "cd66715ea66ef691d0cb7e713c78a90398448b6bccb7fc2056c8113cd7e151bc",
+ "size": 27103190,
+ "notes": "מבחן מיון: החיצים הם סגנון השביל כברירת מחדל"
 }

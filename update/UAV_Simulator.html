@@ -15793,8 +15793,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---- screening guide path between the hoops: show/hide button + 3 motion styles (Guy, 2026-12-14) ----
     // 'flow' = dashes march toward the next hoop, 'arrows' = chevrons march, 'pulse' = still dashes with a light band running along them.
     const SCR_GUIDE_STY = [['flow', 'מקפים זורמים'], ['arrows', 'חיצים'], ['pulse', 'גל אור']];
-    let scrGuideOn = true, scrGuideSty = 'flow';
-    try { scrGuideOn = localStorage.getItem('dji_scr_path') !== '0'; const v = localStorage.getItem('dji_scr_pathsty'); if (SCR_GUIDE_STY.some(x => x[0] === v)) scrGuideSty = v; } catch (e) {}
+    let scrGuideOn = true, scrGuideSty = 'arrows';   // Guy chose the arrows (2026-12-14)
+    try { scrGuideOn = localStorage.getItem('dji_scr_path') !== '0'; const v = localStorage.getItem('dji_scr_pathsty2'); if (SCR_GUIDE_STY.some(x => x[0] === v)) scrGuideSty = v; } catch (e) {}
     const GUIDE_DARK = new THREE.Color(0x1b2433), GUIDE_LIT = new THREE.Color(0xf59e0b);
     function scrGuideBuild(curve, parent) {
       if (!scr) return;
@@ -15827,7 +15827,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         G.im.instanceColor.needsUpdate = true;
       } else { G.off = (G.off + dt * 1.6) % G.step; scrGuidePlace(); } }
     function scrGuideShow(on) { scrGuideOn = on; try { localStorage.setItem('dji_scr_path', on ? '1' : '0'); } catch (e) {} if (scr && scr.guide) scr.guide.im.visible = on; scrGuideUi(); }
-    function scrGuideStyle(v) { scrGuideSty = v; try { localStorage.setItem('dji_scr_pathsty', v); } catch (e) {} if (scr && scr.guide) scrGuideBuild(); scrGuideUi(); }
+    function scrGuideStyle(v) { scrGuideSty = v; try { localStorage.setItem('dji_scr_pathsty2', v); } catch (e) {} if (scr && scr.guide) scrGuideBuild(); scrGuideUi(); }
     function scrGuideUi() { document.querySelectorAll('.scr-gd').forEach(el => { const b = el.querySelector('button'); b.textContent = scrGuideOn ? '〰 הסתר שביל' : '〰 הצג שביל'; b.classList.toggle('off', !scrGuideOn); const sel = el.querySelector('select'); sel.value = scrGuideSty; sel.disabled = !scrGuideOn; }); }
     function showScreenResult() {
       if (!scr) return;
