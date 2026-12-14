@@ -1,7 +1,7 @@
 {
- "version": "1.9.52",
+ "version": "1.9.53",
  "html": "UAV_Simulator.html",
- "sha256": "711f9c424244c3f5409bb6880027a41b01a762eb06efed334165e0b193acc905",
- "size": 26998281,
- "notes": "בעלי החיים חזרו למראה של הגרסאות הקודמות"
+ "sha256": "7204831cbf0d3d79f6d723d30aebc7d3ed66e6a6317e2acad319be62b817c343",
+ "size": 29285700,
+ "notes": "רחפן חדש: DJI FlyCart 100 לפי מודל CAD אמיתי, עם כננת ומטען"
 }
