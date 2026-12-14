@@ -1,7 +1,7 @@
 {
- "version": "1.9.52",
+ "version": "1.9.53",
  "html": "UAV_Simulator.html",
- "sha256": "711f9c424244c3f5409bb6880027a41b01a762eb06efed334165e0b193acc905",
- "size": 26998281,
- "notes": "בעלי החיים חזרו למראה של הגרסאות הקודמות"
+ "sha256": "bb689700ec64773d15137f3305e9f4ae368d183cdfa982daa30a2eeeb8ddd1e5",
+ "size": 27016367,
+ "notes": "רחפן חדש: DJI FlyCart 100 — רחפן הובלה כבד עם כננת ומטען"
 }
