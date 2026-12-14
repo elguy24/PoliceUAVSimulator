@@ -5238,7 +5238,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div class="flex gap-2"><button id="au-tab-in" class="au-tab on">התחברות</button><button id="au-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
       <div id="au-in" class="space-y-2">
         <label class="au-l">מספר אישי או מייל<input id="au-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
-        <label class="au-l">סיסמה<input id="au-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label>
+        <label class="au-l">סיסמה<input id="au-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label><label class="flex items-center gap-2 text-xs text-slate-400" id="au-rem-l"><input id="au-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
       </div>
       <div id="au-reg" class="space-y-2 hidden">
         <label class="au-l">שם מלא<input id="rg-name" class="fld w-full" autocomplete="name"></label>
@@ -16770,7 +16770,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pUsers = () => LS.get('dji_sim_users', []), pCourses = () => LS.get('dji_sim_courses', []), pAssigns = () => LS.get('dji_sim_assign', []), pRecs = () => LS.get('dji_sim_recs', []);
     const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    let curUser = null; { const id = LS.get('dji_sim_cur', null); curUser = pUsers().find(u => u.id === id) || null; }
+    let curUser = null; { let id = LS.get('dji_sim_cur', null); try { id = id || sessionStorage.getItem('dji_sim_cur'); } catch (e) {} curUser = pUsers().find(u => u.id === id) || null; }
     const pUid = () => curUser ? curUser.id : null;
     async function hashPw(pw, salt) {
       const data = new TextEncoder().encode(salt + '|' + pw);
@@ -16782,7 +16782,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const all = pRecs(); all.unshift({ ...rec, u: pUid(), un: curUser ? curUser.name : 'אורח', ts: Date.now() });
       LS.set('dji_sim_recs', all.slice(0, 2000));
     }
-    function setUser(u) { curUser = u; LS.set('dji_sim_cur', u ? u.id : null); updateUserBtn(); try { accApply(); } catch (e) {} }
+    function setUser(u) { curUser = u; LS.set('dji_sim_cur', u ? u.id : null); if (!u) try { sessionStorage.removeItem('dji_sim_cur'); } catch (e) {} updateUserBtn(); try { accApply(); } catch (e) {} }
     function updateUserBtn() { const b = document.getElementById('hub-user'); if (b) b.innerHTML = icoLabel('user', curUser ? `${esc(curUser.name)} · דף מטיס` : 'התחברות / הרשמה'); }
     // ---- login / registration ----
     let auMode = 'in';
@@ -16791,7 +16791,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('au-in').classList.toggle('hidden', m !== 'in'); document.getElementById('au-reg').classList.toggle('hidden', m !== 'reg');
       document.getElementById('au-ok').textContent = m === 'in' ? 'כניסה' : 'הרשמה'; document.getElementById('au-err').textContent = '';
     }
-    function openAuth(m = 'in') { ['au-id', 'au-pw', 'rg-name', 'rg-unit', 'rg-num', 'rg-email', 'rg-pw', 'rg-pw2'].forEach(i => { document.getElementById(i).value = ''; }); auTab(m); openModal('modal-auth'); setTimeout(() => document.getElementById(m === 'in' ? 'au-id' : 'rg-name').focus(), 50); }
+    function openAuth(m = 'in') { ['au-id', 'au-pw', 'rg-name', 'rg-unit', 'rg-num', 'rg-email', 'rg-pw', 'rg-pw2'].forEach(i => { document.getElementById(i).value = ''; }); { const li = LS.get('dji_sim_lastid', ''); if (li) document.getElementById('au-id').value = li; } auTab(m); openModal('modal-auth'); setTimeout(() => document.getElementById(m === 'in' ? 'au-id' : 'rg-name').focus(), 50); }
     async function auSubmit() {
       const err = t => { document.getElementById('au-err').textContent = t; }, v = id => document.getElementById(id).value.trim();
       const us = pUsers();
@@ -16799,7 +16799,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const idv = v('au-id').toLowerCase(), pw = document.getElementById('au-pw').value;
         const u = us.find(x => x.num === idv || x.email.toLowerCase() === idv); if (!u) return err('לא נמצא מטיס עם מספר אישי / מייל זה');
         if (await hashPw(pw, u.salt) !== u.ph) return err('סיסמה שגויה');
-        setUser(u); closeModal('modal-auth'); showToast(`שלום ${u.name} — הביצועים שלך יתועדו בדף המטיס`); return;
+        setUser(u); if (!document.getElementById('au-rem').checked) { LS.set('dji_sim_cur', null); try { sessionStorage.setItem('dji_sim_cur', u.id); } catch (e) {} } else LS.set('dji_sim_lastid', idv); closeModal('modal-auth'); showToast(`שלום ${u.name} — הביצועים שלך יתועדו בדף המטיס`); return;
       }
       const name = v('rg-name').replace(/\s+/g, ' '), unit = v('rg-unit'), num = v('rg-num'), email = v('rg-email'), pw = document.getElementById('rg-pw').value, pw2 = document.getElementById('rg-pw2').value;
       if (name.length < 4 || !name.includes(' ')) return err('הזן שם מלא (פרטי ומשפחה)');
@@ -16957,7 +16957,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       function lock(text) {
         const g = $('net-gate'); g.classList.remove('hidden'); g.classList.add('flex'); tab('in'); if (text) msg(text);
         user = null; if (curUser && curUser.net) setUser(null);
-        $('ng-url').value = base; setTimeout(() => $('ng-id').focus(), 50);
+        $('ng-url').value = base; { const li = LS.get('dji_net_lastid', ''); if (li && !$('ng-id').value) $('ng-id').value = li; } setTimeout(() => $(($('ng-id').value ? 'ng-pw' : 'ng-id')).focus(), 50);
       }
       function unlock(u) {
         user = u; const g = $('net-gate'); g.classList.add('hidden'); g.classList.remove('flex');
@@ -16978,7 +16978,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         try {
           if (mode === 'in') {
             const j = await api('/api/login', { id: v('ng-id'), password: $('ng-pw').value });
-            setTok(j.token, $('ng-rem').checked); $('ng-pw').value = ''; unlock(j.user);
+            setTok(j.token, $('ng-rem').checked); LS.set('dji_net_lastid', $('ng-rem').checked ? v('ng-id') : ''); $('ng-pw').value = ''; unlock(j.user);
           } else {
             if ($('ng-pw1').value !== $('ng-pw2').value) throw new Error('אימות הסיסמה אינו תואם');
             const j = await api('/api/register', { name: v('ng-name'), unit: v('ng-unit'), num: v('ng-num'), email: v('ng-email'), phone: v('ng-phone'), password: $('ng-pw1').value });
