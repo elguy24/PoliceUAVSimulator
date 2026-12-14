@@ -16938,7 +16938,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const NET = (() => {
       const app = window.desktopApp || null, qs = new URLSearchParams(location.search).get('server');
       let base = (LS.get('dji_net_url', '') || qs || (app && app.serverUrl) || 'https://hebrew-sky-pilot.lovable.app').replace(/\/+$/, '');
-      const enabled = !!((app && app.network !== false) || qs);   // the installed game (Setup.exe) runs standalone unless its config.json says "network": true
+      // central registration is the default everywhere (Guy, 2026-12-14); opt out with config.json "networkOff": true, ?offline=1 or LS dji_net_off.
+      // If the server can't be reached at all (no internet, blocked host), the simulator falls back to local mode instead of locking the pilot out.
+      let enabled = !((app && app.networkOff) || LS.get('dji_net_off', false) || new URLSearchParams(location.search).get('offline') === '1');
       let tok = sessionStorage.getItem('dji_net_tok') || LS.get('dji_net_tok', ''), user = null, mode = 'in', liveT = 0, track = [], trackT = 0;
       const $ = id => document.getElementById(id), msg = (t, ok) => { const m = $('ng-msg'); m.textContent = t || ''; m.className = 'text-xs min-h-4 ' + (ok ? 'text-emerald-400' : 'text-rose-400'); };
       async function api(path, body, method) {
@@ -16988,8 +16990,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       async function check() {
         if (!tok) return lock();
         try { const j = await api('/api/me'); if (!user) unlock(j.user); else user = j.user; }
-        catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) lock(e.message); }
+        catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) { if (e.net) goLocal(); else lock(e.message); } }
       }
+      function goLocal() { enabled = false; const g = $('net-gate'); g.classList.add('hidden'); g.classList.remove('flex'); showToast('אין חיבור לשרת המדור — הסימולטור פועל במצב מקומי (הרשמות נשמרות רק במחשב זה)'); }
+      async function probe() { if (tok) return check(); try { const j = await api('/api/health'); if (!j || !j.ok) goLocal(); } catch (e) { goLocal(); } }
       async function logout() { try { await api('/api/logout', {}); } catch (e) {} setTok(''); lock('התנתקת.'); }
       // ---- records: every flight / mission result goes to the server (queued while offline) ----
       function queue(item) { const qd = LS.get('dji_net_queue', []); qd.push(item); LS.set('dji_net_queue', qd.slice(-200)); }
@@ -17031,7 +17035,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         };
         document.querySelectorAll('#net-gate input').forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
         const hb = $('hub-user'); if (hb) { const b = document.createElement('button'); b.id = 'hub-net-admin'; b.className = hb.className + ' hidden'; b.innerHTML = icoLabel('lock', 'פאנל ניהול מרכזי'); b.onclick = () => { const url = base + '/admin'; if (app && app.openExternal) app.openExternal(url); else window.open(url, '_blank', 'noopener'); }; hb.after(b); }
-        lock(); if (!base) { $('net-gate').querySelector('details').open = true; msg('הזן את כתובת שרת המדור ב״הגדרות חיבור״ (מתקבלת מהמדריך).'); } else check();
+        lock(); if (!base) { $('net-gate').querySelector('details').open = true; msg('הזן את כתובת שרת המדור ב״הגדרות חיבור״ (מתקבלת מהמדריך).'); } else probe();
         setInterval(() => { if (user) check(); }, 60e3);
         setInterval(flushQueue, 120e3);
       }
@@ -17057,7 +17061,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         } catch (e) {}
       }
       async function adminAct(lid, act) { const u = pUsers().find(x => x.id === lid); if (!u || !u.sid) return; try { await api(`/api/admin/users/${u.sid}/${act}`, {}); showToast(act === 'approve' ? `${u.name} אושר ✓` : act === 'remove' ? `${u.name} הוסר` : 'בוצע'); } catch (e) { showToast(e.message); } await syncUsers(true); }
-      return { enabled, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
+      return { get enabled() { return enabled; }, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
     })();
     NET.init();
 
