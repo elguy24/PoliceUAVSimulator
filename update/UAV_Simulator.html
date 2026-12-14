@@ -4687,6 +4687,41 @@ else
     .p2-lenstabs { position: absolute; left: 70px; bottom: 214px; display: flex; flex-direction: column; gap: 6px; }
     .p2-lenstabs button { background: #000a; border: 1px solid #ffffff30; color: #d1d5db; font: 700 13px 'Roboto Condensed'; padding: 5px 12px; backdrop-filter: blur(2px); border-radius: 6px; cursor: pointer; text-align: left; min-width: 82px; }
     .p2-lenstabs button.on { background: #2b2f33; color: #fff; border-color: #fff; }
+
+    #m4-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    #m4-bar { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); display: flex; gap: 4px; background: #1d1f22d9; border: 1px solid #ffffff1f; border-radius: 12px; padding: 4px; z-index: 4; direction: ltr; }
+    #m4-bar button { position: relative; min-width: 44px; height: 40px; padding: 0 6px; border-radius: 8px; background: none; border: 1px solid transparent; color: #e5e7eb; font: 700 11px 'Heebo', Arial; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; cursor: pointer; white-space: nowrap; }
+    #m4-bar button i { font-style: normal; font-size: 15px; }
+    #m4-bar button small { position: absolute; top: 1px; right: 3px; font-size: 9px; color: #2fd27a; }
+    #m4-bar button:hover { background: #ffffff14; }
+    #m4-bar button.on { border-color: #2fd27a; color: #2fd27a; background: #2fd27a1f; }
+    #m4-bar .sep { width: 1px; background: #ffffff26; margin: 4px 2px; }
+    #m4-mode { position: absolute; left: 50%; top: 160px; transform: translateX(-50%); color: #fde047; font: 700 13px 'Roboto Condensed', Arial; letter-spacing: .5px; background: #0008; padding: 2px 10px; border-radius: 6px; z-index: 3; direction: ltr; }
+    #m4-cnt { position: absolute; left: 70px; top: 300px; background: #000b; border: 1px solid #22d3ee66; border-radius: 8px; padding: 4px 8px; color: #e0f2fe; font: 700 13px Arial; z-index: 4; display: flex; align-items: center; gap: 6px; direction: ltr; }
+    #m4-cnt b { color: #22d3ee; } #m4-cnt button { background: none; border: 1px solid #ffffff30; border-radius: 6px; color: #fff; padding: 0 4px; opacity: .5; } #m4-cnt button.on { opacity: 1; border-color: #22d3ee; }
+    #m4-mpanel { position: absolute; left: 50%; top: 188px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: #1d1f22e6; border-radius: 10px; padding: 5px 8px; z-index: 4; font-size: 12px; }
+    #m4-mpanel button { background: #ffffff14; color: #fff; border: 1px solid #ffffff26; border-radius: 7px; padding: 4px 9px; font-weight: 600; }
+    #m4-mpanel button.on { border-color: #facc15; color: #facc15; }
+    #m4-mres { color: #fde047; font-weight: 700; padding: 0 6px; white-space: nowrap; }
+    #m4-spk { position: absolute; left: 200px; top: 160px; width: 300px; background: #1d1f22f2; border: 1px solid #ffffff26; border-radius: 12px; padding: 10px; z-index: 6; color: #fff; font-size: 12px; direction: rtl; }
+    #m4-spk .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; }
+    #m4-spk textarea { width: 100%; height: 54px; background: #0006; color: #fff; border: 1px solid #ffffff30; border-radius: 8px; padding: 6px; font: 13px 'Heebo', Arial; resize: none; }
+    #m4-spk .row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+    #m4-spk button { background: #ffffff14; color: #fff; border: 1px solid #ffffff26; border-radius: 7px; padding: 4px 8px; font: 600 12px 'Heebo', Arial; cursor: pointer; }
+    #m4-spk button.on { border-color: #2fd27a; color: #2fd27a; } #m4-spk button.go { background: #2fd27a; color: #052; border-color: #2fd27a; }
+    #m4-spk-st { color: #9ca3af; font-weight: 600; }
+    #m4-alarm { position: absolute; left: 50%; top: 214px; transform: translateX(-50%); background: #dc2626e6; color: #fff; font: 700 15px Arial; padding: 5px 14px; border-radius: 8px; z-index: 5; direction: ltr; animation: m4blink 1s steps(2) infinite; }
+    @keyframes m4blink { 50% { opacity: .55; } }
+    #pal-pick { position: absolute; right: 70px; top: 120px; width: 360px; max-height: calc(100vh - 160px); overflow-y: auto; background: #1d1f22f5; border: 1px solid #ffffff26; border-radius: 12px; padding: 10px; z-index: 8; color: #fff; direction: rtl; }
+    #pal-pick .hd { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+    #pal-pick .hd button { background: none; border: 0; color: #fff; font-size: 18px; cursor: pointer; }
+    .palg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .palc { display: flex; align-items: center; gap: 8px; background: #ffffff0d; border: 2px solid transparent; border-radius: 8px; padding: 4px; color: #e5e7eb; font: 600 12px 'Roboto Condensed', Arial; cursor: pointer; text-align: left; direction: ltr; }
+    .palc img { width: 72px; height: 48px; border-radius: 4px; flex: none; display: block; }
+    .palc:hover { background: #ffffff1a; } .palc.on { border-color: #2fd27a; color: #2fd27a; background: #2fd27a14; }
+    #djim .palg { margin: 4px 0 8px; }
+    body.ks-on #m4-bar, body.hud-min #m4-bar { display: none !important; }
+    @media (max-width: 900px) { #m4-bar { top: 64px; } #m4-bar button { min-width: 34px; padding: 0 3px; font-size: 9px; } }
     .p2-map { position: absolute; left: 10px; bottom: 10px; width: 300px; height: 190px; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff30; background: #111; cursor: pointer; }
     .p2-map canvas { width: 100%; height: 100%; display: block; }
     .mapbtns { position: absolute; top: 6px; left: 6px; display: flex; gap: 4px; }
@@ -4901,6 +4936,14 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="drop-bl" id="drop-drift"></div>
         <button class="drop-btn pe" id="drop-fire">הטל ⬇</button>
       </div>
+      <canvas id="m4-cv" class="hidden"></canvas>
+      <div id="m4-bar" class="hidden pe"><button data-m4="ai" title="זיהוי AI: אנשים, רכבים, כלי שיט"><i>◫</i>AI<small></small></button><i class="sep"></i><button data-m4="night" title="Night Scene: הגברת אור והפחתת רעש בחושך (לחיצות: נמוך/בינוני/גבוה)"><i>☾</i>Night<small></small></button><button data-m4="bw" title="ראיית לילה שחור-לבן (מסנן IR-Cut מושבת)"><i>◐</i>B&amp;W<small></small></button><button data-m4="nir" title="תאורת NIR עזר (במצב שחור-לבן)"><i>✺</i>NIR<small></small></button><button data-m4="haze" title="הסרת אובך אלקטרונית"><i>≋</i>Dehaze<small></small></button><i class="sep"></i><button data-m4="flyto" title="FlyTo: טיסה לנקודה שנבחרה בתמונה"><i>➤</i>FlyTo<small></small></button><button data-m4="poi" title="POI: הקפת נקודה"><i>⟳</i>POI<small></small></button><button data-m4="look" title="Look At: נעילת כיוון על נקודה"><i>◎</i>Look At<small></small></button><button data-m4="cruise" title="Cruise: שמירת מהירות וכיוון"><i>⇉</i>Cruise<small></small></button><i class="sep"></i><button data-m4="meas" title="מדידה על התמונה: קו ושטח"><i>📏</i>Measure<small></small></button><button data-m4="spk" title="רמקול AS1"><i>📢</i>AS1<small></small></button><button data-m4="grid" title="High-Res Grid Photo 3×3"><i>▦</i>Grid<small></small></button></div>
+      <div id="m4-mode" class="hidden"></div>
+      <div id="m4-cnt" class="hidden pe"></div>
+      <div id="m4-mpanel" class="hidden pe"><button data-m4="mline">קו</button><button data-m4="marea">שטח</button><span id="m4-mres"></span><button data-m4="mundo">↶ בטל נקודה</button><button data-m4="mclr">נקה</button><button data-m4="meas">סיום</button></div>
+      <div id="m4-alarm" class="hidden"></div>
+      <div id="m4-spk" class="hidden pe"><div class="hd"><span>📢 רמקול AS1</span><button data-sp="x">✕</button></div><textarea placeholder="הקלד הודעה להשמעה דרך הרמקול"></textarea><div class="row"><button data-sp="say" class="go">▶ השמע</button><button data-sp="rep">🔁 חזרה</button><button data-sp="siren">🚨 סירנה</button><button data-sp="stop">⏹ עצור</button></div><div class="row"><button data-sp="pre">משטרה! עצור במקום!</button><button data-sp="pre">התרחקו מהאזור</button><button data-sp="pre">הישארו במקום, עזרה בדרך</button><button data-sp="pre">הרימו ידיים</button></div><div class="row"><span>עוצמה</span><input type="range" min="0.1" max="1" step="0.05" value="0.8" style="flex:1"><span id="m4-spk-st"></span></div></div>
+      <div id="pal-pick" class="hidden pe"><div class="hd"><span>פלטת צבעים תרמית</span><button data-palx>✕</button></div><div class="palg"></div></div>
       <canvas id="ks-osd" class="hidden"></canvas>
       <div id="ks-ctl" class="hidden pe"><b>KFIR</b><button data-ks="eo">EO</button><button data-ks="ir">IR</button><button data-ks="pol">WH/BH</button><button data-ks="zin">ZOOM +</button><button data-ks="zout">ZOOM −</button><button data-ks="trk">TRACK</button><button data-ks="geo">GEO</button><button data-ks="snap">SNAP</button><button data-ks="rec">REC</button><button data-ks="nadir">NADIR</button><button data-ks="fwd">FWD</button></div>
       <div id="trk-box" class="hidden"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span id="trk-lbl"></span></div>
@@ -8655,7 +8698,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       TH.tLo = p1 / 255; TH.tHi = Math.max(p99 / 255, TH.tLo + span);
     }
     function renderThermal(cam, x, y, w, h) {
-      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) / (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1)));   // IR digital zoom crops the 640/1280 px sensor
+      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1)));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
       if (thRT.width !== tw || thRT.height !== rh) thRT.setSize(tw, rh);
       thQuadMat.uniforms.uRes.value.set(tw, rh);
@@ -8699,7 +8742,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       if (!palKeys().includes(TH.pal)) TH.pal = palKeys()[0];
       set('th-pal', PALETTES[TH.pal][0] + (TH.iso ? ` · Isotherm ${TH.isoLo}~⁦${TH.isoHi}°C⁩` : '') + ' · ' + (TH.gain === 'high' ? 'High Gain' : 'Low Gain'));
       set('th-hi', '⁦' + toT(TH.hi).toFixed(1) + '°C⁩'); set('th-lo', '⁦' + toT(TH.lo).toFixed(1) + '°C⁩');
-      const st = TH.stats, meas = TH.measure && st, W = window.innerWidth, H = window.innerHeight;
+      const st = TH.stats, meas = TH.measure && st && !(MX4.uhr && DRONE_SPECS[state.droneId].uhr), W = window.innerWidth, H = window.innerHeight;
+      mx4TempAlarm(st);
       ['th-spot', 'th-max', 'th-min'].forEach(id => document.getElementById(id).classList.toggle('hidden', !meas));
       if (meas) {
         set('th-spot', '⁦' + st.spot.toFixed(1) + '°C⁩');
@@ -9635,6 +9679,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function updateTrack(dt) {
       const tr = state.track, spec = DRONE_SPECS[state.droneId];
+      if (!tr && m4Aim(dt)) return;
       if (!tr) { if (!KS.geo) state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
       const P = tr.t.pos(), cp = gimbalCam.position, d = P.distanceTo(cp);
       if (d > 600 || state.emg.video || state.dmg.gimbal <= 0.05 || state.crashed || state.phase === 'falling') { stopTrack('Smart Track: המטרה אבדה'); logEvent('Smart Track: המטרה אבדה', 'warn'); return; }
@@ -9670,6 +9715,356 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       inp.pit = 0; inp.rol = 0;
       return out;
     }
+    // ==================== Matrice 4T smart features (DJI Pilot 2): AI detection, Night Scene / B&W + NIR, Electronic Dehazing, FlyTo, POI, Look At, Cruise,
+    // on-screen measurement, AS1 speaker, High-Res Grid Photo, Smart Low-Light Photo, temperature alarm and UHR thermal (sources: DJI M4 series release + product deck)
+    const MX4 = { ai: false, aiAlert: true, aiT: 0, aiRes: [], aiSeen: new Set(), night: 0, bw: false, nir: false, dehaze: 0, tool: null, meas: { mode: 'line', pts: [] }, fly: null, poi: null, look: null, cruise: null,
+      uhr: false, alarm: false, thr: 60, alarmT: 0, spk: { on: false, rep: false, vol: 0.8, siren: null }, nirD: 100, nirT: 0, err: 0 };
+    const mx4On = () => !state.inHub && DRONE_SPECS[state.droneId] && DRONE_SPECS[state.droneId].m4x;
+    const _mxRc = new THREE.Raycaster(), _mxV2 = new THREE.Vector2(), _mxA = new THREE.Vector3(), _mxB = new THREE.Vector3();
+    function mx4Cands(ax, az, bx, bz, pad) {   // colliders near the segment a→b (xz)
+      const out = [], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i]; if (c.mission) continue; const r = (c.type === 'cyl' ? c.r : Math.max(c.hx || 0, c.hz || 0) * 1.42) + pad;
+        const t = THREE.MathUtils.clamp(((c.x - ax) * dx + (c.z - az) * dz) / L2, 0, 1), qx = ax + dx * t - c.x, qz = az + dz * t - c.z;
+        if (qx * qx + qz * qz < r * r) out.push(c);
+      }
+      return out;
+    }
+    function mx4Solid(cs, x, y, z) {
+      if (y < terrainHeight(x, z) + 0.05) return true;
+      if (RM.on && state.map === 'israel') { const b = rmAt(x, z); if (b && y < b.top) return true; }
+      for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (y > c.topY) continue; if (c.type === 'cyl' ? Math.hypot(x - c.x, z - c.z) < c.r : Math.abs(x - c.x) < c.hx && Math.abs(z - c.z) < c.hz) return true; }
+      return false;
+    }
+    function mx4Los(a, b) {   // line of sight from the camera to a target (terrain, buildings, trees)
+      const cs = mx4Cands(a.x, a.z, b.x, b.z, 0.5), n = Math.min(40, 6 + Math.ceil(a.distanceTo(b) / 12));
+      for (let i = 1; i < n; i++) { const t = i / n * 0.97; if (mx4Solid(cs, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) return false; }
+      return true;
+    }
+    function mx4Ray(sx, sy) {   // the ground / roof point under a screen pixel of the gimbal camera
+      _mxV2.set(sx / window.innerWidth * 2 - 1, -(sy / window.innerHeight * 2 - 1)); _mxRc.setFromCamera(_mxV2, gimbalCam);
+      const o = _mxRc.ray.origin, d = _mxRc.ray.direction, far = 2500, cs = mx4Cands(o.x, o.z, o.x + d.x * far, o.z + d.z * far, 0.5);
+      let t = 0.5, prev = 0;
+      while (t < far) {
+        if (mx4Solid(cs, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) {
+          let lo = prev, hi = t; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (mx4Solid(cs, o.x + d.x * m, o.y + d.y * m, o.z + d.z * m)) hi = m; else lo = m; }
+          return new THREE.Vector3(o.x + d.x * hi, o.y + d.y * hi, o.z + d.z * hi);
+        }
+        prev = t; t += Math.max(0.4, t * 0.012);
+      }
+      return null;
+    }
+    // ---- AI detection: people, vehicles, vessels in the live view ----
+    function mx4AiScan() {
+      const W = window.innerWidth, H = window.innerHeight, cam = gimbalCam, k = H / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)), res = [];
+      cam.updateMatrixWorld(); const cp = cam.getWorldPosition(_mxA).clone();
+      trackCandidates().forEach((c, idx) => {
+        const r = c.ref || {}, kind = r.kind; let cls = 'person';
+        if (kind) { if (r.animal) return; cls = kind === 'person' ? 'person' : /boat|ship|vessel|kayak/.test(kind) ? 'vessel' : 'vehicle'; }
+        const P = c.pos(), d = P.distanceTo(cp); if (d > 520 || d < 1.5) return;
+        const p = P.clone().project(cam); if (p.z > 1 || Math.abs(p.x) > 1.02 || Math.abs(p.y) > 1.02) return;
+        let wm = 0.6, hm = 1.8;
+        if (cls !== 'person') { const yaw = r.g ? r.g.rotation.y : 0, vx = P.x - cp.x, vz = P.z - cp.z, rel = Math.atan2(vx, vz) - yaw; wm = 4.4 * Math.abs(Math.sin(rel)) + 1.8 * Math.abs(Math.cos(rel)); hm = 1.6; }
+        const hp = hm / d * k, wp = wm / d * k; if (hp < 7) return;
+        if (!mx4Los(cp, P)) return;
+        const id = r.g ? r.g.id : 'm' + idx, conf = THREE.MathUtils.clamp(0.52 + hp / 70 + ((id * 7919 % 13) / 100 || 0), 0.5, 0.98);
+        res.push({ c, id, cls, x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, w: Math.max(8, wp), h: hp, conf, d });
+      });
+      return res;
+    }
+    const MX4_CLS = { person: ['Person', 'אנשים', '#22c55e'], vehicle: ['Vehicle', 'רכבים', '#38bdf8'], vessel: ['Vessel', 'כלי שיט', '#f59e0b'] };
+    // ---- screen pass: dehaze → night gain / B&W + NIR → noise ----
+    const M4FX = { tex: null, w: 0, h: 0, sz: new THREE.Vector2(), pos: new THREE.Vector2() };
+    M4FX.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
+      uniforms: { tS: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uGain: { value: 1 }, uNoise: { value: 0 }, uGrey: { value: 0 }, uHaze: { value: 0 }, uT: { value: 0 }, uA: { value: new THREE.Vector3(0.8, 0.82, 0.85) }, uNir: { value: new THREE.Vector3(0.5, 0.5, 0.1) }, uNirK: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tS; uniform vec2 uRes; uniform float uGain, uNoise, uGrey, uHaze, uT, uNirK; uniform vec3 uA, uNir; varying vec2 vUv;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          vec2 uv = vUv; vec3 c = texture2D(tS, uv).rgb;
+          if (uHaze > 0.0) { float mc = min(c.r, min(c.g, c.b)), ma = max(0.08, min(uA.r, min(uA.g, uA.b))); float t = max(0.42, 1.0 - uHaze * 0.85 * mc / ma); c = clamp((c - uA * (1.0 - t)) / t, 0.0, 1.0); float l = dot(c, vec3(0.299, 0.587, 0.114)); c = clamp(mix(vec3(l), c, 1.0 + 0.2 * uHaze), 0.0, 1.0); }
+          if (uGain > 1.01) {
+            vec2 o = 1.3 / uRes; vec3 b = (c * 4.0 + texture2D(tS, uv + vec2(o.x, 0.0)).rgb + texture2D(tS, uv - vec2(o.x, 0.0)).rgb + texture2D(tS, uv + vec2(0.0, o.y)).rgb + texture2D(tS, uv - vec2(0.0, o.y)).rgb) / 8.0;
+            c = mix(c, b, 0.55);
+            float nir = 0.0; if (uNirK > 0.0) { vec2 dd = (uv - uNir.xy) * vec2(uRes.x / uRes.y, 1.0); nir = uNirK * exp(-dot(dd, dd) / (uNir.z * uNir.z)); }
+            if (uGrey > 0.5) c = vec3(dot(c, vec3(0.32, 0.5, 0.18)) * 1.15 + 0.02);
+            c = 1.0 - exp(-c * uGain * (1.0 + nir * 1.6));
+            c += (h(uv * uRes + fract(uT) * 913.0) - 0.5) * uNoise * (1.0 - 0.6 * nir);
+          }
+          if (uGrey > 0.0) { float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(l), uGrey); }
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+        }` });
+    M4FX.scene = new THREE.Scene(); M4FX.cam = new THREE.Camera(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), M4FX.mat); m.frustumCulled = false; M4FX.scene.add(m); }
+    const mx4Dark = () => (typeof sunElev === 'number' ? sunElev : 0.5) < 0.12 || state.weather === 'fog' && sunElev < 0.2;
+    function mx4FxParams() {
+      if (!mx4On() || state.view !== 'gimbal' || state.lens === 'thermal') return null;
+      const night = MX4.night > 0 && mx4Dark(), bw = MX4.bw && mx4Dark() && state.lens === 'zoom';
+      if (!night && !bw && !MX4.dehaze) return null;
+      const g = bw ? 3.6 : night ? [1, 2, 3, 4.2][MX4.night] : 1;
+      return { gain: g, noise: bw ? 0.07 : night ? [0, 0.035, 0.055, 0.08][MX4.night] : 0, grey: bw ? 1 : 0, haze: [0, 0.35, 0.6, 0.85][MX4.dehaze] || 0, nir: bw && MX4.nir };
+    }
+    function m4fxApply() {
+      const p = mx4FxParams(); if (!p) return;
+      renderer.getDrawingBufferSize(M4FX.sz); const w = M4FX.sz.x | 0, h = M4FX.sz.y | 0;
+      if (!M4FX.tex || M4FX.w !== w || M4FX.h !== h) { if (M4FX.tex) M4FX.tex.dispose(); M4FX.tex = new THREE.DataTexture(null, w, h, THREE.RGBFormat); M4FX.tex.minFilter = M4FX.tex.magFilter = THREE.LinearFilter; M4FX.tex.generateMipmaps = false; M4FX.w = w; M4FX.h = h; }
+      renderer.setRenderTarget(null); renderer.copyFramebufferToTexture(M4FX.pos.set(0, 0), M4FX.tex);
+      const U = M4FX.mat.uniforms; U.tS.value = M4FX.tex; U.uRes.value.set(w, h); U.uGain.value = p.gain; U.uNoise.value = p.noise; U.uGrey.value = p.grey; U.uHaze.value = p.haze; U.uT.value = performance.now() / 1000;
+      { const fc = scene.fog ? scene.fog.color : null; if (fc) U.uA.value.set(Math.pow(fc.r, 0.4545), Math.pow(fc.g, 0.4545), Math.pow(fc.b, 0.4545)); }
+      // NIR auxiliary light: 5.7° beam on the 7× camera axis, useful to ~100 m
+      if (p.nir) { const r = Math.tan(THREE.MathUtils.degToRad(2.85)) / Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2) * 0.5; U.uNir.value.set(0.5, 0.5, Math.max(0.05, r * 1.4)); U.uNirK.value = Math.pow(THREE.MathUtils.clamp(1 - MX4.nirD / 110, 0, 1), 1.3); } else U.uNirK.value = 0;
+      const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(M4FX.scene, M4FX.cam); renderer.autoClear = ac;
+    }
+    // ---- automatic flight: FlyTo, POI orbit ----
+    function m4Auto(out, spec, dt) {
+      if (state.auto === 'flyto' && MX4.fly) {
+        const T = MX4.fly, dx = T.x - craft.pos.x, dz = T.z - craft.pos.z, d = Math.hypot(dx, dz);
+        out.vy = THREE.MathUtils.clamp((T.y - craft.pos.y) * 0.8, -(spec.descent.N || 4), spec.ascent.N || 5);
+        if (d < 1.2 && Math.abs(T.y - craft.pos.y) < 1) { state.auto = null; MX4.fly = null; out.vel = new THREE.Vector3(); out.vy = 0; showToast('FlyTo: הגיע ליעד · מרחף'); djiBeep([[1319, 0.08, 0]]); logEvent('FlyTo הושלם', 'ok'); return out; }
+        const v = Math.min(MX4.flySpd || 12, spec.maxSpeed.N, Math.sqrt(2 * 2.2 * d) + 0.2);
+        out.vel = new THREE.Vector3(dx / d * v, 0, dz / d * v); if (d > 3) out.yawTo = Math.atan2(-dx, -dz);
+        return out;
+      }
+      if (state.auto === 'poi' && MX4.poi) {
+        const P = MX4.poi, dx = craft.pos.x - P.x, dz = craft.pos.z - P.z, hd = Math.hypot(dx, dz) || 1, tx = -dz / hd, tz = dx / hd, er = P.r - hd, sp = P.spd * P.dir;
+        out.vel = new THREE.Vector3(tx * sp + dx / hd * er * 0.8, 0, tz * sp + dz / hd * er * 0.8); out.vy = 0;
+        out.yawTo = Math.atan2(dx, dz);
+        return out;
+      }
+      state.auto = null; return out;
+    }
+    function m4Aim(dt) {   // POI / Look At: the gimbal pitches onto the point (the M4T gimbal has no pan; the aircraft yaws)
+      const T = state.auto === 'poi' ? MX4.poi : MX4.look; if (!T || !mx4On()) return false;
+      const spec = DRONE_SPECS[state.droneId], cp = gimbalCam.position, dy = T.y - cp.y, hd = Math.hypot(T.x - cp.x, T.z - cp.z), rate = 90 * dt;
+      const pitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.atan2(dy, hd)), spec.gimbalRange[0], spec.gimbalRange[1]);
+      state.gimbalPitch += THREE.MathUtils.clamp(pitch - state.gimbalPitch, -rate, rate); state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 2);
+      return true;
+    }
+    function m4Cruise(inp, dt) {
+      MX4.lastInp = { pit: inp.pit, rol: inp.rol };
+      const C = MX4.cruise; if (!C) return;
+      if (state.phase !== 'air' || state.auto || state.track || !mx4On()) { MX4.cruise = null; return; }
+      inp.pit = THREE.MathUtils.clamp(C.pit + inp.pit, -1, 1); inp.rol = THREE.MathUtils.clamp(C.rol + inp.rol, -1, 1);
+    }
+    function mx4Cancel(msg) { if (state.auto === 'flyto' || state.auto === 'poi') state.auto = null; MX4.fly = null; MX4.poi = null; if (msg) showToast(msg); }
+    // ---- toolbar actions ----
+    function mx4Act(a) {
+      const spec = DRONE_SPECS[state.droneId], air = state.phase === 'air' && state.agl > 0.5;
+      if (a === 'ai') { MX4.ai = !MX4.ai; MX4.aiSeen.clear(); showToast(MX4.ai ? 'זיהוי AI פעיל: אנשים · רכבים · כלי שיט · לחיצה על ריבוע = Smart Track' : 'זיהוי AI כבוי'); }
+      else if (a === 'aialert') { MX4.aiAlert = !MX4.aiAlert; showToast('התראת AI על זיהוי חדש: ' + (MX4.aiAlert ? 'פעילה' : 'כבויה')); }
+      else if (a === 'night') {
+        if (!mx4Dark()) { MX4.night = 0; showToast('מצב לילה (Night Scene) זמין רק בתאורה חלשה'); }
+        else { MX4.night = (MX4.night + 1) % 4; MX4.bw = false; showToast(MX4.night ? `Night Scene · רמת הפחתת רעש ${['', 'נמוכה', 'בינונית', 'גבוהה'][MX4.night]}` : 'מצב לילה כבוי'); }
+      }
+      else if (a === 'bw') {
+        if (!mx4Dark()) { showToast('ראיית לילה שחור-לבן זמינה רק בחושך'); return; }
+        MX4.bw = !MX4.bw; if (MX4.bw) { MX4.night = 0; if (state.lens !== 'zoom') { state.lens = 'zoom'; state.zoomIdx = Math.max(1, spec.zoomLevels.indexOf(7)); buildLensTabs(); } }
+        else MX4.nir = false;
+        showToast(MX4.bw ? 'ראיית לילה שחור-לבן (מסנן IR-Cut מושבת · מצלמת 7×)' : 'ראיית לילה כבויה');
+      }
+      else if (a === 'nir') { if (!MX4.bw) { showToast('תאורת NIR פועלת במצב ראיית לילה שחור-לבן'); return; } MX4.nir = !MX4.nir; showToast(MX4.nir ? 'תאורת NIR פעילה (קרן 5.7°, עד כ-100 מ׳)' : 'תאורת NIR כבויה'); }
+      else if (a === 'haze') { MX4.dehaze = (MX4.dehaze + 1) % 4; showToast('הסרת אובך אלקטרונית: ' + ['כבויה', 'נמוכה', 'בינונית', 'גבוהה'][MX4.dehaze]); }
+      else if (a === 'flyto' || a === 'poi' || a === 'look') {
+        if (a === 'poi' && state.auto === 'poi') { mx4Cancel('POI הופסק'); return; }
+        if (a === 'look' && MX4.look) { MX4.look = null; showToast('Look At כבוי'); return; }
+        if (a === 'flyto' && state.auto === 'flyto') { mx4Cancel('FlyTo בוטל'); return; }
+        if (!air) { showToast('המרא קודם'); return; }
+        MX4.tool = MX4.tool === a ? null : a; if (MX4.tool) showToast({ flyto: 'FlyTo: לחץ על נקודה בתמונה — הרחפן יטוס אליה', poi: 'POI: לחץ על הנקודה להקפה', look: 'Look At: לחץ על נקודה — הרחפן והגימבל יישארו מכוונים אליה' }[a]);
+      }
+      else if (a === 'cruise') {
+        if (MX4.cruise) { MX4.cruise = null; showToast('Cruise כבוי'); return; }
+        if (!air) { showToast('המרא קודם'); return; }
+        let pit = (MX4.lastInp || {}).pit || 0, rol = (MX4.lastInp || {}).rol || 0;
+        if (Math.abs(pit) < 0.1 && Math.abs(rol) < 0.1) {
+          euler.setFromQuaternion(craft.quat, 'YXZ'); const y = euler.y, vf = -(craft.vel.x * Math.sin(y) + craft.vel.z * Math.cos(y)) * -1, vr = craft.vel.x * Math.cos(y) - craft.vel.z * Math.sin(y), m = spec.maxSpeed[state.flightMode] || spec.maxSpeed.N;
+          pit = THREE.MathUtils.clamp(-(-craft.vel.x * Math.sin(y) - craft.vel.z * Math.cos(y)) / m, -1, 1); rol = THREE.MathUtils.clamp(-vr / m, -1, 1);
+          if (Math.hypot(craft.vel.x, craft.vel.z) < 1) { showToast('Cruise: טוס בכיוון הרצוי והפעל — הרחפן ימשיך באותה מהירות וכיוון'); return; }
+        }
+        MX4.cruise = { pit, rol }; showToast('Cruise פעיל: ממשיך באותה מהירות וכיוון · מקלות מתקנים · לחיצה נוספת מבטלת'); djiBeep([[988, 0.06, 0]]);
+      }
+      else if (a === 'meas') { MX4.tool = MX4.tool === 'meas' ? null : 'meas'; if (MX4.tool) showToast('מדידה: לחץ על נקודות בתמונה (קו / שטח)'); }
+      else if (a === 'mline') MX4.meas.mode = 'line';
+      else if (a === 'marea') MX4.meas.mode = 'area';
+      else if (a === 'mundo') MX4.meas.pts.pop();
+      else if (a === 'mclr') MX4.meas.pts = [];
+      else if (a === 'spk') { const p = document.getElementById('m4-spk'); p.classList.toggle('hidden'); }
+      else if (a === 'grid') mx4Grid();
+      mx4Ui();
+    }
+    // ---- clicks on the live view for the point tools ----
+    document.addEventListener('pointerdown', e => {
+      if (!MX4.tool && !MX4.ai) return; if (!mx4On() || state.view !== 'gimbal') return;
+      if (e.target.closest && e.target.closest('button, .pe, input, select, textarea, #m4-spk, #m4-bar, #pal-pick')) return;
+      const sx = e.clientX, sy = e.clientY;
+      if (!MX4.tool && MX4.ai) {   // a click on an AI box locks Smart Track on it
+        const b = MX4.aiRes.find(r => Math.abs(sx - r.x) < r.w / 2 + 8 && Math.abs(sy - r.y) < r.h / 2 + 8);
+        if (b && !state.track) { e.stopPropagation(); e.preventDefault(); startTrack(b.c); }
+        return;
+      }
+      const P = mx4Ray(sx, sy); e.stopPropagation(); e.preventDefault();
+      if (!P) { showToast('לא נמצאה קרקע בנקודה הזו'); return; }
+      const t = MX4.tool, spec = DRONE_SPECS[state.droneId];
+      if (t === 'meas') { MX4.meas.pts.push(P); playTone(1200, 0.03); return; }
+      MX4.tool = null;
+      if (t === 'flyto') {
+        const gy = surfaceHeight(P.x, P.z), y = Math.max(craft.pos.y, gy + 20);
+        MX4.fly = { x: P.x, y, z: P.z, p: P }; MX4.flySpd = 12; MX4.poi = null; if (state.track) stopTrack(); state.auto = 'flyto';
+        showToast(`FlyTo: ${Math.round(Math.hypot(P.x - craft.pos.x, P.z - craft.pos.z))} מ׳ · גובה ${Math.round(y - terrainHeight(HOME.x, HOME.z) - spec.groundClearance)} מ׳ · מקלות מבטלים`); logEvent('FlyTo הופעל');
+      } else if (t === 'poi') {
+        const r = Math.max(10, Math.hypot(craft.pos.x - P.x, craft.pos.z - P.z));
+        MX4.poi = { x: P.x, y: P.y, z: P.z, r, spd: Math.min(5, Math.max(2, r * 0.06)), dir: 1 }; MX4.fly = null; if (state.track) stopTrack(); state.auto = 'poi';
+        showToast(`POI: הקפה ברדיוס ${Math.round(r)} מ׳ · מקלות מבטלים`); logEvent('POI הופעל');
+      } else if (t === 'look') { MX4.look = { x: P.x, y: P.y, z: P.z }; showToast('Look At: נעול על הנקודה'); }
+      djiBeep([[1175, 0.06, 0], [1568, 0.08, 90]]); mx4Ui();
+    }, true);
+    // ---- AS1 speaker: text-to-speech and siren through the aircraft ----
+    function mx4Say(txt) {
+      if (!txt) return; const S = window.speechSynthesis; if (!S) { showToast('הדפדפן לא תומך בהקראת טקסט'); return; }
+      S.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'he-IL'; u.volume = MX4.spk.vol; u.rate = 0.95;
+      const v = S.getVoices().find(v => /^he/i.test(v.lang)); if (v) u.voice = v; else showToast('אין קול עברי מותקן במחשב — ייתכן שההקראה תהיה באנגלית');
+      u.onend = () => { if (MX4.spk.rep && MX4.spk.on) setTimeout(() => { if (MX4.spk.rep && MX4.spk.on) S.speak(u); }, 1200); else MX4.spk.on = false; mx4Ui(); };
+      MX4.spk.on = true; S.speak(u); logEvent('AS1: ' + txt); mx4Ui();
+    }
+    function mx4Siren(on) {
+      const ctx = audioCtx; if (MX4.spk.siren) { try { MX4.spk.siren.o.stop(); MX4.spk.siren.l.stop(); } catch (e) {} MX4.spk.siren = null; }
+      if (!on || !ctx) { mx4Ui(); return; }
+      const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = 900; l.frequency.value = 0.22; lg.gain.value = 330; l.connect(lg); lg.connect(o.frequency);
+      f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; g.gain.value = 0.12 * MX4.spk.vol; o.connect(f); f.connect(g); g.connect(AU.master || ctx.destination); o.start(); l.start();
+      MX4.spk.siren = { o, l, g }; mx4Ui();
+    }
+    // ---- High-Res Grid Photo: the current wide view captured as 3×3 tiles at full resolution, stitched, with the AI count ----
+    function mx4Grid() {
+      if (state.view !== 'gimbal' || state.lens === 'thermal') { showToast('High-Res Grid Photo: בתצוגת גימבל, במצלמה הרחבה או הזום'); return; }
+      const W = window.innerWidth, H = window.innerHeight, pr = renderer.getPixelRatio(), cw = Math.round(W * pr), ch = Math.round(H * pr), n = 3, sc = Math.min(1, 6000 / (cw * n));
+      const oc = document.createElement('canvas'); oc.width = Math.round(cw * n * sc); oc.height = Math.round(ch * n * sc); const x = oc.getContext('2d'), cam = gimbalCam;
+      const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+      try { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { cam.setViewOffset(W * n, H * n, i * W, j * H, W, H); renderer.render(scene, cam); x.drawImage(renderer.domElement, i * cw * sc, j * ch * sc, cw * sc, ch * sc); } }
+      finally { cam.clearViewOffset(); renderer.shadowMap.autoUpdate = au; }
+      const ai = mx4AiScan(), cnt = c => ai.filter(r => r.cls === c).length;
+      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, oc.height - 44, oc.width, 44); x.fillStyle = '#fff'; x.font = 'bold 22px Arial'; x.textBaseline = 'middle';
+      x.fillText(`DJI M4T · High-Res Grid Photo 3×3 · ${oc.width}×${oc.height} · AI: ${cnt('person')} people, ${cnt('vehicle')} vehicles, ${cnt('vessel')} vessels`, 16, oc.height - 22);
+      try { state.shots = state.shots || []; state.shots.unshift(oc.toDataURL('image/jpeg', 0.9)); state.shots.length = Math.min(state.shots.length, 16); } catch (e) {}
+      playShutter(); setTimeout(playShutter, 160); setTimeout(playShutter, 320);
+      showToast(`High-Res Grid Photo נשמרה (9 תמונות מאוחדות) · AI: ${cnt('person')} אנשים, ${cnt('vehicle')} רכבים · גלריה: G`); logEvent('High-Res Grid Photo');
+    }
+    // ---- Smart Low-Light Photo: in the dark the M4T stacks frames, so a still is brighter and cleaner than the live view ----
+    function mx4Photo(cv) {
+      const url = cv.toDataURL('image/jpeg', 0.85);
+      if (!mx4On() || state.view !== 'gimbal' || state.lens === 'thermal' || !mx4Dark() || MX4.night || MX4.bw) return Promise.resolve(url);
+      return new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.filter = 'brightness(2.4) contrast(1.08) saturate(1.15) blur(0.4px)'; x.drawImage(im, 0, 0); x.filter = 'none'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, c.height - 30, 300, 30); x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('Smart Low-Light Photo', 10, c.height - 10); ok(c.toDataURL('image/jpeg', 0.88)); }; im.onerror = () => ok(url); im.src = url; });
+    }
+    // ---- temperature alarm (thermal) ----
+    function mx4TempAlarm(st) {
+      const el = document.getElementById('m4-alarm'); if (!el) return;
+      const on = MX4.alarm && st && state.lens === 'thermal' && state.view === 'gimbal' && !(MX4.uhr && (DRONE_SPECS[state.droneId] || {}).uhr) && st.max >= MX4.thr;
+      el.classList.toggle('hidden', !on); if (!on) return;
+      el.textContent = `⚠ TEMP ALARM · ⁦${st.max.toFixed(1)}°C⁩ ≥ ⁦${MX4.thr}°C⁩`;
+      const t = performance.now(); if (t - MX4.alarmT > 2200) { MX4.alarmT = t; djiBeep([[1760, 0.1, 0], [1760, 0.1, 160]]); }
+    }
+    // ---- toolbar + overlay ----
+    function mx4Ui() {
+      const bar = document.getElementById('m4-bar'); if (!bar) return;
+      const S = (k, on, lbl) => { const b = bar.querySelector(`[data-m4="${k}"]`); if (b) { b.classList.toggle('on', !!on); if (lbl !== undefined) b.querySelector('small').textContent = lbl; } };
+      S('ai', MX4.ai); S('night', MX4.night > 0, MX4.night ? ['', 'L', 'M', 'H'][MX4.night] : ''); S('bw', MX4.bw); S('nir', MX4.nir); S('haze', MX4.dehaze > 0, MX4.dehaze ? ['', 'L', 'M', 'H'][MX4.dehaze] : '');
+      S('flyto', state.auto === 'flyto' || MX4.tool === 'flyto'); S('poi', state.auto === 'poi' || MX4.tool === 'poi'); S('look', !!MX4.look || MX4.tool === 'look'); S('cruise', !!MX4.cruise); S('meas', MX4.tool === 'meas' || MX4.meas.pts.length > 0);
+      S('spk', MX4.spk.on || !!MX4.spk.siren || !document.getElementById('m4-spk').classList.contains('hidden'));
+      const mp = document.getElementById('m4-mpanel'); mp.classList.toggle('hidden', !(MX4.tool === 'meas' || MX4.meas.pts.length));
+      mp.querySelectorAll('[data-m4]').forEach(b => b.classList.toggle('on', b.dataset.m4 === (MX4.meas.mode === 'line' ? 'mline' : 'marea')));
+      const sb = document.getElementById('m4-spk'); sb.querySelector('[data-sp="rep"]').classList.toggle('on', MX4.spk.rep); sb.querySelector('[data-sp="siren"]').classList.toggle('on', !!MX4.spk.siren); sb.querySelector('#m4-spk-st').textContent = MX4.spk.on ? '📢 משדר…' : MX4.spk.siren ? '🚨 סירנה' : 'AS1 · עד 300 מ׳ · 114dB';
+    }
+    function mx4Hud(dt) {
+      const on = mx4On(), gv = on && state.view === 'gimbal';
+      const bar = document.getElementById('m4-bar'), cv = document.getElementById('m4-cv');
+      if (!bar) return;
+      bar.classList.toggle('hidden', !gv);
+      if (!on) { if (MX4.cruise || MX4.look || MX4.fly || MX4.poi) { MX4.cruise = null; MX4.look = null; mx4Cancel(); } }
+      if (state.auto !== 'flyto') MX4.fly = null; if (state.auto !== 'poi') MX4.poi = null;
+      if (state.phase !== 'air') { MX4.look = null; MX4.cruise = null; }
+      if (MX4.night && !mx4Dark()) MX4.night = 0; if (MX4.bw && (!mx4Dark() || state.lens !== 'zoom')) { MX4.bw = false; MX4.nir = false; }
+      MX4.uiT = (MX4.uiT || 0) + dt; if (MX4.uiT > 0.25) { MX4.uiT = 0; mx4Ui(); if (MX4.nir) { const P = mx4Ray(window.innerWidth / 2, window.innerHeight / 2); MX4.nirD = P ? P.distanceTo(gimbalCam.position) : 999; } }
+      const W = window.innerWidth, H = window.innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+      cv.classList.toggle('hidden', !gv);
+      const cnt = document.getElementById('m4-cnt'); cnt.classList.toggle('hidden', !(gv && MX4.ai));
+      if (!gv) return;
+      // AI boxes (scan at ~6 Hz, draw every frame at the projected position)
+      if (MX4.ai) {
+        MX4.aiT += dt; if (MX4.aiT > 0.16) { MX4.aiT = 0; const res = mx4AiScan(); let fresh = 0; res.forEach(r => { if (!MX4.aiSeen.has(r.id)) { MX4.aiSeen.add(r.id); if (r.cls === 'person') fresh++; } }); if (fresh && MX4.aiAlert && MX4.aiRes.length + fresh > 0) djiBeep([[1568, 0.05, 0]]); MX4.aiRes = res; }
+        else MX4.aiRes.forEach(r => { const p = r.c.pos().project(gimbalCam); r.x = (p.x + 1) / 2 * W; r.y = (1 - p.y) / 2 * H; });
+        const n = { person: 0, vehicle: 0, vessel: 0 };
+        MX4.aiRes.forEach(r => { n[r.cls]++; const C = MX4_CLS[r.cls], l = r.x - r.w / 2, t = r.y - r.h / 2, cl = Math.min(12, r.w / 3, r.h / 3);
+          x.strokeStyle = C[2]; x.lineWidth = 2; x.beginPath();
+          [[l, t, 1, 1], [l + r.w, t, -1, 1], [l, t + r.h, 1, -1], [l + r.w, t + r.h, -1, -1]].forEach(([a, b, sx, sy]) => { x.moveTo(a + sx * cl, b); x.lineTo(a, b); x.lineTo(a, b + sy * cl); }); x.stroke();
+          x.fillStyle = C[2]; x.font = 'bold 11px Arial'; const lab = `${C[0]} ${Math.round(r.conf * 100)}%`, tw = x.measureText(lab).width + 6; x.globalAlpha = 0.85; x.fillRect(l, t - 15, tw, 14); x.globalAlpha = 1; x.fillStyle = '#04111c'; x.fillText(lab, l + 3, t - 4);
+          if (state.track && state.track.t && state.track.t.ref === r.c.ref) { x.strokeStyle = '#fff'; x.setLineDash([4, 3]); x.strokeRect(l - 3, t - 3, r.w + 6, r.h + 6); x.setLineDash([]); } });
+        cnt.innerHTML = `<b>AI</b> 👤 ${n.person} · 🚗 ${n.vehicle} · ⛵ ${n.vessel}<button data-m4="aialert" class="${MX4.aiAlert ? 'on' : ''}" title="התראה על זיהוי חדש">🔔</button>`;
+      }
+      const proj = P => { const p = _mxB.copy(P).project(gimbalCam); return p.z > 1 ? null : [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+      const pin = (P, col, txt) => { const s = proj(P); if (!s) return; x.fillStyle = col; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[0] - 8, s[1] - 16); x.lineTo(s[0] + 8, s[1] - 16); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.arc(s[0], s[1] - 20, 9, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 12px Arial'; x.textAlign = 'center'; x.fillText(txt, s[0], s[1] - 32); x.textAlign = 'left'; };
+      if (MX4.fly) pin(MX4.fly.p, '#22c55e', `FlyTo ${Math.round(Math.hypot(MX4.fly.x - craft.pos.x, MX4.fly.z - craft.pos.z))} m`);
+      if (MX4.poi) pin(_mxA.set(MX4.poi.x, MX4.poi.y, MX4.poi.z).clone(), '#f59e0b', `POI r ${Math.round(MX4.poi.r)} m`);
+      if (MX4.look) pin(_mxA.set(MX4.look.x, MX4.look.y, MX4.look.z).clone(), '#a855f7', 'Look At');
+      // measurement
+      const M = MX4.meas, pts = M.pts;
+      if (pts.length) {
+        const sp = pts.map(proj); x.strokeStyle = '#facc15'; x.lineWidth = 2.5; x.fillStyle = 'rgba(250,204,21,.18)'; x.beginPath(); let st = false;
+        sp.forEach(s => { if (!s) return; if (!st) { x.moveTo(s[0], s[1]); st = true; } else x.lineTo(s[0], s[1]); });
+        if (M.mode === 'area' && pts.length > 2) { x.closePath(); x.fill(); } x.stroke();
+        let L = 0; for (let i = 1; i < pts.length; i++) { const d = pts[i].distanceTo(pts[i - 1]); L += d; const a = sp[i - 1], b = sp[i]; if (a && b) { x.fillStyle = '#000a'; x.fillRect((a[0] + b[0]) / 2 - 26, (a[1] + b[1]) / 2 - 18, 52, 16); x.fillStyle = '#fde047'; x.font = 'bold 12px Arial'; x.textAlign = 'center'; x.fillText(d.toFixed(1) + ' m', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 6); x.textAlign = 'left'; } }
+        sp.forEach((s, i) => { if (!s) return; x.fillStyle = '#facc15'; x.beginPath(); x.arc(s[0], s[1], 5, 0, 7); x.fill(); x.fillStyle = '#000'; x.font = 'bold 9px Arial'; x.textAlign = 'center'; x.fillText(i + 1, s[0], s[1] + 3); x.textAlign = 'left'; });
+        let out = '';
+        if (M.mode === 'area' && pts.length > 2) { let A = 0, per = L + pts[pts.length - 1].distanceTo(pts[0]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; A += a.x * b.z - b.x * a.z; } A = Math.abs(A) / 2; out = `שטח ⁦${A >= 10000 ? (A / 10000).toFixed(2) + ' ha' : A.toFixed(0) + ' m²'}⁩ · היקף ⁦${per.toFixed(1)} m⁩`; }
+        else out = `אורך ⁦${L.toFixed(1)} m⁩` + (pts.length > 1 ? ` · ${pts.length - 1} מקטעים` : '');
+        document.getElementById('m4-mres').textContent = out;
+      } else document.getElementById('m4-mres').textContent = MX4.meas.mode === 'area' ? 'לחץ על פינות השטח בתמונה' : 'לחץ על נקודות בתמונה';
+      if (MX4.cruise) { x.fillStyle = '#000a'; x.fillRect(W / 2 - 70, H * 0.22, 140, 24); x.fillStyle = '#7dd3fc'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.fillText(`CRUISE ${(Math.hypot(craft.vel.x, craft.vel.z) * 3.6).toFixed(0)} km/h`, W / 2, H * 0.22 + 16); x.textAlign = 'left'; }
+      if (MX4.tool && MX4.tool !== 'meas') { x.fillStyle = '#000a'; x.fillRect(W / 2 - 110, H * 0.22, 220, 24); x.fillStyle = '#fde047'; x.font = 'bold 13px Heebo'; x.textAlign = 'center'; x.fillText({ flyto: 'FlyTo · לחץ על היעד', poi: 'POI · לחץ על מרכז ההקפה', look: 'Look At · לחץ על הנקודה' }[MX4.tool], W / 2, H * 0.22 + 16); x.textAlign = 'left'; }
+      const ip = mx4FxParams(); const lab = document.getElementById('m4-mode'); const t = [];
+      if (ip && ip.grey) t.push(MX4.nir ? 'B&W · NIR' : 'B&W'); else if (ip && ip.gain > 1) t.push('NIGHT ' + ['', 'L', 'M', 'H'][MX4.night]); if (ip && ip.haze) t.push('DEHAZE ' + ['', 'L', 'M', 'H'][MX4.dehaze]);
+      if (MX4.uhr && state.lens === 'thermal') t.push('UHR 1280×1024');
+      lab.textContent = t.join(' · '); lab.classList.toggle('hidden', !t.length);
+    }
+    // ---- thermal palette picker in DJI Pilot 2 style: a thumbnail of a thermal scene in each palette beside its name ----
+    const PALT = {};
+    function palThumb(k) {
+      if (PALT[k]) return PALT[k];
+      const Wt = 96, Ht = 64, c = document.createElement('canvas'); c.width = Wt; c.height = Ht; const x = c.getContext('2d'), im = x.createImageData(Wt, Ht);
+      const raw = PALETTES[k][1], st = raw.map((s, i) => Array.isArray(s) ? [s[0], new THREE.Color(s[1])] : [i / (raw.length - 1), new THREE.Color(s)]);
+      const col = v => { v = Math.min(1, Math.max(0, v)); let i = 0; while (i < st.length - 2 && v > st[i + 1][0]) i++; const [p0, c0] = st[i], [p1, c1] = st[i + 1], t = Math.min(1, Math.max(0, (v - p0) / Math.max(1e-6, p1 - p0))); return [c0.r + (c1.r - c0.r) * t, c0.g + (c1.g - c0.g) * t, c0.b + (c1.b - c0.b) * t]; };
+      const hsh = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+      for (let y = 0; y < Ht; y++) for (let xx = 0; xx < Wt; xx++) {
+        let v = y < 22 ? 0.06 + y * 0.004 : 0.3 + 0.07 * hsh(xx >> 1, y >> 1) + (y - 22) * 0.002;
+        if (y >= 46 && y < 54) v = 0.5 + 0.03 * hsh(xx, y);                                           // warm asphalt road
+        if (xx >= 4 && xx < 28 && y >= 12 && y < 44) { v = 0.4; if ((xx - 6) % 6 < 3 && (y - 15) % 8 < 4 && y < 40) v = 0.58; }   // building, warm windows
+        if (xx >= 58 && xx < 84 && y >= 37 && y < 47) { v = 0.47; if (xx >= 76) v = 0.86; if ((xx === 62 || xx === 79) && y >= 44) v = 0.66; }   // car, hot engine
+        if (Math.pow((xx - 44) / 3.2, 2) + Math.pow((y - 40) / 8, 2) < 1) v = 0.93;                 // person
+        if (Math.hypot(xx - 44, y - 29.5) < 2.8) v = 0.97;
+        if (Math.hypot(xx - 90, y - 26) < 7) v = 0.22;                                               // cool tree
+        const [r, g, b] = col(v), o = (y * Wt + xx) * 4; im.data[o] = r * 255; im.data[o + 1] = g * 255; im.data[o + 2] = b * 255; im.data[o + 3] = 255;
+      }
+      x.putImageData(im, 0, 0); return (PALT[k] = c.toDataURL());
+    }
+    const palCards = () => palKeys().map(k => `<button class="palc${TH.pal === k ? ' on' : ''}" data-pk="${k}"><img src="${palThumb(k)}" alt=""><span>${PALETTES[k][0]}</span></button>`).join('');
+    function palPickOpen(force) {
+      const p = document.getElementById('pal-pick'), open = force !== undefined ? force : p.classList.contains('hidden');
+      if (open) { p.querySelector('.palg').innerHTML = palCards(); }
+      p.classList.toggle('hidden', !open);
+    }
+    document.getElementById('pal-pick').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b) { TH.pal = b.dataset.pk; savePrefs(); palPickOpen(true); showToast('פלטה תרמית: ' + PALETTES[TH.pal][0]); } if (e.target.closest('[data-palx]')) palPickOpen(false); });
+    document.getElementById('m4-bar').addEventListener('click', e => { const b = e.target.closest('[data-m4]'); if (b) mx4Act(b.dataset.m4); });
+    document.getElementById('m4-cnt').addEventListener('click', e => { const b = e.target.closest('[data-m4]'); if (b) mx4Act(b.dataset.m4); });
+    document.getElementById('m4-mpanel').addEventListener('click', e => { const b = e.target.closest('[data-m4]'); if (b) mx4Act(b.dataset.m4); });
+    { const sp = document.getElementById('m4-spk');
+      sp.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; const a = b.dataset.sp;
+        if (a === 'say') mx4Say(sp.querySelector('textarea').value.trim());
+        else if (a === 'pre') { sp.querySelector('textarea').value = b.textContent; mx4Say(b.textContent); }
+        else if (a === 'rep') { MX4.spk.rep = !MX4.spk.rep; mx4Ui(); }
+        else if (a === 'siren') mx4Siren(!MX4.spk.siren);
+        else if (a === 'stop') { MX4.spk.rep = false; MX4.spk.on = false; try { speechSynthesis.cancel(); } catch (er) {} mx4Siren(false); }
+        else if (a === 'x') sp.classList.add('hidden');
+        mx4Ui(); });
+      sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (MX4.spk.siren) MX4.spk.siren.g.gain.value = 0.12 * MX4.spk.vol; }); }
+    if (DRONE_SPECS.m4t) Object.assign(DRONE_SPECS.m4t, { uhr: true, m4x: true });   // M4T: UHR infrared 1280×1024 + Pilot 2 smart features
     // ---------- Sentinel G3 · Kfir EO/IR payload: Sentinel GCS video overlay ----------
     // Aero Sentinel data: dual EO/IR turret, ×20 optical + ×2 digital, HFOV 60° → 3° (1.5° digital), thermal 1280×720 (white / black hot),
     // pitch −45°…+135°, pan 360°, EO/IR object tracking, geolocation of the line of sight, licence-plate reading, recording with GPS metadata.
@@ -9888,7 +10283,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'inf', l: 'טווח גימבל', v: () => `הטיה ⁦${spec.gimbalRange[0]}°⁩~+⁦${spec.gimbalRange[1]}°⁩${spec.gimbalYawRange ? ` · פנייה ±⁦${spec.gimbalYawRange}°⁩` : ''}` }
         ]],
         ['ir', DJIC.ir, 'תרמי', spec.hasThermal ? [
-          { t: 'sel', l: 'פלטת צבעים', o: palKeys().map(k => [k, PALETTES[k][0]]), g: () => TH.pal, s: v => { TH.pal = v; } },
+          { t: 'pal', l: 'פלטת צבעים' },
+          ...(spec.uhr ? [{ t: 'tog', l: 'UHR — רזולוציה תרמית גבוהה ⁦1280×1024⁩ (ללא מדידת טמפרטורה)', g: () => MX4.uhr, s: v => { MX4.uhr = v; } }] : []),
+          ...(spec.m4x ? [{ t: 'tog', l: 'התראת טמפרטורה (Temp Alarm)', g: () => MX4.alarm, s: v => { MX4.alarm = v; } },
+            { t: 'rng', l: 'סף התראת טמפרטורה', min: 30, max: 300, step: 5, u: '°C', g: () => MX4.thr, s: v => { MX4.thr = v; } }] : []),
           { t: 'sel', l: 'מצב Gain', o: [['high', 'High Gain (−20~⁦150°C⁩)'], ['low', 'Low Gain (0~⁦500°C⁩)']], g: () => TH.gain, s: v => { TH.gain = v; } },
           { t: 'tog', l: 'מדידת טמפרטורה (נקודה · חם · קר)', g: () => TH.measure, s: v => { TH.measure = v; } },
           { t: 'tog', l: 'איזותרם', g: () => TH.iso, s: v => { TH.iso = v; } },
@@ -9920,6 +10318,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const items = cur[3];
       document.getElementById('djim-content').innerHTML = items.map((it, i) => {
         if (it.t === 'hdr') return `<div class="djh">${it.l}</div>`;
+        if (it.t === 'pal') return `<div class="djr col"><div class="djr-top"><span>${it.l}</span><b class="djv" dir="ltr">${PALETTES[TH.pal][0]}</b></div><div class="palg">${palCards()}</div></div>`;
         if (it.t === 'inf') return `<div class="djr"><span>${it.l}</span><span class="djv" dir="auto">${it.v()}</span></div>`;
         if (it.t === 'btn') return `<div class="djr"><button class="djb" data-i="${i}">${it.l}</button></div>`;
         if (it.t === 'tog') return `<div class="djr"><span>${it.l}</span><button class="djsw ${it.g() ? 'on' : ''}" data-i="${i}"><i></i></button></div>`;
@@ -9929,6 +10328,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const C = document.getElementById('djim-content'), done = () => { savePrefs(); renderDjiMenu(); };
       C.querySelectorAll('.djsw').forEach(b => b.onclick = () => { const it = items[b.dataset.i]; it.s(!it.g()); done(); });
       C.querySelectorAll('.djb').forEach(b => b.onclick = () => { items[b.dataset.i].a(); done(); });
+      C.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { TH.pal = b.dataset.pk; done(); });
       C.querySelectorAll('select').forEach(s => s.onchange = () => { items[s.dataset.i].s(s.value); done(); });
       C.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => { const it = items[r.dataset.i]; it.s(+r.value); r.parentElement.querySelector('b').textContent = `${it.g()} ${it.u}`; }; r.onchange = () => done(); });
       document.querySelectorAll('#djim-tabs button').forEach(b => b.onclick = () => { djimTab = b.dataset.tab; renderDjiMenu(); });
@@ -11214,10 +11614,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- Snapshot & gallery ----------
     function shoot() {
       state.lastShot = performance.now();
-      try { state.shots = state.shots || []; state.shots.unshift(canvas.toDataURL('image/jpeg', 0.85)); state.shots.length = Math.min(state.shots.length, 16); } catch (e) {}
+      try { state.shots = state.shots || []; mx4Photo(canvas).then(u => { state.shots.unshift(u); state.shots.length = Math.min(state.shots.length, 16); }); } catch (e) {}
       const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:55;pointer-events:none;opacity:.75;transition:opacity .35s'; document.body.appendChild(f);
       requestAnimationFrame(() => { f.style.opacity = 0; setTimeout(() => f.remove(), 400); });
-      playShutter(); showToast(`צולמה תמונה (${(state.shots || []).length}) · גלריה: G`);
+      playShutter(); showToast(`צולמה תמונה (${(state.shots || []).length + 1}) · גלריה: G`);
     }
     function toggleGallery() {
       let g = document.getElementById('gallery');
@@ -12272,10 +12672,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (B <= L.lowB) beep('bL', [[880, 0.55, 0]], 4500);
       }
       if (!state.auto && state.track && airborne) return trackAutopilot(inp, spec, gpsOK, dt, out);
+      if (!state.auto && MX4.look && airborne && mx4On()) out.yawTo = Math.atan2(-(MX4.look.x - craft.pos.x), -(MX4.look.z - craft.pos.z));
       if (!state.auto) return out;
       if (state.track && state.track.mode !== 'gimbal') state.track.mode = 'gimbal';
       const moved = Math.abs(inp.pit) > 0.3 || Math.abs(inp.rol) > 0.3 || (state.auto !== 'takeoff' && inp.thr > 0.5);
       if (moved && !state.autoForced && !state.critLand && state.auto !== 'hover') { showToast(state.auto === 'rth' ? 'RTH בוטל' : 'פעולה אוטומטית בוטלה'); logEvent('פעולה אוטומטית בוטלה ע״י הטייס'); state.auto = null; return out; }
+      if (state.auto === 'flyto' || state.auto === 'poi') return m4Auto(out, spec, dt);
       const EP = gpsOK ? estPos() : craft.pos, home = homePos(), dx = home.x - EP.x, dz = home.z - EP.z, dist = Math.hypot(dx, dz);
       const altHome = craft.pos.y - spec.groundClearance - terrainHeight(home.x, home.z);
       out.vel = new THREE.Vector3();
@@ -12506,6 +12908,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const spec = DRONE_SPECS[state.droneId];
       const inpRaw = readInputs(); state._yawStick = inpRaw.yaw;
       let inp = Object.assign({}, inpRaw);
+      m4Cruise(inp, dt);
       const bottomY = craft.pos.y - spec.groundClearance;
       const wlB = waterLevelAt(craft.pos.x, craft.pos.z), gyB = surfaceHeight(craft.pos.x, craft.pos.z, bottomY);
       const gy = gyB + spec.groundClearance;   // physical floor (the lake bed under water)
@@ -13775,7 +14178,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       shFrameN++; renderer.shadowMap.autoUpdate = state.inHub || !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
-      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (state.inHub || !renderPost(mainCam, W, H)) renderer.render(scene, mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
+      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (state.inHub || !renderPost(mainCam, W, H)) renderer.render(scene, mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
       const showPip = !state.inHub && gfx.pip && spec.osd === 'p2';
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
@@ -15531,6 +15934,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.direction = 'ltr'; g.font = '700 12px Arial'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillText(below.toFixed(1) + ' m', x0 + 11, cy + 70); g.shadowBlur = 0; }
     }
     function updateHud(dt) {
+      try { mx4Hud(dt); } catch (e) { if (!MX4.herr) { MX4.herr = 1; console.warn('m4hud', e); } }
       hudT -= dt; if (hudT > 0) return; hudT = 0.066;
       const spec = DRONE_SPECS[state.droneId];
       euler.setFromQuaternion(craft.quat, 'YXZ');
@@ -16067,7 +16471,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('btn-zin').addEventListener('click', () => zoomStep(1));
     document.getElementById('btn-zout').addEventListener('click', () => zoomStep(-1));
     document.getElementById('btn-rng').addEventListener('click', toggleLrf);
-    document.getElementById('btn-pal').addEventListener('click', () => { djimTab = 'ir'; toggleDjiMenu(true); });
+    document.getElementById('btn-pal').addEventListener('click', () => { if (!DRONE_SPECS[state.droneId].hasThermal) { djimTab = 'ir'; toggleDjiMenu(true); return; } palPickOpen(); });
     document.getElementById('btn-gal').addEventListener('click', toggleGallery);
     document.getElementById('btn-swap').addEventListener('click', startBatterySwap);
     document.getElementById('btn-pv').addEventListener('click', () => { state.videoMode = !state.videoMode; state.recActive = false; document.getElementById('btn-pv').innerHTML = ico(state.videoMode ? 'video' : 'camera', ''); });
@@ -17505,6 +17909,35 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (O.phase === 'test') return; $o('o-res').style.display = 'none'; showSetup();
         if (pV === null && O.photo) setupPhoto();
       };
+
+      // ---------- instructor tools button (mission menu → "🔐 כלי מדריך"): scenario editor, screening test, TZA test; admin code only ----------
+      function admToolsOpen() {
+        let m = $o('o-adm'); if (!m) {
+          m = document.createElement('div'); m.id = 'o-adm'; m.dir = 'rtl';
+          m.style.cssText = 'position:fixed;inset:0;z-index:65;background:rgba(2,6,12,.82);display:flex;align-items:center;justify-content:center;padding:16px';
+          m.innerHTML = '<div style="background:#0b1626;border:1px solid #1e3a5f;border-radius:14px;padding:18px;width:min(440px,94vw);color:#e2e8f0;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center"><b style="font-size:17px;flex:1">🔐 כלי מדריך</b><button id="adm-x" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+            + '<div style="color:#94a3b8;font-size:12px">עורך המשימות ומבחנים. הכניסה בקוד מנהל בלבד.</div>'
+            + '<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px"><b>📋 עורך משימות</b><select id="adm-sc" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:5px"></select><div style="display:flex;gap:6px"><button class="adm-b" id="adm-edit" style="flex:1">ערוך את הנבחר</button><button class="adm-b" id="adm-new" style="flex:1">+ תרחיש חדש</button></div></div>'
+            + '<button class="adm-b" id="adm-scr" style="padding:10px;font-size:14px">🎖 מבחן מיון — 3 משימות</button>'
+            + '<button class="adm-b" id="adm-tza" style="padding:10px;font-size:14px">🧭 מבחן תצ"א</button></div>';
+          document.body.appendChild(m);
+          const st = document.createElement('style'); st.textContent = '.adm-b{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}.adm-b:hover{background:#0ea5e9;color:#04121f}'; document.head.appendChild(st);
+          m.addEventListener('click', e => { if (e.target === m) closeAdm(); });
+          $o('adm-x').onclick = closeAdm;
+          $o('adm-edit').onclick = () => { const id = $o('adm-sc').value; closeAdm(); scnEditor(id || null); };
+          $o('adm-new').onclick = () => { closeAdm(); scnEditor(null); };
+          $o('adm-scr').onclick = () => { closeAdm(); window._scrPinOK = true; const ms = document.getElementById('hub-mission'); ms.value = 'screen'; ms.dispatchEvent(new Event('change')); showToast('נבחר מבחן המיון — בחר רחפן כדי להתחיל'); };
+          $o('adm-tza').onclick = () => { closeAdm(); window._orientPin = true; window.orientOpen(); };
+        }
+        let lib = []; try { lib = scnLib(); } catch (e) {}
+        $o('adm-sc').innerHTML = lib.length ? lib.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('') : '<option value="">אין תרחישים שמורים</option>';
+        m.style.display = 'flex';
+      }
+      function closeAdm() { const m = $o('o-adm'); if (m) m.style.display = 'none'; }
+      window.admTools = function () {
+        if (!accAdmin()) { showToast('כלי המדריך דורשים קוד מנהל'); askPin(() => admToolsOpen()); return; }
+        admToolsOpen();
+      };
     })();
     const _go = () => requestAnimationFrame(() => setTimeout(() => { try { initSim(); } catch (e) { window.hideBoot && window.hideBoot(); throw e; } }, 60));
     if (document.readyState === 'complete') _go();
@@ -17597,9 +18030,9 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest', 'screen', 'orient']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
+  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
   function buildMissionTabs() {
-    const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')]; if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
+    const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient') { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
     GROUPS.forEach(([title, ids], gi) => {
       const g = document.createElement('div'); g.className = 'mg-grid'; ids.forEach(id => { const b = btns.find(x => x.dataset.mission === id); if (b) { g.appendChild(b); used.add(b); } });
@@ -17607,6 +18040,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
       const t = document.createElement('button'); t.type = 'button'; t.className = 'mg-tab'; t.innerHTML = title + '<small>' + g.children.length + '</small>'; t.addEventListener('click', () => show(gi));
       tabs.appendChild(t); tabEls.push(t); grids.push(g);
     });
+    { const adm = document.createElement('button'); adm.type = 'button'; adm.className = 'mg-tab'; adm.style.cssText = 'margin-inline-start:auto;border-color:#f59e0b;color:#fcd34d'; adm.innerHTML = '🔐 כלי מדריך'; adm.addEventListener('click', () => window.admTools && window.admTools()); tabs.appendChild(adm); }
     host.appendChild(tabs); grids.forEach(g => host.appendChild(g));
     function curGroup() { const i = grids.findIndex(g => [...g.children].some(b => /bg-sky-500/.test(b.className))); return i < 0 ? 0 : i; }
     function show(i) { grids.forEach((g, k) => { g.classList.toggle('on', k === i); tabEls[k].classList.toggle('on', k === i); }); mark(); }
