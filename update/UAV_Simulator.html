@@ -9079,7 +9079,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), gest: null, gw: 0, acc: 0 };
     }
     // animated animals (Quaternius, CC0): dog, cow and horse replace the built ones once animals.js is in; sheep and goats stay built (no walk clip in the free packs)
-    const ANQ = { st: 0, src: {}, S: { dog: [0.33, 0.27], cow: [0.92, 0.53], horse: [1.05, 0.8], goat: [0.62, 0.48], sheep: [0.28, 0.38], chicken: [0.04, 0], rooster: [0.05, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: 0, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
+    const ANQ = { st: 0, src: {}, S: { dog: [0.22, 0.05], cow: [0.291, 0.02], horse: [0.253, 0], goat: [0.62, 0], sheep: [0.4, 0.54], chicken: [0.032, 0], rooster: [0.04, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: 0, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
     // realistic coats: a fur/hide texture sampled triplanar in the mesh's own bind-pose space (so it rides with the skinning), with low-frequency mottling and darker, dusty lower legs
     function furTex() {
       if (ANQ.fur) return ANQ.fur;
