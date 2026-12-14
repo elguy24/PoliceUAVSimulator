@@ -1,7 +1,7 @@
 {
- "version": "1.9.41",
+ "version": "1.9.42",
  "html": "UAV_Simulator.html",
- "sha256": "24f672edeaa26cb2d593eb78c8b8d7d1341ab0d98f9f0eb0f466caf0640a5f7a",
- "size": 27090765,
- "notes": "תיקון כתובת שרת המדור (police-uav-sim.lovable.app): רישום וכניסה מרכזיים עובדים"
+ "sha256": "7b48fdcd97db47011c2de0a2996057f21d547567680295eadc2e78daf3d9c517",
+ "size": 27091451,
+ "notes": "תפריט הגרפיקה: פרופיל נייד מציג את כל הערכים (היו שדות ריקים), ותיקון ערכים שנשמרו כאפס"
 }
