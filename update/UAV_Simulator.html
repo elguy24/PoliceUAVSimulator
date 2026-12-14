@@ -13893,6 +13893,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let r = 4; r < 80; r += 4) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!bad(px, pz)) return [Math.round(px), Math.round(pz)]; }
       return [x, z];
     }
+    // load the scenario and take off straight away (Guy: "start" used to drop back to the main menu and wait for a second launch press)
+    function scnLaunch(sc) {
+      scnApply(sc, true);
+      setTimeout(() => { const id = sc.drone && DRONE_SPECS[sc.drone] ? sc.drone : state.droneId, b = document.querySelector(`[data-launch="${id}"]`) || document.querySelector('[data-launch]'); window._scnTry = true; try { if (b) b.click(); } finally { window._scnTry = false; } showToast(`▶ תרחיש: ${sc.name}`); }, 60);
+    }
     function scnApply(sc, quiet) {   // load map + environment for a scenario
       state.scnId = sc.id; state.mission = 'scn'; document.getElementById('hub-mission').value = 'scn';
       state.map = sc.map; if (sc.map === 'israel' && sc.isr) { setIsrael(sc.isr.lat, sc.isr.lon, sc.isr.name); } else if (sc.map === 'israel') setIsrael(state.isr.lat, state.isr.lon, state.isr.name);
@@ -14164,12 +14169,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function edDup(i) { edPush(); const s = JSON.parse(JSON.stringify(ED.sc.steps[i])); if (s.x !== undefined) { s.x += 12; s.z += 12; } ED.sc.steps.splice(i + 1, 0, s); ED.sel = i + 1; scnEdSteps(); scnEdDraw(); }
     function edInfo() {
       const el = document.getElementById('se-info'); if (!el || !ED) return; const sc = ED.sc, issues = [];
-      let px = 0, pz = 12, dist = 0, tm = 0;
+      const H0x = sc.home ? sc.home.x : 0, H0z = sc.home ? sc.home.z : 12; let px = H0x, pz = H0z, dist = 0, tm = 0;
       sc.steps.forEach((s, i) => {
         const n = i + 1;
         if (SCN_STEPS[s.t].loc && s.x === undefined) { issues.push(['err', `שלב ${n}: עדיין לא הוצב על המפה`]); return; }
         if (s.x !== undefined) { const d = Math.hypot(s.x - px, s.z - pz); dist += d; tm += d / ED_SPEED; px = s.x; pz = s.z; if (Math.hypot(s.x, s.z) > 1100) issues.push(['bad', `שלב ${n}: רחוק מאוד מהבסיס`]); (sc.nfz || []).forEach(z => { if (Math.hypot(s.x - z.x, s.z - z.z) < z.r) issues.push(['err', `שלב ${n}: בתוך אזור אסור לטיסה`]); }); }
-        else if (s.t === 'rth') { const d = Math.hypot(px, pz - 12); dist += d; tm += d / ED_SPEED; px = 0; pz = 12; }
+        else if (s.t === 'rth') { const d = Math.hypot(px - H0x, pz - H0z); dist += d; tm += d / ED_SPEED; px = H0x; pz = H0z; }
         if (s.sec) tm += s.sec; if (s.dl) tm += s.dl; if (s.t === 'takeoff') tm += s.alt / 4;
         if (s.alt && sc.maxAlt && s.alt > sc.maxAlt) issues.push(['err', `שלב ${n}: גובה ${s.alt} מ׳ חורג מהמותר (${sc.maxAlt})`]);
       });
@@ -14283,11 +14288,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // no-fly zones
       (sc0.nfz || []).forEach(z => { const [a, b] = seW2C(z.x, z.z); x.fillStyle = 'rgba(239,68,68,.22)'; x.strokeStyle = '#ef4444'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, z.r * sc, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fecaca'; x.font = 'bold 12px Heebo'; x.textAlign = 'center'; x.fillText('אזור אסור', a, b + 4); });
       // route
-      const [hx, hz] = seW2C(0, 12); let px = hx, py = hz;
+      const [hx, hz] = seW2C(sc0.home ? sc0.home.x : 0, sc0.home ? sc0.home.z : 12); let px = hx, py = hz;
       x.setLineDash([6, 5]); x.strokeStyle = '#ffffffaa'; x.lineWidth = 2; x.beginPath(); x.moveTo(hx, hz);
       sc0.steps.forEach(s => { if (s.x !== undefined) { const [a, b] = seW2C(s.x, s.z); x.lineTo(a, b); px = a; py = b; } else if (s.t === 'rth') x.lineTo(hx, hz); }); x.stroke(); x.setLineDash([]);
       // home
-      x.fillStyle = '#f6b73c'; x.beginPath(); x.arc(hx, hz, 11, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = 'bold 13px Roboto Condensed'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('H', hx, hz + 1);
+      x.fillStyle = '#f6b73c'; x.beginPath(); x.arc(hx, hz, 11, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = 'bold 13px Roboto Condensed'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('H', hx, hz + 1); x.font = 'bold 11px Heebo'; x.fillStyle = '#fde68a'; x.fillText('המראה · גרור להזזה', hx, hz + 22);
       sc0.steps.forEach((s, i) => {
         if (s.x === undefined) return; const [a, b] = seW2C(s.x, s.z), D = SCN_STEPS[s.t];
         if (s.r) { x.strokeStyle = '#ffffff66'; x.lineWidth = 1; x.beginPath(); x.arc(a, b, Math.max(3, s.r * sc), 0, 7); x.stroke(); }
@@ -14323,7 +14328,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       box.querySelectorAll('[data-se]').forEach(b => b.addEventListener('click', () => scnEditor(b.dataset.se)));
       box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { const lib2 = scnLib(), s = lib2.find(x => x.id === b.dataset.sp); s.published = !s.published; scnSave(lib2); scnServerPush(s); scnAdmList(); scnHubList(); }));
       box.querySelectorAll('[data-sd]').forEach(b => b.addEventListener('click', () => { const lib2 = scnLib(), s = lib2.find(x => x.id === b.dataset.sd); if (!s || !confirm(`למחוק את "${s.name}"?`)) return; scnSave(lib2.filter(x => x.id !== s.id)); scnServerPush(s, true); scnAdmList(); scnHubList(); }));
-      box.querySelectorAll('[data-sf]').forEach(b => b.addEventListener('click', () => { const s = scnGet(b.dataset.sf); if (!s) return; closeAllOverlays(); scnApply(s); }));
+      box.querySelectorAll('[data-sf]').forEach(b => b.addEventListener('click', () => { const s = scnGet(b.dataset.sf); if (!s) return; closeAllOverlays(); scnLaunch(s); }));
       scnResults();
     }
     function scnResults() {
@@ -14368,6 +14373,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       cv.addEventListener('mousedown', e => {
         if (!ED) return; const [px, py] = pos(e);
         if (e.button === 2 || e.button === 1) { ED.drag = { pan: true, px, py, cx: ED.view.cx, cz: ED.view.cz }; return; }
+        { const H0 = ED.sc.home || { x: 0, z: 12 }, [ha, hb] = seW2C(H0.x, H0.z); if (Math.hypot(ha - px, hb - py) < 14 && ED.tool !== 'nfz') { edPush(); ED.drag = { home: true, from: { x: H0.x, z: H0.z } }; return; } }
         const h = hit(px, py);
         if (h >= 0) { ED.sel = h; ED.drag = { i: h }; scnEdSteps(); scnEdDraw(); return; }
         const [wx, wz] = seC2W(px, py).map(Math.round);
@@ -14383,10 +14389,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       window.addEventListener('mousemove', e => {
         if (!ED || !ED.drag) return; const [px, py] = pos(e), sc = cv.width / (2 * ED.view.range);
         if (ED.drag.pan) { ED.view.cx = ED.drag.cx - (px - ED.drag.px) / sc; ED.view.cz = ED.drag.cz - (py - ED.drag.py) / sc; }
+        else if (ED.drag.home) { const [wx, wz] = seC2W(px, py); ED.sc.home = { x: Math.round(wx), z: Math.round(wz) }; }
         else { const [wx, wz] = seC2W(px, py); Object.assign(ED.sc.steps[ED.drag.i], { x: Math.round(wx), z: Math.round(wz) }); }
         scnEdDraw();
       });
-      window.addEventListener('mouseup', () => { if (ED && ED.drag) { ED.drag = null; scnEdSteps(); } });
+      window.addEventListener('mouseup', () => { if (ED && ED.drag) {
+        const d = ED.drag; ED.drag = null;
+        if (d.home && ED.sc.home) {   // the new take-off point must be clear and flat (checked on the loaded map)
+          const h = ED.sc.home; let why = ''; if (state.map === ED.sc.map) { try { why = isrSiteProblem(h.x, h.z); } catch (e) {} }
+          if (why) { ED.sc.home = d.from.x === 0 && d.from.z === 12 ? undefined : d.from; showToast('⚠ נקודת ההמראה לא מתאימה: ' + why); }
+          else if (Math.hypot(h.x, h.z - 12) < 3) { delete ED.sc.home; showToast('נקודת ההמראה: מנחת הבסיס'); }
+          else showToast(`📍 נקודת ההמראה של התרחיש הוזזה (${Math.round(Math.hypot(h.x, h.z - 12))} מ׳ מהבסיס)`);
+          scnEdDraw();
+        }
+        scnEdSteps(); } });
       cv.addEventListener('wheel', e => { if (!ED) return; e.preventDefault(); ED.view.range = THREE.MathUtils.clamp(ED.view.range * Math.pow(1.0015, e.deltaY), 40, 600); scnEdDraw(); }, { passive: false });
       $('se-map').addEventListener('change', e => { ED.sc.map = e.target.value; if (ED.sc.map === 'israel' && !ED.sc.isr) ED.sc.isr = { lat: state.isr.lat, lon: state.isr.lon, name: state.isr.name }; $('se-isr').classList.toggle('hidden', ED.sc.map !== 'israel'); scnEdMap(); });
       $('se-city').addEventListener('change', e => { const c = ISR_CITIES.find(x => x[0] === e.target.value); if (c) { ED.sc.isr = { lat: c[1], lon: c[2], name: c[0] }; scnEdMap(); } });
@@ -14413,7 +14429,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       $('se-tpl').innerHTML = '<option value="">תבנית מוכנה…</option>' + Object.entries(SCN_TPL).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
       $('se-tpl-go').addEventListener('click', () => { const k = $('se-tpl').value; if (!k) { showToast('בחר תבנית מהרשימה'); return; } edTemplate(k); });
       $('se-save').addEventListener('click', () => { if (scnEdSaveFrom()) showToast('התרחיש נשמר'); });
-      $('se-try').addEventListener('click', () => { if (!scnEdSaveFrom()) return; const sc = scnGet(ED.sc.id); closeModal('modal-scn'); closeAllOverlays(); scnApply(sc); });
+      $('se-try').addEventListener('click', () => { if (!scnEdSaveFrom()) return; const sc = scnGet(ED.sc.id); closeModal('modal-scn'); closeAllOverlays(); scnLaunch(sc); });
       $('scn-new').addEventListener('click', () => scnEditor(null));
       $('sg-go').addEventListener('click', () => {
         const maps = [...document.querySelectorAll('#sg-maps input:checked')].map(i => i.value); if (!maps.length) { showToast('בחר לפחות מפה אחת'); return; }
@@ -15763,7 +15779,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function homeAllowed() { return state.mission === 'free'; }
     function homeKey() { return 'dji_sim_home_' + (state.map === 'israel' ? 'isr_' + (state.isr && state.isr.name || '') : state.map); }
     function homeSync() {
-      if (!homeAllowed()) { HOME.x = 0; HOME.z = 12; }
+      const scH = state.mission === 'scn' && typeof scnGet === 'function' && scnGet(state.scnId);
+      if (scH && scH.home) { HOME.x = scH.home.x; HOME.z = scH.home.z; }   // a scenario may set its own take-off point (editor: drag the yellow H)
+      else if (!homeAllowed()) { HOME.x = 0; HOME.z = 12; }
       else { try { const j = JSON.parse(localStorage.getItem(homeKey()) || 'null'); if (j && isFinite(j.x) && isFinite(j.z)) { HOME.x = j.x; HOME.z = j.z; } else { HOME.x = 0; HOME.z = 12; } } catch (e) { HOME.x = 0; HOME.z = 12; } }
       const moved = Math.hypot(HOME.x, HOME.z - 12) > 3;
       // the pilot and his ground mat stand 6 m south of the take-off point; a moved take-off point gets a portable landing pad
@@ -16670,7 +16688,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accScn = () => scnLib().filter(s => s.published).map(s => [s.id, s.name]);
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
     function accLaunchOk() {
-      if (state.mission === 'scn') { const sc = scnGet(document.getElementById('hub-scn-sel').value); return !!sc && accOpen('scn', sc.id); }
+      if (accAdmin() || window._scnTry) return true;   // the instructor (or the editor's ▶ / the dashboard's fly button, both behind the admin PIN) can always fly, also an unpublished draft — it used to bounce back to the menu
+      if (state.mission === 'scn') { const sc = scnGet(state.scnId) || scnGet(document.getElementById('hub-scn-sel').value); return !!sc && accOpen('scn', sc.id); }
       return accOpen('mis', state.mission) && accOpen('map', state.map);
     }
     function accApply() {
