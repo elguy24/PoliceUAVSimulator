@@ -15519,8 +15519,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         });
         line.push(new THREE.Vector3(H.x, 1, H.z));
         const curve = new THREE.CatmullRomCurve3(line), lg = new THREE.BufferGeometry().setFromPoints(curve.getPoints(line.length * 14));
-        // guide path: solid dark dashes (thin tubes ~6 cm thick) instead of a 1 px faint line, readable over grass and against the sky (Guy, 2026-12-14)
-        { const L = curve.getLength(), dash = 0.9, gap = 0.55, n = Math.floor(L / (dash + gap)), geo = new THREE.CylinderGeometry(0.03, 0.03, dash, 6, 1).rotateX(Math.PI / 2);
+        // guide path: solid dark dashes (thin tubes ~3 cm thick; Guy asked thinner) instead of a 1 px faint line, readable over grass and against the sky (Guy, 2026-12-14)
+        { const L = curve.getLength(), dash = 0.9, gap = 0.55, n = Math.floor(L / (dash + gap)), geo = new THREE.CylinderGeometry(0.015, 0.015, dash, 5, 1).rotateX(Math.PI / 2);
           const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0x1b2433, fog: true }), n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1);
           for (let i = 0; i < n; i++) { const u = (i * (dash + gap) + dash / 2) / L, P = curve.getPointAt(Math.min(1, u)), T = curve.getTangentAt(Math.min(1, u)); q.setFromUnitVectors(Z, T); m4.compose(P, q, one); im.setMatrixAt(i, m4); }
           im.frustumCulled = false; add(im); lg.dispose(); }
