@@ -12997,28 +12997,29 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
 
     // ---------- DJI FlyCart 100: winch, cargo crate, load-dependent flight ----------
-    function fcS() { return window.FCS || (window.FCS = { kg: 40, L: 0, Lv: 0, attached: true, hold: 0, dropped: [], pv: new THREE.Vector3(), p: { x: 0, z: 0, vx: 0, vz: 0 }, t: 0 }); }
+    function fcS() { return window.FCS || (window.FCS = { kg: 40, type: 'box', L: 0, Lv: 0, attached: true, hold: 0, dropped: [], pv: new THREE.Vector3(), p: { x: 0, z: 0, vx: 0, vz: 0 }, t: 0 }); }
     const FC_EMPTY = 89.6;   // kg: aircraft 60.2 (winch system) + 2 × DB2160 14.7
     function fcRelease() {
       const FC = fcS(); if (!FC.sw || !FC.attached) { showToast('אין מטען על הוו'); return; }
+      if (FC.pax) { showToast('יש נפגע בסל: הנח את הסל על הקרקע באזור הבטוח והוא ירד בעצמו'); return; }
       if (FC.Lv < 0.3 && state.agl > 1.5) { showToast('אי אפשר לשחרר מטען שצמוד לגוף באוויר — הורד אותו עם הכבל'); return; }
       const w = new THREE.Vector3(); FC.crate.getWorldPosition(w);
       const m = FC.crate.clone(); m.position.copy(w); m.quaternion.setFromEuler(new THREE.Euler(0, craft.yaw || 0, 0)); m.scale.setScalar(1); m.userData.kg = FC.kg; scene.add(m);
-      FC.dropped.push({ mesh: m, vy: 0, kg: FC.kg }); FC.attached = false; FC.crate.visible = false; FC.p.vx = FC.p.vz = 0;
+      FC.dropped.push({ mesh: m, vy: 0, kg: FC.kg, type: FC.type, ch: FC.g.ch }); FC.attached = false; FC.crate.visible = false; FC.p.vx = FC.p.vz = 0;
       showToast(`מטען ${FC.kg} ק״ג שוחרר`);
     }
     function fcLoad() {
       const FC = fcS(); if (!FC.sw) return;
       if (FC.attached) { showToast('מטען כבר מחובר'); return; }
       const hw = new THREE.Vector3(); FC.hook.getWorldPosition(hw);
-      let best = null, bd = 1e9; FC.dropped.forEach(d => { const dd = Math.hypot(d.mesh.position.x - hw.x, d.mesh.position.z - hw.z) + Math.abs(d.mesh.position.y + 0.18 - hw.y) * 0.5; if (dd < bd) { bd = dd; best = d; } });
-      if (best && bd < 1.6) { FC.kg = best.kg; FC.attached = true; FC.crate.visible = true; best.mesh.parent.remove(best.mesh); FC.dropped.splice(FC.dropped.indexOf(best), 1); showToast(`מטען ${FC.kg} ק״ג חובר לוו`); return; }
-      if (state.agl < 0.5 && FC.Lv < 0.05) { FC.attached = true; FC.crate.visible = true; showToast('מטען חדש הוטען'); return; }
+      let best = null, bd = 1e9; FC.dropped.forEach(d => { const dd = Math.hypot(d.mesh.position.x - hw.x, d.mesh.position.z - hw.z) + Math.abs(d.mesh.position.y + (d.ch || 0.3) / 2 - hw.y) * 0.5; if (dd < bd) { bd = dd; best = d; } });
+      if (best && bd < 1.6) { fcSetCargo(best.type || 'box', best.kg); FC.attached = true; FC.crate.visible = true; best.mesh.parent.remove(best.mesh); FC.dropped.splice(FC.dropped.indexOf(best), 1); showToast(`מטען ${FC.kg} ק״ג חובר לוו`); return; }
+      if (state.agl < 0.5 && FC.Lv < 0.05) { const s = document.getElementById('fc-type'); fcSetCargo(s ? s.value : FC.type); FC.attached = true; FC.crate.visible = true; showToast(fcT(FC.type).n + ' הוטען'); return; }
       showToast('הורד את הוו עד למטען (עד 1.5 מ׳ ממנו) כדי לחבר אותו');
     }
     function fcCadAttach(body) {   // the real CAD airframe: winch exit, hook (a node of the GLB, so it rides the cable) and a crate sized for the gap between the battery boxes
       const FC = fcS(); if (!FC.sw) return;
-      FC.g = { y0: -0.5, drop: 0.14, ch: 0.30 }; FC.sw.position.set(0, -0.5, 0.07); FC.crate.scale.set(0.46 / 0.55, 0.30 / 0.36, 0.55 / 0.62);
+      FC.g = { y0: -0.5, drop: 0.14, drop0: 0.14, ch: 0.30 }; FC.sw.position.set(0, -0.5, 0.07); if (!FC.pax) FC.crate.userData.cid = null;
       rotors.forEach(r => r.children.slice().forEach(c => { if (c !== r.userData.blades && c !== r.userData.disc) r.remove(c); }));   // the procedural motor stubs: the CAD airframe has its own motor caps
       ledGlows.forEach(g => { g.userData.base *= 0.3; g.scale.multiplyScalar(0.3); }); beaconParts.forEach(b => { b.glow.userData.base *= 0.35; });
       body.traverse(o => { if (!o.isMesh || !o.material) return; const n = o.material.name;   // carbon arm tubes get the M400 carbon clear coat; the M4T grey parts its matte look
@@ -13041,18 +13042,25 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         b.style.cssText = 'position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:30;white-space:nowrap;direction:rtl;display:flex;gap:10px;align-items:center;padding:6px 12px;background:rgba(15,18,24,.84);border:1px solid #52607a;border-radius:10px;color:#e2e8f0;font:12px Heebo,Rubik,sans-serif;user-select:none';
         const bs = 'background:#1f2937;border:1px solid #64748b;color:#fff;border-radius:6px;padding:4px 9px;cursor:pointer;font:inherit';
         b.innerHTML = `<span style="color:#f59e0b;font-weight:700">FlyCart 100</span>
+          <select id="fc-type" style="${bs};padding:3px 4px">${FC_TYPES.map(t => `<option value="${t.id}">${t.n}</option>`).join('')}</select>
           <span>מטען <button data-fc="kgm" style="${bs}">−</button> <b id="fc-kg">0</b> <button data-fc="kgp" style="${bs}">+</button></span>
           <span>כבל <b id="fc-len" dir="ltr">0.0 / 30 m</b> <span style="display:inline-block;width:60px;height:6px;background:#334155;border-radius:3px;vertical-align:middle"><i id="fc-lenb" style="display:block;height:6px;width:0;background:#f59e0b;border-radius:3px"></i></span></span>
           <button data-fc="in" style="${bs}" title="[">▲ גלגל</button><button data-fc="out" style="${bs}" title="]">▼ הורד</button>
           <button data-fc="rel" style="${bs};background:#7c2d12" title="F">שחרר ווי</button><button data-fc="load" style="${bs}">טען מטען</button>
-          <span id="fc-st" style="color:#94a3b8;min-width:92px"></span>`;
+          <button data-fc="resc" style="${bs};background:#14532d" title="משימת חילוץ">חילוץ</button>
+          <span id="fc-st" style="color:#94a3b8;min-width:92px"></span><span id="fc-rs" style="color:#fbbf24"></span>`;
         document.body.appendChild(b);
         b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', e => e.stopPropagation());
         const FC = fcS();
+        const sel = b.querySelector('#fc-type'); sel.value = FC.type || 'box';
+        sel.addEventListener('change', () => { const F = fcS();
+          if (F.pax) { showToast('יש נפגע בסל'); sel.value = F.type; return; }
+          if (state.agl > 0.5 && F.attached) { showToast('החלפת מטען אפשרית רק על הקרקע'); sel.value = F.type; return; }
+          if (F.attached) { fcSetCargo(sel.value); showToast(fcT(sel.value).n + ' הוטען'); } });
         b.querySelectorAll('[data-fc]').forEach(el => {
           const a = el.dataset.fc;
           if (a === 'in' || a === 'out') { const set = v => { FC.hold = v; }; el.addEventListener('pointerdown', () => set(a === 'out' ? 1 : -1)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => set(0))); }
-          else el.addEventListener('click', () => { if (a === 'rel') fcRelease(); else if (a === 'load') fcLoad(); else if (FC.attached && state.agl < 0.5) FC.kg = Math.max(0, Math.min(85, FC.kg + (a === 'kgp' ? 5 : -5))); else if (FC.attached) showToast('שינוי משקל המטען אפשרי רק על הקרקע'); });
+          else el.addEventListener('click', () => { if (a === 'rel') fcRelease(); else if (a === 'load') fcLoad(); else if (a === 'resc') { if (FC.R && !FC.R.done) { fcRescueEnd(); showToast('משימת החילוץ בוטלה'); } else fcRescueStart(); } else if (!fcT(FC.type).adj) showToast('משקל קבוע לסוג מטען זה'); else if (FC.attached && state.agl < 0.5) FC.kg = Math.max(0, Math.min(85, FC.kg + (a === 'kgp' ? 5 : -5))); else if (FC.attached) showToast('שינוי משקל המטען אפשרי רק על הקרקע'); });
         });
       }
       if (b) b.style.display = on && !state.inHub && !document.body.classList.contains('ks-on') ? 'flex' : 'none';
@@ -13065,10 +13073,146 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (e.code === 'BracketRight') FC.hold = 1; else if (e.code === 'BracketLeft') FC.hold = -1; else if (e.code === 'KeyF') fcRelease();
     });
     window.addEventListener('keyup', e => { if (e.code === 'BracketRight' || e.code === 'BracketLeft') fcS().hold = 0; });
+    // ---------- FlyCart 100: cargo types and person rescue (rescue basket on the winch) ----------
+    const FC_TYPES = [
+      { id: 'box', n: 'ארגז מטען', kg: 40, adj: true, ch: 0.30 },
+      { id: 'med', n: 'ערכת רפואה', kg: 15, ch: 0.26 },
+      { id: 'sup', n: 'מים ומזון (משטח)', kg: 60, adj: true, ch: 0.44 },
+      { id: 'bag', n: 'תיק ציוד', kg: 25, ch: 0.32 },
+      { id: 'fire', n: 'ציוד כיבוי', kg: 45, ch: 0.50 },
+      { id: 'resc', n: 'סל חילוץ', kg: 14, ch: 0.42 },
+    ];
+    const fcT = id => FC_TYPES.find(t => t.id === id) || FC_TYPES[0];
+    const _fcM = {};
+    function fcMat(k, c, r = 0.7, m = 0, o) { if (!_fcM[k]) { _fcM[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o || {})); _fcM[k].color.convertSRGBToLinear(); } return _fcM[k]; }
+    function fcCargoMesh(id) {
+      const G = new THREE.Group(), T = fcT(id), h = T.ch;
+      const box = (w, hh, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
+      const cyl = (r, l, mat, x, y, z, rx = 0, rz = 0, n = 14) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, n), mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; G.add(m); return m; };
+      const strap = fcMat('strap', 0x1b1d20, 0.9), orange = fcMat('or', 0xe8641a, 0.6);
+      if (id === 'box') {   // grey cargo case, orange band, lid handle
+        box(0.46, h, 0.55, fcMat('case', 0x55585d, 0.72), 0, 0, 0); box(0.465, 0.04, 0.555, orange, 0, h * 0.18, 0); box(0.16, 0.025, 0.04, strap, 0, h / 2 + 0.012, 0);
+      } else if (id === 'med') {   // white trauma kit, red crosses on the lid and the sides
+        const red = fcMat('red', 0xc8102e, 0.6); box(0.42, h, 0.5, fcMat('medw', 0xeceeee, 0.55), 0, 0, 0);
+        box(0.2, 0.004, 0.06, red, 0, h / 2 + 0.002, 0); box(0.06, 0.004, 0.2, red, 0, h / 2 + 0.002, 0);
+        [-1, 1].forEach(s => { box(0.004, 0.1, 0.03, red, s * 0.212, 0, 0); box(0.004, 0.03, 0.1, red, s * 0.212, 0, 0); });
+        box(0.43, 0.03, 0.08, strap, 0, h / 2 + 0.01, 0);
+      } else if (id === 'sup') {   // wooden pallet with shrink-wrapped water packs under a cargo net
+        box(0.5, 0.06, 0.6, fcMat('pal', 0x9a7b4f, 0.9), 0, -h / 2 + 0.03, 0);
+        const wrap = fcMat('wrap', 0x9fc4dd, 0.25, 0, { transparent: true, opacity: 0.85 });
+        for (let ix = -1; ix <= 1; ix += 2) for (let iz = -1; iz <= 1; iz++) box(0.23, h - 0.07, 0.19, wrap, ix * 0.12, 0.03, iz * 0.2);
+        [-0.15, 0.15].forEach(z => box(0.5, 0.02, 0.02, strap, 0, h / 2 - 0.02, z)); [-0.12, 0.12].forEach(x => box(0.02, 0.02, 0.6, strap, x, h / 2 - 0.02, 0));
+      } else if (id === 'bag') {   // olive duffel bag
+        const ol = fcMat('olive', 0x4b5320, 0.85), r = h / 2;
+        cyl(r, 0.42, ol, 0, 0, 0, Math.PI / 2, 0, 18); [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10), ol); e.scale.set(1, 1, 0.45); e.position.set(0, 0, s * 0.21); G.add(e); });
+        [-0.12, 0.12].forEach(z => { const t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.004, 0.012, 6, 20), strap); t.position.set(0, 0, z); G.add(t); });
+        box(0.05, 0.02, 0.3, strap, 0, r + 0.02, 0);
+      } else if (id === 'fire') {   // three extinguishers in a black carry frame
+        const red = fcMat('fred', 0xb3121e, 0.45, 0.1), fr = fcMat('frame', 0x222428, 0.6, 0.4);
+        [-0.13, 0, 0.13].forEach(x => { cyl(0.065, h - 0.1, red, x, -0.03, 0); cyl(0.02, 0.05, fr, x, h / 2 - 0.06, 0); });
+        box(0.42, 0.03, 0.18, fr, 0, -h / 2 + 0.015, 0); box(0.42, 0.03, 0.18, fr, 0, h / 2 - 0.12, 0); [-0.2, 0.2].forEach(x => box(0.02, h, 0.02, fr, x, 0, 0));
+      } else if (id === 'resc') {   // rescue basket: orange tube frame, dark mesh sides, floor; four slings to the hook
+        const W = 0.5, L = 0.8, mesh = fcMat('net', 0x15171a, 0.9, 0, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+        box(W, 0.02, L, fcMat('floor', 0x2a2d31, 0.8), 0, -h / 2 + 0.01, 0);
+        [-1, 1].forEach(s => { box(0.004, h, L, mesh, s * W / 2, 0, 0); box(W, h, 0.004, mesh, 0, 0, s * L / 2); });
+        [-h / 2 + 0.02, h / 2].forEach(y => { [-1, 1].forEach(s => { cyl(0.016, L, orange, s * W / 2, y, 0, Math.PI / 2, 0, 8); cyl(0.016, W, orange, 0, y, s * L / 2, 0, Math.PI / 2, 8); }); });
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => cyl(0.016, h, orange, sx * W / 2, 0, sz * L / 2, 0, 0, 8));
+        const top = new THREE.Vector3(0, h / 2 + 0.55, 0), cords = [];
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const a = new THREE.Vector3(sx * W / 2, h / 2, sz * L / 2), d = top.clone().sub(a), m = cyl(0.006, d.length(), strap, 0, 0, 0, 0, 0, 5); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); cords.push(m); });
+        G.userData.slingH = 0.55;
+      }
+      G.userData.cid = id; return G;
+    }
+    function fcSetCargo(id, kg) {
+      const FC = fcS(); if (!FC.crate) return; const T = fcT(id);
+      FC.type = id; FC.kg = kg != null ? kg : T.kg; FC.crate.scale.set(1, 1, 1);
+      FC.crate.children.slice().forEach(c => FC.crate.remove(c)); const m = fcCargoMesh(id); FC.crate.add(m); FC.crate.userData.cid = id;
+      if (FC.g.drop0 == null) FC.g.drop0 = FC.g.drop || 0; FC.g.ch = T.ch; FC.g.drop = FC.g.drop0 + (m.userData.slingH || 0);
+      const s = document.getElementById('fc-type'); if (s && s.value !== id) s.value = id;
+    }
+    // ---- rescue scenario: casualties wave for help, the basket is lowered to them, they climb in and are flown to the safe zone ----
+    const _rsA = new THREE.Vector3(), _rsB = new THREE.Vector3();
+    function fcRescueEnd() {
+      const FC = fcS(), R = FC.R; if (!R) return;
+      R.vic.forEach(v => { if (v.g.parent) v.g.parent.remove(v.g); if (v.beam.parent) v.beam.parent.remove(v.beam); });
+      if (R.zone.parent) R.zone.parent.remove(R.zone); FC.pax = null; FC.R = null; if (FC.type === 'resc') FC.kg = fcT('resc').kg;
+    }
+    function fcZoneMesh(x, z) {
+      const Z = new THREE.Group(), y = groundY(x, z); Z.position.set(x, y + 0.03, z);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(7.4, 8, 48), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; Z.add(ring);
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(7.4, 48), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.12, depthWrite: false })); pad.rotation.x = -Math.PI / 2; Z.add(pad);
+      // field medical tent at the edge of the zone: white canvas, red crosses, a flag
+      const tent = new THREE.Group(); tent.position.set(9.5, groundY(x + 9.5, z) - y, 0); Z.add(tent);
+      const canvas = fcMat('tent', 0xe8e6df, 0.9), red = fcMat('red', 0xc8102e, 0.6);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 3.2), canvas); b.position.y = 0.9; b.castShadow = true; tent.add(b);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.1, 4), canvas); roof.position.y = 2.35; roof.rotation.y = Math.PI / 4; roof.castShadow = true; tent.add(roof);
+      [[0.9, 0.25], [0.25, 0.9]].forEach(([hh, ww]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, hh, ww), red); c.position.set(-1.61, 1.0, 0); tent.add(c); });
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.4, 0.9), fcMat('door', 0x3b3f45, 0.9)); door.position.set(-1.61, 0.7, 1.0); tent.add(door);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.2, 6), fcMat('pole', 0xb0b4b8, 0.4, 0.6)); pole.position.set(1.8, 2.1, 1.8); tent.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.6, 0.9), fcMat('flag', 0xf4f4f4, 0.8)); flag.position.set(1.8, 3.85, 2.25); tent.add(flag);
+      [[0.4, 0.12], [0.12, 0.4]].forEach(([hh, ww]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.015, hh, ww), red); c.position.set(1.8, 3.85, 2.25); tent.add(c); });
+      Z.userData.door = new THREE.Vector3(x + 7.6, 0, z + 1.0); scene.add(Z); return Z;
+    }
+    function fcRescueStart() {
+      const FC = fcS(); fcRescueEnd();
+      if (FC.type !== 'resc') fcSetCargo('resc');
+      const c = craft.pos, ok = (x, z, r) => typeof freeSpot === 'function' ? freeSpot(x, z, r) : true;
+      let zx = c.x + 60, zz = c.z;
+      for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, d = 45 + Math.random() * 35, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; if (ok(x, z, 11)) { zx = x; zz = z; break; } }
+      const R = FC.R = { vic: [], zone: fcZoneMesh(zx, zz), saved: 0, t0: state.flightTime || 0, done: false };
+      const n = 3;
+      for (let k = 0; k < n; k++) {
+        let px = c.x - 150, pz = c.z;
+        for (let i = 0; i < 80; i++) { const a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 150, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d;
+          if (ok(x, z, 3) && Math.hypot(x - zx, z - zz) > 70 && R.vic.every(v => Math.hypot(v.g.position.x - x, v.g.position.z - z) > 40)) { px = x; pz = z; break; } }
+        const g = personMesh(0x2563eb); g.position.set(px, groundY(px, pz), pz); g.userData.actor = { pose: 'shout' }; scene.add(g);
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+        beam.position.set(px, groundY(px, pz) + 32, pz); scene.add(beam);
+        R.vic.push({ g, beam, st: 'wait', kg: 68 + Math.round(Math.random() * 22), t: 0 });
+      }
+      showToast(`משימת חילוץ: ${n} נפגעים מסומנים בעמוד עשן כתום. הורד אליהם את סל החילוץ והבא אותם לאזור הבטוח הירוק`);
+    }
+    const FC_ARW = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+    function fcRescueStep(dt, onGround, cw) {
+      const FC = fcS(), R = FC.R; if (!R) return '';
+      const zone = R.zone.position, door = R.zone.userData.door;
+      const walkTo = (v, x, z, sp) => { const g = v.g, dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz); if (d < 0.05) return true; const s = Math.min(d, sp * dt); g.position.x += dx / d * s; g.position.z += dz / d * s; g.position.y = groundY(g.position.x, g.position.z); g.rotation.y = Math.atan2(-dx, -dz); return d < 0.3; };
+      R.vic.forEach(v => {
+        const g = v.g;
+        if (v.st === 'wait' || v.st === 'go') {   // waves at the aircraft; walks to the basket once it is down near them
+          g.getWorldPosition(_rsA); const d = Math.hypot(_rsA.x - cw.x, _rsA.z - cw.z);
+          if (FC.type === 'resc' && FC.attached && !FC.pax && onGround && d < 7) {
+            v.st = 'go'; g.userData.actor.pose = ''; if (walkTo(v, cw.x, cw.z + 0.0, 1.3) || d < 0.7) { v.st = 'in'; FC.pax = v; scene.remove(g); FC.crate.add(g); g.position.set(0, -FC.g.ch / 2 + 0.02, 0.1); g.rotation.set(0, 0, 0); g.userData.actor.pose = 'crouch'; FC.kg = fcT('resc').kg + v.kg; showToast('הנפגע עלה לסל. הרם בעדינות וטוס לאזור הבטוח'); }
+          } else if (v.st === 'go') { v.st = 'wait'; g.userData.actor.pose = 'shout'; }
+          else { const dx = craft.pos.x - _rsA.x, dz = craft.pos.z - _rsA.z; g.rotation.y = Math.atan2(-dx, -dz); }
+        } else if (v.st === 'in') {   // aboard: leaves the basket once it is down inside the safe zone
+          if (onGround && Math.hypot(cw.x - zone.x, cw.z - zone.z) < 8) {
+            FC.crate.remove(g); g.position.set(cw.x + 0.6, groundY(cw.x + 0.6, cw.z), cw.z); scene.add(g); g.userData.actor.pose = ''; v.st = 'out'; FC.pax = null; FC.kg = fcT('resc').kg;
+            showToast('הנפגע ירד מהסל והולך לאוהל הרפואה');
+          }
+        } else if (v.st === 'out') {
+          if (walkTo(v, door.x, door.z, 1.2)) { v.st = 'safe'; R.saved++; if (v.beam.parent) v.beam.parent.remove(v.beam); scene.remove(g);
+            if (R.saved === R.vic.length) { R.done = true; const t = Math.max(0, (state.flightTime || 0) - R.t0); showToast(`משימת החילוץ הושלמה: ${R.saved} נפגעים חולצו בזמן ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`); }
+            else showToast(`נפגע חולץ (${R.saved}/${R.vic.length})`); }
+        }
+        if (v.beam.parent) { v.beam.material.opacity = 0.28 * Math.min(1, camera.position.distanceTo(v.beam.position) / 60); }
+      });
+      // pilot guidance: the nearest casualty (or the safe zone with one aboard), bearing relative to the nose
+      let tx, tz, lab;
+      if (FC.pax) { tx = zone.x; tz = zone.z; lab = 'לאזור הבטוח'; }
+      else { let best = null, bd = 1e9; R.vic.forEach(v => { if (v.st !== 'wait' && v.st !== 'go') return; const d = Math.hypot(v.g.position.x - craft.pos.x, v.g.position.z - craft.pos.z); if (d < bd) { bd = d; best = v; } }); if (!best) return R.done ? `חילוץ הושלם ${R.saved}/${R.vic.length}` : `חילוץ ${R.saved}/${R.vic.length}`; tx = best.g.position.x; tz = best.g.position.z; lab = 'לנפגע'; }
+      _rsB.set(0, 0, -1).applyQuaternion(droneGroup.quaternion); const hf = Math.atan2(_rsB.x, -_rsB.z), ht = Math.atan2(tx - craft.pos.x, -(tz - craft.pos.z));
+      let rel = ht - hf; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); const arw = FC_ARW[((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8];
+      let warn = ''; if (FC.pax) { if (Math.hypot(FC.p.x, FC.p.z) > 0.45) warn = ' · ⚠ הסל מתנדנד'; else if (Math.hypot(craft.vel.x, craft.vel.z) > 14) warn = ' · ⚠ מהירות גבוהה עם נפגע'; }
+      return `חילוץ ${R.saved}/${R.vic.length} · ${lab} ${arw} ${Math.round(Math.hypot(tx - craft.pos.x, tz - craft.pos.z))} מ׳${warn}`;
+    }
+    const _fcCW = new THREE.Vector3();
     const _fcQ = new THREE.Quaternion(), _fcV = new THREE.Vector3(), _fcD = new THREE.Vector3(), _fcDown = new THREE.Vector3(0, -1, 0);
     function fcStep(dt) {
       const on = state.droneId === 'fc100' && !state.inHub; fcBar(on);
       const FC = fcS(); if (!on || !FC.sw) return;
+      if (FC.crate && FC.crate.userData.cid !== FC.type && !FC.pax) fcSetCargo(FC.type || 'box', FC.kg);
       const spec = DRONE_SPECS.fc100; if (!FC.b) FC.b = { a: spec.accelGain, br: spec.brakeGain, ar: spec.angResp, v: Object.assign({}, spec.maxSpeed) };
       // winch: cable 0–30 m, 1.2 m/s in, 1.5 m/s out
       if (FC.hold) FC.L = Math.max(0, Math.min(spec.winchMax, FC.L + FC.hold * (FC.hold > 0 ? 1.5 : 1.2) * dt));
@@ -13089,12 +13233,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       FC.cable.visible = FC.Lv > 0.03; FC.cable.scale.y = Math.max(FC.Lv, 0.001); FC.cable.position.y = -FC.Lv / 2;
       FC.crate.position.y = -FC.Lv - g.drop - g.ch / 2 + lift; FC.crate.visible = FC.attached; FC.hook.position.y = -FC.Lv - (g.drop ? 0 : 0.02); FC.hook.visible = FC.hookAlways || FC.Lv > 0.05 || !FC.attached;
       // released crates fall and stay on the ground
-      FC.dropped.forEach(d => { const g = groundY(d.mesh.position.x, d.mesh.position.z) + 0.18; if (d.mesh.position.y > g + 0.001) { d.vy -= 9.81 * dt; d.mesh.position.y = Math.max(g, d.mesh.position.y + d.vy * dt); } else d.vy = 0; });
+      FC.dropped.forEach(d => { const g = groundY(d.mesh.position.x, d.mesh.position.z) + (d.ch || 0.3) / 2; if (d.mesh.position.y > g + 0.001) { d.vy -= 9.81 * dt; d.mesh.position.y = Math.max(g, d.mesh.position.y + d.vy * dt); } else d.vy = 0; });
+      FC.crate.getWorldPosition(_fcCW); const onG = FC.attached && _fcCW.y - FC.g.ch / 2 - groundY(_fcCW.x, _fcCW.z) < 0.3;
+      const rs = fcRescueStep(dt, onG, _fcCW);
       // pilot readout
       FC.t += dt; if (FC.t > 0.15) {
         FC.t = 0; const $ = id => document.getElementById(id), tk = FC.attached ? FC.kg * (1 + (Math.random() - 0.5) * (state.phase === 'air' ? 0.006 : 0.001)) : 0;
         $('fc-kg').textContent = FC.attached ? FC.kg + ' ק״ג' : '— ';
         $('fc-len').textContent = FC.L.toFixed(1) + ' / ' + spec.winchMax + ' m'; $('fc-lenb').style.width = (FC.L / spec.winchMax * 100) + '%';
+        $('fc-rs').textContent = rs;
         $('fc-st').textContent = FC.attached ? `שקילה בוו: ${tk.toFixed(1)} ק״ג` : (FC.dropped.length ? 'הוו פנוי · מטען על הקרקע' : 'הוו פנוי');
       }
     }
