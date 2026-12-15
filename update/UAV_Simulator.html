@@ -5083,6 +5083,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
                 <option value="course3">חישוקים · רמה 3 · מתקדם</option>
                 <option value="course4">חישוקים · רמה 4 · מומחה</option>
               </optgroup>
+              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמיניה באף קבוע</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חלון ומנהרה בטון</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
               <optgroup label="משימות">
                 
                 <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
@@ -11856,7 +11857,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function finishMission() {   // announce, close the mission HUD, then show the result card
       const pol = polIs(), sc = state.mission === 'scn';
-      const ok = pol ? !(POL && POL.why) : sc ? !!(scnRT && scnRT.completed) : ['exam', 'rescue', 'buoy', 'night', 'screen'].includes(state.mission) ? null : true;
+      const ok = pol ? !(POL && POL.why) : sc ? !!(scnRT && scnRT.completed) : ['exam', 'rescue', 'buoy', 'night', 'screen'].includes(state.mission) ? null : isDrill() ? (drl && drl.res ? drl.res.pass : null) : true;
       const why = pol ? POL && POL.why : sc ? scnRT && scnRT.why : '';
       const hud = document.getElementById('crs-hud'); hud.classList.add('hidden'); hud.classList.remove('exam'); hud._h = '';
       missionBanner(ok, why);
@@ -11870,6 +11871,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.mission === 'buoy') { showBuoyResult(); return; }
       if (state.mission === 'night') { showNightResult(); return; }
       if (state.mission === 'screen') { showScreenResult(); return; }
+      if (isDrill()) { showDrillResult(); return; }
       const t = state.missionTimer, c = state.crashes || 0;
       const score = Math.max(0, Math.round(1000 - t * 4 - c * 200 - (state.hoopHits || 0) * 40 + state.battery * 2));
       logEvent(`משימה הושלמה: ${MNAMES[state.mission]} · ${t.toFixed(1)}s · ניקוד ${score}`, 'ok');
@@ -12309,6 +12311,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ==================== MISSIONS ====================
     let missionTargets = [], pkgMesh = null;
     const isCourse = () => /^course\d$/.test(state.mission);
+    const isDrillM = () => /^dr\d+$/.test(state.mission);
     // Practice hoop courses (offsets from the home pad; [dx, dz, centre height AGL, 'h' = horizontal hoop flown through bottom-up])
     const COURSES = {
       course1: { r: 3.2, gates: [[0, -16, 3.5], [0, -34, 4], [9, -50, 5], [24, -56, 5], [36, -45, 5], [36, -27, 4], [24, -12, 3.5]] },
@@ -12365,6 +12368,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.inHub) showToast(`${MNAMES[state.mission]}: המרא מהמנחת ועבור בחישוקים לפי הסדר`);
     }
     function buildMission() {
+      drRestore();
       clearGrp(missionGroup);
       missionTargets = []; pkgMesh = null;
       state.gateIdx = 0; state.missionTimer = 0; state.pkgDropped = false;
@@ -12373,6 +12377,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].mission) colliders.splice(i, 1);
       document.getElementById('crs-hud').classList.add('hidden'); document.getElementById('crs-hud').classList.remove('exam'); document.querySelectorAll('.msgc').forEach(m => { m.style.top = ''; });
       if (isCourse()) buildCourse();
+      if (isDrill()) buildDrill();
       state.losEye = 0;
       if (scr) { scrRestoreWind(); document.getElementById('scr-brief').classList.add('hidden'); document.getElementById('scr-msg').classList.add('hidden'); } scr = null;
       if (state.mission === 'exam') buildExam();
@@ -13850,6 +13855,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function setView(v) {
       const spec = DRONE_SPECS[state.droneId];
       if (state.mission === 'screen' && typeof scr !== 'undefined' && scr && !state.inHub) v = 'chase';   // screening test: chase camera only
+      if (typeof drl !== 'undefined' && drl && drl.fpvOnly && !state.inHub) v = 'fpv';   // camera-only drill: the outside view is locked
       if (spec.osd === 'gg' && v === 'gimbal') v = 'fpv';
       state.view = v; state.camMode = v === 'gimbal' ? state.lens : v;
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
@@ -15673,7 +15679,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       playTone(state.dropCam ? 990 : 660, 0.05);
     }
     function dropRect() {
-      const W = window.innerWidth, H = window.innerHeight, top = DROP_MISSIONS.includes(state.mission) || state.mission === 'exam' || state.mission === 'screen' || isCourse() ? 150 : 64;
+      const W = window.innerWidth, H = window.innerHeight, top = DROP_MISSIONS.includes(state.mission) || state.mission === 'exam' || state.mission === 'screen' || isCourse() || isDrill() ? 150 : 64;
       const w = Math.round(Math.max(220, Math.min(W * 0.36, 500, (H - top - 200) / 0.75))), h = Math.round(w * 0.75);
       return { x: Math.round(W / 2 - w / 2), y: top, w, h };
     }
@@ -16333,12 +16339,314 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const mm = Math.floor(state.missionTimer / 60), ss = (state.missionTimer % 60).toFixed(1).padStart(4, '0');
       el.innerHTML = state.courseLand ? `🛬 נחת על המנחת · <b dir="ltr">${mm}:${ss}</b>` : !state.courseStarted ? `${MNAMES[state.mission]} · ${n} חישוקים · המרא כדי להתחיל` : `חישוק <b>${state.gateIdx + 1}/${n}</b> · <b dir="ltr">${mm}:${ss}</b>${state.hoopHits ? ` · נגיעות ${state.hoopHits}` : ''}`;
     }
+    // ==================== FLIGHT-SKILL DRILLS (אימוני הטסה) — 10 drills on the concrete test range ====================
+    // Each drill builds only into missionGroup (+ mission colliders for hoop poles) and restores wind / night / camera lock in drRestore(), which buildMission() calls first,
+    // so a drill never outlives a mission reset, a map change or a return to the hub.
+    const DR_NAMES = { dr1: 'סלאלום עמודים', dr2: 'ריבוע ושמיניה באף קבוע', dr3: 'מסלול נוז-אין', dr4: 'הקפה סביב נקודה', dr5: 'ריחוף מדויק ונחיתה', dr6: 'חלון ומנהרה בטון', dr7: 'מסלול נגד הרוח', dr8: 'טיסה במצלמה בלבד', dr9: 'מסלול לילה', dr10: 'מסלול אקראי' };
+    const DR_DESC = {
+      dr1: 'שמונה עמודים בשורה. עבור ביניהם בזיגזג: את העמוד הראשון מימין (מזרח), את השני משמאל, וכן הלאה — הכתם הירוק על הקרקע מסמן את הצד. שמור על גובה קבוע של 1.2–5 מ׳. הציון לפי זמן; פגיעה בעמוד, צד שגוי או חריגת גובה מורידים נקודות. בסיום נחת על המנחת.',
+      dr2: 'האף נשאר מופנה צפונה (קדימה) לכל אורך התרגיל, גם כשהרחפן נע הצידה או אחורה. עבור דרך הכדורים: קודם ריבוע, ואחריו צורת 8 סביב שני העמודים. סטייה של יותר מ-25° באף מורידה נקודות. בסיום נחת על המנחת.',
+      dr3: 'מסלול של 8 חישוקים בגבהים משתנים. כל הטיסה — האף חייב לפנות לכיוון התנועה (בלי להחליק הצידה או לטוס אחורה). נגיעה בחישוק, החלקה והאטה מורידות נקודות. בסיום נחת על המנחת.',
+      dr4: 'הקף ידנית את המטרה במרכז (רדיוס 15 מ׳, גובה כ-8 מ׳) הקפה שלמה אחת, כשהאף והמצלמה נשארים על המטרה. הציון לפי אחוז הזמן שהיית בתוך המעגל, בגובה ובכיוון הנכון. בסיום נחת על המנחת.',
+      dr5: 'שלב 1: רחף בתוך הקובייה הירוקה 10 שניות ברצף (יציאה מהקובייה מאפסת את הספירה). שלב 2: נחת במרכז המשטח הקטן — כל מטר מהמרכז מוריד נקודות.',
+      dr6: 'עבור דרך החלון הצר שבקיר הבטון, המשך במסדרון הסגור ויצא מהצד השני. מגע בקירות, במסגרת החלון או בתקרה מוריד נקודות. אחרי היציאה — נחת על המנחת.',
+      dr7: 'אותו מסלול חישוקים, אבל עם רוח צד (ממזרח) שמתחזקת בכל חישוק, עם משבים. פצה על הסחיפה ושמור על הקו. בסיום נחת על המנחת.',
+      dr8: 'הטסה דרך המצלמה בלבד: תצוגת FPV ננעלת ואי אפשר לעבור למבט מבחוץ. עבור בחישוקים לפי הסדר ונחת על המנחת.',
+      dr9: 'מסלול חישוקים בלילה — החישוקים מוארים בחושך. הדלק את הזרקור (L) או עבור למצלמה התרמית (7) כדי לראות את הדרך. בסיום נחת על המנחת.',
+      dr10: 'בכל ניסיון המסלול שונה: 8 חישוקים במיקומים ובגבהים אקראיים, כך שאי אפשר לשנן אותו. סרוק, תכנן ועבור לפי הסדר, ונחת על המנחת.'
+    };
+    const isDrill = () => /^dr\d+$/.test(state.mission);
+    let drl = null;
+    const DRH = { x: 0, z: 12 };
+    const _dv = [0, 1, 2, 3, 4].map(() => new THREE.Vector3());
+    const drGeoCache = {};
+    const drYaw = () => { const f = _dv[4].set(0, 0, -1).applyQuaternion(craft.quat); return Math.atan2(f.x, -f.z); };   // 0 = north (-z), clockwise positive
+    const drAd = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+    const drWrap = d => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+    const drCl = (v, a, b) => Math.max(a, Math.min(b, v));
+    let drNightMats = null;
+    const drM = () => drl && drl.night ? (drNightMats = drNightMats || { next: Object.assign(hoopMats.next.clone(), { emissiveIntensity: 3 }), todo: Object.assign(hoopMats.todo.clone(), { emissive: new THREE.Color(0xf97316), emissiveIntensity: 2.4 }), done: hoopMats.done }) : hoopMats;
+    const drSize = () => DRONE_SPECS[state.droneId].size || 1;
+    function drGuide(pts) {
+      const curve = new THREE.CatmullRomCurve3(pts), lg = new THREE.BufferGeometry().setFromPoints(curve.getPoints(pts.length * 14));
+      const guide = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.8, gapSize: 0.8, transparent: true, opacity: 0.4 })); guide.computeLineDistances(); missionGroup.add(guide);
+    }
+    const drHome = () => new THREE.Vector3(DRH.x, terrainHeight(DRH.x, DRH.z) + 1, DRH.z);
+    // hoops along a path ([dx, dz, height]); every ring faces along the path, like the practice courses
+    function drHoops(gates, r) {
+      const M = drM(), pts = gates.map(([dx, dz, h]) => ({ x: DRH.x + dx, z: DRH.z + dz, y: terrainHeight(DRH.x + dx, DRH.z + dz) + h })), line = [drHome()];
+      const tg = drGeoCache['t' + r] = drGeoCache['t' + r] || new THREE.TorusGeometry(r, Math.max(0.09, r * 0.06), 12, 48);
+      pts.forEach((p, i) => {
+        const prev = i ? pts[i - 1] : DRH, next = pts[i + 1] || DRH; let tx = next.x - prev.x, tz = next.z - prev.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        const g = new THREE.Group(); g.position.set(p.x, p.y, p.z);
+        const ring = new THREE.Mesh(tg, i === 0 ? M.next : M.todo); ring.castShadow = true; ring.rotation.y = Math.atan2(tx, tz); g.add(ring);
+        const gy = terrainHeight(p.x, p.z), pl = p.y - r - gy;
+        if (pl > 0.05) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, pl, 10), hoopMats.pole); pole.position.set(0, -(p.y - gy) + pl / 2, 0); pole.castShadow = true; g.add(pole);
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.08, 16), hoopMats.base); base.position.set(0, -(p.y - gy) + 0.04, 0); g.add(base);
+          colliders.push({ type: 'cyl', x: p.x, z: p.z, r: 0.12, topY: p.y - r, mission: true });
+        }
+        const num = numSprite(i + 1); num.position.set(0, r + 0.8, 0); g.add(num); missionGroup.add(g);
+        missionTargets.push({ mesh: ring, num, x: p.x, y: p.y, z: p.z, n: new THREE.Vector3(tx, 0, tz), r });
+        line.push(new THREE.Vector3(p.x, p.y, p.z));
+      });
+      line.push(drHome()); drGuide(line);
+      let L = 0; for (let i = 1; i < line.length; i++) L += line[i].distanceTo(line[i - 1]); return L;
+    }
+    // did the craft fly through gate g between the previous and the current frame? → 'pass' | 'touch' | 'miss' | null
+    function drGate(g, cp, p) {
+      const C = _dv[0].set(g.x, g.y, g.z), s0 = _dv[1].copy(cp).sub(C).dot(g.n), s1 = _dv[2].copy(p).sub(C).dot(g.n);
+      if (!(s0 < 0 && s1 >= 0)) return null;
+      const X = _dv[3].copy(cp).lerp(p, s0 / (s0 - s1)), lat = X.distanceTo(C);
+      return lat < g.r - 0.12 ? 'pass' : lat < g.r + 0.45 ? 'touch' : lat < g.r + 4 ? 'miss' : null;
+    }
+    function drHoopStep(D, p) {
+      const n = missionTargets.length, M = drM(); M.next.emissiveIntensity = (D.night ? 2.6 : 0.9) + Math.sin(performance.now() * 0.008) * 0.5;
+      if (state.gateIdx >= n || !D.cp) return;
+      const g = missionTargets[state.gateIdx], r = drGate(g, D.cp, p);
+      if (r === 'pass') {
+        g.mesh.material = M.done; g.num.visible = false; state.gateIdx++; playTone(880, 0.12); setTimeout(() => playTone(1320, 0.1), 90);
+        if (state.gateIdx < n) missionTargets[state.gateIdx].mesh.material = M.next; else { D.land = true; showToast('כל החישוקים הושלמו — נחת על המנחת לסיום'); }
+        if (D.onGate) D.onGate(state.gateIdx);
+      } else if (r === 'touch') { D.touch++; playTone(220, 0.18, 'sawtooth', 0.08); showToast('נגיעה בחישוק! (+עונש) — חזור ועבור דרכו'); craft.vel.multiplyScalar(0.55); }
+      else if (r === 'miss') showToast('פספסת את החישוק — חזור ועבור דרכו');
+    }
+    function drEnd(score, pass, detail, lines) {
+      const D = drl; if (!D || D.done) return; D.done = true;
+      if (state.crashed) { score = Math.min(score, 20); pass = false; detail = 'התרסקות · ' + detail; }
+      D.res = { score: Math.max(0, Math.min(100, Math.round(score))), pass, detail, lines };
+      state.missionActive = false; if (state.missionTimer <= 1) state.missionTimer = 1.01;
+    }
+    const drLanded = (D, p) => D.started && (state.phase === 'ground' || !state.armed) && Math.hypot(p.x - DRH.x, p.z - DRH.z) < 3.5;
+    // generic hoop-course drill (3, 7, 8, 9, 10): fly every hoop in order, then land on the pad; score = 100 - touches - slip - time over par
+    function drHoopDrill(gates, r, opt = {}) {
+      const L = drHoops(gates, r), D = drl; D.par = L / 4 + 15; D.touch = 0; D.slip = 0; D.hoops = gates.length; Object.assign(D, opt.D || {});
+      D.upd = (dt, p, dR) => {
+        if (D.started) {
+          drHoopStep(D, p);
+          if (opt.nose && !D.land) { const v = craft.vel, sp = Math.hypot(v.x, v.z); if (sp > 2) { const d = drAd(drYaw(), Math.atan2(v.x, -v.z)); if (d > 0.6) D.slip += dt; } }
+          if (opt.tick) opt.tick(dt, p);
+          if (D.land && drLanded(D, p)) {
+            const over = Math.max(0, D.t - D.par), sc = 100 - D.touch * 7 - D.slip * 2 - over * 0.6;
+            drEnd(sc, sc >= 60, `${D.hoops} חישוקים · ${D.touch} נגיעות · זמן ${D.t.toFixed(0)} שנ׳`, [`זמן יעד ${D.par.toFixed(0)} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`, `נגיעות בחישוקים: ${D.touch} (-7 לכל נגיעה)`].concat(opt.nose ? [`החלקה / האף לא בכיוון התנועה: ${D.slip.toFixed(1)} שנ׳`] : []).concat(opt.extra ? opt.extra(D) : []));
+          }
+        }
+        return [`חישוק <b>${Math.min(state.gateIdx + 1, D.hoops)}/${D.hoops}</b>${D.touch ? ` · נגיעות ${D.touch}` : ''}${opt.nose ? ` · החלקה ${D.slip.toFixed(1)} שנ׳` : ''}`, D.land ? '🛬 נחת על המנחת לסיום' : (typeof opt.hint === 'function' ? opt.hint() : opt.hint || 'עבור בחישוקים לפי הסדר')];
+      };
+    }
+    // soft solid boxes ({x0,x1,y0,y1,z0,z1}): touching one costs points and pushes the craft out instead of crashing it
+    function drSoft(D, p, dR) {
+      for (const b of D.boxes) {
+        const q = _dv[0].set(drCl(p.x, b.x0, b.x1), drCl(p.y, b.y0, b.y1), drCl(p.z, b.z0, b.z1)), d = q.distanceTo(p);
+        if (d < dR) {
+          const n = _dv[1]; if (d > 1e-4) n.copy(p).sub(q).divideScalar(d); else n.set(0, 1, 0);
+          p.addScaledVector(n, dR - d + 0.02); const vn = craft.vel.dot(n); if (vn < 0) craft.vel.addScaledVector(n, -vn * 1.3);
+          if (D.hitCD <= 0) { D.hits++; D.hitCD = 0.7; playTone(220, 0.18, 'sawtooth', 0.08); showToast('פגיעה! (+עונש)'); }
+        }
+      }
+      D.hitCD -= 0.016;
+    }
+    function drBox(x0, x1, y0, y1, z0, z1, mat) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; missionGroup.add(m);
+      return { x0, x1, y0, y1, z0, z1 };
+    }
+    const drDisc = (x, z, r, color, op = 0.55) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, terrainHeight(x, z) + 0.05, z); missionGroup.add(m); return m; };
+    const drOrb = (x, y, z, i, rad = 0.6) => { const m = new THREE.Mesh(drGeoCache.orb = drGeoCache.orb || new THREE.SphereGeometry(1, 14, 10), i === 0 ? hoopMats.next : hoopMats.todo); m.scale.setScalar(rad); m.position.set(x, y, z); missionGroup.add(m); return m; };
+    function drRestore() {
+      const D = drl; if (!D) return; const s = D.sav;
+      if (s) { Object.assign(state.wind, s.wind); state.windSteady = s.steady; if (s.hour !== undefined) { state.hour = s.hour; state.weather = s.weather; applyEnv(true); } }
+      drl = null;
+    }
+    function drWind(kn, gust, dir = 90) { state.windSteady = false; state.wind.dir = dir; state.wind.speed = kn / KN; state.wind.gust = gust / KN; state.wind.vari = 12; }
+    function buildDrill() {
+      if (state.map !== 'range') { state.map = 'range'; styleMapBtns(); buildWorld(); spawnMovers(); }
+      const id = state.mission, K = Math.max(1, drSize() / 1.4), H = terrainHeight(DRH.x, DRH.z);
+      drl = { id, t: 0, started: false, done: false, cp: null, land: false, hits: 0, hitCD: 0, night: id === 'dr9', sav: { wind: { speed: state.wind.speed, gust: state.wind.gust, vari: state.wind.vari, dir: state.wind.dir }, steady: state.windSteady } };
+      const D = drl; state.missionTimer = 0;
+      if (id === 'dr9') { D.sav.hour = state.hour; D.sav.weather = state.weather; state.hour = 22.5; if (['fog', 'storm', 'rain'].includes(state.weather)) state.weather = 'clear'; applyEnv(true); }
+      if (id === 'dr1') {
+        const N = 8, z0 = -16, dz = 10, pm = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }), geo = new THREE.CylinderGeometry(0.14, 0.14, 6, 10);
+        for (let k = 0; k < N; k++) {
+          const x = DRH.x, z = DRH.z + z0 - k * dz, east = k % 2 === 0;
+          const pole = new THREE.Mesh(geo, k === 0 ? hoopMats.next : pm); pole.position.set(x, H + 3, z); pole.castShadow = true; missionGroup.add(pole);
+          drDisc(x + (east ? 3.2 : -3.2), z, 1.5, 0x22c55e, 0.7);
+          const num = numSprite(k + 1); num.position.set(x, H + 6.8, z); missionGroup.add(num);
+          missionTargets.push({ mesh: pole, num, x, y: H + 3, z, east, mat: pm });
+        }
+        D.hitsP = 0; D.miss = 0; D.altOut = 0; D.par = 50;
+        const pts = [drHome()]; missionTargets.forEach(t => pts.push(new THREE.Vector3(t.x + (t.east ? 3.2 : -3.2), H + 2.6, t.z))); pts.push(drHome()); drGuide(pts);
+        let prevZ = null;
+        D.upd = (dt, p, dR) => {
+          if (D.started) {
+            const n = missionTargets.length;
+            if (state.gateIdx < n) {
+              const t = missionTargets[state.gateIdx];
+              if (Math.hypot(p.x - t.x, p.z - t.z) < dR + 0.1 && p.y < H + 6 && D.hitCD <= 0) { D.hitsP++; D.hitCD = 0.8; playTone(220, 0.18, 'sawtooth', 0.08); showToast('פגיעה בעמוד! (+עונש)'); const a = Math.atan2(p.z - t.z, p.x - t.x); p.x = t.x + Math.cos(a) * (dR + 0.15); p.z = t.z + Math.sin(a) * (dR + 0.15); craft.vel.multiplyScalar(0.5); }
+              D.hitCD -= dt;
+              if (prevZ !== null && prevZ > t.z && p.z <= t.z) {
+                const side = p.x - t.x, ok = t.east ? side > 0 : side < 0; if (!ok) { D.miss++; playTone(220, 0.2, 'sawtooth', 0.08); showToast('צד שגוי! (+עונש)'); } else { playTone(880, 0.1); }
+                t.mesh.material = t.mat; state.gateIdx++; if (state.gateIdx < n) missionTargets[state.gateIdx].mesh.material = hoopMats.next; else { D.land = true; showToast('כל העמודים הושלמו — נחת על המנחת לסיום'); }
+              }
+            }
+            prevZ = p.z;
+            if (!D.land && state.phase === 'air' && state.gateIdx > 0 && (state.agl < 1.2 || state.agl > 5)) D.altOut += dt;
+            if (D.land && drLanded(D, p)) {
+              const over = Math.max(0, D.t - D.par), sc = 100 - D.hitsP * 6 - D.miss * 8 - D.altOut * 2 - over * 0.5;
+              drEnd(sc, sc >= 60, `${n} עמודים · ${D.hitsP} פגיעות · ${D.miss} צד שגוי · זמן ${D.t.toFixed(0)} שנ׳`, [`זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`, `פגיעות בעמודים: ${D.hitsP} (-6 לכל פגיעה)`, `מעבר בצד שגוי: ${D.miss} (-8 לכל פעם)`, `חריגת גובה (מחוץ ל-1.2–5 מ׳): ${D.altOut.toFixed(1)} שנ׳`]);
+            }
+          }
+          const nx = missionTargets[Math.min(state.gateIdx, missionTargets.length - 1)];
+          return [`עמוד <b>${Math.min(state.gateIdx + 1, missionTargets.length)}/${missionTargets.length}</b>${D.hitsP ? ` · פגיעות ${D.hitsP}` : ''}${D.miss ? ` · צד שגוי ${D.miss}` : ''}`, D.land ? '🛬 נחת על המנחת לסיום' : `עבור את עמוד ${state.gateIdx + 1} מצד <b>${nx.east ? 'ימין (מזרח)' : 'שמאל (מערב)'}</b> · גובה 1.2–5 מ׳${D.altOut > 0.5 ? ` · חריגת גובה ${D.altOut.toFixed(0)} שנ׳` : ''}`];
+        };
+      } else if (id === 'dr2') {
+        const wps = [[-12, -22], [12, -22], [12, -46], [-12, -46], [-12, -22]];
+        for (let k = 0; k <= 12; k++) { const t = k * Math.PI / 6; wps.push([16 * Math.sin(t), -74 + 9 * Math.sin(2 * t)]); }
+        [[-8, -74], [8, -74]].forEach(([x, z]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 })); c.position.set(DRH.x + x, H + 2.5, DRH.z + z); missionGroup.add(c); });
+        const line = [drHome()];
+        wps.forEach(([dx, dz], i) => { const x = DRH.x + dx, z = DRH.z + dz, o = drOrb(x, H + 4, z, i, 0.7); missionTargets.push({ mesh: o, num: { visible: false }, x, y: H + 4, z }); line.push(new THREE.Vector3(x, H + 4, z)); });
+        line.push(drHome()); drGuide(line);
+        D.noseT = 0; D.par = 110; D.nWp = wps.length;
+        D.upd = (dt, p) => {
+          if (D.started) {
+            const n = missionTargets.length; hoopMats.next.emissiveIntensity = 0.9 + Math.sin(performance.now() * 0.008) * 0.5;
+            if (!D.land && drAd(drYaw(), 0) > 0.436) D.noseT += dt;
+            if (state.gateIdx < n) {
+              const t = missionTargets[state.gateIdx];
+              if (Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) < 3) { t.mesh.material = hoopMats.done; playTone(880, 0.1); state.gateIdx++; if (state.gateIdx < n) missionTargets[state.gateIdx].mesh.material = hoopMats.next; else { D.land = true; showToast('הריבוע והשמיניה הושלמו — נחת על המנחת'); } }
+            }
+            if (D.land && drLanded(D, p)) {
+              const over = Math.max(0, D.t - D.par), sc = 100 - Math.max(0, D.noseT - 3) * 3 - over * 0.4;
+              drEnd(sc, sc >= 60, `${D.nWp} נקודות · סטיית אף ${D.noseT.toFixed(0)} שנ׳ · זמן ${D.t.toFixed(0)} שנ׳`, [`זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`, `זמן עם אף שסטה מעל 25°: ${D.noseT.toFixed(1)} שנ׳ (3 שנ׳ ראשונות פטורות, -3 לכל שנייה)`]);
+            }
+          }
+          const dev = drAd(drYaw(), 0) * 57.3;
+          return [`נקודה <b>${Math.min(state.gateIdx + 1, D.nWp)}/${D.nWp}</b> · ${state.gateIdx < 5 ? 'ריבוע' : 'שמיניה'}`, D.land ? '🛬 נחת על המנחת לסיום' : `האף חייב לפנות צפונה · סטייה <b style="color:${dev > 25 ? '#f87171' : '#4ade80'}">${dev.toFixed(0)}°</b> · זמן סטייה ${D.noseT.toFixed(0)} שנ׳`];
+        };
+      } else if (id === 'dr3') {
+        drHoopDrill([[0, -14, 2], [-10, -26, 4.5], [-4, -40, 7], [10, -48, 3], [22, -38, 5.5], [26, -22, 3], [16, -10, 6], [4, -2, 2.5]].map(([a, b, c]) => [a * K, b * K, c]), 2.2 * K, { nose: true, hint: 'האף לכיוון התנועה — בלי החלקה' });
+      } else if (id === 'dr4') {
+        const cx = DRH.x, cz = DRH.z - 45, R = 15, AL = 8, mc = new THREE.MeshStandardMaterial({ color: 0x6f7377, roughness: 0.95 });
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 3), mc); ped.position.set(cx, H + 0.6, cz); missionGroup.add(ped);
+        const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 8), hoopMats.pole); pl.position.set(cx, H + 3.2, cz); missionGroup.add(pl);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 10), hoopMats.todo); ball.position.set(cx, H + 5.4, cz); missionGroup.add(ball);
+        const ring = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI; ring.push(new THREE.Vector3(cx + Math.cos(a) * R, H + AL, cz + Math.sin(a) * R)); }
+        const lg = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineDashedMaterial({ color: 0x4ade80, dashSize: 1, gapSize: 0.8, transparent: true, opacity: 0.8 })); lg.computeLineDistances(); missionGroup.add(lg);
+        missionTargets.push({ mesh: ball, num: { visible: false }, x: cx, y: H + 5.4, z: cz });
+        Object.assign(D, { step: 'goto', sweep: 0, last: 0, ok: 0, n: 0, ot: 0 });
+        D.upd = (dt, p) => {
+          const r = Math.hypot(p.x - cx, p.z - cz), alt = p.y - H, rErr = Math.abs(r - R), aErr = Math.abs(alt - AL), nose = drAd(drYaw(), Math.atan2(cx - p.x, -(cz - p.z))) * 57.3, inb = rErr < 3 && aErr < 3 && nose < 30;
+          if (D.started) {
+            if (D.step === 'goto' && rErr < 3 && aErr < 3.5) { D.step = 'orbit'; D.last = Math.atan2(p.z - cz, p.x - cx); showToast('הקפה התחילה — סובב סביב המטרה והשאר אותה במרכז'); }
+            else if (D.step === 'orbit') {
+              D.ot += dt; D.n++; if (inb) D.ok++;
+              const a = Math.atan2(p.z - cz, p.x - cx); D.sweep += drWrap(a - D.last); D.last = a;
+              if (Math.abs(D.sweep) >= 2 * Math.PI * 0.97) { D.step = 'done'; D.land = true; ball.material = hoopMats.done; playTone(1174, 0.2); showToast('הקפה הושלמה — נחת על המנחת'); }
+            }
+            if (D.land && drLanded(D, p)) {
+              const frac = D.n ? D.ok / D.n : 0, sc = 100 * frac - Math.max(0, D.ot - 75) * 0.5;
+              drEnd(sc, sc >= 60, `${(frac * 100).toFixed(0)}% מההקפה בטווח · הקפה ${D.ot.toFixed(0)} שנ׳`, [`אחוז הזמן בתוך הרדיוס (±3 מ׳), הגובה (8 ±3 מ׳) והכיוון (אף ±30° אל המטרה): ${(frac * 100).toFixed(0)}%`, `משך ההקפה ${D.ot.toFixed(0)} שנ׳ (יעד עד 75 שנ׳)`]);
+            }
+          }
+          return [D.step === 'goto' ? 'הגע למעגל הירוק (רדיוס 15 מ׳, גובה 8 מ׳)' : D.step === 'orbit' ? `הקפה <b>${Math.min(100, Math.abs(D.sweep) / (2 * Math.PI) * 100).toFixed(0)}%</b> · בטווח <b>${D.n ? (D.ok / D.n * 100).toFixed(0) : 0}%</b>` : '🛬 נחת על המנחת לסיום', `רדיוס <b style="color:${rErr < 3 ? '#4ade80' : '#f87171'}">${r.toFixed(0)} מ׳</b> · גובה <b style="color:${aErr < 3 ? '#4ade80' : '#f87171'}">${alt.toFixed(0)} מ׳</b> · אף אל המטרה <b style="color:${nose < 30 ? '#4ade80' : '#f87171'}">${nose.toFixed(0)}°</b>`];
+        };
+      } else if (id === 'dr5') {
+        const bx = DRH.x, bz = DRH.z - 25, bh = 5, hw = 1.6 * K, pad = { x: DRH.x + 10, z: DRH.z - 42 };
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(hw * 2, hw * 2, hw * 2)), new THREE.LineBasicMaterial({ color: 0x22c55e })); edges.position.set(bx, H + bh, bz); missionGroup.add(edges);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, bh - hw, 6), hoopMats.pole); stem.position.set(bx, H + (bh - hw) / 2, bz); missionGroup.add(stem);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.7 * K, 0.06, 1.7 * K), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 })); base.position.set(pad.x, H + 0.04, pad.z); missionGroup.add(base);
+        const mark = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.28, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf59e0b })); mark.position.set(pad.x, H + 0.09, pad.z); missionGroup.add(mark);
+        missionTargets.push({ mesh: edges, num: { visible: false }, x: bx, y: H + bh, z: bz }, { mesh: base, num: { visible: false }, x: pad.x, y: H, z: pad.z });
+        Object.assign(D, { step: 'hover', hold: 0, exits: 0, inside: false, in0: false, best: 0 }); D.par = 80;
+        D.upd = (dt, p, dR) => {
+          const inside = Math.abs(p.x - bx) < hw - dR * 0.5 && Math.abs(p.y - (H + bh)) < hw - dR * 0.5 && Math.abs(p.z - bz) < hw - dR * 0.5;
+          if (D.started) {
+            if (D.step === 'hover') {
+              if (inside) { D.hold += dt; D.best = Math.max(D.best, D.hold); edges.material.color.setHex(0xfacc15); } else { if (D.hold > 0.3 && D.in0) D.exits++; D.hold = 0; edges.material.color.setHex(0x22c55e); }
+              if (inside) D.in0 = true;
+              if (D.hold >= 10) { D.step = 'land'; edges.visible = false; stem.visible = false; playTone(1174, 0.2); showToast('ריחוף הושלם — נחת במרכז המשטח הקטן'); }
+            } else if (D.step === 'land' && state.phase === 'ground') {
+              const d = Math.hypot(p.x - pad.x, p.z - pad.z), over = Math.max(0, D.t - D.par), sc = 100 - D.exits * 4 - d * 28 - over * 0.4;
+              drEnd(sc, sc >= 60 && d < 1.5, `נחיתה ${d.toFixed(2)} מ׳ מהמרכז · ${D.exits} יציאות מהקובייה · זמן ${D.t.toFixed(0)} שנ׳`, [`מרחק מהמרכז: ${d.toFixed(2)} מ׳ (-28 למטר)`, `יציאות מהקובייה במהלך הריחוף: ${D.exits} (-4 לכל יציאה)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
+            }
+          }
+          return [D.step === 'hover' ? `ריחוף בקובייה <b style="color:${inside ? '#4ade80' : '#f87171'}">${D.hold.toFixed(1)}/10 שנ׳</b>${D.exits ? ` · יציאות ${D.exits}` : ''}` : 'נחיתה על המשטח הקטן', D.step === 'hover' ? 'רחף בתוך הקובייה הירוקה 10 שניות ברצף' : `מרחק מהמרכז <b>${Math.hypot(p.x - pad.x, p.z - pad.z).toFixed(1)} מ׳</b> · נחת בדיוק על הסימון`];
+        };
+      } else if (id === 'dr6') {
+        const mc = new THREE.MeshStandardMaterial({ color: 0x6f7377, roughness: 0.95 }), zw = DRH.z - 28, zE = DRH.z - 28 - 18, ww = 3.2 * K, y0 = 1.4 * K, y1 = y0 + 2.2 * K, iw = ww / 2 + 0.7 * K, ih = y1 + 0.8, Ht = ih + 0.5, B = [];
+        const bx = (a, b, c, d, e, f) => B.push(drBox(DRH.x + a, DRH.x + b, H + c, H + d, e, f, mc));
+        bx(-11, -ww / 2, 0, Ht + 2, zw - 0.4, zw + 0.4); bx(ww / 2, 11, 0, Ht + 2, zw - 0.4, zw + 0.4);   // front wall either side of the window
+        bx(-ww / 2, ww / 2, 0, y0, zw - 0.4, zw + 0.4); bx(-ww / 2, ww / 2, y1, Ht + 2, zw - 0.4, zw + 0.4);   // sill and lintel
+        bx(-iw - 0.5, -iw, 0, Ht, zE, zw - 0.4); bx(iw, iw + 0.5, 0, Ht, zE, zw - 0.4);   // corridor walls
+        bx(-iw - 0.5, iw + 0.5, ih, Ht, zE, zw - 0.4);   // roof slab
+        D.boxes = B; D.stage = 0; D.par = 70;
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(ww, y1 - y0), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); f.position.set(DRH.x, H + (y0 + y1) / 2, zw); missionGroup.add(f);
+        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(2 * iw, ih), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })); f2.position.set(DRH.x, H + ih / 2, zE); missionGroup.add(f2);
+        missionTargets.push({ mesh: f, num: { visible: false }, x: DRH.x, y: H + y1, z: zw }, { mesh: f2, num: { visible: false }, x: DRH.x, y: H + ih / 2, z: zE });
+        D.upd = (dt, p, dR) => {
+          if (D.started) {
+            drSoft(D, p, dR * 0.9);
+            const pz = D.cp ? D.cp.z : p.z;
+            if (D.stage === 0 && pz > zw && p.z <= zw && Math.abs(p.x - DRH.x) < ww / 2 && p.y - H > y0 && p.y - H < y1) { D.stage = 1; f.material.color.setHex(0x64748b); playTone(880, 0.12); showToast('עברת בחלון — המשך במסדרון והיציאה מהצד השני'); }
+            else if (D.stage === 1 && pz > zE && p.z <= zE) { D.stage = 2; D.land = true; f2.material.color.setHex(0x64748b); playTone(1174, 0.15); showToast('יצאת מהמנהרה — נחת על המנחת'); }
+            state.gateIdx = D.stage;
+            if (D.land && drLanded(D, p)) {
+              const over = Math.max(0, D.t - D.par), sc = 100 - D.hits * 8 - over * 0.5;
+              drEnd(sc, sc >= 60, `${D.hits} מגעים בקירות · זמן ${D.t.toFixed(0)} שנ׳`, [`מגעים בקירות / מסגרת / תקרה: ${D.hits} (-8 לכל מגע)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
+            }
+          }
+          return [`${['עבור דרך החלון', 'המשך במסדרון ויצא', 'נחת על המנחת'][D.stage]}${D.hits ? ` · מגעים ${D.hits}` : ''}`, D.stage === 0 ? 'חלון צר בקיר הבטון — כוון למרכזו וחדור פנימה' : D.stage === 1 ? 'מסדרון סגור — שמור על מרכז ויצא מהקצה השני' : '🛬 נחת על המנחת לסיום'];
+        };
+      } else if (id === 'dr7') {
+        D.kn0 = 4; D.knMax = 4; drWind(4, 2);
+        drHoopDrill([[0, -14, 2.5], [-8, -28, 4.5], [4, -42, 7], [-6, -56, 4], [8, -70, 2.5], [24, -62, 6], [30, -44, 8], [22, -26, 4], [12, -12, 2.5]], 2.4 * K, {
+          D: { onGate: i => { const kn = Math.min(18, 4 + i * 1.6); drWind(kn, 2 + i * 1.1); D.knMax = Math.max(D.knMax, kn); } },
+          hint: () => `רוח צד ממזרח ${Math.round((state.windNow || 0) * KN)} קשר (עד ${Math.round(D.knMax)}) — פצה על הסחיפה`, extra: d => [`רוח מקסימלית בתרגיל: ${d.knMax.toFixed(0)} קשר`]
+        });
+      } else if (id === 'dr8') {
+        setView('fpv');
+        drHoopDrill([[0, -16, 3], [-8, -30, 4.5], [-2, -46, 6], [12, -54, 4], [24, -44, 5], [22, -26, 3.5], [10, -14, 3]], 2.4 * K, { hint: 'מבט FPV בלבד — אין מבט מבחוץ' });
+        D.fpvOnly = true;
+      } else if (id === 'dr9') {
+        showToast('מסלול לילה: הדלק זרקור (L) או מצלמה תרמית (7)');
+        drHoopDrill([[0, -12, 2.4], [-7, -24, 4], [-14, -38, 6], [-4, -50, 3.5], [10, -56, 6], [20, -46, 8], [28, -30, 5], [20, -16, 2.4]], 2.0 * K, { hint: 'החישוקים מוארים — הדלק זרקור (L) או תרמית (7)' });
+        missionTargets.forEach(t => { const b = new THREE.Mesh(drGeoCache.orb = drGeoCache.orb || new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 })); b.scale.setScalar(0.18); b.position.set(t.x, t.y + t.r + 0.5, t.z); missionGroup.add(b); });
+      } else if (id === 'dr10') {
+        const seed = Math.floor(Math.random() * 900) + 100, flip = Math.random() < 0.5 ? -1 : 1, g = [];
+        for (let i = 0; i < 8; i++) { const t = i / 8 * 2 * Math.PI, rx = (20 + Math.random() * 10) * flip, rz = 34 + Math.random() * 6; g.push([rx * Math.sin(t) * (0.8 + Math.random() * 0.4), -52 + rz * Math.cos(t) * 0.9, 2 + Math.random() * 6]); }
+        g[0][0] = 0; g[0][1] = -14;
+        D.seed = seed; drHoopDrill(g, 2.2 * K, { hint: `מסלול אקראי #${seed} — כל ניסיון שונה`, extra: d => [`מזהה מסלול #${d.seed}`] });
+      }
+      state.gateIdx = 0; if (missionTargets[0] && missionTargets[0].mesh && D.upd && ['dr3', 'dr7', 'dr8', 'dr9', 'dr10', 'dr1'].includes(id)) missionTargets[0].mesh.material = id === 'dr1' ? hoopMats.next : drM().next;
+      if (missionTargets[0] && ['dr2', 'dr4'].includes(id)) missionTargets[0].mesh.material = hoopMats.next;
+      if (!state.inHub) showToast(`${DR_NAMES[id]}: המרא מהמנחת והתחל`);
+    }
+    function updateDrill(dt) {
+      const D = drl; if (!D) return; const p = craft.pos, spec = DRONE_SPECS[state.droneId], dR = 0.42 * (spec.size || 1);
+      if (D.fpvOnly && state.view !== 'fpv' && !state.inHub) setView('fpv');
+      if (!D.started && state.armed && state.phase === 'air' && state.agl > 0.3) { D.started = true; playTone(988, 0.12); }
+      if (D.started && !D.done) { D.t += dt; state.missionTimer = D.t; }
+      let hud = ['', ''];
+      if (!D.done) {
+        hud = D.upd ? D.upd(dt, p, dR) : hud;
+        if (state.crashed && !D.done) drEnd(0, false, 'המשימה הופסקה', ['הרחפן התרסק — המשימה לא הושלמה']);
+      }
+      D.cp = (D.cp || new THREE.Vector3()).copy(p);
+      const el = document.getElementById('crs-hud'); el.classList.remove('hidden'); el.classList.add('exam'); document.querySelectorAll('.msgc').forEach(m => { m.style.top = '172px'; });
+      const mm = Math.floor(D.t / 60), ss = (D.t % 60).toFixed(1).padStart(4, '0');
+      const h = `<div class="ex-t">${DR_NAMES[D.id]} · ${DRONE_SPECS[state.droneId].name.replace('DJI ', '')} · <b dir="ltr">${mm}:${ss}</b></div><div class="ex-i">${D.started ? hud[0] : 'המרא מהמנחת כדי להתחיל'}</div><div class="ex-m">${D.started ? hud[1] : 'התנע מנועים והמרא — הוראות מלאות בהודעה למטה'}</div>`;
+      if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    }
+    function showDrillResult() {
+      const D = drl; if (!D || !D.res) return; const R = D.res;
+      dropResultCard(D.id, `אימון הטסה · ${DR_NAMES[D.id]}`, R.score, R.pass, R.detail, R.lines);
+    }
+    Object.assign(MNAMES, DR_NAMES);
     // ---------- Missions progress ----------
     function updateMissions(dt) {
       gunFxUpdate(dt); GUN.rif && GUN.rif.forEach(r => { r.userData.kick = Math.max(0, r.userData.kick - dt * 14); });
       const spd = craft.vel.length();
       if (state.missionActive) {
-        if (!isCourse() && state.mission !== 'exam' && state.mission !== 'rescue' && state.mission !== 'screen') state.missionTimer += dt;
+        if (!isCourse() && !isDrill() && state.mission !== 'exam' && state.mission !== 'rescue' && state.mission !== 'screen') state.missionTimer += dt;
         if (state.mission === 'scn') updateScenario(dt);
         else if (polIs()) updatePolice(dt);
         else if (state.mission === 'screen') updateScreen(dt);
@@ -16347,6 +16655,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (state.mission === 'night') updateNight(dt);
         else if (state.mission === 'exam') updateExam(dt);
         else if (isCourse()) updateCourse(dt);
+        else if (isDrill()) updateDrill(dt);
         else if (state.mission === 'rings' && state.gateIdx < missionTargets.length) {
           const g = missionTargets[state.gateIdx];
           if (Math.hypot(craft.pos.x - g.x, craft.pos.y - g.y, craft.pos.z - g.z) < 5.0) {
@@ -16672,7 +16981,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         (scnRT.sc.nfz || []).forEach(z => { const [x, y] = M(z.x, z.z); ctx.fillStyle = 'rgba(239,68,68,.25)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, z.r * sc, 0, 7); ctx.fill(); ctx.stroke(); });
         scnRT.steps.forEach((st, i) => { if (st.x === undefined || i < scnRT.i) return; const [x, y] = M(st.x, st.z); ctx.fillStyle = i === scnRT.i ? '#22c55e' : '#f59e0b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = 'bold 12px Arial'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y + 1); ctx.textBaseline = 'alphabetic'; });
       }
-      missionTargets.forEach((t, i) => { const [x, z] = M(t.x, t.z); ctx.fillStyle = t.found ? '#22c55e' : (state.mission === 'rings' || isCourse()) && i === state.gateIdx ? '#22c55e' : (isCourse() && i < state.gateIdx) ? '#64748b' : '#f97316'; ctx.beginPath(); ctx.arc(x, z, 5, 0, 7); ctx.fill(); });
+      missionTargets.forEach((t, i) => { const [x, z] = M(t.x, t.z); ctx.fillStyle = t.found ? '#22c55e' : (state.mission === 'rings' || isCourse() || isDrill()) && i === state.gateIdx ? '#22c55e' : ((isCourse() || isDrill()) && i < state.gateIdx) ? '#64748b' : '#f97316'; ctx.beginPath(); ctx.arc(x, z, 5, 0, 7); ctx.fill(); });
       if (state.lrf && state.lrf.p) { const [x, z] = M(state.lrf.p.x, state.lrf.p.z); ctx.fillStyle = '#f39222'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, z - 9); ctx.lineTo(x + 7, z); ctx.lineTo(x, z + 9); ctx.lineTo(x - 7, z); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       const [px, pz] = M(HOME.x, HOME.z + 6); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
       ctx.fillStyle = '#f6b73c'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(hx0, hz0, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 13px Arial'; ctx.fillText('H', hx0, hz0 + 4.5);
@@ -16770,7 +17079,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמיניה באף קבוע'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חלון ומנהרה בטון'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
     function styleMissionBtns() { const cur = document.getElementById('hub-mission').value; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
     styleMissionBtns();
@@ -16789,6 +17098,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     ];
     document.getElementById('hub-cards').innerHTML = CARDS.map(([id, tag, col, name, role, desc, chips, cams]) => `<div class="hub-card" style="--c:${col}"><div class="hub-img"><img id="thumb-${id}" alt="${name}"><span class="tag">${tag}</span>${DRONE_SPECS[id].dropper ? `<span class="kit-chip" data-kitchip="${id}"${kitOn(id) ? '' : ' style="display:none"'}>🟠 מערכת הטלה מותקנת</span>` : ''}</div><div class="hub-body"><div class="hub-name" dir="ltr" style="text-align:right">${name}</div><div class="hub-role">${role}</div><p class="hub-desc">${desc}</p><div class="hub-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div><div class="hub-cams">📷 ${cams}</div>${DRONE_SPECS[id].dropper ? `<label class="hub-kit"><input type="checkbox" data-kit="${id}"${kitOn(id) ? ' checked' : ''}><span class="sw"></span><span>המראה עם מערכת הטלה</span></label>` : ''}<button data-launch="${id}" class="hub-go">המרא עם ${name.replace('Matrice ', 'M').replace(' RTK', '')}</button></div></div>`).join('');
     const MDESC = { shooters: 'דיווח על ירי. אתר מהאוויר 3 חמושים לפי הבזקי הלוע וקולות הירי (הצליל מגיע באיחור לפי המרחק), החזק כל אחד במרכז התמונה כדי לאתר ולקבל מיקום, ותעד בצילום בזום. אל תיכנס לטווח האש — פחות מ-40 מ׳ בגובה נמוך מ-30 מ׳.', cache: 'מעקב סמוי: חשוד יוצא מרכב עם תיק ארוך ומטמין נשק בשטח. עקוב אחריו במצלמה בלי להתגלות — טיסה נמוכה וקרובה מעלה את סיכון הגילוי. אחרי שיעזוב, תעד בתמונה אחת את נקודת ההטמנה (או סמן במד טווח), וצלם בזום את לוחית הזיהוי של הרכב לפני שייעלם.', protest: 'הפגנה מול קו שוטרים. רוב המשתתפים מפגינים כחוק — זהה את 3 המסיתים (קריאות הסתה מעל הקהל, יידוי אבנים) ותעד כל אחד בזמן המעשה ובזום שבו רואים אותו בבירור. תיעוד של משתתף שלא עשה דבר — חריגה. אסור לרחף נמוך מ-40 מ׳ מעל הקהל.', scn: 'תרחישים שהמדריך בנה או שהמערכת יצרה: מפה, מזג אוויר, שלבים ותקלות מוגדרים מראש. בחר תרחיש ברשימה, בחר רחפן והמרא.', buoy: 'Matrice 400 / Sentinel G3 · אדם נסחף במים באגם. הטל גלגל הצלה במעלה הזרם והרוח כך שייסחף אליו — לא עליו (מתחת ל-1.6 מ׳ זו סכנת פגיעה). 3 גלגלים; הצלחה כשהטובע תופס גלגל. לקריאת הזרם — עקוב אחרי הענפים הצפים.', night: 'Matrice 400 / Sentinel G3 · לילה. מטייל תקוע במרחק 200–400 מ׳ מהמנחת, בכיוון משוער. אתר אותו במצלמה התרמית והטל ערכת חילוץ 3–10 מ׳ ממנו — לא עליו. 3 ערכות.', screen: 'מבחן מיון במגרש בטון ריק, חיישני מכשולים כבויים: (1) מסלול 12 חישוקים ב-GPS ובמצלמת מרדף — כל נגיעה מורידה ניקוד, (2) ייצוב מעל עיגול עם לייזר: 8 שנ׳ כשהאף מופנה הרחק מהמטיס, סבסוב ב-180 מעלות ועוד 8 שנ׳ — ב-ATTI, במבט מהקרקע וברוח צד קבועה, (3) נחיתה על מנחת בקרון האחרון של רכבת נוסעת, 200 מ׳ מהמטיס, תוך 90 שנ׳ מההמראה. הציון מוצג רק במסך המנהל.', rescue: 'Matrice 400 / Sentinel G3 עם מתקן הטלה: הטל 6 קפסולות חילוץ לתוך העיגולים הירוקים ליד מטיילים תקועים — לא עליהם. נדרש 4 מתוך 6. מצלמת הטלה (A / C) מראה את נקודת הפגיעה הצפויה ואת הרוח.', exam: 'מבחן הטסה: (1) ריחוף יציב 8 שניות וסיבוב אף ⁦90°⁩ עד ⁦360°⁩, (2) ריבוע 50×50 מ׳, (3) מעגל אינדיאני עם האף למרכז. ציון ועובר/נכשל לכל תרגיל.', free: 'טיסה חופשית בלי מטרה — לתרגול חופשי ולסיור.', course1: 'חישוקים גדולים בגובה נמוך במסלול פשוט. ממריאים מהמנחת, עוברים בכל החישוקים לפי הסדר ונוחתים חזרה.', course2: 'סלאלום עם שינויי גובה וחישוקים בינוניים. המראה מהקרקע ונחיתה על המנחת בסיום.', course3: 'חישוקים קטנים, פניות חדות וחישוק אופקי שעוברים בו מלמטה כלפי מעלה.', course4: 'מסלול שמיניות צפוף עם חישוקים קטנים, נמוכים ואופקיים. מומלץ לכבות חיישני התנגשות (O).', rings: 'שערים גדולים באוויר — מרוץ נגד השעון.', delivery: 'טוס ליעד והטל את החבילה בעזרת מקש F.', search: 'אתר 3 מטרות בעזרת המצלמה התרמית (מקש 7).' };
+    Object.assign(MDESC, DR_DESC);
     // mission explanation stays on screen until the motors are started
     function updMissionBrief() {
       const el = document.getElementById('mission-brief'); if (!el) return;
@@ -16975,8 +17285,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.mission === 'scn') { const sc = scnGet(document.getElementById('hub-scn-sel').value); if (sc) { scnApply(sc); return; } }
       // the screening test runs on the empty concrete range; leaving it restores the previous map
       if ((state.mission === 'buoy' && !(LAKES[state.map] || []).length) || (state.mission === 'night' && state.map === 'range')) { if (!state.mapBeforeScr) state.mapBeforeScr = state.map; state.map = 'airfield'; styleMapBtns(); buildWorld(); spawnMovers(); resetCraft(); showToast('המשימה עברה למפת העמק'); return; }
-      if (state.mission === 'screen' && state.map !== 'range') { state.mapBeforeScr = state.map; state.map = 'range'; styleMapBtns(); buildWorld(); spawnMovers(); resetCraft(); return; }
-      if (['screen', 'buoy', 'night'].includes(was) && !['screen', 'buoy', 'night'].includes(state.mission) && state.mapBeforeScr) { state.map = state.mapBeforeScr; state.mapBeforeScr = null; styleMapBtns(); if (state.map === 'israel') setIsrael(state.isr.lat, state.isr.lon, state.isr.name); buildWorld(); spawnMovers(); resetCraft(); return; }
+      if ((state.mission === 'screen' || isDrill()) && state.map !== 'range') { state.mapBeforeScr = state.map; state.map = 'range'; styleMapBtns(); buildWorld(); spawnMovers(); resetCraft(); return; }
+      const mvM = m => ['screen', 'buoy', 'night'].includes(m) || /^dr\d+$/.test(m);
+      if (mvM(was) && !mvM(state.mission) && state.mapBeforeScr) { state.map = state.mapBeforeScr; state.mapBeforeScr = null; styleMapBtns(); if (state.map === 'israel') setIsrael(state.isr.lat, state.isr.lon, state.isr.name); buildWorld(); spawnMovers(); resetCraft(); return; }
       buildMission();
     });
     document.getElementById('hub-scn-sel').addEventListener('change', e => { const sc = scnGet(e.target.value); if (sc) scnApply(sc); });
@@ -18662,7 +18973,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
+  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['אימוני הטסה', ['dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient') { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
