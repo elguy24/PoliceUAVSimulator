@@ -11618,13 +11618,34 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const dsMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
       stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
     const dsM = new THREE.Matrix4();
+    // PERF: the CAD airframes are made of ~150 meshes, so the projected shadow was ~150 extra draw calls. Every part that is fixed to the airframe is now
+    // merged once into ONE position-only mesh (in drone space); only parts that move by themselves (rotors, gimbal) keep their own shadow mesh.
+    let dsStatic = null; const dsRot = [];
+    function dsRead(a, i, c) {   // float value of a (possibly interleaved / quantized + normalized, as in the meshopt GLBs) attribute component
+      const ar = a.isInterleavedBufferAttribute ? a.data.array : a.array, v = a.isInterleavedBufferAttribute ? ar[i * a.data.stride + a.offset + c] : ar[i * a.itemSize + c];
+      if (!a.normalized) return v;
+      return ar instanceof Int16Array ? Math.max(v / 32767, -1) : ar instanceof Uint16Array ? v / 65535 : ar instanceof Int8Array ? Math.max(v / 127, -1) : ar instanceof Uint8Array ? v / 255 : v;
+    }
     function rebuildDroneShadow() {
-      dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0;
+      dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0; dsStatic = null;
+      droneGroup.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) dyn.add(gimbalPivot);
+      const pos = [], mm = new THREE.Matrix4(), v3 = new THREE.Vector3(), rot = new Map(), bl = new Set(); dsRot.length = 0;
+      rotors.forEach(r => { if (r && r.userData.blades) bl.add(r.userData.blades); });
+      const put = (arr, o, base) => { mm.multiplyMatrices(base, o.matrixWorld); const pa = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : pa.count;
+        for (let k = 0; k < n; k++) { const i = ix ? ix.getX(k) : k; v3.set(dsRead(pa, i, 0), dsRead(pa, i, 1), dsRead(pa, i, 2)).applyMatrix4(mm); arr.push(v3.x, v3.y, v3.z); } };
       droneGroup.traverse(o => {
         if (o.isMesh) o.castShadow = false;   // one clean projected shadow only: no second, misaligned shadow-map copy
         if (!o.isMesh || o.isSprite || !o.geometry || !o.material || o.material.transparent || (o.material.isMeshBasicMaterial && o.material.map)) return;
-        const m = new THREE.Mesh(o.geometry, dsMat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; droneShadow.add(m); dsPairs.push([o, m]);
+        let moving = false, vis = o.visible, rr = null, inBl = false; for (let p = o.parent; p && p !== droneGroup; p = p.parent) { if (dyn.has(p)) { moving = true; if (rotors.includes(p)) rr = p; } if (bl.has(p)) inBl = true; if (!p.visible && !dyn.has(p)) vis = false; }
+        const pa = o.geometry.attributes.position;
+        if (rr && !inBl && o.visible && pa && !o.isSkinnedMesh) { let e = rot.get(rr); if (!e) rot.set(rr, e = { arr: [], inv: new THREE.Matrix4().copy(rr.matrixWorld).invert() }); put(e.arr, o, e.inv); return; }   // rotor parts (motor bell etc.) spin with the rotor: one merged mesh per rotor
+        if (moving || o.isSkinnedMesh || o.isInstancedMesh || !pa) { const m = new THREE.Mesh(o.geometry, dsMat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; droneShadow.add(m); dsPairs.push([o, m]); return; }
+        if (!vis) return;
+        put(pos, o, inv);
       });
+      rot.forEach((e, r) => { if (!e.arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(e.arr, 3)); const m = new THREE.Mesh(g, dsMat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; droneShadow.add(m); dsRot.push([r, m]); });
+      if (pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dsStatic = new THREE.Mesh(g, dsMat); dsStatic.matrixAutoUpdate = false; dsStatic.frustumCulled = false; dsStatic.renderOrder = 4; droneShadow.add(dsStatic); }
     }
     function updateDroneShadow(spec, gy, agl) {
       if (dsDirty) rebuildDroneShadow();
@@ -11641,6 +11662,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         let v = src.visible, p = src.parent; while (v && p && p !== droneGroup) { v = p.visible; p = p.parent; }
         m.visible = v; if (v) m.matrix.multiplyMatrices(dsM, src.matrixWorld);
       }
+      if (dsStatic) dsStatic.matrix.multiplyMatrices(dsM, droneGroup.matrixWorld);
+      for (const [r, m] of dsRot) { let v = r.visible; for (let p = r.parent; v && p && p !== droneGroup; p = p.parent) v = p.visible; m.visible = v; if (v) m.matrix.multiplyMatrices(dsM, r.matrixWorld); }
       // soft ambient-occlusion blob follows the projected shape shadow and stays faint so the silhouette reads clearly
       const k = (craft.pos.y - h) / ly; contact.position.set(craft.pos.x - lx * k, h - 0.01, craft.pos.z - lz * k);
       contact.material.opacity *= 1 - op * 0.75;
@@ -12309,6 +12332,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       buoyM = null; if (state.mission === 'buoy') buildBuoy();
       if (state.mission !== 'night') restoreNight(); nightM = null; if (state.mission === 'night') buildNight();
       POL = null; if (polIs()) buildPolice();
+      { const F = window.FCS; if (F) { try { fcRescueEnd(); } catch (e) {} (F.dropped || []).forEach(d => { if (d.mesh.parent) d.mesh.parent.remove(d.mesh); }); F.dropped = []; } }   // FlyCart rescue / dropped cargo never outlive a mission reset, a map change or a return to the hub
 
       if (state.mission === 'rings') {
         const coords = [[0, 12, -30], [22, 16, -65], [48, 20, -90], [65, 16, -45], [40, 14, -5], [-24, 15, 22], [-50, 18, -22], [-25, 12, -55]];
@@ -13031,7 +13055,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       showBanner('crash-banner', msg + ' · R לאיפוס ותיקון');
     }
     function applyDamageVisuals() {
-      const d = state.dmg; if (!d) return;
+      const d = state.dmg; if (!d) return; dsDirty = true;   // arms bend / parts drop off: the merged shadow is rebuilt
       rotors.forEach((r, i) => { const u = r.userData; r.position.copy(u.base); r.position.y -= (d.arms[i] || 0) * 0.07 * S; r.rotation.z = (d.arms[i] || 0) * 0.45 * (i % 2 ? -1 : 1); r.rotation.x = (d.arms[i] || 0) * 0.25; if (d.props[i] > 0.05) { u.shed = false; u.lost = false; } r.visible = !u.lost; });
       armParts.forEach((arr, i) => arr.forEach(m => { if (!m.userData.p0) return; m.position.copy(m.userData.p0); m.rotation.copy(m.userData.r0); const k = d.arms[i] || 0; if (k) { m.position.y -= k * 0.035 * S; m.rotation.z += k * 0.2 * (i % 2 ? -1 : 1); } }));
       if (gimbalPivot) { gimbalPivot.visible = d.gimbal > 0.05; gimbalPivot.rotation.z = d.gimbal < 0.6 ? (1 - d.gimbal) * 0.6 : 0; }
@@ -15843,7 +15867,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const SCR_C2 = [0, -4];
     const SCR_BRIEF = [
       ['משימה 1 · מסלול 12 חישוקים', ['המרא מהמנחת ועבור בכל 12 החישוקים לפי הסדר.', 'כל נגיעה בחישוק מורידה נקודות. בסיום — נחת על המנחת.'], 'מצב GPS · מצלמת מרדף · חיישני מכשולים כבויים'],
-      ['משימה 2 · ייצוב מעל המטרה', ['רוח קבועה נושבת מימין לשמאל. רחף מעל העיגול שעל הקרקע — קרן הלייזר האדומה מסמנת את הנקודה שמתחת לרחפן; כוון אותה אל הנקודה האדומה שבמרכז.', 'החזק את הרחפן 8 שניות בתוך העיגול כשהאף מופנה הרחק ממך. לאחר מכן תופיע הודעה: סבסב את הרחפן ב-180 מעלות והחזק עוד 8 שניות.'], 'מצב ATTI · מבט מהקרקע · חיישני מכשולים כבויים'],
+      ['משימה 2 · ייצוב מעל המטרה', ['רוח קבועה נושבת מימין לשמאל. רחף מעל העיגול שעל הקרקע — קרן הלייזר האדומה מסמנת את הנקודה שמתחת לרחפן; החזק אותה בכל מקום בתוך העיגול הצהוב — אין צורך להיות דווקא במרכז.', 'החזק את הרחפן 8 שניות בתוך העיגול כשהאף מופנה הרחק ממך. לאחר מכן תופיע הודעה: סבסב את הרחפן ב-180 מעלות והחזק עוד 8 שניות.'], 'מצב ATTI · מבט מהקרקע · חיישני מכשולים כבויים'],
       ['משימה 3 · נחיתה על רכבת נוסעת', ['רכבת נוסעת על מסילה מעגלית, במרחק 200 מ׳ ממך. על הקרון האחרון יש מנחת לבן עם H המואר בנורות אדומות.', 'עליך לנחות עליו תוך דקה וחצי מרגע ההמראה. פגיעה בקרונות מסיימת את התרגיל.'], 'מצב GPS · מצלמת מרדף · חיישני מכשולים כבויים']
     ];
     let scr = null;
@@ -16117,13 +16141,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (M.yawMsg && scr.step === 'in' && Math.abs(angD(yaw, scr.yawOut)) > 10 * Math.PI / 180) { M.yawMsg = false; if (scr.msgT > 0) { scr.msgT = 0; document.getElementById('scr-msg').classList.add('hidden'); } }
         if (ok) scr.t += dt; else if (scr.t > 0.3) { M.resets++; scr.t = 0; playTone(260, 0.12); }
         prog = (scr.step === 'out' ? 0 : 0.5) + Math.min(1, scr.t / SCR.holdT) / 2;
-        if (!air) ins = 'המרא וטוס אל העיגול הצהוב — כוון את נקודת הלייזר אל הנקודה האדומה';
+        if (!air) ins = 'המרא וטוס אל העיגול הצהוב — החזק את נקודת הלייזר בתוך העיגול';
         else if (ok) ins = `החזק! ${(SCR.holdT - scr.t).toFixed(1)} שנ׳`;
         else ins = !inC ? '<span class="bad">מחוץ לעיגול — חזור פנימה</span>' : `<span class="bad">${scr.step === 'out' ? 'הפנה את האף הרחק ממך' : 'האף צריך להיות מופנה אליך'}</span>`;
         met = `מרחק מהמרכז ${fm(d.toFixed(1) + ' מ׳', !inC)} · כיוון אף ${fm('⁦' + he.toFixed(0) + '°⁩', he > SCR.noseTol)} · שלב ${scr.step === 'out' ? '1 (אף הרחק ממך)' : '2 (אחרי סבסוב 180 מעלות)'} · איפוסים ${M.resets}`;
         if (scr.t >= SCR.holdT) {
           if (scr.step === 'out') { scr.step = 'in'; scr.t = 0; playTone(988, 0.15); scrBigMsg('<div class="sm-t">↻ סבסב את הרחפן ב-180 מעלות</div><div class="sm-s">וייצב אותו שוב בתוך העיגול למשך 8 שניות</div>', 4); M.yawMsg = true; }
-          else { const md = M.dSum / Math.max(0.1, M.n); L.lz.visible = L.spot.visible = L.spotG.visible = false; scrFinish(100 - M.resets * 6 - md * 12 - Math.max(0, (scr.airT0 || 0) - 45) * 0.3, M.resets <= 4, `סטייה ממוצעת מהמרכז ${md.toFixed(2)} מ׳ (מרבית ${M.dMax.toFixed(1)}) · ${M.resets} איפוסים · ${(scr.airT0 || 0).toFixed(0)} שנ׳ באוויר`); }
+          else { const md = M.dSum / Math.max(0.1, M.n); L.lz.visible = L.spot.visible = L.spotG.visible = false; scrFinish(100 - M.resets * 6 - Math.max(0, (scr.airT0 || 0) - 45) * 0.3, M.resets <= 4, `לייזר בתוך העיגול · מרחק ממוצע מהמרכז ${md.toFixed(2)} מ׳ · ${M.resets} איפוסים · ${(scr.airT0 || 0).toFixed(0)} שנ׳ באוויר`); }
         }
       } else if (scr.task === 2) {
         const T = scr.train, M = scr.m, t = scr.airT0 || 0, left = SCR.trLimit - t;
