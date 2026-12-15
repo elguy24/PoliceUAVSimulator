@@ -5603,8 +5603,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
 
     const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };
     const GFX_PRESETS = {
-      low: { vsync: 1, res: 0.6, shadow: 0, sdist: 60, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: true, fx: false, post: false },
-      laptop: { vsync: 1, res: 0.7, shadow: 1024, sdist: 45, veg: 0.4, view: 0.75, pip: 1, grass: true, env: false, clouds: true, ao: true, fx: true, post: false, dyn: true },   // integrated graphics + 8 GB shared memory (e.g. Ryzen 7735U / Radeon 680M, Intel Iris Xe)
+      low: { aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 60, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: true, fx: false, post: false },
+      laptop: { aa: false, vsync: 1, res: 0.7, shadow: 1024, sdist: 45, veg: 0.4, view: 0.75, pip: 1, grass: true, env: false, clouds: true, ao: true, fx: true, post: false, dyn: true },   // integrated graphics + 8 GB shared memory (e.g. Ryzen 7735U / Radeon 680M, Intel Iris Xe)
       med: { vsync: 1, res: 0.85, shadow: 1024, sdist: 60, veg: 0.6, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: false },
       high: { vsync: 1, res: 1.25, shadow: 4096, sdist: 110, veg: 1.25, view: 1.25, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true },
       ultra: { vsync: 1, res: 1.5, shadow: 4096, sdist: 150, veg: 1.5, view: 1.5, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true }
@@ -6119,7 +6119,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       else if (fps > hi) { if (++DYN.good >= 3 && k < 1) { k = Math.min(1, k + 0.05); DYN.good = 0; } } else DYN.good = 0;
       if (k !== DYN.k) { DYN.k = k; renderer.setPixelRatio(gfxPR()); renderer.setSize(window.innerWidth, window.innerHeight); }
     }
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: gfx.aa !== undefined ? !!gfx.aa : !WEAK_GPU, stencil: true, powerPreference: 'high-performance' });   // PERF: 4x MSAA is a big bandwidth cost on integrated GPUs; it is off there by default (gfx.aa, applied at start-up)
     if (GFX_AUTO) setTimeout(() => showToast(GFX_AUTO === 'laptop' ? 'זוהה כרטיס מסך משולב: הופעלה איכות "נייד" להרצה חלקה (אפשר לשנות בתפריט הגרפיקה)' : 'זוהה רינדור בתוכנה: הופעלה איכות נמוכה'), 2500);
     setTimeout(() => { try { const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), rn = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; window.__gpuName = rn; if (/swiftshader|llvmpipe|software|basic render/i.test(rn)) showToast('הדפדפן מרנדר בתוכנה ללא כרטיס גרפי — הפעל "האצת חומרה" בהגדרות הדפדפן'); } catch (e) {} }, 6000);   // warn when WebGL runs on the CPU
     renderer.setPixelRatio(gfxPR());
@@ -17051,7 +17051,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const TARGET = 50, wait = ms => new Promise(r => setTimeout(r, ms)), keep = Object.assign({}, gfx), wasDyn = gfx.dyn; gfx.dyn = false;
       const measure = async () => { await wait(1800); const v = []; for (let i = 0; i < 6; i++) { await wait(520); v.push(lastFps); } v.sort((a, b) => a - b); return (v[2] + v[3]) / 2; };
       const steps = [['environment reflections (drone only)', { env: false }], ['ambient occlusion', { ao: false }], ['shadow range', { sdist: 45 }], ['resolution 75%', { res: 0.75 }], ['PiP window', { pip: 0 }], ['clouds', { clouds: false }], ['resolution 65%', { res: 0.65 }],
-        ['vegetation', { veg: 0.4 }, 1], ['shadows 1024', { shadow: 1024 }], ['effects', { fx: false }], ['no shadows', { shadow: 0 }], ['grass', { grass: false }, 1], ['resolution 55%', { res: 0.55 }]];
+        ['vegetation', { veg: 0.4 }, 1], ['shadows 1024', { shadow: 1024 }], ['effects', { fx: false }], ['no shadows', { shadow: 0 }], ['grass', { grass: false }, 1], ['resolution 55%', { res: 0.55 }], ['anti-aliasing (after restart)', { aa: false }]];
       let f = await measure(), done = [], rb = false;
       showToast('כוונון אוטומטי: FPS נוכחי ' + Math.round(f) + ', יעד ' + TARGET + '. אל תזיז את הרחפן...');
       for (const [name, o, reb] of steps) {
