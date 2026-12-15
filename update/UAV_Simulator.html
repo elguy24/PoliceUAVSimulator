@@ -6748,7 +6748,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       // (the drone spot / aux lights stay in the scene even when off: toggling them changes the light count, which recompiles every PBR shader = a freeze on Windows)
         // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
-      for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; }
+      const far = 380 * Math.max(0.6, gfx.view);   // PERF: a whole cell whose nearest object is under ~2 px on screen is skipped (camera, shadow and PiP passes)
+      for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
     }
     function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors, geoLo) {
       if (!mats.length) return null;
@@ -6770,7 +6771,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
           im.castShadow = castShadow; im.receiveShadow = true; im.matrixAutoUpdate = false; im.frustumCulled = true;
           if (geoLo) {   // PERF: far cells swap to the low-detail geometry (see lodCells)
             const g3 = new THREE.BufferGeometry(); g3.index = geoLo.index; for (const k in geoLo.attributes) g3.setAttribute(k, geoLo.attributes[k]); g3.groups = geoLo.groups;
-            g3.boundingSphere = g2.boundingSphere; g3.boundingBox = null; lodCells.push({ im, hi: g2, lo: g3, c: g2.boundingSphere.center, R: g2.boundingSphere.radius });
+            g3.boundingSphere = g2.boundingSphere; g3.boundingBox = null; let sz = 0; idx.forEach(i => { const e = mats[i].elements; sz = Math.max(sz, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])); }); lodCells.push({ im, hi: g2, lo: g3, c: g2.boundingSphere.center, R: g2.boundingSphere.radius, sz: sz * gb.radius });
           }
           group.add(im);
           if (heat !== null && group === worldGroup) thermalObjects.push({ mesh: im, origMat: mat, heat });
@@ -14575,7 +14576,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (state.emg.video || state.linkVid || (pc === gimbalCam && state.dmg.gimbal <= 0.05)) { renderer.setClearColor(0x000000, 1); renderer.clear(); }
           else if (pc === gimbalCam && state.lens === 'thermal') renderThermal(pc, r.left, H - r.bottom, r.width, r.height);
           else if (pipReuse(r, H)) { /* PERF: drawn from the last PiP snapshot (see pipReuse) */ }
-          else { const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, pc); renderer.shadowMap.autoUpdate = au; pipSnap(r, H); }
+          else { const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false; renderer.render(scene, pc); decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au; pipSnap(r, H); }   // PERF: no grass tufts / fronds in the small inset (hundreds of draw calls, invisible at that size)
           renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
           gimbalCam.aspect = W / H; gimbalCam.updateProjectionMatrix(); fpvCam.aspect = W / H; fpvCam.updateProjectionMatrix();
           droneGroup.visible = dVis;
@@ -18093,7 +18094,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function pipDims(r) { const pr = renderer.getPixelRatio(); return [Math.max(2, Math.round(r.width * pr)), Math.max(2, Math.round(r.height * pr)), pr]; }
     function pipReuse(r, H) {
       PIPS.n++; const [w, h] = pipDims(r); if (!PIPS.ok || !PIPS.tex || PIPS.w !== w || PIPS.h !== h) return false;
-      if (shFrameN % (DYN.peak > 100 ? 3 : 2) === 1) return false;   // PERF (frame pacing): the PiP re-renders on the frames WITHOUT the shadow-map update, so heavy passes don't pile up on one frame
+      if (shFrameN % (DYN.peak > 100 || WEAK_GPU ? 3 : 2) === 1) return false;   // PERF (frame pacing): the PiP re-renders on the frames WITHOUT the shadow-map update, so heavy passes don't pile up on one frame
       PIPS.mat.uniforms.t.value = PIPS.tex; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(PIPS.scene, PIPS.cam); renderer.autoClear = ac; return true;
     }
     function pipSnap(r, H) {

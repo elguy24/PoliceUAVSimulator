@@ -1,7 +1,7 @@
 {
- "version": "1.9.73",
+ "version": "1.9.74",
  "html": "UAV_Simulator.html",
- "sha256": "7b94a566e375b621c4cd6ec4b0b5c00f828d6064dbda525b4417943df46b199d",
- "size": 36772648,
- "notes": "אבחון ביצועים: פרטי המחשב בטבלה"
+ "sha256": "e52bfba705be043cac6a18ec4d1b453b6ca3ddeac3b8ef19b7f0d898f76190b1",
+ "size": 36773230,
+ "notes": "פחות קריאות ציור: מסך משני קל יותר והסתרת צמחייה רחוקה"
 }
