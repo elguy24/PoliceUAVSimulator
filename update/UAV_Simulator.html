@@ -19636,8 +19636,9 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #hub-overlay{--p:min(.0625vw,.1111vh);--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
 #hub-overlay:not(.hidden){display:block;padding:0;background:#07090e;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-behavior:auto}
 #hub-overlay::before,#hub-more,#hub-overlay .hub-head{display:none!important}
-#hub-overlay>.max-w-6xl{max-width:min(1500px,94vw);margin:0 auto;padding:28px 0 80px;animation:none}
-#ax{position:relative;z-index:1;height:100vh;min-height:520px;overflow:hidden;font-family:Heebo,sans-serif;margin-bottom:10px}
+#hub-overlay>.max-w-6xl{display:none!important}
+#hub-overlay:not(.hidden){overflow:hidden}
+#ax{position:fixed;inset:0;z-index:1;overflow:hidden;font-family:Heebo,sans-serif}
 #ax .ax-bg{position:absolute;inset:0;background:
  linear-gradient(115deg,transparent 0 38%,rgba(255,138,31,.16) 38% 52%,transparent 52%),
  linear-gradient(115deg,transparent 0 62%,rgba(34,200,255,.14) 62% 78%,transparent 78%),
@@ -19692,6 +19693,45 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 [id^=modal-] .adm-btn:hover{background:#ff8a1f;color:#1a0d00;transform:translateY(-1px)}
 .gfx-tab{border-radius:0!important;transform:skewX(-10deg);background:#16213a!important;border:0!important}
 .gfx-tab.on{background:#ff8a1f!important;color:#1a0d00!important}
+
+/* ===== screens (hub / mission / drone / settings) ===== */
+#ax .axs{position:absolute;inset:0;opacity:0;transform:translateX(-24px);pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out;visibility:hidden}
+#ax .axs.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+#ax .h2{position:absolute;top:calc(var(--p)*84);right:calc(var(--p)*56);font:800 italic calc(var(--p)*54) 'Roboto Condensed';direction:ltr;z-index:3}
+#ax .h2 span{font:800 calc(var(--p)*44) Rubik,Heebo;color:var(--y);font-style:normal;margin-left:calc(var(--p)*14);direction:rtl}
+#ax .back{position:absolute;top:calc(var(--p)*92);left:calc(var(--p)*56);z-index:5;width:calc(var(--p)*200);height:calc(var(--p)*54);font:800 calc(var(--p)*20) Rubik,Heebo;color:#fff;background:#18233c;border-right:calc(var(--p)*8) solid #5b6c8f;transform:skewX(-12deg);cursor:pointer;transition:background .1s}
+#ax .back>span{display:inline-block;transform:skewX(12deg)}#ax .back:hover{background:var(--o);color:#1a0d00}
+/* mission screen: the original panel (all logic intact) */
+#ax-m .hub-panel{align-content:start;position:absolute;right:calc(var(--p)*56);left:calc(var(--p)*56);top:calc(var(--p)*190);bottom:calc(var(--p)*40);overflow-y:auto;scrollbar-width:thin;padding:calc(var(--p)*22) calc(var(--p)*26)}
+#ax-m .hub-label{font-size:calc(var(--p)*26)}#ax-m .map-btn{font-size:calc(var(--p)*18);padding:calc(var(--p)*12) calc(var(--p)*26)}
+/* drone screen */
+#ax-d .ax-hero{left:calc(var(--p)*80);top:calc(var(--p)*130);width:calc(var(--p)*860)}
+#ax-d .stats{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*170);width:calc(var(--p)*480);z-index:4}
+#ax-d .stats h2{font:800 italic calc(var(--p)*64)/1 'Roboto Condensed';direction:ltr;text-align:right;text-transform:uppercase}
+#ax-d .tag{display:inline-block;background:var(--o);color:#1a0d00;font:800 calc(var(--p)*14) Heebo;padding:3px 12px;transform:skewX(-12deg);margin:calc(var(--p)*8) 0 calc(var(--p)*14)}
+#ax-d .desc{font:500 calc(var(--p)*17)/1.6 Heebo;color:#c9d6ee;margin-bottom:calc(var(--p)*12)}
+#ax-d .chips{display:flex;flex-wrap:wrap;gap:calc(var(--p)*8);margin-bottom:calc(var(--p)*10)}
+#ax-d .chips span{background:#16213a;border-right:3px solid var(--c);padding:calc(var(--p)*5) calc(var(--p)*12);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff}
+#ax-d .cams{font:500 calc(var(--p)*14) Heebo;color:#8ea0c0;margin-bottom:calc(var(--p)*16)}
+#ax-d .okb{width:100%;height:calc(var(--p)*84);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*30) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-d .okb>span{display:inline-block;transform:skewX(12deg)}#ax-d .okb:hover{transform:skewX(-12deg) scale(1.03)}
+#ax-d .tiles{position:absolute;left:calc(var(--p)*56);right:calc(var(--p)*56);bottom:calc(var(--p)*34);display:grid;grid-template-columns:repeat(8,1fr);gap:calc(var(--p)*10);z-index:4}
+#ax-d .tile{position:relative;height:calc(var(--p)*130);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
+#ax-d .tile:hover{transform:skewX(-8deg) translateY(-4px)}
+#ax-d .tile.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}#ax-d .tile.lock{opacity:.6}
+#ax-d .tile img{position:absolute;left:-10%;width:120%;top:0;height:calc(100% - calc(var(--p)*26));object-fit:contain;transform:skewX(8deg)}
+#ax-d .tile span{position:absolute;bottom:0;inset-inline:0;font:800 calc(var(--p)*14) Rubik,Heebo;background:#000a;text-align:center;padding:calc(var(--p)*4) 0;transform:skewX(8deg);white-space:nowrap;overflow:hidden}
+/* settings screen */
+#ax-s .set{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*600);display:flex;flex-direction:column;gap:calc(var(--p)*12);z-index:3}
+#ax-s .srow{display:flex;align-items:center;justify-content:space-between;height:calc(var(--p)*66);padding:0 calc(var(--p)*26);background:#111b30;border-right:calc(var(--p)*6) solid #3c4a68;transform:skewX(-10deg);font:700 calc(var(--p)*22) Heebo;color:#fff;cursor:pointer;text-align:right;transition:background .1s}
+#ax-s .srow>*{transform:skewX(10deg)}#ax-s .srow:hover{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-color:#fff}
+#ax-s .srow b{font:800 calc(var(--p)*18) Heebo;color:var(--c)}#ax-s .srow:hover b{color:#4a2800}
+#ax-s .srow input{width:calc(var(--p)*220);accent-color:var(--c);cursor:pointer}
+#ax-s .pv{position:absolute;left:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*760);height:calc(var(--p)*480);background:linear-gradient(#27406a,#0f1829 70%);border-top:3px solid var(--c);overflow:hidden}
+#ax-s .pv img{position:absolute;width:calc(var(--p)*760);left:0;top:calc(var(--p)*30)}
+#ax-s .pv i{position:absolute;bottom:calc(var(--p)*14);right:calc(var(--p)*18);font:700 calc(var(--p)*15) Heebo;color:#9fb0cc;font-style:normal}
+#ax-m .okm{position:absolute;left:calc(var(--p)*90);bottom:calc(var(--p)*70);z-index:5;width:calc(var(--p)*280);height:calc(var(--p)*72);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*28) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-m .okm>span{display:inline-block;transform:skewX(12deg)}#ax-m .okm:hover{transform:skewX(-12deg) scale(1.03)}
 </style>
 <script id="ui-trial-a-js">
 (function(){
@@ -19700,41 +19740,78 @@ if(!ov||$('ax'))return;
 const inner=ov.querySelector(':scope>.max-w-6xl'); if(!inner)return;
 let cur=null; try{cur=localStorage.getItem('ui_last_drone')}catch(e){} if(!cur||!IM[cur])cur='m30';
 const ax=document.createElement('section'); ax.id='ax';
+const IMG=id=>'data:image/webp;base64,'+IM[id];
 ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">סימולטור <b>מדור כטב״ם</b> · משטרת ישראל</div></div>'+
-'<div class="big a"></div><div class="big b"></div><img class="ax-hero" alt="">'+
-'<div class="ax-name"><p></p><h1></h1></div>'+
-'<div class="ax-menu"><button class="mb act" data-a="go"><span>יציאה לטיסה</span><small>ENTER</small></button><button class="mb" data-a="mission"><span>בחירת משימה</span><small>M</small></button><button class="mb" data-a="drone"><span>בחירת רחפן</span><small>D</small></button><button class="mb" data-a="gfx"><span>גרפיקה</span><small>G</small></button><button class="mb" data-a="env"><span>סביבה</span><small>E</small></button></div>'+
+// HUB
+'<div class="axs on" id="ax-h"><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt=""><div class="ax-name"><p></p><h1></h1></div>'+
+'<div class="ax-menu"><button class="mb act" data-a="go"><span>יציאה לטיסה</span><small>ENTER</small></button><button class="mb" data-a="mission"><span>בחירת משימה</span><small>M</small></button><button class="mb" data-a="drone"><span>בחירת רחפן</span><small>D</small></button><button class="mb" data-a="settings"><span>הגדרות</span><small>S</small></button><button class="mb ex" data-a="exit"><span>יציאה</span><small>ESC</small></button></div>'+
 '<div class="ax-vs"><div data-a="mission"><label>אזור טיסה</label><b id="ax-v1"></b></div><div data-a="mission"><label>משימה</label><b id="ax-v2"></b></div><div data-a="drone"><label>רחפן</label><b id="ax-v3"></b></div></div>'+
-'<button class="ax-go" data-a="go"><span>▶ טוס!</span></button>';
+'<button class="ax-go" data-a="go"><span>▶ טוס!</span></button></div>'+
+// MISSION
+'<div class="axs" id="ax-m"><div class="h2">MISSION<span>בחר משימה</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><button class="okm" data-a="hub"><span>✓ אישור</span></button></div>'+
+// DRONE
+'<div class="axs" id="ax-d"><div class="h2">SELECT<span>בחר רחפן</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><img class="ax-hero" alt="">'+
+'<div class="stats"><h2></h2><div class="tag"></div><div class="desc"></div><div class="chips"></div><div class="cams"></div><button class="okb" data-a="go"><span>▶ אישור וטיסה</span></button></div><div class="tiles"></div></div>'+
+// SETTINGS
+'<div class="axs" id="ax-s"><div class="h2">OPTIONS<span>הגדרות</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="set"></div><div class="pv"><img alt=""><i>תצוגה מקדימה של הרחפן שנבחר</i></div></div>';
 ov.insertBefore(ax,inner);
 const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top').appendChild(tools);
-const hero=ax.querySelector('.ax-hero'),bigs=ax.querySelectorAll('.big'),nm=ax.querySelector('.ax-name');
+// the original mission panel moves into the mission screen (all its logic and ids stay)
+const panel=ov.querySelector('.hub-panel'); if(panel)$('ax-m').appendChild(panel);
+const heroes=[...ax.querySelectorAll('.ax-hero')], H=heroes[0], bigs=ax.querySelectorAll('.big'), nm=ax.querySelector('.ax-name');
 function card(id){const b=ov.querySelector('[data-launch="'+id+'"]');return b&&b.closest('.hub-card')}
-function setHero(id){
-  if(!IM[id])return; const c=card(id);
-  hero.src='data:image/webp;base64,'+IM[id]; hero.classList.toggle('t',id!=='m30');
-  const name=c?c.querySelector('.hub-name').textContent.trim():id.toUpperCase(), role=c?c.querySelector('.hub-role').textContent.trim():'', tag=c&&c.querySelector('.tag')?c.querySelector('.tag').textContent.trim():'';
+const T=(c,s)=>{const e=c&&c.querySelector(s);return e?e.textContent.trim():''};
+function drawDrone(){
+  const id=cur, c=card(id), name=T(c,'.hub-name')||id.toUpperCase(), role=T(c,'.hub-role'), tag=T(c,'.tag');
+  H.src=IMG(id); H.classList.toggle('t',id!=='m30');
   nm.querySelector('h1').textContent=name; nm.querySelector('p').textContent=(role?role+' · ':'')+tag;
   const w=name.split(' '); bigs[0].textContent=w[0]||''; bigs[1].textContent=w.slice(1).join(' ');
   $('ax-v3').textContent=name;
+  const d=$('ax-d'); d.querySelector('.ax-hero').src=IMG(id);
+  d.querySelector('h2').textContent=name; d.querySelector('.tag').textContent=(tag||'')+(role?' · '+role:'');
+  d.querySelector('.desc').textContent=T(c,'.hub-desc');
+  d.querySelector('.chips').innerHTML=c?[...c.querySelectorAll('.hub-chips span')].map(s=>'<span>'+s.textContent+'</span>').join(''):'';
+  d.querySelector('.cams').textContent=T(c,'.hub-cams');
+  d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
+  $('ax-s').querySelector('.pv img').src=IMG(id);
+}
+function buildTiles(){
+  const ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM[i]); if(!ids.length)return false;
+  $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+IMG(i)+'"><span>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
+  return true;
 }
 function vals(){
   const m=ov.querySelector('.map-btn[data-map].bg-sky-500'); if(m)$('ax-v1').textContent=m.textContent.trim();
   const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
 }
-function go(){const b=ov.querySelector('[data-launch="'+(hero.dataset.id||cur)+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
-function to(el){if(el)ov.scrollTop=el.getBoundingClientRect().top-ov.getBoundingClientRect().top+ov.scrollTop-16}
-const act={go:go,mission:()=>to(ov.querySelector('.hub-panel')),drone:()=>to(ov.querySelector('.hub-step.bare')),gfx:()=>$('hub-gfx')&&$('hub-gfx').click(),env:()=>$('hub-env')&&$('hub-env').click()};
-ax.addEventListener('click',e=>{const t=e.target.closest('[data-a]'); if(t&&act[t.dataset.a])act[t.dataset.a]()});
+// settings rows proxy the original buttons / slider
+function buildSettings(){
+  const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
+  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['user','התחברות / הרשמה','hub-user','‹'],['admin','כניסת מנהל','hub-admin','🔒']];
+  set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':'<b>'+r[3]+'</b>')+'</div>').join('');
+  const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
+}
+function refreshSettings(){const set=ax.querySelector('#ax-s .set'); [['sound','hub-sound'],['pad','hub-pad']].forEach(([k,id])=>{const r=set.querySelector('[data-s="'+k+'"] b'),e=$(id); if(r&&e)r.textContent=(e.textContent.split(':')[1]||'').trim()})}
+// navigation between screens
+let view='hub';
+function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
+  if(v==='drone'||v==='settings')drawDrone(); if(v==='mission')vals();}
+function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
+const act={go,hub:()=>show('hub'),mission:()=>show('mission'),drone:()=>show('drone'),settings:()=>show('settings'),exit:()=>$('hub-exit')&&$('hub-exit').click()};
+ax.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]'); if(t&&act[t.dataset.a]){act[t.dataset.a]();return}
+  const tile=e.target.closest('.tile'); if(tile){cur=tile.dataset.id; drawDrone();return}
+  const r=e.target.closest('.srow'); if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
+});
 ax.querySelectorAll('.mb').forEach(b=>b.addEventListener('mouseenter',()=>{ax.querySelectorAll('.mb').forEach(x=>x.classList.toggle('act',x===b))}));
-// "back to menu" buttons
-[ov.querySelector('.hub-panel'),ov.querySelector('.hub-step.bare')].forEach(el=>{if(!el)return;const b=document.createElement('button');b.className='ax-back';b.textContent='▲ לתפריט הראשי';b.onclick=()=>{ov.scrollTop=0};el.parentNode.insertBefore(b,el)});
-// character-select feel: hovering a drone card swaps the hero
-const cards=$('hub-cards');
-if(cards){cards.addEventListener('mouseover',e=>{const c=e.target.closest('.hub-card'); if(!c)return; const b=c.querySelector('[data-launch]'); if(b&&b.dataset.launch!==hero.dataset.id){hero.dataset.id=b.dataset.launch;setHero(b.dataset.launch)}});
- cards.addEventListener('click',e=>{const b=e.target.closest('[data-launch]'); if(b)cur=b.dataset.launch},true)}
+document.addEventListener('keydown',e=>{ if(ov.classList.contains('hidden')||view==='hub')return; if(e.key!=='Escape')return;
+  if([...document.querySelectorAll('[id^=modal-]')].some(m=>m.getClientRects().length>0))return; e.stopImmediatePropagation(); e.preventDefault(); show('hub')},true);
+// every time the hub opens (start, back from a flight) it lands on the main screen
+let wasHidden=ov.classList.contains('hidden');
+new MutationObserver(()=>{const h=ov.classList.contains('hidden'); if(wasHidden&&!h){show('hub');drawDrone();vals()} wasHidden=h}).observe(ov,{attributes:true,attributeFilter:['class']});
 ov.addEventListener('click',()=>setTimeout(vals,60)); ov.addEventListener('change',()=>setTimeout(vals,60));
-hero.dataset.id=cur; setHero(cur); vals(); setTimeout(()=>{setHero(cur);vals()},1500); setTimeout(()=>{setHero(cur);vals()},5000);
+buildSettings(); if(!buildTiles()){}
+const again=()=>{buildTiles();buildSettings();drawDrone();vals()}; drawDrone(); vals(); setTimeout(again,1500); setTimeout(again,5000);
 })();
 
 </script>

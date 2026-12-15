@@ -1,7 +1,7 @@
 {
- "version": "1.9.95",
+ "version": "1.9.96",
  "html": "UAV_Simulator.html",
- "sha256": "576675ceaa7f4a14e5a8bd1900d21bc08fbcbd0c4274601b36f22561c719ab4a",
- "size": 53513770,
- "notes": "Sentinel G3: מודול GPS עליון חלק · Avata 2: פסים כתומים בעקמומיות המגן"
+ "sha256": "c6e82f926821608e65dfa56080b8a79f2d5fb0b42e1b2d95b6b4048115a74e8c",
+ "size": 53522833,
+ "notes": "תפריטים חדשים: מסכי בית, משימות, בחירת רחפן והגדרות נפרדים"
 }
