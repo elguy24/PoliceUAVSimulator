@@ -8041,7 +8041,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       if (map === 'airfield') {
         // (the second, white 'mushroom' control tower that stood here was removed 2026-12-13: an airfield has one tower, the Blender one at (-46, 30))
         // (HANGAR 2 and its asphalt apron removed at Guy's request, 2026-12-13)
-        at(-150, 40, 16, (x, z) => { for (let i = 0; i < 3; i++) lmTwr(x + i * 11, z, 4.5, 9, P.white); });
+        // (the 3 plain white storage tanks at (-150, 40) were removed at Guy's request, 2026-12-15)
       } else if (map === 'urban') {
         at(0, -110, 26, (x, z) => { lmBox(x, z, 36, 14, 22, P.jstone); const t = lmTwr(x + 14, z, 3.4, 44, P.jstone, 2.8); [3, -3].forEach(s => { addMesh(BOX(3, 3, 0.2), P.clock, x + 14, t - 4, z + s, 0.3); addMesh(BOX(0.2, 3, 3), P.clock, x + 14 + s, t - 4, z, 0.3); }); lmCone(x + 14, t, z, 3.6, 7, P.copper, 4); });
         at(80, -210, 28, (x, z) => { [[0, 0, 92], [22, 10, 70], [-20, 14, 58]].forEach(([dx, dz, h], i) => lmBox(x + dx, z + dz, 18, h, 18, i ? P.white : P.glassT)); addMesh(CYL(0.2, 0.3, 16, 6), P.steel, x, groundY(x, z) + 100, z, 0.2); });
