@@ -49,3 +49,12 @@
 #hub-overlay .hub-img{background:linear-gradient(#27406a,#0f1829)}
 #hub-overlay .hub-go{border-radius:0;transform:skewX(-8deg);font-style:italic}
 #hub-overlay .hub-go:hover{filter:none;transform:skewX(-8deg) scale(1.03)}
+/* modals (graphics, environment, ...): no blur, same language */
+[id^=modal-]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(5,7,12,.88)!important}
+[id^=modal-]>div{border-radius:0!important;border:0!important;border-top:3px solid #ff8a1f!important;background:linear-gradient(160deg,#121b30,#0b1220)!important;box-shadow:none!important}
+[id^=modal-] h2,[id^=modal-] h3{font-family:Rubik,Heebo,sans-serif;font-style:italic;font-weight:800}
+[id^=modal-] .fld,[id^=modal-] .adm-btn,[id^=modal-] button{border-radius:0}
+[id^=modal-] .adm-btn{background:#16213a;border:1px solid #2a3a5c;transition:background .1s,transform .1s}
+[id^=modal-] .adm-btn:hover{background:#ff8a1f;color:#1a0d00;transform:translateY(-1px)}
+.gfx-tab{border-radius:0!important;transform:skewX(-10deg);background:#16213a!important;border:0!important}
+.gfx-tab.on{background:#ff8a1f!important;color:#1a0d00!important}
