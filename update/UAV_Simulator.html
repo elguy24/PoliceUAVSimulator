@@ -5124,6 +5124,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">גרפיקה ואיכות</h3><button data-close="modal-gfx" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
       <div class="flex gap-2" id="gfx-presets"><button data-p="low" class="adm-btn flex-1 text-center">נמוכה</button><button data-p="laptop" class="adm-btn flex-1 text-center" title="מחשב נייד עם כרטיס מסך משולב">נייד</button><button data-p="med" class="adm-btn flex-1 text-center">בינונית</button><button data-p="high" class="adm-btn flex-1 text-center">גבוהה</button><button data-p="ultra" class="adm-btn flex-1 text-center">אולטרה</button></div>
+      <button id="gfx-auto" class="adm-btn w-full text-center" title="מודד FPS בזמן טיסה ומוריד אפקטים אחד אחד עד שמגיעים ל-50 FPS">⚡ כוונון אוטומטי לפי ה-FPS (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
         <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option></select></label>
@@ -6730,7 +6731,16 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     };
     let shFrameN = 0, shEvery = 2;
     const lodCells = []; let lodFrame = 0;
-    function lodStep() {   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
+    // PERF: with 'reflections' (gfx.env) off, scene.environment is null (no IBL cost on every PBR pixel); only the drone keeps its own env map
+    function droneEnv() {
+      try { const tx = !gfx.env && envRT ? envRT.texture : null;
+        droneGroup.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+          if (!m || !m.isMeshStandardMaterial) return;
+          if (tx) { if (m.envMap !== tx) { m.envMap = tx; m.userData.envD = 1; m.needsUpdate = true; } } else if (m.userData.envD) { m.envMap = null; m.userData.envD = 0; m.needsUpdate = true; } }); }); } catch (e) {}
+    }
+    let envDF = 0, hemiEnvAdd = 0;
+    function lodStep() {
+      if (!(envDF++ % 90)) droneEnv();   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
       for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; }
     }
@@ -11346,7 +11356,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       sun.color.copy(day > 0.15 ? lin(desert ? 0xffe2b8 : 0xfff0da).lerp(lin(0xff9a55), golden * 0.7) : lin(0x9db4ff));
       sun.intensity = day > 0.15 ? 2.8 * E.sun * sst(sunElev, -0.02, 0.25) + 0.15 : 0.35;
       hemi.color.copy(lin(0xcfe3ff).lerp(lin(0x334466), 1 - day)); hemi.groundColor.copy(lin(desert ? 0x8a6f48 : 0x4d4a33));
-      hemi.intensity = 0.25 + day * (0.12 + (1 - E.sun) * 0.45);
+      hemi.intensity = 0.25 + day * (0.12 + (1 - E.sun) * 0.45) + (gfx.env ? 0 : 0.3 * day); hemiEnvAdd = gfx.env ? 0 : 0.3 * day;
       renderer.toneMappingExposure = 0.95 + (1 - day) * 0.4;
       scene.fog.density = E.fog * (day < 0.5 ? 1.2 : 1) / gfx.view;
       if (!thermalOn) { scene.fog.color.copy(hor); scene.background.copy(hor); }
@@ -11708,6 +11718,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (sh > 0 && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       const sd = +gfx.sdist; Object.assign(sun.shadow.camera, { left: -sd, right: sd, top: sd, bottom: -sd }); sun.shadow.camera.updateProjectionMatrix();
       camera.far = 2600 * Math.max(0.6, gfx.view); camera.updateProjectionMatrix();
+      if (envRT) scene.environment = gfx.env ? envRT.texture : null; droneEnv();
+      { const nv = gfx.env ? 0 : 0.3; hemi.intensity += nv - hemiEnvAdd; hemiEnvAdd = nv; }   // no IBL ambient: the hemisphere light makes up for it
       if (typeof aoGroup !== 'undefined') aoGroup.visible = gfx.ao;
       document.getElementById('fps').classList.toggle('hidden', !gfx.fps);
       scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
@@ -17030,6 +17042,31 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       showToast(prevVs !== gfx.vsync ? 'הגדרות הגרפיקה נשמרו · שינוי V-SYNC ייכנס לתוקף אחרי הפעלה מחדש של התוכנה' : 'הגדרות הגרפיקה נשמרו');
     });
 
+    // PERF: auto-tune. Measures the real FPS of THIS computer, then lowers the cheapest-to-lose settings one by one until it reaches the target.
+    let autoTuning = false;
+    document.getElementById('gfx-auto').addEventListener('click', async () => {
+      if (autoTuning) return;
+      if (state.inHub) { showToast('הכוונון האוטומטי נמדד בתוך טיסה: התחל טיסה חופשית ולחץ שוב'); return; }
+      autoTuning = true; closeModal('modal-gfx');
+      const TARGET = 50, wait = ms => new Promise(r => setTimeout(r, ms)), keep = Object.assign({}, gfx), wasDyn = gfx.dyn; gfx.dyn = false;
+      const measure = async () => { await wait(1800); const v = []; for (let i = 0; i < 6; i++) { await wait(520); v.push(lastFps); } v.sort((a, b) => a - b); return (v[2] + v[3]) / 2; };
+      const steps = [['environment reflections (drone only)', { env: false }], ['ambient occlusion', { ao: false }], ['shadow range', { sdist: 45 }], ['resolution 75%', { res: 0.75 }], ['PiP window', { pip: 0 }], ['clouds', { clouds: false }], ['resolution 65%', { res: 0.65 }],
+        ['vegetation', { veg: 0.4 }, 1], ['shadows 1024', { shadow: 1024 }], ['effects', { fx: false }], ['no shadows', { shadow: 0 }], ['grass', { grass: false }, 1], ['resolution 55%', { res: 0.55 }]];
+      let f = await measure(), done = [], rb = false;
+      showToast('כוונון אוטומטי: FPS נוכחי ' + Math.round(f) + ', יעד ' + TARGET + '. אל תזיז את הרחפן...');
+      for (const [name, o, reb] of steps) {
+        if (f >= TARGET) break;
+        const cur = Object.keys(o).every(k => gfx[k] === o[k]) || (o.res && gfx.res <= o.res) || (o.sdist && gfx.sdist <= o.sdist) || (o.veg && gfx.veg <= o.veg) || (o.shadow !== undefined && o.shadow > 0 && gfx.shadow > 0 && gfx.shadow <= o.shadow);
+        if (cur) continue;
+        Object.assign(gfx, o); applyGfx(!!reb); rb = rb || !!reb; done.push(name); f = await measure();
+      }
+      gfx.dyn = wasDyn; applyGfx(rb);
+      try { localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); } catch (e) {}
+      try { fillGfx(gfx); } catch (e) {}
+      autoTuning = false;
+      showToast(done.length ? 'כוונון הסתיים: ' + Math.round(f) + ' FPS. שינויים: ' + done.length + ' (' + done.join(', ') + '). אפשר לשנות בתפריט הגרפיקה.' : 'כבר ' + Math.round(f) + ' FPS, אין צורך בשינוי.');
+    });
+
     // ---------- RC modal ----------
     function toggleOA() {
       const spec = DRONE_SPECS[state.droneId];
@@ -17921,7 +17958,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     });
 
     // ==================== MAIN LOOP ====================
-    let lastT = performance.now(), raf = null, fpsN = 0, fpsT = 0, admT = 0;
+    let lastT = performance.now(), raf = null, fpsN = 0, fpsT = 0, admT = 0, lastFps = 60, fpsRN = 0, fpsR0 = performance.now();
     const hubCam = { t: Math.random() * 40, y: null, look: new THREE.Vector3(), first: true };
     // ==================== MATRICE 400 — ROTATING LiDAR PANEL (DJI figures: 360°x58°, 0.5-100 m, 520k pts/s, 905 nm, Class 1) ====================
     const LIDAR = { on: true, collapsed: false, R: 100, N: 720, dist: null, typ: null, tm: null, i: 0, cnt: 0, clock: 0, near: [], nearT: 0, sweep: 0, last: 0, hits: 0 };
@@ -18052,9 +18089,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       updateVisuals(dt);
       if (!state.inHub || HUBF.n % 2 === 0) renderFrame();
       if (state.snap) { state.snap = false; shoot(); }
-      fpsN++; fpsT += dt; if (fpsT > 0.5) {
+      fpsN++; fpsT += dt; fpsRN++;
+      { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS'; } }   // wall-clock FPS (dt is clamped, so it over-reads when slow)
+      if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
-        document.getElementById('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0;
+        fpsN = 0; fpsT = 0;
       }
     }
 
