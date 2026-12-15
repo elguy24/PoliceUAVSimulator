@@ -6747,8 +6747,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       // (the drone spot / aux lights stay in the scene even when off: toggling them changes the light count, which recompiles every PBR shader = a freeze on Windows)
         // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
-      const far = 380 * Math.max(0.6, gfx.view);   // PERF: a whole cell whose nearest object is under ~2 px on screen is skipped (camera, shadow and PiP passes)
-      for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
+      const far = 380 * Math.max(0.6, gfx.view) * (WEAK_GPU ? 0.75 : 1), near = WEAK_GPU ? 40 : 60;   // weak GPU: cheap geometry from 40 m, far cells cut at ~3 px   // PERF: a whole cell whose nearest object is under ~2 px on screen is skipped (camera, shadow and PiP passes)
+      for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > near ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
     }
     function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors, geoLo) {
       if (!mats.length) return null;
