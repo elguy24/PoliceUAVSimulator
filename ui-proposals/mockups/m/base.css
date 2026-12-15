@@ -1,0 +1,7 @@
+/* fonts: Heebo, Rubik, Roboto Condensed (Google Fonts / fontsource) */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05080d;color:#fff;font-family:Heebo,sans-serif;direction:rtl}
+.scr{position:absolute;inset:0;overflow:hidden;opacity:0;transform:translateX(-24px);pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out}
+.scr.on{opacity:1;transform:none;pointer-events:auto}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.cn{font-family:'Roboto Condensed',Heebo,sans-serif}

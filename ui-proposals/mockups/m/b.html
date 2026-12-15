@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf8"><title>B – HUD טקטי</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--g:#2dffb0;--c:#3de0ff;--a:#ffb020;--d:#0a1a1c}
+body{background:#030a0c;font-family:'Roboto Condensed',Heebo,sans-serif}
+.bg{position:absolute;inset:0;background:
+ linear-gradient(rgba(45,255,176,.05) 1px,transparent 1px) 0 0/48px 48px,
+ linear-gradient(90deg,rgba(45,255,176,.05) 1px,transparent 1px) 0 0/48px 48px,
+ radial-gradient(ellipse at 40% 50%,#0f2e33 0,#061316 50%,#020708 100%)}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.18) 3px 4px);pointer-events:none;z-index:9}
+.br{position:absolute;width:36px;height:36px;border:2px solid var(--g);z-index:2}
+.br.tl{top:18px;left:18px;border-right:0;border-bottom:0}.br.tr{top:18px;right:18px;border-left:0;border-bottom:0}.br.bl{bottom:18px;left:18px;border-right:0;border-top:0}.br.br2{bottom:18px;right:18px;border-left:0;border-top:0}
+.hdr{position:absolute;top:30px;inset-inline:70px;display:flex;justify-content:space-between;align-items:center;font:600 15px 'Roboto Condensed';letter-spacing:2px;color:#7fd9c0;z-index:3}
+.hdr b{font:800 22px Rubik;color:#fff;letter-spacing:0}
+.rail{position:absolute;right:70px;top:110px;bottom:110px;width:300px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.nv{display:flex;align-items:center;gap:14px;height:62px;padding:0 18px;border:1px solid #1f5c55;background:#04141699;font:700 22px Heebo;color:#a8d9cf;position:relative;transition:background .08s,color .08s,transform .08s}
+.nv i{font:600 13px 'Roboto Condensed';color:#3f8a7d;letter-spacing:2px;width:26px;font-style:normal}
+.nv:hover,.nv.act{background:var(--g);color:#012;transform:translateX(-10px)}.nv.act i,.nv:hover i{color:#012}
+.nv:after{content:"";position:absolute;left:-1px;top:-1px;width:10px;height:10px;border-top:2px solid var(--g);border-left:2px solid var(--g)}
+.view{position:absolute;left:70px;top:100px;width:1060px;height:690px;border:1px solid #1f5c55;z-index:1;overflow:hidden}
+.view:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#1d5c60 0,transparent 55%)}
+.view img.h{position:absolute;width:1200px;left:-70px;top:30px}
+.ret{position:absolute;left:50%;top:46%;width:300px;height:300px;margin:-150px 0 0 -150px;border:1px dashed #2dffb066;border-radius:50%}
+.ret:before,.ret:after{content:"";position:absolute;background:#2dffb055}.ret:before{left:50%;top:-30px;bottom:-30px;width:1px}.ret:after{top:50%;left:-30px;right:-30px;height:1px}
+.co{position:absolute;font:600 15px 'Roboto Condensed';color:var(--g);letter-spacing:1px;white-space:nowrap}
+.co b{display:block;font:700 17px Heebo;color:#fff;letter-spacing:0}
+.co:before{content:"";position:absolute;top:50%;height:1px;background:var(--g);width:90px}
+.co.r{text-align:right;padding-right:100px}.co.r:before{right:0}.co.l{padding-left:100px}.co.l:before{left:0}
+.tl-box{position:absolute;left:70px;bottom:36px;width:1060px;display:flex;gap:10px;z-index:3}
+.tl-box>div{flex:1;border:1px solid #1f5c55;background:#041416cc;padding:10px 16px}
+.tl-box label{font:600 13px 'Roboto Condensed';color:#3f8a7d;letter-spacing:2px;display:block}.tl-box b{font:700 22px Heebo}
+.cta{position:absolute;right:70px;bottom:36px;width:300px;height:62px;background:var(--a);color:#120b00;font:800 26px Rubik;z-index:4;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.t{position:absolute;right:70px;top:78px;font:800 14px 'Roboto Condensed';letter-spacing:4px;color:var(--g);z-index:3}
+/* generic panels */
+.pn{position:absolute;border:1px solid #1f5c55;background:#04141699}
+.pn h3{font:700 14px 'Roboto Condensed';letter-spacing:3px;color:#3f8a7d;padding:10px 16px;border-bottom:1px solid #1f5c55}
+.li{display:flex;align-items:center;justify-content:space-between;padding:0 18px;height:52px;border-bottom:1px solid #0e3a37;font:700 19px Heebo;color:#bfe9df;transition:background .08s}
+.li:hover,.li.sel{background:#2dffb022;color:#fff;box-shadow:inset -4px 0 var(--g)}
+.li small{font:600 13px 'Roboto Condensed';color:#3f8a7d;letter-spacing:1px}
+.li.lock{color:#4a7a72}
+.bar{height:6px;background:#0e3a37;margin:2px 0 14px}.bar i{display:block;height:100%;background:var(--g)}
+.row{display:flex;justify-content:space-between;font:600 16px Heebo;color:#9fd5c8}
+.dgrid{position:absolute;left:70px;bottom:36px;width:1060px;display:grid;grid-template-columns:repeat(8,1fr);gap:8px;z-index:3}
+.dgrid .tile{height:110px;border:1px solid #1f5c55;background:#04141699;position:relative;transition:transform .08s}
+.dgrid .tile:hover{transform:translateY(-4px)}
+.dgrid .tile.sel{border-color:var(--g);background:#2dffb01a}
+.dgrid img{position:absolute;inset:0 0 22px 0;width:100%;height:calc(100% - 22px);object-fit:contain}
+.dgrid span{position:absolute;bottom:0;inset-inline:0;font:700 13px 'Roboto Condensed';text-align:center;padding:3px;background:#0008;letter-spacing:1px}
+.sl{width:200px;height:6px;background:#0e3a37;position:relative}.sl i{position:absolute;inset:0 auto 0 0;width:60%;background:var(--g)}.sl b{position:absolute;left:60%;top:-6px;width:6px;height:18px;background:#fff}
+.tg{padding:3px 14px;border:1px solid var(--g);color:var(--g);font:700 14px 'Roboto Condensed';letter-spacing:2px}
+</style></head><body>
+<div class="bg"></div><div class="scan"></div>
+<i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br2"></i>
+<div class="hdr"><b>סימולטור מדור כטב״ם</b><span>UAV UNIT · POLICE · SIM 1.9</span><span>🔊 ON · 🎮 ON · LINK OK</span></div>
+
+<section class="scr" id="hub">
+ <div class="t">MAIN MENU</div>
+ <div class="view"><img class="h" src="../assets/hero.png"><div class="ret"></div>
+  <div class="co r" style="right:640px;top:112px"><b>מצלמת זום 48MP</b>200× HYBRID</div>
+  <div class="co l" style="left:700px;top:228px"><b>מצלמה תרמית</b>640×512 · RADIOMETRIC</div>
+  <div class="co l" style="left:640px;top:610px"><b>מד טווח לייזר</b>1.2 KM</div>
+  <div class="co r" style="right:560px;top:610px"><b>חיישני הימנעות</b>OMNIDIRECTIONAL</div>
+  <div class="co" style="left:24px;top:22px;font-size:22px;color:#fff">MATRICE 30T<br><span style="font-size:14px;color:var(--g)">TACTICAL · IP55 · -20…50°C</span></div></div>
+ <div class="rail">
+  <button class="nv act" data-go="hub"><i>01</i>יציאה לטיסה</button>
+  <button class="nv" data-go="mission"><i>02</i>משימה ואזור</button>
+  <button class="nv" data-go="drone"><i>03</i>בחירת רחפן</button>
+  <button class="nv" data-go="settings"><i>04</i>הגדרות</button>
+  <button class="nv"><i>05</i>🔒 כניסת מנהל</button>
+  <button class="nv" style="margin-top:auto;border-color:#7a2a2a;color:#ffb0b0"><i>ESC</i>יציאה</button>
+ </div>
+ <div class="tl-box" style="width:640px"><div><label>REGION · אזור</label><b>עמק ובסיס</b></div><div><label>MISSION · משימה</label><b>טיסה חופשית</b></div><div><label>AIRFRAME · רחפן</label><b>M30T</b></div></div>
+ <button class="cta">▶ התחל טיסה</button>
+</section>
+
+<section class="scr" id="mission">
+ <div class="t">MISSION BRIEFING</div>
+ <div class="pn" style="left:70px;top:100px;width:520px;height:690px"><h3>SECTOR · בחר אזור</h3>
+  <div class="li sel">עמק, מסלול ובסיס<small>01</small></div><div class="li">קומפלקס עירוני<small>02</small></div><div class="li lock">🔒 מדבר ודיונות<small>03</small></div><div class="li lock">🔒 מפת ישראל<small>04</small></div><div class="li lock">🔒 מגרש מבחנים<small>05</small></div>
+  <div style="margin:22px 18px;height:250px;background:linear-gradient(#0f3a3d,#061a1c);border:1px solid #1f5c55;position:relative"><span style="position:absolute;bottom:8px;right:12px;font:600 13px 'Roboto Condensed';color:var(--g)">MAP PREVIEW</span></div></div>
+ <div class="pn" style="left:610px;top:100px;width:520px;height:690px"><h3>OBJECTIVE · סוג משימה</h3>
+  <div class="li sel">טיסה חופשית וסיור<small>FREE</small></div><div class="li">טיסה ותרגילים<small>10</small></div><div class="li">משימות משטרה<small>4</small></div><div class="li">חיפושים<small>4</small></div><div class="li">חיפוש וחילוץ<small>4</small></div><div class="li lock">🔒 תרחישים<small>—</small></div>
+  <div style="padding:22px 18px"><div class="row"><span>קושי</span><span>קל</span></div><div class="bar"><i style="width:25%"></i></div><div class="row"><span>רוח</span><span>5 KT</span></div><div class="bar"><i style="width:30%"></i></div><p style="font:500 16px/1.6 Heebo;color:#9fd5c8;margin-top:10px">תרגול חופשי בלי מטרה: חימום, כיול והכרת הרחפן.</p></div></div>
+ <div class="rail" style="top:100px"><button class="nv" data-go="hub"><i>◀</i>חזרה</button><button class="nv act"><i>OK</i>אישור</button></div>
+</section>
+
+<section class="scr" id="drone">
+ <div class="t">AIRFRAME SELECT</div>
+ <div class="view" style="height:560px"><img class="h" src="../assets/hero.png" style="top:-10px"><div class="ret"></div><div class="co" style="left:24px;top:22px;font-size:22px;color:#fff">MATRICE 30T<br><span style="font-size:14px;color:var(--g)">TACTICAL · מבצעי מתקפל</span></div></div>
+ <div class="dgrid">
+  <div class="tile sel"><img src="../assets/m30.png"><span>M30T</span></div><div class="tile"><img src="../assets/m400.png"><span>M400</span></div><div class="tile"><img src="../assets/m300.png"><span>M300</span></div><div class="tile"><img src="../assets/m4t.png"><span>M4T</span></div><div class="tile"><img src="../assets/mavic3t.png"><span>MAVIC 3T</span></div><div class="tile"><img src="../assets/avata2.png"><span>AVATA 2</span></div><div class="tile"><img src="../assets/g3.png"><span>G3</span></div><div class="tile"><img src="../assets/fc100.png"><span>FC100</span></div></div>
+ <div class="pn rail" style="top:100px;bottom:auto;height:560px;padding:0;gap:0"><h3>SPECS · נתונים</h3><div style="padding:18px">
+  <div class="row"><span>מהירות מרבית</span><span>23 מ׳/ש׳</span></div><div class="bar"><i style="width:62%"></i></div>
+  <div class="row"><span>זמן טיסה</span><span>41 דק׳</span></div><div class="bar"><i style="width:78%"></i></div>
+  <div class="row"><span>זום</span><span>200×</span></div><div class="bar"><i style="width:90%"></i></div>
+  <div class="row"><span>תרמית</span><span>640×512</span></div><div class="bar"><i style="width:70%"></i></div>
+  <div class="row"><span>מטען</span><span>0.9 ק״ג</span></div><div class="bar"><i style="width:30%"></i></div>
+  <div class="row"><span>עמידות</span><span>IP55</span></div><div class="bar"><i style="width:75%"></i></div></div></div>
+ <button class="cta" data-go="hub">אישור ▶</button>
+</section>
+
+<section class="scr" id="settings">
+ <div class="t">SYSTEM OPTIONS</div>
+ <div class="pn" style="left:70px;top:100px;width:520px;height:690px"><h3>PREVIEW</h3><img src="../assets/hero.png" style="width:640px;margin:120px 0 0 -60px"></div>
+ <div class="pn" style="left:610px;top:100px;width:520px;height:690px"><h3>GRAPHICS · גרפיקה</h3>
+  <div class="li sel">איכות גרפיקה<small>HIGH ‹ ›</small></div><div class="li">צל ואור<small>ON</small></div><div class="li">אפקטים ואנטי־עיוות<small>ON</small></div><div class="li">קצב פריימים<small>60 ‹ ›</small></div>
+  <h3 style="margin-top:10px">AUDIO · קול</h3><div class="li">קול<span class="tg">ON</span></div><div class="li">מוזיקה<div class="sl"><i></i><b></b></div></div></div>
+ <div class="rail" style="top:100px"><button class="nv act"><i>01</i>גרפיקה</button><button class="nv"><i>02</i>קול</button><button class="nv"><i>03</i>שלט / בקר</button><button class="nv"><i>04</i>סביבה</button><button class="nv" data-go="hub" style="margin-top:auto"><i>◀</i>חזרה</button></div>
+</section>
+<script src="common.js"></script></body></html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf8"><title>C – משגר</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--b:#2f7bff;--b2:#0b2a66;--r:#ff3d4d;--w:#eaf1ff}
+body{background:#050912}
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 38% 55%,#17356e 0,#0a1430 45%,#04070f 100%)}
+.stripe{position:absolute;top:0;inset-inline:0;height:5px;background:linear-gradient(90deg,var(--b) 0 45%,#fff 45% 50%,var(--r) 50% 55%,#fff 55% 60%,var(--b) 60%)}
+.nav{position:absolute;top:5px;inset-inline:0;height:76px;display:flex;align-items:center;padding:0 48px;gap:6px;background:linear-gradient(#050a16f2,#050a1600);z-index:6}
+.brand{font:800 22px Rubik;margin-inline-end:40px;display:flex;align-items:center;gap:10px}.brand i{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--b),var(--r));display:inline-block}
+.tab{position:relative;padding:10px 24px;font:700 20px Heebo;color:#9db4e0;border-radius:8px;transition:color .08s,background .08s}
+.tab:hover{color:#fff;background:#ffffff12}.tab.act{color:#fff}.tab.act:after{content:"";position:absolute;inset-inline:18px;bottom:-4px;height:3px;background:var(--b);border-radius:2px}
+.sp{margin-inline-start:auto;display:flex;gap:10px}.ic{width:42px;height:42px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-size:18px}
+.big{position:absolute;font:800 italic 520px/1 'Roboto Condensed';color:#ffffff08;left:-40px;bottom:-60px;direction:ltr;letter-spacing:-12px}
+.hero{position:absolute;width:1090px;left:0;top:130px}
+.pnl{position:absolute;right:48px;top:110px;width:440px;bottom:110px;display:flex;flex-direction:column;gap:12px;z-index:4}
+.eyebrow{font:700 15px Heebo;color:var(--r);letter-spacing:3px}
+.ttl{font:800 76px/1 Rubik;margin:4px 0 6px;direction:ltr;text-align:right}
+.desc{font:500 18px/1.55 Heebo;color:#b7c8ea;margin-bottom:10px}
+.card{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:12px;background:#ffffff0f;border:1px solid #ffffff1a;transition:background .08s,transform .08s}
+.card:hover,.card.sel{background:#2f7bff33;border-color:#2f7bffcc;transform:translateX(-6px)}
+.card .ci{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--b),#143c8f);display:grid;place-items:center;font-size:22px}
+.card b{font:800 20px Heebo;display:block}.card small{font:500 14px Heebo;color:#9db4e0}.card .ar{margin-inline-start:auto;color:#9db4e0;font-size:22px}
+.play{height:84px;border-radius:14px;background:linear-gradient(135deg,var(--r),#ff7a3d);font:800 34px Rubik;display:flex;align-items:center;justify-content:center;gap:14px;margin-top:auto}
+.play:hover{transform:scale(1.02)}
+.hint{position:absolute;bottom:0;inset-inline:0;height:64px;display:flex;align-items:center;gap:30px;padding:0 48px;background:linear-gradient(#050a1600,#050a16f2);font:600 15px Heebo;color:#9db4e0;z-index:5}
+.hint kbd{font:700 14px 'Roboto Condensed';background:#ffffff1c;border:1px solid #fff3;border-radius:6px;padding:3px 10px;margin-inline-end:8px;color:#fff}
+.chipbar{position:absolute;left:48px;bottom:90px;display:flex;gap:10px;z-index:4}
+.chipbar div{padding:10px 18px;border-radius:30px;background:#0a1430cc;border:1px solid #ffffff22;font:700 16px Heebo}.chipbar span{color:#7fa6e6;margin-inline-end:8px;font-weight:500}
+/* mission posters */
+.h1{position:absolute;top:104px;right:48px;font:800 50px Rubik}.sub{position:absolute;top:172px;right:48px;font:500 20px Heebo;color:#9db4e0}
+.rowp{position:absolute;right:48px;left:48px;top:230px;display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.pos{height:340px;border-radius:16px;position:relative;overflow:hidden;border:1px solid #ffffff1f;transition:transform .1s;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+.pos:hover,.pos.sel{transform:translateY(-10px)}.pos.sel{outline:3px solid #fff}
+.pos h3{font:800 26px/1.1 Rubik;position:relative}.pos p{font:500 15px Heebo;color:#dbe6ff;position:relative;margin-top:6px}.pos .n{position:absolute;top:10px;right:16px;font:800 italic 64px 'Roboto Condensed';opacity:.28}
+.pos .gl{position:absolute;top:70px;left:0;right:0;text-align:center;font-size:90px;opacity:.9}
+.p1{background:linear-gradient(160deg,#1c64f2,#0a1f5c)}.p2{background:linear-gradient(160deg,#16a085,#06302b)}.p3{background:linear-gradient(160deg,#e03a4a,#4a0b16)}.p4{background:linear-gradient(160deg,#e6a418,#4a3203)}.p5{background:linear-gradient(160deg,#7a4bff,#1d0b52)}.p6{background:linear-gradient(160deg,#394253,#10141c);opacity:.7}
+.maps{position:absolute;right:48px;left:48px;top:670px;display:flex;gap:12px}
+.maps div{flex:1;padding:14px 18px;border-radius:12px;background:#ffffff0f;border:1px solid #ffffff1a;font:700 18px Heebo}.maps div.sel{background:#2f7bff44;border-color:#2f7bff}.maps small{display:block;color:#9db4e0;font:500 13px Heebo}
+/* drone */
+.car{position:absolute;left:0;right:0;bottom:92px;display:flex;justify-content:center;gap:12px;z-index:4}
+.car .tile{width:150px;height:96px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1c;position:relative;transition:transform .08s}
+.car .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.car .tile:hover{transform:translateY(-6px)}.car .tile.sel{border:2px solid var(--b);background:#2f7bff33}
+.st{display:flex;flex-direction:column;gap:12px;margin-top:8px}.st .r{display:flex;align-items:center;gap:12px;font:600 16px Heebo;color:#b7c8ea}.st .r span{width:130px}.st .r i{flex:1;height:8px;border-radius:4px;background:#ffffff1c;position:relative;overflow:hidden}.st .r i b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--b),#7fd0ff);border-radius:4px}
+/* settings */
+.sn{position:absolute;right:48px;top:120px;width:300px;display:flex;flex-direction:column;gap:6px}
+.sn .tab{text-align:right;padding:16px 20px;font-size:21px;background:#ffffff08}.sn .tab.act{background:#2f7bff33;color:#fff}.sn .tab.act:after{display:none}
+.sb{position:absolute;right:380px;left:48px;top:120px;bottom:100px;display:flex;flex-direction:column;gap:10px;z-index:3}
+.set{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:70px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff14;font:700 20px Heebo}.set.sel{background:#2f7bff2e;border-color:#2f7bff}
+.sl{width:260px;height:8px;border-radius:4px;background:#ffffff22;position:relative}.sl i{position:absolute;inset:0 auto 0 0;width:60%;background:var(--b);border-radius:4px}.sl b{position:absolute;left:60%;top:-6px;width:20px;height:20px;border-radius:50%;background:#fff}
+.sw{width:56px;height:30px;border-radius:15px;background:var(--b);position:relative}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}.sw.off{background:#555}.sw.off:after{left:auto;right:3px}
+.seg{display:flex;gap:6px}.seg span{padding:6px 16px;border-radius:8px;background:#ffffff14;font:600 16px Heebo}.seg span.on{background:var(--b)}
+.pvs{position:absolute;right:380px;bottom:100px;display:none}
+</style></head><body>
+<div class="bg"></div><div class="stripe"></div>
+<div class="nav"><div class="brand"><i></i>מדור כטב״ם</div>
+ <button class="tab" data-go="hub">בית</button><button class="tab" data-go="mission">משימות</button><button class="tab" data-go="drone">רחפנים</button><button class="tab" data-go="settings">הגדרות</button>
+ <div class="sp"><div class="ic">🔊</div><div class="ic">🎮</div><div class="ic">👤</div></div></div>
+
+<section class="scr" id="hub">
+ <div class="big">M30T</div><img class="hero" src="../assets/hero.png">
+ <div class="pnl"><div class="eyebrow">הרחפן שלך · TACTICAL</div><div class="ttl">Matrice 30T</div><div class="desc">רחפן מבצעי מתקפל: נפתח ומוכן להמראה תוך דקות. מצלמת זום, תרמית ולייזר בגוף אחד.</div>
+  <div class="card sel" data-go="mission"><div class="ci">🎯</div><div><b>משימה</b><small>טיסה חופשית וסיור</small></div><span class="ar">‹</span></div>
+  <div class="card" data-go="mission"><div class="ci">🗺️</div><div><b>אזור טיסה</b><small>עמק, מסלול ובסיס</small></div><span class="ar">‹</span></div>
+  <div class="card" data-go="drone"><div class="ci">🚁</div><div><b>רחפן</b><small>Matrice 30T</small></div><span class="ar">‹</span></div>
+  <button class="play"><span>▶</span><span>צא לטיסה</span></button></div>
+ <div class="chipbar"><div><span>מזג אוויר</span>בהיר</div><div><span>רוח</span>5 קשר</div><div><span>שעה</span>10:30</div></div>
+ <div class="hint"><span><kbd>Enter</kbd>אישור</span><span><kbd>Tab</kbd>החלפת לשונית</span><span><kbd>Esc</kbd>יציאה</span></div>
+</section>
+
+<section class="scr" id="mission">
+ <div class="h1">בחר משימה</div><div class="sub">אזור: עמק, מסלול ובסיס</div>
+ <div class="rowp">
+  <div class="pos p1 sel tile"><span class="n">1</span><div class="gl">✈</div><h3>טיסה חופשית</h3><p>סיור בלי מטרה</p></div>
+  <div class="pos p2 tile"><span class="n">2</span><div class="gl">🎓</div><h3>טיסה ותרגילים</h3><p>10 תרגילי טיסה</p></div>
+  <div class="pos p3 tile"><span class="n">3</span><div class="gl">🚨</div><h3>משימות משטרה</h3><p>4 משימות</p></div>
+  <div class="pos p4 tile"><span class="n">4</span><div class="gl">🔍</div><h3>חיפושים</h3><p>4 תרחישים</p></div>
+  <div class="pos p5 tile"><span class="n">5</span><div class="gl">🛟</div><h3>חיפוש וחילוץ</h3><p>4 תרחישים</p></div>
+  <div class="pos p6 tile"><span class="n">6</span><div class="gl">🔒</div><h3>תרחישים</h3><p>דורש התחברות</p></div></div>
+ <div class="h1" style="top:610px;font-size:28px">אזור טיסה</div>
+ <div class="maps" style="top:664px"><div class="sel">עמק ובסיס<small>מסלול ונחיתה</small></div><div>קומפלקס עירוני<small>בניינים ורחובות</small></div><div style="opacity:.55">🔒 מדבר ודיונות</div><div style="opacity:.55">🔒 מפת ישראל</div><div style="opacity:.55">🔒 מגרש מבחנים</div></div>
+ <div class="hint"><span><kbd>Enter</kbd>אישור</span><span><kbd>←→</kbd>בחירה</span><span><kbd>Esc</kbd>חזרה</span></div>
+</section>
+
+<section class="scr" id="drone">
+ <img class="hero" src="../assets/hero.png" style="width:1000px;left:0;top:110px">
+ <div class="big" style="font-size:420px">M30T</div>
+ <div class="pnl" style="bottom:200px"><div class="eyebrow">TACTICAL · מבצעי</div><div class="ttl">M30T</div><div class="desc">רחפן מבצעי מתקפל, עמיד בגשם ואבק, עם חיישני הימנעות בכל הכיוונים.</div>
+  <div class="st"><div class="r"><span>מהירות</span><i><b style="width:62%"></b></i></div><div class="r"><span>זמן טיסה</span><i><b style="width:78%"></b></i></div><div class="r"><span>מצלמה</span><i><b style="width:90%"></b></i></div><div class="r"><span>עמידות</span><i><b style="width:75%"></b></i></div><div class="r"><span>מטען</span><i><b style="width:30%"></b></i></div></div>
+  <button class="play" style="height:72px;font-size:28px;margin-top:20px">בחר רחפן</button></div>
+ <div class="car"><div class="tile"><img src="../assets/fc100.png"></div><div class="tile"><img src="../assets/g3.png"></div><div class="tile"><img src="../assets/avata2.png"></div><div class="tile"><img src="../assets/mavic3t.png"></div><div class="tile"><img src="../assets/m4t.png"></div><div class="tile"><img src="../assets/m300.png"></div><div class="tile"><img src="../assets/m400.png"></div><div class="tile sel"><img src="../assets/m30.png"></div></div>
+ <div class="hint"><span><kbd>←→</kbd>החלפת רחפן</span><span><kbd>Enter</kbd>בחירה</span><span><kbd>Esc</kbd>חזרה</span></div>
+</section>
+
+<section class="scr" id="settings">
+ <div class="sn"><div class="tab act">גרפיקה</div><div class="tab">קול ומוזיקה</div><div class="tab">שלט ובקרים</div><div class="tab">סביבה</div><div class="tab">מנהל 🔒</div></div>
+ <div class="sb">
+  <div class="set sel"><span>איכות גרפיקה</span><div class="seg"><span>נמוכה</span><span>בינונית</span><span class="on">גבוהה</span></div></div>
+  <div class="set"><span>צל ואור</span><div class="sw"></div></div>
+  <div class="set"><span>אפקטי מסך (Bloom, אנטי־עיוות)</span><div class="sw"></div></div>
+  <div class="set"><span>צפיפות אנשים ורכבים</span><div class="sl"><i></i><b></b></div></div>
+  <div class="set"><span>טווח ראייה</span><div class="sl"><i style="width:40%"></i><b style="left:40%"></b></div></div>
+  <div class="set"><span>מסך מלא</span><div class="sw off"></div></div>
+  <div class="set" style="margin-top:auto;background:transparent;border:0;justify-content:flex-end"><span style="font:500 15px Heebo;color:#9db4e0">שינויים נשמרים אוטומטית</span></div></div>
+ <div class="hint"><span><kbd>↑↓</kbd>ניווט</span><span><kbd>←→</kbd>שינוי</span><span><kbd>Esc</kbd>חזרה</span></div>
+</section>
+<script src="common.js"></script></body></html>
