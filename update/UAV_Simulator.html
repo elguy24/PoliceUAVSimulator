@@ -6745,8 +6745,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     let envDF = 0, hemiEnvAdd = 0;
     function lodStep() {
       if (!(envDF++ % 90)) droneEnv();
-      // PERF: a light with intensity 0 still costs every PBR pixel; the drone spot / aux lights leave the scene while they are off
-      if (typeof spotlight !== 'undefined') { const a = spotlight.intensity > 0, b = auxLight.intensity > 0; if (spotlight.visible !== a) spotlight.visible = a; if (auxLight.visible !== b) auxLight.visible = b; }   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
+      // (the drone spot / aux lights stay in the scene even when off: toggling them changes the light count, which recompiles every PBR shader = a freeze on Windows)
+        // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
       for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; }
     }
@@ -11554,9 +11554,21 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (scars.length > 12) fxGroup.remove(scars.shift());
     }
     function shardGeo(sz) { const g = new THREE.TetrahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * sz * (0.5 + Math.random()), P.getY(i) * sz * 0.35 * (0.5 + Math.random()), P.getZ(i) * sz * (0.6 + Math.random())); g.computeVertexNormals(); return g; }
+    // PERF (crash freeze): compile the crash-effect shaders (debris, sparks, dust, scorch) once while the menu is idle, not at the moment of impact
+    function prewarmFx() {
+      try {
+        const g = new THREE.Group(), box = new THREE.BoxGeometry(0.1, 0.1, 0.1), M = crashMatsGet();
+        Object.values(M).forEach(m => { if (m && m.isMaterial) g.add(new THREE.Mesh(box, m)); });
+        g.add(new THREE.Mesh(box, pmat(0x4a3b2a, 1, false, 'leather')));
+        g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb347, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+        g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.55, depthWrite: false })));
+        g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTex, color: 0x2a2016, transparent: true, opacity: 0.55, depthWrite: false })));
+        fxGroup.add(g); const v = fxGroup.visible; fxGroup.visible = true; renderer.compile(scene, camera); fxGroup.visible = v; fxGroup.remove(g);
+      } catch (e) { console.warn('prewarm', e); }
+    }
     function startWreckFire(p, hot) {
       wreckFire = { p: p.clone(), t: 0, max: hot ? 28 : 14, hot, puff: 0 };
-      if (!fireL) { fireL = new THREE.PointLight(0xff7a2a, 0, 8, 2); fxGroup.add(fireL); fireSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff8a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); fxGroup.add(fireSpr); }
+      if (!fireL) { fireL = new THREE.Object3D(); fireL.intensity = 0; fxGroup.add(fireL);   /* PERF (crash freeze): adding a real PointLight mid-flight changed the light count = every PBR shader recompiled (seconds on Windows/ANGLE); the glow sprite carries the fire */ fireSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff8a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); fxGroup.add(fireSpr); }
     }
     function stepWreckFire(dt) {
       if (!wreckFire) { if (fireSpr) fireSpr.visible = false; return; }
@@ -18150,6 +18162,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try { cadLoad(); } catch (e) { console.warn('cad', e); }
       setTimeout(() => { try { humLoad(); } catch (e) { console.warn('people', e); } }, 1500);
       setTimeout(() => { try { anqLoad(); } catch (e) { console.warn('animals', e); } }, 2500);
+      setTimeout(prewarmFx, 7000);
       setTimeout(function tryGun() { if (audioCtx) { try { gunSfxLoad(); } catch (e) {} } else setTimeout(tryGun, 3000); }, 5000);
       setTimeout(() => { try { makeDroneThumbs(undefined, false); } finally { window.__hubT0 = performance.now(); window.hideBoot && window.hideBoot(); } const ids = ['m300', 'm400', 'm30', 'm4t', 'mavic3t', 'avata2', 'g3', 'fc100']; let qi = ids.length; const nxt = () => { if (qi >= ids.length) return; if (!state.inHub) { setTimeout(nxt, 3000); return; } try { makeDroneThumbs(ids[qi++]); } catch (e) { console.warn('rot', e); } setTimeout(nxt, 500); }; setTimeout(nxt, 1500); }, 400);   // fast start: still pictures first, 360 turns rendered one aircraft at a time in the background
     }
