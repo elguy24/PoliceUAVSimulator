@@ -11135,7 +11135,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
         CADM[f] = g.scene; ok();
-      }, no); })))).then(() => { window.CAD_GLB = null;
+      }, no); })))).then(() => { try { let n = 0; for (const k in window.CAD_GLB) n += window.CAD_GLB[k].length; localStorage.setItem('thumb_mlen', String(n)); } catch (e) {} window.CAD_GLB = null;
         cadState = 2;
         if (state.inHub) { try { makeDroneThumbs(undefined, false); } catch (e) { console.warn('cad thumbs', e); } ['m300', 'm400', 'm30', 'm4t', 'mavic3t', 'avata2', 'g3', 'fc100'].forEach((d, i) => setTimeout(() => { try { if (state.inHub) makeDroneThumbs(d); } catch (e) {} }, 600 + i * 500)); }
         else buildDroneMesh();
@@ -16721,6 +16721,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('hub-scrwind').addEventListener('input', e => { state.scrWind = +e.target.value; if (state.mission === 'screen' && scr) scrApplyWind(); document.getElementById('hub-scrwind-v').textContent = state.scrWind + ' kn'; try { localStorage.setItem('dji_sim_scrwind', state.scrWind); } catch (er) {} syncMissionDesc(); });
     syncMissionDesc();
     const HUBROT = {};   // dId -> 36 frames of a full turn around the aircraft
+    let thumbSrc = 0;
+    function thumbKey(dId) {
+      if (!thumbSrc) { for (const sc of document.scripts) if (!sc.src) thumbSrc += sc.text.length; }
+      let ml = 0; try { ml = localStorage.getItem('thumb_mlen') || 0; } catch (e) {}
+      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + ':' + (WEAK_GPU ? 1 : 2);
+    }
+    function thumbPurge(dId) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('thumbc:' + dId + ':')) localStorage.removeItem(k); } } catch (e) {} }
     function makeDroneThumbs(only, fast) {
       if (!state.inHub) return;
       const W = 480, Hh = 300, SS = WEAK_GPU ? 1 : 2;   // PERF: no supersampling of the menu thumbnails on integrated GPUs (4x fewer pixels to render and read back)
@@ -16751,10 +16758,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const box = new THREE.Box3(); droneGroup.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
           const c = box.getCenter(new THREE.Vector3()), rad = box.getSize(new THREE.Vector3()).length() / 2; floor.position.y = box.min.y - 0.005;
           cam.position.copy(c).addScaledVector(new THREE.Vector3(1.0, 0.62, -1.35).normalize(), rad / Math.sin(THREE.MathUtils.degToRad(11)) * (dId === 'g3' ? 0.84 : 0.7)); cam.lookAt(c.x, c.y - rad * (dId === 'g3' ? 0.12 : 0.06), c.z);
-          renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(tsc, cam); renderer.readRenderTargetPixels(rt, 0, 0, W * SS, Hh * SS, buf); renderer.setRenderTarget(null);
-          const rowB = W * SS * 4; for (let y = 0; y < Hh * SS; y++) id.data.set(buf.subarray((Hh * SS - 1 - y) * rowB, (Hh * SS - y) * rowB), y * rowB);
-          bctx.putImageData(id, 0, 0); cx.drawImage(big, 0, 0, W, Hh);
-          const img = document.getElementById('thumb-' + dId); img.src = cv.toDataURL('image/jpeg', 0.9); if (!cadPend) img.classList.add('ok');   /* while the CAD airframes load, keep the card empty instead of flashing the old built-in model */
+          // PERF: the card pictures are cached between launches (key = this build + models + kit), so the menu shows them at once and skips the render + GPU read-back
+          const ck = thumbKey(dId); let cached = null; try { cached = localStorage.getItem(ck); } catch (e) {}
+          const img = document.getElementById('thumb-' + dId);
+          if (cached) { img.src = cached; img.classList.add('ok'); }
+          else {
+            renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(tsc, cam); renderer.readRenderTargetPixels(rt, 0, 0, W * SS, Hh * SS, buf); renderer.setRenderTarget(null);
+            const rowB = W * SS * 4; for (let y = 0; y < Hh * SS; y++) id.data.set(buf.subarray((Hh * SS - 1 - y) * rowB, (Hh * SS - y) * rowB), y * rowB);
+            bctx.putImageData(id, 0, 0); cx.drawImage(big, 0, 0, W, Hh);
+            const url = cv.toDataURL('image/jpeg', 0.88); img.src = url; if (!cadPend) { img.classList.add('ok'); if (cadState === 2) try { thumbPurge(dId); localStorage.setItem(ck, url); } catch (e) {} }
+          }   /* while the CAD airframes load, keep the card empty instead of flashing the old built-in model */
           if (!fast && !cadPend) {   // live 360 turn on the card: keep a copy of this airframe for the small turntable view
             const o = droneGroup.clone(true); o.updateMatrixWorld(true);
             HUBLIVE[dId] = { cad: cadState === 2, obj: o, c: c.clone(), rad, v0: cam.position.clone().sub(c), tgt: new THREE.Vector3(c.x, c.y - rad * (dId === 'g3' ? 0.12 : 0.06), c.z), floorY: floor.position.y, ph: 0 };
