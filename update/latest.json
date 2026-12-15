@@ -1,7 +1,7 @@
 {
- "version": "1.9.94",
+ "version": "1.9.95",
  "html": "UAV_Simulator.html",
- "sha256": "4a9f0bb72e136b3d5f596c609a03087f1f74a224771ac9588e6d616a99f8d504",
- "size": 53523006,
- "notes": "תפריט בית חדש בסגנון משחק + מוזיקת תפריט קצבית · Matrice 4T נבנה מחדש מה-CAD, בלי מהבהב על מודול ה-RTK"
+ "sha256": "576675ceaa7f4a14e5a8bd1900d21bc08fbcbd0c4274601b36f22561c719ab4a",
+ "size": 53513770,
+ "notes": "Sentinel G3: מודול GPS עליון חלק · Avata 2: פסים כתומים בעקמומיות המגן"
 }
