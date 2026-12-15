@@ -9176,6 +9176,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; [].concat(o.material).forEach(m => { m.opacity = 1; m.transparent = false; m.alphaTest = 0; m.roughness = 0.85; m.metalness = 0; }); } }); g.scene.updateMatrixWorld(true);
         const clips = {};
         g.animations.forEach(c => { const n = c.name.split('|').pop().toLowerCase().replace(/^goat_/, '').replace(/[.\d]+$/, ''); if (n === 'idle') clips.idle = c; else if (n === 'walk' || n === 'walking' || (k === 'sheep' && n.includes('action'))) clips.walk = c; else if (n === 'run') clips.run = c; else if (n === 'pecking') clips.peck = c; });
+        // limb motion: exaggerate the leg bones' swing in walk/run about their mean pose (the source clips are timid), so the legs visibly stride
+        const LEG = { cow: /Leg/, horse: /Leg/, dog: /^Bone0(0[89]|1[0-9])$/, goat: /^Bone0(0[7-9]|1[0-8])$/, sheep: /^Bone0(0[7-9]|1[0-8])$/ }[k], GAIN = { cow: 1.5, horse: 1.5, dog: 1.6, goat: 1.8, sheep: 1.8 }[k];
+        if (LEG) ['walk', 'run'].forEach(n => { const c = clips[n]; if (!c) return; c.tracks.forEach(t => {
+          const bn = t.name.split('.')[0]; if (!/\.quaternion$/.test(t.name) || !LEG.test(bn) || /_end$/.test(bn)) return;
+          const v = t.values, N = v.length / 4, m = new THREE.Quaternion(0, 0, 0, 0), q = new THREE.Quaternion(), r = new THREE.Quaternion();
+          for (let i = 0; i < N; i++) { q.fromArray(v, i * 4); if (i && m.dot(q) < 0) { q.x *= -1; q.y *= -1; q.z *= -1; q.w *= -1; } m.x += q.x; m.y += q.y; m.z += q.z; m.w += q.w; } m.normalize(); const mi = m.clone().invert();
+          for (let i = 0; i < N; i++) { q.fromArray(v, i * 4); r.copy(mi).multiply(q); if (r.w < 0) { r.x *= -1; r.y *= -1; r.z *= -1; r.w *= -1; } const a = 2 * Math.acos(Math.min(1, r.w)), s = Math.sin(a / 2); if (s > 1e-5) { r.setFromAxisAngle(new THREE.Vector3(r.x / s, r.y / s, r.z / s), a * GAIN); } q.copy(m).multiply(r).normalize(); q.toArray(v, i * 4); } }); });
         ANQ.src[k] = { scene: g.scene, clips, k: ANQ.S[k][0], lift: ANQ.S[k][1] }; ok(); }, no)))))
       .then(() => { window.ANIMAL_GLB = null; ANQ.st = 2; movers.forEach(animalize); ANQ.camels.forEach(camelize); })
       .catch(e => { ANQ.st = 3; console.warn('animated animals unavailable, keeping the built ones', e); });
