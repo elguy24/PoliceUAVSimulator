@@ -1,7 +1,7 @@
 {
- "version": "1.9.92",
+ "version": "1.9.93",
  "html": "UAV_Simulator.html",
- "sha256": "cc6a1dada850cfe29ee99a90fefd208bfb072217bdd0344ec5edac9f6becd941",
- "size": 52335476,
- "notes": "M30T: הסוללות בצבע כיפות ה-RTK"
+ "sha256": "097c7628d09d5d6695c57dd20e982b9be438e7b3bce75f69b3ff6992be4ed476",
+ "size": 52335128,
+ "notes": "M30T: תיקון — הסוללות האחוריות בצבע כיפות ה-RTK"
 }
