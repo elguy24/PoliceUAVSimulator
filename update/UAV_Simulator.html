@@ -7640,6 +7640,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       minimapBuildings.push({ x, z, w: 11, d: 11 });
     }
     function propGreenhouses(x, z, ry, n = 4) {
+      return;   // removed at Guy's request (2026-12-15): plain white, untextured tunnels. Callers still draw their rnd() arguments, so the rest of the map layout is unchanged
       const P = propMats(), g = new THREE.Group(), L = 40;
       for (let i = 0; i < n; i++) { const tun = new THREE.CylinderGeometry(4, 4, L, 18, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2); part(g, tun, P.poly, (i - (n - 1) / 2) * 8.4, 0, 0, 0, 0, 0, 0.55); }
       putGroup(g, x, z, ry, groundY(x, z) - 0.5);

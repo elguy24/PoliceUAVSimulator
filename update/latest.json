@@ -1,7 +1,7 @@
 {
- "version": "1.9.77",
+ "version": "1.9.78",
  "html": "UAV_Simulator.html",
- "sha256": "c98ad98821830f54b32065aa3e0c345959fb0c55e7d69ee8ff6b2ad8a74ffc77",
- "size": 36776428,
- "notes": "הוסרו המכלים הלבנים ממפת העמק"
+ "sha256": "e8c13515cc270e0add3ababc1768e165c44bc8f7ce7407d685039ca44d8ba732",
+ "size": 36776604,
+ "notes": "הוסרו החממות הלבנות ממפת העמק"
 }
