@@ -4,7 +4,7 @@ if(!ov||$('ax'))return;
 const inner=ov.querySelector(':scope>.max-w-6xl'); if(!inner)return;
 let cur=null; try{cur=localStorage.getItem('ui_last_drone')}catch(e){} if(!cur||!IM.front[cur])cur='m30';
 const ax=document.createElement('section'); ax.id='ax';
-const IMG=id=>'data:image/webp;base64,'+IM.front[id], TQ=id=>'data:image/webp;base64,'+IM.tq[id];
+const KV=id=>{const k=document.querySelector('[data-kit="'+id+'"]'); return k&&!k.checked&&IM.front[id+'_nk']?id+'_nk':id}, IMG=id=>'data:image/webp;base64,'+IM.front[KV(id)], TQ=id=>'data:image/webp;base64,'+IM.tq[KV(id)];
 ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">סימולטור <b>מדור כטב״ם</b> · משטרת ישראל</div></div>'+
 // HUB
 '<div class="axs on" id="ax-h"><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt=""><div class="ax-name"><p></p><h1></h1></div>'+
@@ -60,7 +60,7 @@ function drawDrone(){
   $('ax-s').querySelector('.pv img').src=IMG(id);
 }
 function buildTiles(){
-  const ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM.front[i]); if(!ids.length)return false;
+  const ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM.front[i]&&!/_nk$/.test(i)); if(!ids.length)return false;
   $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+TQ(i)+'"><span>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
   return true;
 }
@@ -97,6 +97,7 @@ document.addEventListener('keydown',e=>{ if(ov.classList.contains('hidden')||vie
 // every time the hub opens (start, back from a flight) it lands on the main screen
 let wasHidden=ov.classList.contains('hidden');
 new MutationObserver(()=>{const h=ov.classList.contains('hidden'); if(wasHidden&&!h){show('hub');drawDrone();vals()} wasHidden=h}).observe(ov,{attributes:true,attributeFilter:['class']});
+ov.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.kit)setTimeout(()=>{buildTiles();drawDrone()},30)});
 ov.addEventListener('click',()=>setTimeout(vals,60)); ov.addEventListener('change',()=>setTimeout(vals,60));
 dedupeTop(); buildSettings(); if(!buildTiles()){}
 const again=()=>{dedupeTop();buildTiles();buildSettings();drawDrone();vals();drawMission()}; drawDrone(); vals(); setTimeout(again,1500); setTimeout(again,5000);
