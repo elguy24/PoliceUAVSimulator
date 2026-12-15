@@ -1,7 +1,7 @@
 {
- "version": "1.9.78",
+ "version": "1.9.79",
  "html": "UAV_Simulator.html",
- "sha256": "e8c13515cc270e0add3ababc1768e165c44bc8f7ce7407d685039ca44d8ba732",
- "size": 36776604,
- "notes": "הוסרו החממות הלבנות ממפת העמק"
+ "sha256": "9b35dca39f5a00b77bc03da8d2048f50d1388307ccf74551722639c7cb27abc1",
+ "size": 36781103,
+ "notes": "פחות קריאות ציור: איחוד מבנים סטטיים במפה"
 }

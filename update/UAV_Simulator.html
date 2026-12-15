@@ -8484,6 +8484,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       }
       addWorldProps(map, dense);
       buildTracks(map);
+      mergeStatic();   // perf: one draw call per material per 128 m cell for the static world props
       if (aoList.length) { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), aoMat, aoList.length); aoList.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; im.renderOrder = 1; aoGroup.add(im); }
       aoGroup.visible = gfx.ao;
       makeMapBg();
@@ -11622,6 +11623,54 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // PERF: the CAD airframes are made of ~150 meshes, so the projected shadow was ~150 extra draw calls. Every part that is fixed to the airframe is now
     // merged once into ONE position-only mesh (in drone space); only parts that move by themselves (rotors, gimbal) keep their own shadow mesh.
     let dsStatic = null; const dsRot = [];
+    function mergeStatic() {   // static world meshes (buildings, fences, poles, pad equipment) → one mesh per material + heat + shadow flags in each 128 m cell
+      if (gfx.merge === false) return;
+      const skip = new Set([pilotGroup, homePadMesh, ...windsocks, ...((typeof ANQ !== 'undefined' && ANQ.camels) || [])].filter(Boolean));
+      const th = new Map(); thermalObjects.forEach(o => th.set(o.mesh, o));
+      const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere();
+      worldGroup.updateMatrixWorld(true);
+      worldGroup.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || o.renderOrder || o.morphTargetInfluences) return;
+        const m = o.material; if (m.transparent || m.isShaderMaterial || m.alphaTest > 0 || Object.keys(o.userData).length) return;
+        for (let a = o.parent; a && a !== worldGroup; a = a.parent) if (skip.has(a) || a.isLOD || !a.visible || Object.keys(a.userData).length) return;
+        if (skip.has(o)) return;
+        const t = th.get(o); if (t && Object.keys(t).length > 3) return;
+        const g = o.geometry, sig = Object.keys(g.attributes).sort().join(); if (!OK.test(sig) || g.morphAttributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return;
+        if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (S.radius > 40) return;
+        const k = Math.floor(S.center.x / 128) + ',' + Math.floor(S.center.z / 128) + '|' + m.id + '|' + (t ? t.heat : 'x') + '|' + o.castShadow + o.receiveShadow + '|' + sig;
+        let L = B.get(k); if (!L) B.set(k, L = []); L.push(o);
+      });
+      const gone = new Set(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+      for (const [k, L] of B) {
+        if (L.length < 2) continue;
+        const attrs = Object.keys(L[0].geometry.attributes); let nv = 0, ni = 0;
+        L.forEach(o => { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+        const out = {}; attrs.forEach(n => { out[n] = new Float32Array(nv * L[0].geometry.attributes[n].itemSize); });
+        const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+        for (const o of L) {
+          const g = o.geometry, P = g.attributes.position, n = P.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
+          for (const an of attrs) {
+            const A = g.attributes[an], sz = A.itemSize, D = out[an];
+            for (let i = 0; i < n; i++) {
+              if (an === 'position' || an === 'normal') { v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)); if (an === 'position') v.applyMatrix4(o.matrixWorld); else v.applyMatrix3(nm).normalize(); D[(vo + i) * 3] = v.x; D[(vo + i) * 3 + 1] = v.y; D[(vo + i) * 3 + 2] = v.z; }
+              else for (let c = 0; c < sz; c++) D[(vo + i) * sz + c] = dsRead(A, i, c);
+            }
+          }
+          const I = g.index, m = I ? I.count : n;
+          for (let j = 0; j < m; j += 3) { const a = I ? I.getX(j) : j, b = I ? I.getX(j + 1) : j + 1, c = I ? I.getX(j + 2) : j + 2; idx[io++] = vo + a; idx[io++] = vo + (flip ? c : b); idx[io++] = vo + (flip ? b : c); }
+          vo += n; gone.add(o);
+        }
+        const G = new THREE.BufferGeometry(); attrs.forEach(n => G.setAttribute(n, new THREE.BufferAttribute(out[n], L[0].geometry.attributes[n].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
+        const o0 = L[0], M = new THREE.Mesh(G, o0.material); M.castShadow = o0.castShadow; M.receiveShadow = o0.receiveShadow; M.matrixAutoUpdate = false; M.updateMatrix(); worldGroup.add(M);
+        const t = th.get(o0); if (t) thermalObjects.push({ mesh: M, origMat: t.origMat, heat: t.heat });
+      }
+      if (!gone.size) return;
+      for (let i = thermalObjects.length - 1; i >= 0; i--) if (gone.has(thermalObjects[i].mesh)) thermalObjects.splice(i, 1);
+      gone.forEach(o => o.parent.remove(o));
+      const empty = []; worldGroup.traverse(o => { if (o !== worldGroup && !o.isMesh && o.type === 'Group' && !o.children.length && !skip.has(o) && !Object.keys(o.userData).length) empty.push(o); });
+      empty.forEach(o => o.parent && o.parent.remove(o));
+      lrfTargets = null;
+    }
     function dsRead(a, i, c) {   // float value of a (possibly interleaved / quantized + normalized, as in the meshopt GLBs) attribute component
       const ar = a.isInterleavedBufferAttribute ? a.data.array : a.array, v = a.isInterleavedBufferAttribute ? ar[i * a.data.stride + a.offset + c] : ar[i * a.itemSize + c];
       if (!a.normalized) return v;
