@@ -26,7 +26,7 @@ function vals(){
   const m=ov.querySelector('.map-btn[data-map].bg-sky-500'); if(m)$('ax-v1').textContent=m.textContent.trim();
   const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
 }
-function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
+function go(){const b=ov.querySelector('[data-launch="'+(hero.dataset.id||cur)+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
 function to(el){if(el)ov.scrollTop=el.getBoundingClientRect().top-ov.getBoundingClientRect().top+ov.scrollTop-16}
 const act={go:go,mission:()=>to(ov.querySelector('.hub-panel')),drone:()=>to(ov.querySelector('.hub-step.bare')),gfx:()=>$('hub-gfx')&&$('hub-gfx').click(),env:()=>$('hub-env')&&$('hub-env').click()};
 ax.addEventListener('click',e=>{const t=e.target.closest('[data-a]'); if(t&&act[t.dataset.a])act[t.dataset.a]()});
