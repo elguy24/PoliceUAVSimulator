@@ -2,8 +2,9 @@
 #hub-overlay{--p:min(.0625vw,.1111vh);--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
 #hub-overlay:not(.hidden){display:block;padding:0;background:#07090e;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-behavior:auto}
 #hub-overlay::before,#hub-more,#hub-overlay .hub-head{display:none!important}
-#hub-overlay>.max-w-6xl{max-width:min(1500px,94vw);margin:0 auto;padding:28px 0 80px;animation:none}
-#ax{position:relative;z-index:1;height:100vh;min-height:520px;overflow:hidden;font-family:Heebo,sans-serif;margin-bottom:10px}
+#hub-overlay>.max-w-6xl{display:none!important}
+#hub-overlay:not(.hidden){overflow:hidden}
+#ax{position:fixed;inset:0;z-index:1;overflow:hidden;font-family:Heebo,sans-serif}
 #ax .ax-bg{position:absolute;inset:0;background:
  linear-gradient(115deg,transparent 0 38%,rgba(255,138,31,.16) 38% 52%,transparent 52%),
  linear-gradient(115deg,transparent 0 62%,rgba(34,200,255,.14) 62% 78%,transparent 78%),
@@ -58,3 +59,42 @@
 [id^=modal-] .adm-btn:hover{background:#ff8a1f;color:#1a0d00;transform:translateY(-1px)}
 .gfx-tab{border-radius:0!important;transform:skewX(-10deg);background:#16213a!important;border:0!important}
 .gfx-tab.on{background:#ff8a1f!important;color:#1a0d00!important}
+
+/* ===== screens (hub / mission / drone / settings) ===== */
+#ax .axs{position:absolute;inset:0;opacity:0;transform:translateX(-24px);pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out;visibility:hidden}
+#ax .axs.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+#ax .h2{position:absolute;top:calc(var(--p)*84);right:calc(var(--p)*56);font:800 italic calc(var(--p)*54) 'Roboto Condensed';direction:ltr;z-index:3}
+#ax .h2 span{font:800 calc(var(--p)*44) Rubik,Heebo;color:var(--y);font-style:normal;margin-left:calc(var(--p)*14);direction:rtl}
+#ax .back{position:absolute;top:calc(var(--p)*92);left:calc(var(--p)*56);z-index:5;width:calc(var(--p)*200);height:calc(var(--p)*54);font:800 calc(var(--p)*20) Rubik,Heebo;color:#fff;background:#18233c;border-right:calc(var(--p)*8) solid #5b6c8f;transform:skewX(-12deg);cursor:pointer;transition:background .1s}
+#ax .back>span{display:inline-block;transform:skewX(12deg)}#ax .back:hover{background:var(--o);color:#1a0d00}
+/* mission screen: the original panel (all logic intact) */
+#ax-m .hub-panel{align-content:start;position:absolute;right:calc(var(--p)*56);left:calc(var(--p)*56);top:calc(var(--p)*190);bottom:calc(var(--p)*40);overflow-y:auto;scrollbar-width:thin;padding:calc(var(--p)*22) calc(var(--p)*26)}
+#ax-m .hub-label{font-size:calc(var(--p)*26)}#ax-m .map-btn{font-size:calc(var(--p)*18);padding:calc(var(--p)*12) calc(var(--p)*26)}
+/* drone screen */
+#ax-d .ax-hero{left:calc(var(--p)*80);top:calc(var(--p)*130);width:calc(var(--p)*860)}
+#ax-d .stats{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*170);width:calc(var(--p)*480);z-index:4}
+#ax-d .stats h2{font:800 italic calc(var(--p)*64)/1 'Roboto Condensed';direction:ltr;text-align:right;text-transform:uppercase}
+#ax-d .tag{display:inline-block;background:var(--o);color:#1a0d00;font:800 calc(var(--p)*14) Heebo;padding:3px 12px;transform:skewX(-12deg);margin:calc(var(--p)*8) 0 calc(var(--p)*14)}
+#ax-d .desc{font:500 calc(var(--p)*17)/1.6 Heebo;color:#c9d6ee;margin-bottom:calc(var(--p)*12)}
+#ax-d .chips{display:flex;flex-wrap:wrap;gap:calc(var(--p)*8);margin-bottom:calc(var(--p)*10)}
+#ax-d .chips span{background:#16213a;border-right:3px solid var(--c);padding:calc(var(--p)*5) calc(var(--p)*12);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff}
+#ax-d .cams{font:500 calc(var(--p)*14) Heebo;color:#8ea0c0;margin-bottom:calc(var(--p)*16)}
+#ax-d .okb{width:100%;height:calc(var(--p)*84);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*30) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-d .okb>span{display:inline-block;transform:skewX(12deg)}#ax-d .okb:hover{transform:skewX(-12deg) scale(1.03)}
+#ax-d .tiles{position:absolute;left:calc(var(--p)*56);right:calc(var(--p)*56);bottom:calc(var(--p)*34);display:grid;grid-template-columns:repeat(8,1fr);gap:calc(var(--p)*10);z-index:4}
+#ax-d .tile{position:relative;height:calc(var(--p)*130);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
+#ax-d .tile:hover{transform:skewX(-8deg) translateY(-4px)}
+#ax-d .tile.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}#ax-d .tile.lock{opacity:.6}
+#ax-d .tile img{position:absolute;left:-10%;width:120%;top:0;height:calc(100% - calc(var(--p)*26));object-fit:contain;transform:skewX(8deg)}
+#ax-d .tile span{position:absolute;bottom:0;inset-inline:0;font:800 calc(var(--p)*14) Rubik,Heebo;background:#000a;text-align:center;padding:calc(var(--p)*4) 0;transform:skewX(8deg);white-space:nowrap;overflow:hidden}
+/* settings screen */
+#ax-s .set{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*600);display:flex;flex-direction:column;gap:calc(var(--p)*12);z-index:3}
+#ax-s .srow{display:flex;align-items:center;justify-content:space-between;height:calc(var(--p)*66);padding:0 calc(var(--p)*26);background:#111b30;border-right:calc(var(--p)*6) solid #3c4a68;transform:skewX(-10deg);font:700 calc(var(--p)*22) Heebo;color:#fff;cursor:pointer;text-align:right;transition:background .1s}
+#ax-s .srow>*{transform:skewX(10deg)}#ax-s .srow:hover{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-color:#fff}
+#ax-s .srow b{font:800 calc(var(--p)*18) Heebo;color:var(--c)}#ax-s .srow:hover b{color:#4a2800}
+#ax-s .srow input{width:calc(var(--p)*220);accent-color:var(--c);cursor:pointer}
+#ax-s .pv{position:absolute;left:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*760);height:calc(var(--p)*480);background:linear-gradient(#27406a,#0f1829 70%);border-top:3px solid var(--c);overflow:hidden}
+#ax-s .pv img{position:absolute;width:calc(var(--p)*760);left:0;top:calc(var(--p)*30)}
+#ax-s .pv i{position:absolute;bottom:calc(var(--p)*14);right:calc(var(--p)*18);font:700 calc(var(--p)*15) Heebo;color:#9fb0cc;font-style:normal}
+#ax-m .okm{position:absolute;left:calc(var(--p)*90);bottom:calc(var(--p)*70);z-index:5;width:calc(var(--p)*280);height:calc(var(--p)*72);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*28) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-m .okm>span{display:inline-block;transform:skewX(12deg)}#ax-m .okm:hover{transform:skewX(-12deg) scale(1.03)}
