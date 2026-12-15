@@ -6729,13 +6729,18 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); return dummy.matrix.clone();
     };
     let shFrameN = 0, shEvery = 2;
-    function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors) {
+    const lodCells = []; let lodFrame = 0;
+    function lodStep() {   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
+      if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
+      for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; }
+    }
+    function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors, geoLo) {
       if (!mats.length) return null;
       // PERF: big instance lists are split into ~256 m cells, each its own InstancedMesh with a tight bounding sphere, so the camera AND the shadow pass
       // cull whole cells instead of drawing every tree / grass tuft / lamp in the map every frame (identical picture, far fewer triangles).
       if (mats.length >= 24 && mats.length * (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) >= 20000) {
         if (!geo.boundingSphere) geo.computeBoundingSphere();
-        const gb = geo.boundingSphere, CELL = 256, cells = new Map();
+        const gb = geo.boundingSphere, CELL = geoLo ? 128 : 256, cells = new Map();
         mats.forEach((m, i) => { const e = m.elements, key = Math.floor(e[12] / CELL) + ',' + Math.floor(e[14] / CELL); let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(i); });
         let first = null;
         cells.forEach(idx => {
@@ -6747,6 +6752,10 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
           const im = new THREE.InstancedMesh(g2, mat, idx.length);
           idx.forEach((i, j) => { im.setMatrixAt(j, mats[i]); if (colors) im.setColorAt(j, colors[i]); });
           im.castShadow = castShadow; im.receiveShadow = true; im.matrixAutoUpdate = false; im.frustumCulled = true;
+          if (geoLo) {   // PERF: far cells swap to the low-detail geometry (see lodCells)
+            const g3 = new THREE.BufferGeometry(); g3.index = geoLo.index; for (const k in geoLo.attributes) g3.setAttribute(k, geoLo.attributes[k]); g3.groups = geoLo.groups;
+            g3.boundingSphere = g2.boundingSphere; g3.boundingBox = null; lodCells.push({ im, hi: g2, lo: g3, c: g2.boundingSphere.center, R: g2.boundingSphere.radius });
+          }
           group.add(im);
           if (heat !== null && group === worldGroup) thermalObjects.push({ mesh: im, origMat: mat, heat });
           if (!first) first = im;
@@ -6764,8 +6773,9 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const uv = g.attributes.uv, sp = [[d, h, tu, tv], [d, h, tu, tv], [w, d, tr, tr], [w, d, tr, tr], [w, h, tu, tv], [w, h, tu, tv]];
       for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * sp[f][0] / sp[f][2], uv.getY(i) * sp[f][1] / sp[f][3]); }
     }
+    let TREE_LO = false;   // PERF: set while building the low-detail tree variant
     function blob(sx, sy, sz, ox, oy, oz, seed, taper = 0) {
-      const g = new THREE.SphereGeometry(1, 14, 10), p = g.attributes.position;
+      const g = TREE_LO ? new THREE.SphereGeometry(1, 8, 6) : new THREE.SphereGeometry(1, 14, 10), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
         const n = 1 + 0.2 * Math.sin(x * 4.1 + seed) * Math.sin(y * 3.7 + seed * 2.3) * Math.sin(z * 4.3 + seed * 1.7) + 0.11 * Math.sin(x * 9.3 + z * 7.1 + seed * 3.1) + 0.06 * Math.sin(y * 11 + seed);
@@ -6813,7 +6823,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     function treeType(kind) {
       const tr = [], cn = []; let h, r, tint;
       const T = (rt, rb, hh, y0, lean = 0) => {
-        const g = new THREE.CylinderGeometry(rt, rb, hh, 14, 9); g.translate(0, hh / 2 + y0, 0);
+        const g = TREE_LO ? new THREE.CylinderGeometry(rt, rb, hh, 6, 3) : new THREE.CylinderGeometry(rt, rb, hh, 14, 9); g.translate(0, hh / 2 + y0, 0);
         if (lean) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + lean * Math.pow(p.getY(i) / (hh + y0), 2)); }
         g.computeVertexNormals(); tr.push({ geo: g });
       };
@@ -6835,6 +6845,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
             const u = rn() * 2 - 1, th = rn() * Math.PI * 2, rr = Math.sqrt(1 - u * u), k = 0.88 + rn() * 0.32;
             const nx = rr * Math.cos(th), ny = u, nz = rr * Math.sin(th), cs = (kind === 'cypress' ? 0.8 : kind === 'pine' ? 1.5 : 1.35) * (0.8 + rn() * 0.5);
             const q = new THREE.PlaneGeometry(cs, cs * 0.8); q.rotateZ(rn() * 6.28); q.rotateX(rn() * 6.28); q.rotateY(rn() * 6.28);
+            if (TREE_LO) { if (i % 3) continue; q.scale(1.6, 1.6, 1.6); }
             q.translate(ox + nx * sx * k, oy + ny * sy * k, oz + nz * sz * k);
             const N = q.attributes.normal; for (let j = 0; j < N.count; j++) N.setXYZ(j, nx, ny * 0.8 + 0.2, nz);
             cards.push({ geo: q, c: (x, y) => { const v = 0.5 + 0.6 * sst(y, yLo, h); return [v, v, v]; } });
@@ -6861,7 +6872,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const frondMat = new THREE.MeshStandardMaterial({ map: TX.frond, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 });
     function plantTrees(kind, pts) {
       if (!pts.length) return;
-      const T = treeType(kind);
+      const T = treeType(kind); TREE_LO = true; const TL = treeType(kind); TREE_LO = false;
       if (!leafMats[kind]) leafMats[kind] = new THREE.MeshStandardMaterial({ map: TX.leaf, color: lin(T.tint), vertexColors: true, roughness: 0.88 });
       const mats = [], cols = [];
       pts.forEach(p => {
@@ -6870,11 +6881,11 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         const v = 0.82 + rnd() * 0.32; cols.push(new THREE.Color(v, v * (0.94 + rnd() * 0.12), v * 0.95));
         colliders.push({ type: 'cyl', x: p.x, z: p.z, r: T.r * 0.7 * p.s, topY: y + T.h * p.s }); aoAdd(p.x, p.z, T.r * 2.2, T.r * 2.2, 0, p.s);
       });
-      instanced(T.trunk, FM.bark, mats, 0);
-      instanced(T.canopy, leafMats[kind], mats, 0, true, worldGroup, cols);
+      instanced(T.trunk, FM.bark, mats, 0, true, worldGroup, undefined, TL.trunk);
+      instanced(T.canopy, leafMats[kind], mats, 0, true, worldGroup, cols, TL.canopy);
       if (T.cards) {
         if (!leafMats[kind + 'C']) leafMats[kind + 'C'] = new THREE.MeshStandardMaterial({ map: leafCardTex(), color: lin(T.tint), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
-        instanced(T.cards, leafMats[kind + 'C'], mats, null, true, worldGroup, cols);
+        instanced(T.cards, leafMats[kind + 'C'], mats, null, true, worldGroup, cols, TL.cards);
       }
       if (kind === 'palm') instanced(frondGeo, frondMat, mats, null, true, decoGroup);
     }
@@ -6887,16 +6898,17 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       }
       return out;
     }
-    const rockGeo = (() => { const g = blob(1, 0.62, 0.9, 0, 0.1, 0, 21); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.25 * Math.sin(p.getX(i) * 7 + p.getZ(i) * 5); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+    const mkRock = () => { const g = blob(1, 0.62, 0.9, 0, 0.1, 0, 21); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.25 * Math.sin(p.getX(i) * 7 + p.getZ(i) * 5); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); return g; };
+    const rockGeo = mkRock(); TREE_LO = true; const rockGeoLo = mkRock(); TREE_LO = false;
     function addRocks(pts, mat) {
       const mats = pts.map(p => { const s = p.s * (0.5 + rnd() * 1.6); return M4(p.x, terrainHeight(p.x, p.z) - 0.15 * s, p.z, p.ry, (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4, s * (0.9 + rnd() * 0.5), s, s); });
-      instanced(rockGeo, mat, mats, 0.15);
+      instanced(rockGeo, mat, mats, 0.15, true, worldGroup, undefined, rockGeoLo);
     }
     function addShrubs(pts, tint, scale = 1) {
-      const g = blob(1, 0.55, 1, 0, 0.35, 0, 31);
+      const g = blob(1, 0.55, 1, 0, 0.35, 0, 31); TREE_LO = true; const gLo = blob(1, 0.55, 1, 0, 0.35, 0, 31); TREE_LO = false;
       const mat = new THREE.MeshStandardMaterial({ map: TX.leaf, color: lin(tint), roughness: 0.9 });
       const mats = pts.map(p => M4(p.x, terrainHeight(p.x, p.z) - 0.1, p.z, p.ry, 0, 0, p.s * scale * 1.3, p.s * scale, p.s * scale * 1.2));
-      instanced(g, mat, mats, 0);
+      instanced(g, mat, mats, 0, true, worldGroup, undefined, gLo);
     }
     const NOGRASS = [], _ngM = new THREE.Matrix4(), _ngP = new THREE.Vector3();
     function clearGrassDisc(x, z, r) {   // keeps grass off pads/aprons, also for clumps placed before the pad
@@ -14504,7 +14516,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(CFX.scene, CFX.cam); renderer.autoClear = ac;
     }
     function renderFrame() {
-      polLOD(); perfAdapt();
+      polLOD(); lodStep(); perfAdapt();
       g3Update(); try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
       const spec = DRONE_SPECS[state.droneId], W = window.innerWidth, H = window.innerHeight;
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
