@@ -1,7 +1,7 @@
 {
- "version": "1.9.90",
+ "version": "1.9.91",
  "html": "UAV_Simulator.html",
- "sha256": "e572d6d69890ddc0d85feb1b43fe83fe0e0a6f87dfad8e198f645c335f3f359b",
- "size": 50288956,
- "notes": "FlyCart 100: כננת, מצנח, דגם הרמה ומצב צוות (מטיס + מפעיל מטען)"
+ "sha256": "40cbca0b3eb90af5dcb06e11a819853ea9cce7c81f652eea651af38037a90b08",
+ "size": 52335008,
+ "notes": "M300 ו-M30T נבנו מחדש מקובצי ה-CAD, ומדחף דו-להבי חדש ל-M30T"
 }
