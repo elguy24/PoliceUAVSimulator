@@ -1,7 +1,7 @@
 {
- "version": "1.9.91",
+ "version": "1.9.92",
  "html": "UAV_Simulator.html",
- "sha256": "40cbca0b3eb90af5dcb06e11a819853ea9cce7c81f652eea651af38037a90b08",
- "size": 52335008,
- "notes": "M300 ו-M30T נבנו מחדש מקובצי ה-CAD, ומדחף דו-להבי חדש ל-M30T"
+ "sha256": "cc6a1dada850cfe29ee99a90fefd208bfb072217bdd0344ec5edac9f6becd941",
+ "size": 52335476,
+ "notes": "M30T: הסוללות בצבע כיפות ה-RTK"
 }
