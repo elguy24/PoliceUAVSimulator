@@ -1,0 +1,51 @@
+/* ===== TRIAL A "זירה": game-style hub skin. CSS transform/opacity only, no blur / backdrop-filter ===== */
+#hub-overlay{--p:min(.0625vw,.1111vh);--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
+#hub-overlay:not(.hidden){display:block;padding:0;background:#07090e;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-behavior:auto}
+#hub-overlay::before,#hub-more,#hub-overlay .hub-head{display:none!important}
+#hub-overlay>.max-w-6xl{max-width:min(1500px,94vw);margin:0 auto;padding:28px 0 80px;animation:none}
+#ax{position:relative;z-index:1;height:100vh;min-height:520px;overflow:hidden;font-family:Heebo,sans-serif;margin-bottom:10px}
+#ax .ax-bg{position:absolute;inset:0;background:
+ linear-gradient(115deg,transparent 0 38%,rgba(255,138,31,.16) 38% 52%,transparent 52%),
+ linear-gradient(115deg,transparent 0 62%,rgba(34,200,255,.14) 62% 78%,transparent 78%),
+ repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 26px),
+ radial-gradient(ellipse at 50% 55%,#1b2740 0,#0b1018 55%,#05070b 100%)}
+#ax .ax-bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+#ax .ax-top{position:absolute;top:0;inset-inline:0;height:calc(var(--p)*64);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--p)*36);z-index:6;background:linear-gradient(#000a,transparent)}
+#ax .ax-logo{font:800 calc(var(--p)*22) Rubik,Heebo;white-space:nowrap}#ax .ax-logo b{color:var(--y)}
+#ax .hub-tools{gap:calc(var(--p)*8);flex-wrap:nowrap}
+#ax .hub-tool{border-radius:0;transform:skewX(-12deg);background:#0008!important;border:1px solid #fff3!important;font-size:calc(var(--p)*13);padding:calc(var(--p)*6) calc(var(--p)*11);white-space:nowrap}
+#ax .hub-tool>*{transform:skewX(12deg)}#ax .hub-tool:hover{background:var(--o)!important;color:#1a0d00!important}
+#ax .big{position:absolute;font:800 italic calc(var(--p)*330)/1 'Roboto Condensed';color:transparent;-webkit-text-stroke:3px rgba(255,255,255,.12);white-space:nowrap;direction:ltr;letter-spacing:-6px;text-transform:uppercase;pointer-events:none}
+#ax .big.a{left:calc(var(--p)*-20);top:calc(var(--p)*120)}#ax .big.b{left:calc(var(--p)*60);top:calc(var(--p)*380);-webkit-text-stroke-color:rgba(255,138,31,.18)}
+#ax .ax-hero{position:absolute;pointer-events:none;transition:opacity .12s;width:calc(var(--p)*1150);left:calc(var(--p)*-15);top:calc(var(--p)*110)}
+#ax .ax-hero.t{width:calc(var(--p)*960);left:calc(var(--p)*60);top:calc(var(--p)*190)}
+#ax .ax-name{position:absolute;right:calc(var(--p)*60);top:calc(var(--p)*84);z-index:4;text-align:right}
+#ax .ax-name h1{font:800 italic calc(var(--p)*84)/1 'Roboto Condensed';direction:ltr;text-transform:uppercase}
+#ax .ax-name p{font:700 calc(var(--p)*20) Heebo;color:var(--y);letter-spacing:2px}
+#ax .ax-menu{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);display:flex;flex-direction:column;gap:calc(var(--p)*12);width:calc(var(--p)*430);z-index:4}
+#ax .mb{display:flex;align-items:center;height:calc(var(--p)*74);padding:0 calc(var(--p)*28);font:800 calc(var(--p)*30) Rubik,Heebo;color:#fff;background:linear-gradient(90deg,#10182a,#1a2640);border-right:calc(var(--p)*8) solid #3c4a68;transform:skewX(-12deg);transition:transform .1s,background .1s;cursor:pointer;text-align:right}
+#ax .mb>*{transform:skewX(12deg)}#ax .mb small{margin-inline-start:auto;font:500 calc(var(--p)*14) Heebo;color:#9fb0cc}
+#ax .mb:hover,#ax .mb.act{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-right-color:#fff;transform:skewX(-12deg) translateX(calc(var(--p)*-14))}
+#ax .mb:hover small,#ax .mb.act small{color:#4a2800}#ax .mb.ex{border-right-color:var(--r)}
+#ax .ax-vs{position:absolute;bottom:calc(var(--p)*34);right:calc(var(--p)*56);display:flex;width:calc(var(--p)*1050);height:calc(var(--p)*104);z-index:4}
+#ax .ax-vs>div{flex:1;min-width:0;background:#0c1220e6;border-top:3px solid var(--c);padding:0 calc(var(--p)*22);display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+#ax .ax-vs>div:nth-child(2){border-color:var(--o)}#ax .ax-vs>div:nth-child(3){border-color:var(--y)}
+#ax .ax-vs label{font:600 calc(var(--p)*13) Heebo;color:#8ea0c0;letter-spacing:1px}
+#ax .ax-vs b{font:800 calc(var(--p)*24) Rubik,Heebo;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ax .ax-go{position:absolute;left:calc(var(--p)*56);bottom:calc(var(--p)*34);width:calc(var(--p)*300);height:calc(var(--p)*104);z-index:5;background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*38) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer;transition:transform .1s}
+#ax .ax-go>span{display:inline-block;transform:skewX(12deg)}#ax .ax-go:hover{transform:skewX(-12deg) scale(1.04)}
+/* below the fold: mission + drone sections in the same language */
+.ax-back{display:inline-block;margin:0 0 14px;padding:8px 22px;background:#18233c;border-right:6px solid #5b6c8f;transform:skewX(-12deg);font:800 16px Rubik,Heebo;color:#fff;cursor:pointer}
+.ax-back:hover{background:var(--o);color:#1a0d00}
+#hub-overlay .hub-panel{background:#0b1220;border:0;border-top:3px solid var(--o);border-radius:0}
+#hub-overlay .hub-num{border-radius:0;background:var(--y);transform:skewX(-12deg)}
+#hub-overlay .hub-label{font-style:italic;font-weight:800;font-size:22px}
+#hub-overlay .map-btn{border-radius:0;border:0;background:#16213a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);padding:10px 22px}
+#hub-overlay .map-btn.bg-sky-500{background:var(--o)!important;color:#1a0d00!important}
+#hub-overlay .map-btn:hover:not([data-lock="1"]){transform:translateY(-2px);box-shadow:none;background:#2a3a5c}
+#hub-overlay .hub-card{border-radius:0;border:2px solid #2a3a5c;background:linear-gradient(160deg,#16213a,#0d1424);box-shadow:none;border-right:6px solid var(--c)}
+#hub-overlay .hub-card:hover{transform:translateY(-4px);box-shadow:none;border-color:var(--c)}
+#hub-overlay .hub-card.sel{box-shadow:none;border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}
+#hub-overlay .hub-img{background:linear-gradient(#27406a,#0f1829)}
+#hub-overlay .hub-go{border-radius:0;transform:skewX(-8deg);font-style:italic}
+#hub-overlay .hub-go:hover{filter:none;transform:skewX(-8deg) scale(1.03)}
