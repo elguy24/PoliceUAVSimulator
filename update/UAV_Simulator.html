@@ -6117,9 +6117,11 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       DYN.peak = Math.min(240, Math.max(60, (DYN.peak || 60) * 0.995, fps)); const lo = Math.max(48, DYN.peak * 0.72), hi = Math.max(57, DYN.peak * 0.9);
       // PERF: lowering the resolution only helps when the GPU is the limit. If the last drop bought less than ~12% fps the scene is CPU-bound (draw calls / skinning), so restore the sharpness and stop trying for 90 s
       if (DYN.probe) { const pr = DYN.probe; DYN.probe = null; if (fps < pr.fps * 1.12) { k = pr.k; DYN.cpuUntil = now + 90000; DYN.good = 0; } }
-      else if (fps < lo && k > 0.6 && now > (DYN.cpuUntil || 0)) { DYN.probe = { k, fps }; k = Math.max(0.6, k - (fps < lo * 0.66 ? 0.15 : 0.08)); DYN.good = 0; }
-      else if (fps > hi) { if (++DYN.good >= 3 && k < 1) { k = Math.min(1, k + 0.05); DYN.good = 0; } } else DYN.good = 0;
-      if (k !== DYN.k) { DYN.k = k; renderer.setPixelRatio(gfxPR()); renderer.setSize(window.innerWidth, window.innerHeight); }
+      // PERF (stutter): every resolution change re-allocates the canvas buffers = a visible hitch. Hysteresis: 2 low windows to drop, ~9 s of headroom to climb,
+      // at least 6 s between changes, and no climbing for 2 min after a climb was followed by a drop (ping-pong around the threshold)
+      else if (fps < lo && k > 0.6 && now > (DYN.cpuUntil || 0)) { if (++DYN.low >= 2 && now - (DYN.chg || 0) > 6000) { if (DYN.up && now - DYN.up < 20000) DYN.noUp = now + 120000; DYN.probe = { k, fps }; k = Math.max(0.6, k - (fps < lo * 0.66 ? 0.15 : 0.08)); DYN.good = 0; DYN.low = 0; } }
+      else if (fps > hi) { DYN.low = 0; if (++DYN.good >= 6 && k < 1 && now > (DYN.noUp || 0) && now - (DYN.chg || 0) > 6000) { k = Math.min(1, k + 0.05); DYN.good = 0; DYN.up = now; } } else { DYN.good = 0; DYN.low = 0; }
+      if (k !== DYN.k) { DYN.k = k; DYN.chg = now; renderer.setPixelRatio(gfxPR()); renderer.setSize(window.innerWidth, window.innerHeight); }
     }
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: gfx.aa !== undefined ? !!gfx.aa : !WEAK_GPU, stencil: true, powerPreference: 'high-performance' });   // PERF: 4x MSAA is a big bandwidth cost on integrated GPUs; it is off there by default (gfx.aa, applied at start-up)
     if (GFX_AUTO) setTimeout(() => showToast(GFX_AUTO === 'laptop' ? 'זוהה כרטיס מסך משולב: הופעלה איכות "נייד" להרצה חלקה (אפשר לשנות בתפריט הגרפיקה)' : 'זוהה רינדור בתוכנה: הופעלה איכות נמוכה'), 2500);
@@ -18079,7 +18081,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function pipDims(r) { const pr = renderer.getPixelRatio(); return [Math.max(2, Math.round(r.width * pr)), Math.max(2, Math.round(r.height * pr)), pr]; }
     function pipReuse(r, H) {
       PIPS.n++; const [w, h] = pipDims(r); if (!PIPS.ok || !PIPS.tex || PIPS.w !== w || PIPS.h !== h) return false;
-      if (PIPS.n % (DYN.peak > 100 ? 3 : 2) === 0) return false;
+      if (shFrameN % (DYN.peak > 100 ? 3 : 2) === 1) return false;   // PERF (frame pacing): the PiP re-renders on the frames WITHOUT the shadow-map update, so heavy passes don't pile up on one frame
       PIPS.mat.uniforms.t.value = PIPS.tex; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(PIPS.scene, PIPS.cam); renderer.autoClear = ac; return true;
     }
     function pipSnap(r, H) {
