@@ -10979,10 +10979,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // cable, hook and crate hang from a pendulum pivot at the module (see fcStep)
         const sw = new THREE.Group(); sw.position.set(0, -0.45, 0); tgt.add(sw);
         const keep = tgt; tgt = sw;
-        const cable = dp(new THREE.CylinderGeometry(0.009, 0.009, 1, 6), mat(0xd9b01c, 0.6, 0), 0, 0, 0); cable.castShadow = false;
+        const cable = dp(new THREE.CylinderGeometry(0.009, 0.009, 1, 6), mat(0xd9b01c, 0.6, 0), 0, 0, 0); cable.castShadow = false; cable.visible = false; cable.scale.y = 0.001;
         const hook = new THREE.Group(); sw.add(hook); tgt = hook;
         dp(B(0.07, 0.13, 0.07, 0.015), mO, 0, -0.03, 0); dp(new THREE.TorusGeometry(0.05, 0.011, 8, 18, Math.PI * 1.5), M.darkMetal, 0, -0.13, 0, 0, Math.PI / 2, Math.PI * 0.75);
-        const crate = new THREE.Group(); sw.add(crate); tgt = crate;
+        const crate = new THREE.Group(); crate.visible = false; sw.add(crate); tgt = crate;
         dp(B(0.55, 0.36, 0.62, 0.02), mCr, 0, 0, 0); dp(B(0.56, 0.05, 0.63, 0.01), mO, 0, 0.06, 0); dp(B(0.2, 0.03, 0.04, 0.01), M.black, 0, 0.19, 0);
         [-1, 1].forEach(sx => dp(B(0.012, 0.2, 0.3, 0.004), M.black, sx * 0.28, -0.02, 0));
         tgt = keep;
@@ -13343,7 +13343,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const _fcQ = new THREE.Quaternion(), _fcV = new THREE.Vector3(), _fcD = new THREE.Vector3(), _fcDown = new THREE.Vector3(0, -1, 0);
     function fcStep(dt) {
       const on = state.droneId === 'fc100' && !state.inHub; fcBar(on); fcxUi(on);
-      const FC = fcS(); if (!on || !FC.sw) return;
+      const FC = fcS(); if (!FC.sw) return;
+      if (!on) { FC.cable.visible = false; FC.crate.visible = false; FC.hook.position.set(0, FC.g.drop ? 0 : -0.02, 0); FC.hook.visible = FC.hookAlways; FC.sw.quaternion.identity(); return; }   // hub / menu: payload stowed, nothing through the airframe
       if (FC.crate && FC.crate.userData.cid !== FC.type && !FC.pax) fcSetCargo(FC.type || 'box', FC.kg);
       const spec = DRONE_SPECS.fc100; if (!FC.b) FC.b = { a: spec.accelGain, br: spec.brakeGain, ar: spec.angResp, v: Object.assign({}, spec.maxSpeed) };
       // winch: cable 0–30 m, 1.2 m/s in, 1.5 m/s out
@@ -19093,7 +19094,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         camera.position.set(px, H.y, pz);
         H.look.lerp(_v3.set(cx, craft.pos.y + 0.6, cz), H.first ? 1 : Math.min(1, dt * 1.5)); H.first = false;
         camera.lookAt(H.look);
-        updateRotorSound(null, camera.position, dt);
+        updateRotorSound(null, camera.position, dt); fcStep(dt);
       } else {
         stepEmergencies(dt); stepPilot(dt);
         updateMovers(dt); realPeopleStep(dt);
