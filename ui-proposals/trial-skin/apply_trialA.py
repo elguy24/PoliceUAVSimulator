@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Apply menu skin A + rhythmic hub music to a simulator HTML (source base or Chrome build).
+usage: apply_trialA.py in.html out.html   (files skin.css, skin.js, imgs.json, music_new.js sit next to this script)"""
+import sys, os
+d = os.path.dirname(os.path.abspath(__file__)); r = lambda n: open(os.path.join(d, n), encoding='utf8').read()
+s = open(sys.argv[1], encoding='utf8').read()
+assert s.count('</body>') == 1
+a = s.index('const MUS_F = n =>'); b = s.index('    function hubMusic(on)'); assert 0 < b - a < 9000
+s = s[:a] + r('music_new.js').rstrip('\n') + '\n' + s[b:]
+for o, n in [("MUS.lp.frequency.value = 2600;", "MUS.lp.frequency.value = 9500;"), ("MUS.vol * 0.55 : 0", "MUS.vol * 0.9 : 0"),
+ ("MUS.bus = ctx.createGain(); MUS.bus.gain.value = 1; MUS.bus.connect(MUS.lp); MUS.bus.connect(MUS.rev);",
+  "MUS.bus = ctx.createGain(); MUS.bus.gain.value = 1; MUS.bus.connect(MUS.lp); MUS.bus.connect(MUS.rev);\n      MUS.dry = ctx.createGain(); MUS.dry.gain.value = 1; MUS.dry.connect(MUS.lp); MUS.rev.gain.value = 0.35;\n      MUS.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = MUS.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }")]:
+    assert s.count(o) == 1, o; s = s.replace(o, n)
+js = r('skin.js').replace('__IMGS__', r('imgs.json')).replace('</script', '<\\/script')
+s = s.replace('</body>', '<style id="ui-trial-a">\n' + r('skin.css') + '</style>\n<script id="ui-trial-a-js">\n' + js + '\n</script>\n</body>')
+open(sys.argv[2], 'w', encoding='utf8').write(s); print('ok')
