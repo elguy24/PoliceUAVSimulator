@@ -1,7 +1,7 @@
 {
- "version": "1.9.98",
+ "version": "1.9.99",
  "html": "UAV_Simulator.html",
- "sha256": "3ce8199aa6c7cb0a69c6cfe658d5cc258c321449e13a025fb3b6a1c2daa168d7",
- "size": 54048447,
- "notes": "מסך משימות כמו בעיצוב, תמונות רחפנים ממורכזות ותצוגה פרונטלית"
+ "sha256": "d523a5f97aedd95fd03a009d3e78e6dae7c50b5be60d2ff2b91894e7f3ef0f39",
+ "size": 54048565,
+ "notes": "שם הרחפן ברקע גם במסך בחירת הרחפן"
 }
