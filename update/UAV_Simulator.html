@@ -17043,11 +17043,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     });
 
     // PERF: auto-tune. Measures the real FPS of THIS computer, then lowers the cheapest-to-lose settings one by one until it reaches the target.
-    let autoTuning = false;
-    document.getElementById('gfx-auto').addEventListener('click', async () => {
+    let autoTuning = false, autoDone = false, lowN = 0;   // autoDone: the automatic pass runs once per session
+    async function runAutoTune(auto) {
       if (autoTuning) return;
       if (state.inHub) { showToast('הכוונון האוטומטי נמדד בתוך טיסה: התחל טיסה חופשית ולחץ שוב'); return; }
-      autoTuning = true; closeModal('modal-gfx');
+      autoTuning = true; closeModal('modal-gfx'); if (auto) showToast('המחשב רץ מתחת ל-38 FPS, מכוונן אוטומטית את הגרפיקה...');
       const TARGET = 50, wait = ms => new Promise(r => setTimeout(r, ms)), keep = Object.assign({}, gfx), wasDyn = gfx.dyn; gfx.dyn = false;
       const measure = async () => { await wait(1800); const v = []; for (let i = 0; i < 6; i++) { await wait(520); v.push(lastFps); } v.sort((a, b) => a - b); return (v[2] + v[3]) / 2; };
       const steps = [['environment reflections (drone only)', { env: false }], ['ambient occlusion', { ao: false }], ['shadow range', { sdist: 45 }], ['resolution 75%', { res: 0.75 }], ['PiP window', { pip: 0 }], ['clouds', { clouds: false }], ['resolution 65%', { res: 0.65 }],
@@ -17065,7 +17065,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try { fillGfx(gfx); } catch (e) {}
       autoTuning = false;
       showToast(done.length ? 'כוונון הסתיים: ' + Math.round(f) + ' FPS. שינויים: ' + done.length + ' (' + done.join(', ') + '). אפשר לשנות בתפריט הגרפיקה.' : 'כבר ' + Math.round(f) + ' FPS, אין צורך בשינוי.');
-    });
+    }
+    document.getElementById('gfx-auto').addEventListener('click', () => runAutoTune(false));
 
     // ---------- RC modal ----------
     function toggleOA() {
@@ -18090,7 +18091,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.inHub || HUBF.n % 2 === 0) renderFrame();
       if (state.snap) { state.snap = false; shoot(); }
       fpsN++; fpsT += dt; fpsRN++;
-      { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS'; } }   // wall-clock FPS (dt is clamped, so it over-reads when slow)
+      { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS';
+        if (!state.inHub && !autoDone && !autoTuning && lastFps < 38 && performance.now() > 25000) { if (++lowN >= 16) { autoDone = true; runAutoTune(true); } } else if (lastFps >= 38) lowN = 0; } }   // wall-clock FPS (dt is clamped, so it over-reads when slow)
       if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
         fpsN = 0; fpsT = 0;
