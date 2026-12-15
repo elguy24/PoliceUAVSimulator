@@ -14649,6 +14649,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (state.emg.video || state.linkVid || (pc === gimbalCam && state.dmg.gimbal <= 0.05)) { renderer.setClearColor(0x000000, 1); renderer.clear(); }
           else if (pc === gimbalCam && state.lens === 'thermal') renderThermal(pc, r.left, H - r.bottom, r.width, r.height);
           else if (pipReuse(r, H)) { /* PERF: drawn from the last PiP snapshot (see pipReuse) */ }
+          else if (WEAK_GPU && pipLow(r, H, pc)) { /* PERF: weak GPU: PiP drawn at half size into a texture, then scaled up */ }
           else { const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false; renderer.render(scene, pc); decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au; pipSnap(r, H); }   // PERF: no grass tufts / fronds in the small inset (hundreds of draw calls, invisible at that size)
           renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
           gimbalCam.aspect = W / H; gimbalCam.updateProjectionMatrix(); fpvCam.aspect = W / H; fpvCam.updateProjectionMatrix();
@@ -18170,10 +18171,26 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (shFrameN % (DYN.peak > 100 || WEAK_GPU ? 3 : 2) === 1) return false;   // PERF (frame pacing): the PiP re-renders on the frames WITHOUT the shadow-map update, so heavy passes don't pile up on one frame
       PIPS.mat.uniforms.t.value = PIPS.tex; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(PIPS.scene, PIPS.cam); renderer.autoClear = ac; return true;
     }
+    function pipLow(r, H, pc) {   // PERF (weak / integrated GPUs, fill-bound): render the inset at half resolution (1/4 of the pixels) into a render target, then blit it with the PiP quad
+      try {
+        const [w, h] = pipDims(r), lw = Math.max(2, Math.round(w / 2)), lh = Math.max(2, Math.round(h / 2));
+        if (!PIPS.rt || PIPS.rt.width !== lw || PIPS.rt.height !== lh) {
+          if (PIPS.rt) PIPS.rt.dispose(); if (PIPS.tex && !PIPS.tex.isRenderTargetTexture) PIPS.tex.dispose();
+          PIPS.rt = new THREE.WebGLRenderTarget(lw, lh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+          PIPS.rt.texture.encoding = renderer.outputEncoding; PIPS.rt.texture.isRenderTargetTexture = true;   // same output encoding as the screen → the same shader programs (no recompile)
+        }
+        const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false;
+        renderer.setScissorTest(false); renderer.setRenderTarget(PIPS.rt); renderer.clear(); renderer.render(scene, pc); renderer.setRenderTarget(null);
+        decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au;
+        renderer.setScissorTest(true); renderer.setScissor(r.left, H - r.bottom, r.width, r.height); renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
+        PIPS.tex = PIPS.rt.texture; PIPS.w = w; PIPS.h = h; PIPS.ok = true;
+        PIPS.mat.uniforms.t.value = PIPS.tex; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(PIPS.scene, PIPS.cam); renderer.autoClear = ac; return true;
+      } catch (e) { PIPS.ok = false; renderer.setRenderTarget(null); return false; }
+    }
     function pipSnap(r, H) {
       try {
         const [w, h, pr] = pipDims(r);
-        if (!PIPS.tex || PIPS.w !== w || PIPS.h !== h) { if (PIPS.tex) PIPS.tex.dispose(); const t = new THREE.DataTexture(new Uint8Array(w * h * 3), w, h, THREE.RGBFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; PIPS.tex = t; PIPS.w = w; PIPS.h = h; }
+        if (!PIPS.tex || PIPS.tex.isRenderTargetTexture || PIPS.w !== w || PIPS.h !== h) { if (PIPS.tex && !PIPS.tex.isRenderTargetTexture) PIPS.tex.dispose(); const t = new THREE.DataTexture(new Uint8Array(w * h * 3), w, h, THREE.RGBFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; PIPS.tex = t; PIPS.w = w; PIPS.h = h; }
         PIPS.v2.set(Math.round(r.left * pr), Math.round((H - r.bottom) * pr)); renderer.copyFramebufferToTexture(PIPS.v2, PIPS.tex); PIPS.ok = true;
       } catch (e) { PIPS.ok = false; }
     }
