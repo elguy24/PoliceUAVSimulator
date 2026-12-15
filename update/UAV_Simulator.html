@@ -6101,8 +6101,9 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const rs = gfx.res > 0 ? gfx.res : 1, base = Math.min(gfx.dyn !== false ? 2 : 3, (window.devicePixelRatio || 1) * rs);
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
       // scaled up by CSS; the HUD / text stay sharp because they are HTML. Raise "res" in the graphics menu for a sharper (slower) picture.
-      const cap = Math.sqrt(3.7e6 * rs * rs / Math.max(1, window.innerWidth * window.innerHeight));
-      if (typeof state !== 'undefined' && state.inHub) return Math.max(0.35, Math.min(base, cap) * 0.5);   // PERF: the menu background sits under a dark blurred overlay
+      const cap = Math.sqrt((WEAK_GPU ? 1.4e6 : 3.7e6) * rs * rs /   // PERF: integrated GPUs are fill-bound (measured: res 60% = +55% fps on a Radeon 680M), so they get a ~1.4 Mpx cap
+         Math.max(1, window.innerWidth * window.innerHeight));
+      if (typeof state !== 'undefined' && state.inHub) return Math.max(0.3, Math.min(base, cap) * (WEAK_GPU ? 0.4 : 0.5));   // PERF: the menu background sits under a dark blurred overlay
       return Math.max(0.5, Math.min(base, cap) * (gfx.dyn !== false ? DYN.k : 1));
     }
     function applyPR() { const pr = gfxPR(); if (Math.abs(renderer.getPixelRatio() - pr) > 1e-3) { renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight); } }
@@ -6741,7 +6742,9 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
     let envDF = 0, hemiEnvAdd = 0;
     function lodStep() {
-      if (!(envDF++ % 90)) droneEnv();   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
+      if (!(envDF++ % 90)) droneEnv();
+      // PERF: a light with intensity 0 still costs every PBR pixel; the drone spot / aux lights leave the scene while they are off
+      if (typeof spotlight !== 'undefined') { const a = spotlight.intensity > 0, b = auxLight.intensity > 0; if (spotlight.visible !== a) spotlight.visible = a; if (auxLight.visible !== b) auxLight.visible = b; }   // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
       for (const e of lodCells) { const d = Math.hypot(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > 60 ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; }
     }
@@ -16720,7 +16723,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const HUBROT = {};   // dId -> 36 frames of a full turn around the aircraft
     function makeDroneThumbs(only, fast) {
       if (!state.inHub) return;
-      const W = 480, Hh = 300, SS = 2;
+      const W = 480, Hh = 300, SS = WEAK_GPU ? 1 : 2;   // PERF: no supersampling of the menu thumbnails on integrated GPUs (4x fewer pixels to render and read back)
       const rt = new THREE.WebGLRenderTarget(W * SS, Hh * SS, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); rt.texture.encoding = THREE.sRGBEncoding;
       // rotation frames: 72 per turn (5 deg steps) rendered at 1.5x supersampling
       const S2 = 1.5, W2 = W * S2, H2 = Hh * S2, rt2 = new THREE.WebGLRenderTarget(W2, H2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); rt2.texture.encoding = THREE.sRGBEncoding;
@@ -16771,7 +16774,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (R2) return true;
         try {
           const c2 = document.createElement('canvas'); c2.width = 480; c2.height = 300;
-          R2 = new THREE.WebGLRenderer({ canvas: c2, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+          R2 = new THREE.WebGLRenderer({ canvas: c2, antialias: !WEAK_GPU, preserveDrawingBuffer: true, powerPreference: 'low-power' });
           R2.setPixelRatio(1); R2.setSize(480, 300, false); R2.outputEncoding = THREE.sRGBEncoding; R2.toneMapping = renderer.toneMapping; R2.toneMappingExposure = renderer.toneMappingExposure;
           R2.shadowMap.enabled = true; R2.shadowMap.type = THREE.PCFSoftShadowMap;
           const sc = new THREE.Scene();
@@ -16788,7 +16791,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       function loop(t) {
         requestAnimationFrame(loop);
-        if (!state.inHub || t - last < 32) return; last = t;
+        if (!state.inHub || t - last < (WEAK_GPU ? 48 : 32)) return; last = t;
         const ids = Object.keys(HUBLIVE); if (!ids.length || !setup() || !R2) return;
         const VH = window.innerHeight;
         for (const id of ids) {
@@ -18111,7 +18114,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       updateDroneLights(now, dt);
       stepWeatherFx(dt); stepFx(dt); stepWash(dt); stepSfx(dt); updateContactShadow();
       updateVisuals(dt);
-      if (!state.inHub || HUBF.n % 2 === 0) renderFrame();
+      if (!state.inHub || HUBF.n % (WEAK_GPU ? 3 : 2) === 0) renderFrame();   // PERF: the world behind the menu is blurred; integrated GPUs draw it every 3rd frame
       if (state.snap) { state.snap = false; shoot(); }
       fpsN++; fpsT += dt; fpsRN++;
       { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS';
