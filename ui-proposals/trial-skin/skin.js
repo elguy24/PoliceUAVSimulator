@@ -15,7 +15,7 @@ ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">
 '<div class="axs" id="ax-m"><div class="h2">MISSION<span>בחר משימה</span></div><div class="mgrid"></div><div class="h2 h2s">MAP<span>אזור טיסה</span></div><div class="mmap"></div>'+
 '<div class="brief"><h4>תדריך</h4><b class="bt"></b><p class="bd"></p><div class="bl"></div><div class="bx"></div></div><button class="back bk2" data-a="hub"><span>◀ חזרה</span></button><button class="okm" data-a="hub"><span>✓ אישור</span></button></div>'+
 // DRONE
-'<div class="axs" id="ax-d"><div class="h2">SELECT<span>בחר רחפן</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><img class="ax-hero" alt="">'+
+'<div class="axs" id="ax-d"><div class="h2">SELECT<span>בחר רחפן</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt="">'+
 '<div class="stats"><h2></h2><div class="tag"></div><div class="desc"></div><div class="chips"></div><div class="cams"></div><button class="okb" data-a="go"><span>▶ אישור וטיסה</span></button></div><div class="tiles"></div></div>'+
 // SETTINGS
 '<div class="axs" id="ax-s"><div class="h2">OPTIONS<span>הגדרות</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="set"></div><div class="pv"><img alt=""><i>תצוגה מקדימה של הרחפן שנבחר</i></div></div>';
@@ -39,14 +39,14 @@ function drawMission(){
   m.querySelector('.bt').textContent=cb?cb.textContent.trim():''; const md=$('hub-mdesc'); m.querySelector('.bd').textContent=md?md.textContent.trim():'';
   m.querySelector('.bl').innerHTML=ms.map(b=>'<div class="ml'+(b===cb?' sel':'')+(b.dataset.lock==='1'?' lock':'')+'" data-mis="'+b.dataset.mission+'">'+(b.dataset.lock==='1'?'🔒 ':'')+esc(b.textContent.trim())+'</div>').join('');
 }
-const heroes=[...ax.querySelectorAll('.ax-hero')], H=heroes[0], bigs=ax.querySelectorAll('.big'), nm=ax.querySelector('.ax-name');
+const heroes=[...ax.querySelectorAll('.ax-hero')], H=heroes[0], bigs=ax.querySelectorAll('#ax-h .big'), bigsD=ax.querySelectorAll('#ax-d .big'), nm=ax.querySelector('.ax-name');
 function card(id){const b=ov.querySelector('[data-launch="'+id+'"]');return b&&b.closest('.hub-card')}
 const T=(c,s)=>{const e=c&&c.querySelector(s);return e?e.textContent.trim():''};
 function drawDrone(){
   const id=cur, c=card(id), name=T(c,'.hub-name')||id.toUpperCase(), role=T(c,'.hub-role'), tag=T(c,'.tag');
   H.src=IMG(id);
   nm.querySelector('h1').textContent=name; nm.querySelector('p').textContent=(role?role+' · ':'')+tag;
-  const w=name.split(' '); bigs[0].textContent=w[0]||''; bigs[1].textContent=w.slice(1).join(' ');
+  const w=name.split(' '); [bigs,bigsD].forEach(B=>{B[0].textContent=w[0]||''; B[1].textContent=w.slice(1).join(' ')});
   $('ax-v3').textContent=name;
   const d=$('ax-d'); d.querySelector('.ax-hero').src=IMG(id);
   d.querySelector('h2').textContent=name; d.querySelector('.tag').textContent=(tag||'')+(role?' · '+role:'');
