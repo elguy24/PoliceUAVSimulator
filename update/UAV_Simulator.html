@@ -7890,7 +7890,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const S = ANQ.src.camel; if (!S || g.userData.real || !g.parent) return; g.userData.real = 1;
       const old = new Set(); g.traverse(o => { if (o.isMesh) old.add(o); }); for (let i = thermalObjects.length - 1; i >= 0; i--) if (old.has(thermalObjects[i].mesh)) thermalObjects.splice(i, 1);
       g.children.slice().forEach(c => g.remove(c)); const m = S.scene.clone(), k = S.k * (0.93 + Math.random() * 0.12); m.scale.setScalar(k); m.rotation.y = ANQ.yaw.camel || 0;
-      const coat = ANQ_COAT.camel(); m.traverse(o => { if (o.isMesh) { if (coat[o.material.name]) o.material = coat[o.material.name]; o.castShadow = true; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, animal: true }); } }); g.add(m);
+      const coat = ANQ_COAT.camel(); m.traverse(o => { if (o.isMesh) { if (coat[o.material.name]) o.material = o.isSkinnedMesh ? skinMat(coat[o.material.name]) : coat[o.material.name]; o.castShadow = true; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, animal: true }); } }); g.add(m);
     }
     function propCamels(x, z, n) {
       const P = propMats();
@@ -9128,7 +9128,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), gest: null, gw: 0, acc: 0 };
     }
     // animated animals (Quaternius, CC0): dog, cow and horse replace the built ones once animals.js is in; sheep and goats stay built (no walk clip in the free packs)
-    const ANQ = { st: 0, src: {}, S: { dog: [0.39, 0.29], cow: [1.29, 0.74], horse: [1.26, 0.96], goat: [0.62, 0.41], sheep: [0.56, 0.37], chicken: [0.035, 0], rooster: [0.05, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: Math.PI, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [] };
+    const ANQ = { st: 0, src: {}, S: { dog: [0.129, 0.007], cow: [0.267, 0.01], horse: [0.287, 0.012], goat: [0.638, 0.03], sheep: [0.597, 0.0], chicken: [0.035, 0], rooster: [0.05, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: Math.PI, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [], stride: { cow: 1.6, horse: 1.8, dog: 1.1, goat: 0.8, sheep: 0.8 } };
     // realistic coats: a fur/hide texture sampled triplanar in the mesh's own bind-pose space (so it rides with the skinning), with low-frequency mottling and darker, dusty lower legs
     function furTex() {
       if (ANQ.fur) return ANQ.fur;
@@ -9139,6 +9139,8 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const id = x.getImageData(0, 0, 256, 256), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; } x.putImageData(id, 0, 0);
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (ANQ.fur = t);
     }
+    // r128 compiles the skinning chunk only when material.skinning is set: a coat swapped onto a SkinnedMesh without it renders frozen in the bind pose (animals glided with still legs)
+    function skinMat(m) { if (m.skinning) return m; ANQ.skm = ANQ.skm || new Map(); let s = ANQ.skm.get(m); if (!s) { s = m.clone(); s.skinning = true; s.onBeforeCompile = m.onBeforeCompile; s.customProgramCacheKey = m.customProgramCacheKey; ANQ.skm.set(m, s); } return s; }
     function furMat(hex, o = {}) {
       const key = hex + '|' + JSON.stringify(o); ANQ.mats = ANQ.mats || {}; if (ANQ.mats[key]) return ANQ.mats[key];
       const m = new THREE.MeshStandardMaterial({ map: furTex(), color: lin(hex), roughness: o.rough || 0.92, metalness: 0 });
@@ -9176,13 +9178,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; [].concat(o.material).forEach(m => { m.opacity = 1; m.transparent = false; m.alphaTest = 0; m.roughness = 0.85; m.metalness = 0; }); } }); g.scene.updateMatrixWorld(true);
         const clips = {};
         g.animations.forEach(c => { const n = c.name.split('|').pop().toLowerCase().replace(/^goat_/, '').replace(/[.\d]+$/, ''); if (n === 'idle') clips.idle = c; else if (n === 'walk' || n === 'walking' || (k === 'sheep' && n.includes('action'))) clips.walk = c; else if (n === 'run') clips.run = c; else if (n === 'pecking') clips.peck = c; });
-        // limb motion: exaggerate the leg bones' swing in walk/run about their mean pose (the source clips are timid), so the legs visibly stride
-        const LEG = { cow: /Leg/, horse: /Leg/, dog: /^Bone0(0[89]|1[0-9])$/, goat: /^Bone0(0[7-9]|1[0-8])$/, sheep: /^Bone0(0[7-9]|1[0-8])$/ }[k], GAIN = { cow: 1.5, horse: 1.5, dog: 1.6, goat: 1.8, sheep: 1.8 }[k];
-        if (LEG) ['walk', 'run'].forEach(n => { const c = clips[n]; if (!c) return; c.tracks.forEach(t => {
-          const bn = t.name.split('.')[0]; if (!/\.quaternion$/.test(t.name) || !LEG.test(bn) || /_end$/.test(bn)) return;
-          const v = t.values, N = v.length / 4, m = new THREE.Quaternion(0, 0, 0, 0), q = new THREE.Quaternion(), r = new THREE.Quaternion();
-          for (let i = 0; i < N; i++) { q.fromArray(v, i * 4); if (i && m.dot(q) < 0) { q.x *= -1; q.y *= -1; q.z *= -1; q.w *= -1; } m.x += q.x; m.y += q.y; m.z += q.z; m.w += q.w; } m.normalize(); const mi = m.clone().invert();
-          for (let i = 0; i < N; i++) { q.fromArray(v, i * 4); r.copy(mi).multiply(q); if (r.w < 0) { r.x *= -1; r.y *= -1; r.z *= -1; r.w *= -1; } const a = 2 * Math.acos(Math.min(1, r.w)), s = Math.sin(a / 2); if (s > 1e-5) { r.setFromAxisAngle(new THREE.Vector3(r.x / s, r.y / s, r.z / s), a * GAIN); } q.copy(m).multiply(r).normalize(); q.toArray(v, i * 4); } }); });
         ANQ.src[k] = { scene: g.scene, clips, k: ANQ.S[k][0], lift: ANQ.S[k][1] }; ok(); }, no)))))
       .then(() => { window.ANIMAL_GLB = null; ANQ.st = 2; movers.forEach(animalize); ANQ.camels.forEach(camelize); })
       .catch(e => { ANQ.st = 3; console.warn('animated animals unavailable, keeping the built ones', e); });
@@ -9195,7 +9190,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       g.children.slice().forEach(c => g.remove(c));
       const root = THREE.SkeletonUtils.clone(S.scene), turn = new THREE.Group(); turn.add(root); g.add(turn);
       const k = S.k * (0.92 + Math.random() * 0.14); turn.scale.setScalar(k); if (sk === 'sheep') { turn.scale.x *= 1.35; turn.scale.y *= 1.08; } turn.position.y = S.lift * k / S.k; turn.rotation.y = ANQ.yaw[sk] || 0;   // ANQ.yaw turns each source model so its head leads along the mover's travel direction (−z); checked per species with the head bone (work/anidir.js)
-      const coat = ANQ_COAT[sk] && ANQ_COAT[sk](); root.traverse(o => { if (o.isMesh) { if (coat && coat[o.material.name]) o.material = coat[o.material.name]; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, animal: true }); } });
+      const coat = ANQ_COAT[sk] && ANQ_COAT[sk](); root.traverse(o => { if (o.isMesh) { if (coat && coat[o.material.name]) o.material = o.isSkinnedMesh ? skinMat(coat[o.material.name]) : coat[o.material.name]; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, animal: true }); } });
       const mixer = new THREE.AnimationMixer(root), A = {}; for (const q in S.clips) A[q] = mixer.clipAction(S.clips[q]);
       const first = A.idle || A.walk; if (first) { first.play(); first.time = Math.random() * first.getClip().duration; }
       mv.aq = { mixer, A, cur: A.idle ? 'idle' : 'walk', acc: 0, pk: 0 };
@@ -9224,7 +9219,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let q = sp < 0.08 ? 'idle' : sp > base * 1.8 && Q.A.run ? 'run' : 'walk'; if (!Q.A[q]) q = Q.A.walk ? 'walk' : 'idle';
       if (q === 'idle' && Q.A.peck) { Q.pk -= dt; if (Q.pk < 0) Q.pk = 2 + Math.random() * 5; if (Q.pk < 1.4) q = 'peck'; }   // hens peck
       if (q !== Q.cur) { const to = Q.A[q], from = Q.A[Q.cur]; to.reset().setEffectiveWeight(1).play(); if (from) to.crossFadeFrom(from, 0.3, false); Q.cur = q; }
-      const a = Q.A[q]; a.timeScale = q === 'idle' || q === 'peck' ? (Q.A.idle ? 1 : 0) : THREE.MathUtils.clamp(sp / (q === 'run' ? base * 2.2 : base), 0.4, 2.5);
+      const a = Q.A[q]; a.timeScale = q === 'idle' || q === 'peck' ? (Q.A.idle ? 1 : 0) : ANQ.stride[mv.kind] ? THREE.MathUtils.clamp(sp / (ANQ.stride[mv.kind] * (q === 'run' ? 1.8 : 1)) * a.getClip().duration, 0.3, 4) : THREE.MathUtils.clamp(sp / (q === 'run' ? base * 2.2 : base), 0.4, 2.5);   // ANQ.stride = ground metres per clip cycle: legs step at the pace the animal really moves (no gliding)
       mixStep(Q, Q.mixer, dt, mv.g);
     }
     function humanize(mv) {
