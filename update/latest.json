@@ -1,7 +1,7 @@
 {
- "version": "1.9.109",
+ "version": "1.9.110",
  "html": "UAV_Simulator.html",
- "sha256": "04f420712f9580a5e8917c86325a821c4c6a65f9f550fd72378383a668b20a9c",
- "size": 55099952,
- "notes": "Sentinel G3: גוף עם מרקם עדין, מעבר חלק לתא הסוללה, לוח גימבל מפורט"
+ "sha256": "504c7aab181046e19a5848642f24efd53bd6ccb481437d2c2bc868edad5fca67",
+ "size": 55114660,
+ "notes": "Sentinel G3: עדשות מצלמה עם ציפוי צבעוני"
 }
