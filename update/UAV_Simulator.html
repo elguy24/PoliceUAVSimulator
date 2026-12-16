@@ -18996,7 +18996,51 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (P.fill && k === 0) musRise(t, st * 16, 0.08);
     }
 
-    const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(TAC_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepTac(m, s, t) })), [{ id: 'cinematic', name: CIN_MOODS[0].name, st: 60 / CIN_MOODS[0].bpm / 4, step: (s, t) => musStepCin(CIN_MOODS[0], s, t) }]);
+    // "night rider": an original 80s TV-chase theme in the spirit of the genre (galloping 16th bass, brass fanfare, big snare), with more natural timbres:
+    // a brass section of detuned saws with a filter swell and delayed vibrato, a plucked electric-bass voice, a kick with a beater click, a snare with a tuned body, and humanised timing
+    function musBrass(t, n, dur, vol) {
+      const ctx = MUS.ctx, f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), ld = ctx.createGain(), os = [];
+      f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + 0.07); f.frequency.exponentialRampToValueAtTime(1500, t + 0.35);
+      lfo.frequency.value = 5.3; ld.gain.setValueAtTime(0, t); ld.gain.linearRampToValueAtTime(0, t + 0.25); ld.gain.linearRampToValueAtTime(10, t + 0.6); lfo.connect(ld);
+      [-8, 0, 7].forEach(dt => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = MUS_F(n); o.detune.value = dt + (Math.random() - 0.5) * 4; ld.connect(o.detune); o.connect(f); os.push(o); });
+      const end = t + Math.max(dur, 0.12); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.035); g.gain.setValueAtTime(vol * 0.85, Math.max(t + 0.05, end - 0.08)); g.gain.linearRampToValueAtTime(0.0001, end + 0.06);
+      f.connect(g); g.connect(MUS.bus); os.forEach(o => { o.start(t); o.stop(end + 0.1); }); lfo.start(t); lfo.stop(end + 0.1);
+    }
+    function musEBass(t, n, dur, vol) { musTone(t, n, dur, vol, 'sawtooth', 1400, 0.004, MUS.dry, 0, 260, 1.4); musTone(t, n, dur * 1.2, vol * 0.8, 'triangle', 900, 0.004, MUS.dry); }
+    function musAKick(t, v) { musDrum(t, 115, 48, 0.32, 0.75 * v); musNoise(t, 0.012, 2500, 0.18 * v); }
+    function musASnare(t, v) { musTone(t, 55, 0.11, 0.12 * v, 'triangle', 4000, 0.002, MUS.dry, 0, 1500); musNoise(t, 0.24, 1700, 0.36 * v, true); musNoise(t, 0.06, 5000, 0.12 * v); }
+    function musATom(t, n, v) { musDrum(t, MUS_F(n), MUS_F(n) * 0.6, 0.35, 0.45 * v); }
+    const NR_ST = 60 / 118 / 4, NR_ROOT = [38, 38, 34, 36, 38, 38, 43, 45];
+    // original fanfare: [step in a 2-bar phrase, semitones above D, length in steps]
+    const NR_MEL = [[[0, 7, 6], [6, 10, 2], [8, 12, 6], [14, 10, 2], [16, 8, 4], [20, 7, 4], [24, 5, 3], [27, 7, 5]], [[0, 7, 6], [6, 10, 2], [8, 12, 4], [12, 15, 4], [16, 14, 6], [22, 12, 2], [24, 10, 4], [28, 9, 4]]];
+    function musStepNight(s, t0) {
+      const k = s % 16, bar = Math.floor(s / 16), b8 = bar % 8, ph = Math.floor(bar / 8) % 4, root = NR_ROOT[b8], hum = () => (Math.random() - 0.5) * 0.01, t = t0 + hum(), v = 0.85 + Math.random() * 0.15;
+      // galloping bass: eighth + two sixteenths on every beat
+      if (k % 4 !== 1) musEBass(t, root - 12 + (k % 8 === 6 && ph >= 1 ? 12 : 0), NR_ST * (k % 4 === 0 ? 1.8 : 0.9), (k % 4 === 0 ? 0.2 : 0.15) * v);
+      if (ph >= 1 || bar % 8 >= 4) { if (k === 0 || k === 8 || (k === 10 && ph >= 2)) musAKick(t, v); if (k === 4 || k === 12) musASnare(t, v); }
+      if (ph >= 1 && k % 2 === 0) musNoise(t, k % 4 === 2 ? 0.06 : 0.03, 7500, (k % 4 === 2 ? 0.12 : 0.07) * v);
+      if (k === 0 && (ph === 0 || ph === 3)) musPad(t, [root + 12, root + 15 + (b8 === 7 ? 1 : 0), root + 19], NR_ST * 16, 0.02, 1200);
+      if (ph === 1 && (k === 0 || k === 6 || k === 10)) [0, 7, 12].forEach(i => musBrass(t, root + 12 + i, NR_ST * (k === 0 ? 4 : 2), 0.025));
+      if (ph === 2 || ph === 3) { const ph2 = Math.floor(bar / 2) % 2 === 1 && b8 >= 4 ? 1 : 0, pos = (bar % 2) * 16 + k; NR_MEL[ph2].forEach(m => { if (m[0] === pos) { musBrass(t, 62 + m[1], NR_ST * m[2], 0.05); musBrass(t, 50 + m[1], NR_ST * m[2], 0.03); } }); }
+      if (b8 === 7 && k >= 8 && (ph >= 1)) { if (k % 2 === 0) musATom(t, [57, 55, 52, 48][(k - 8) / 2], v); }
+      if (b8 === 7 && k === 0) musRise(t, NR_ST * 16, 0.06);
+    }
+
+    // 3 synthwave: 100 BPM, E minor – C – G – D (one chord per bar)
+    const SYN_ST = 60 / 100 / 4, SYN = [[40, [0, 3, 7]], [36, [0, 4, 7]], [43, [0, 4, 7]], [38, [0, 4, 7]]], SYN_LEAD = [[24, null, null, null, 22, null, 19, null, 24, null, null, 26, null, 24, null, null], [27, null, null, null, 26, null, 24, null, 22, null, 24, null, 19, null, null, null]];
+    function musStepSynthwave(s, t) {
+      const k = s % 16, bar = Math.floor(s / 16), ph = Math.floor(bar / 8) % 3, c = SYN[bar % 4], root = c[0], ch = c[1];
+      if (ph !== 2 || bar % 2) { if (k % 4 === 0) musKick(t); }
+      if (k === 4 || k === 12) { musNoise(t, 0.22, 1800, 0.34, true); musTone(t, 52, 0.14, 0.12, 'triangle', 3000, 0.003, MUS.dry); }
+      if (k % 2 === 0) musNoise(t, 0.03, 8000, 0.08);
+      musBass(t, root + (k % 4 === 3 ? 12 : 0), SYN_ST * 0.9);
+      if (k === 0) musPad(t, MUS_CH(root + 24, ch), SYN_ST * 16, 0.02, 1500);
+      if (ph >= 1) { const n = root + 24 + ch[[0, 1, 2, 1][(k >> 1) % 4]] + (k % 4 >= 2 ? 12 : 0); if (k % 2 === 0) musLead(t, n, SYN_ST * 1.4, 0.03); }
+      if (ph === 2) { const r = SYN_LEAD[bar % 2][k]; if (r != null) musLead(t, 60 + r - (40 - root) * 0 + (root === 36 ? -4 : 0), SYN_ST * 3, 0.05); }
+      if (bar % 8 === 7 && k === 0) musRise(t, SYN_ST * 16, 0.08);
+    }
+
+    const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(TAC_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepTac(m, s, t) })), [0].map(i => ({ id: 'cin' + i, name: CIN_MOODS[i].name, st: 60 / CIN_MOODS[i].bpm / 4, step: (s, t) => musStepCin(CIN_MOODS[i], s, t) })), [{ id: 'synthwave', name: 'סינת׳ווייב', st: SYN_ST, step: musStepSynthwave }, { id: 'night', name: 'רוכב הלילה', st: NR_ST, step: musStepNight }]);
     MUS.style = (() => { try { const v = parseInt(localStorage.getItem('dji_music_style'), 10); return v >= 0 && v < MUS_STYLES.length ? v : 0; } catch (e) { return 0; } })();
     function musTick() {
       if (!MUS.on || !audioCtx || MUS.ctx !== audioCtx) return;
