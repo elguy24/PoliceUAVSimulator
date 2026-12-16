@@ -13863,7 +13863,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // balance control: extra damping of the swing for a few seconds
       if (FCX.bal > 0) { FCX.bal -= dt; F.p.vx *= Math.exp(-5 * dt); F.p.vz *= Math.exp(-5 * dt); F.p.x *= Math.exp(-2.5 * dt); F.p.z *= Math.exp(-2.5 * dt); }
       // lifting system: the hook lets go by itself once the cargo is on the ground and the sling has gone slack
-      if (FCX.lift && F.attached && !F.pax && state.phase === 'air' && F.L - F.Lv > 1.0) { FCX.slack += dt; if (FCX.slack > 1) { FCX.slack = 0; const kg = F.kg; fcRelease(); if (!F.attached) { FCX.open = 2.5; showToast(`המטען (${kg} ק״ג) על הקרקע והכבל התרופף: הוו נפתח`); } } } else FCX.slack = 0;
+      if (!F.attached) FCX.hung = false; else if (F.L - F.Lv < 0.05) FCX.hung = true;   // cargo has left the ground on a taut sling
+      if (FCX.lift && F.attached && FCX.hung && !F.pax && state.phase === 'air' && F.L - F.Lv > 1.0) { FCX.slack += dt; if (FCX.slack > 1) { FCX.slack = 0; const kg = F.kg; fcRelease(); if (!F.attached) { FCX.open = 2.5; showToast(`המטען (${kg} ק״ג) על הקרקע והכבל התרופף: הוו נפתח`); } } } else FCX.slack = 0;
       if (FCX.open > 0) FCX.open -= dt;
       fcxSnag(F); fcxSnagStep(dt, F);
       if (FCX.dual.lost) { const L = FCX.dual.lost; L.t -= dt; if (L.t <= 0) { FCX.dual.lost = null; const d = document.getElementById('fcx-dlg'); if (d) d.classList.remove('show'); state.rcLostT = 99; logEvent('אף שלט לא לקח שליטה: אל-כשל', 'warn'); setTimeout(() => { state.emg.rc = false; state.rcLostT = 0; fcxStation(L.to); }, 4000); } }
