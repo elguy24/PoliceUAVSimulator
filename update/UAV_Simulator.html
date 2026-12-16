@@ -20016,6 +20016,13 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #ax-s .srow b.on::before{content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:.35em;vertical-align:-.1em;background:#3ddc84;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/100% no-repeat}
 #ax-s .srow b.on{color:#3ddc84}#ax-s .srow b.off{color:#8fa0bd}
 .mt.sel::before{top:auto;bottom:calc(var(--p)*10)}
+/* software update in the top bar */
+#ax-upd{position:relative}#ax-upd .ax-updb svg{width:17px;height:17px}
+#ax-upd .ax-updp{display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:300px;padding:14px 16px;background:linear-gradient(160deg,#121b30,#0b1220);border-top:3px solid #ff8a1f;box-shadow:0 10px 30px #0009;z-index:20;font:500 13px Heebo;color:#e6ecf7}
+#ax-upd.open .ax-updp{display:block}#ax-upd.open .ax-updb{border-color:#ff8a1f}
+#ax-upd #upd-box>span:first-child{display:block;font:700 11px Rubik,Heebo;color:#ff8a1f;letter-spacing:.06em;margin-bottom:6px}
+#ax-upd .adm-btn{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border:0;border-radius:0;font-weight:800;padding:4px 12px}
+#ax-upd input[type=checkbox]{accent-color:#ff8a1f}
 </style>
 <script id="ui-trial-a-js">
 (function(){
@@ -20127,6 +20134,21 @@ const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,s
   document.addEventListener('visibilitychange',start);
   return {pick(){ src=null; if(cv){cv.style.opacity=0; hero.style.opacity=1} shown=false; start() }};
 })();
+
+// ===== software update: out of the graphics window, into the top bar (between the pilot page and the central admin panel) =====
+function updTop(){
+  const box=$('upd-box'), user=$('hub-user'); if(!box||!user)return;
+  let w=$('ax-upd'); if(!w){ w=document.createElement('div'); w.id='ax-upd';
+    w.innerHTML='<button type="button" class="hub-tool ax-updb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span>עדכון גרסה</span></button><div class="ax-updp"></div>';
+    w.querySelector('button').addEventListener('click',e=>{e.stopPropagation(); w.classList.toggle('open')});
+    w.querySelector('.ax-updp').addEventListener('click',e=>e.stopPropagation());
+    document.addEventListener('click',()=>w.classList.remove('open'));
+    new MutationObserver(()=>{w.style.display=box.classList.contains('hidden')?'none':''}).observe(box,{attributes:true,attributeFilter:['class']}); }
+  if(w.previousElementSibling!==user)user.after(w);
+  const p=w.querySelector('.ax-updp'); if(box.parentNode!==p)p.appendChild(box);
+  w.style.display=box.classList.contains('hidden')?'none':'';
+  const v=$('upd-ver'); if(v&&v.textContent)w.querySelector('span').textContent='עדכון גרסה · '+v.textContent.replace(/^גרסה\s*/,'');
+}
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
@@ -20148,8 +20170,8 @@ let wasHidden=ov.classList.contains('hidden');
 new MutationObserver(()=>{const h=ov.classList.contains('hidden'); if(wasHidden&&!h){show('hub');drawDrone();vals()} wasHidden=h}).observe(ov,{attributes:true,attributeFilter:['class']});
 ov.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.kit)setTimeout(()=>{buildTiles();drawDrone()},30)});
 ov.addEventListener('click',()=>setTimeout(vals,60)); ov.addEventListener('change',()=>setTimeout(vals,60));
-dedupeTop(); buildSettings(); refreshSettings(); if(!buildTiles()){}
-const again=()=>{dedupeTop();buildTiles();buildSettings();drawDrone();vals();drawMission()}; drawDrone(); vals(); setTimeout(again,1500); setTimeout(again,5000);
+try{updTop()}catch(e){} dedupeTop(); buildSettings(); refreshSettings(); if(!buildTiles()){}
+const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings();drawDrone();vals();drawMission()}; drawDrone(); vals(); setTimeout(again,1500); setTimeout(again,5000);
 
 // ===== in-game menus: the ☰ simulator menu grouped with icons; duplicates hidden (kept in the DOM: the sim still updates them) =====
 (function igMenu(){
