@@ -1,7 +1,7 @@
 {
- "version": "1.9.108",
+ "version": "1.9.109",
  "html": "UAV_Simulator.html",
- "sha256": "f1050f8024ba1ea7bd5da3cc790d995a768a56e4b9fe91e93b16d935f21e63a6",
- "size": 54809780,
- "notes": "Sentinel G3: הספרות 077 על חזית הכיפה"
+ "sha256": "04f420712f9580a5e8917c86325a821c4c6a65f9f550fd72378383a668b20a9c",
+ "size": 55099952,
+ "notes": "Sentinel G3: גוף עם מרקם עדין, מעבר חלק לתא הסוללה, לוח גימבל מפורט"
 }
