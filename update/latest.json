@@ -1,7 +1,7 @@
 {
- "version": "1.9.103",
+ "version": "1.9.104",
  "html": "UAV_Simulator.html",
- "sha256": "68df96af11981ae63910adbbfcae6df89df2ed1b493d640bd457c2a230d45538",
- "size": 54905723,
- "notes": "תמונת ה-FlyCart בתפריט בלי כבל"
+ "sha256": "8e11a0a4174a0cb0cebe26cfcb008fa2b4bd297118efac9c1ba05570c84a1ae1",
+ "size": 54796611,
+ "notes": "M300 ו-M400 באותו קנה מידה בתפריט"
 }
