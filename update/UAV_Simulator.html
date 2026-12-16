@@ -13452,6 +13452,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       #fcx-sb .au svg { width: 20px; height: 20px; } #fcx-sb .au.g { color: #22c55e; } #fcx-sb .au.b { color: #3b82f6; } #fcx-sb .au.w { color: #fff; }
       #fcx-va { position: fixed; left: 10px; z-index: 29; width: 300px; height: 168px; border-radius: 8px; overflow: hidden; border: 1px solid #ffffff40; pointer-events: auto; }
       #fcx-va canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #fcx-va .vb { position: absolute; top: 4px; right: 5px; display: flex; gap: 4px; direction: ltr; }
+      #fcx-va .vb span { min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(0,0,0,.45); color: #fff; font: 700 15px Arial; cursor: pointer; user-select: none; pointer-events: auto; }
+      #fcx-va .vb span:hover { background: rgba(29,155,240,.8); } #fcx-va .vb .zl { cursor: default; font: 600 12px 'Roboto Condensed', Arial; padding: 0 5px; background: rgba(0,0,0,.35); }
+      #fcx-va .vb .zb { display: none; } #fcx-va.big .vb .zb, #fcx-va.full .vb .zb { display: flex; }
+      #fcx-va.big { border: 2px solid #ffffff70; box-shadow: 0 4px 24px #0008; }
+      #fcx-va.full { border: 0; border-radius: 0; box-shadow: none; z-index: 5; pointer-events: none; } #fcx-va.full .ar, #fcx-va.full .vb { pointer-events: auto; } #fcx-va.full .lb { top: 118px; left: 210px; font-size: 14px; } #fcx-va.full .vb { top: 118px; right: 240px; }
       #fcx-va .ar { position: absolute; color: #fff; font: 700 15px Arial; cursor: pointer; text-shadow: 0 1px 2px #000; user-select: none; padding: 2px 5px; }
       #fcx-va .lb { position: absolute; left: 6px; top: 4px; color: #fff; font: 600 11.5px 'Roboto Condensed', Arial; text-shadow: 0 1px 2px #000; }
       #fcx-warn { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 32; padding: 6px 16px; border-radius: 6px; background: rgba(185,28,28,.9); color: #fff; font: 600 14px Heebo, Arial; direction: rtl; display: none; pointer-events: none; }
@@ -13500,6 +13506,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const menu = document.createElement('div'); menu.id = 'fcx-menu'; document.body.appendChild(menu);
       const va = document.createElement('div'); va.id = 'fcx-va';
       va.innerHTML = `<canvas id="fcx-vac" width="600" height="336"></canvas><span class="lb" id="fcx-val">Vision Assist ↓</span><span class="ar" data-v="up" style="left:50%;top:2px;transform:translateX(-50%)" title="מבט קדימה">⌃</span><span class="ar" data-v="down" style="left:50%;bottom:0;transform:translateX(-50%)" title="מבט מטה (כננת ומטען)">⌄</span>`;
+      va.insertAdjacentHTML('beforeend', '<div class="vb"><span class="zl" id="fcx-vaz">1.0x</span><span class="zb" data-z="-1" title="הקטנת זום (Numpad −)">−</span><span class="zb" data-z="1" title="זום (Numpad +)">+</span><span id="fcx-vasz" title="הגדלת המצלמה התחתונה: קטן / גדול / מסך מלא (Numpad *)">⤢</span></div>');
+      va.querySelector('#fcx-vasz').addEventListener('click', e => { e.stopPropagation(); fcxVaSize(); });
+      va.querySelectorAll('[data-z]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); fcxVaZoom(+el.dataset.z); }));
+      va.addEventListener('wheel', e => { e.preventDefault(); fcxVaZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
       document.body.appendChild(va);
       const warn = document.createElement('div'); warn.id = 'fcx-warn'; document.body.appendChild(warn);
       const sb = document.createElement('div'); sb.id = 'fcx-sb';
@@ -13605,6 +13615,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (c === 'Numpad2' || c === 'Numpad8') { e.preventDefault(); const v = c === 'Numpad2' ? 1 : -1; if (dn) { if (!e.repeat && fcxWinchOk(v > 0 ? 'out' : 'in')) FCX.op.hold = v; } else FCX.op.hold = 0; fcS().hold = FCX.op.hold; }
       else if (dn && !e.repeat && c === 'Numpad5') { e.preventDefault(); fcxHook(); }
+      else if (dn && c === 'NumpadMultiply') { e.preventDefault(); if (!e.repeat) fcxVaSize(); }
+      else if (dn && (c === 'NumpadAdd' || c === 'NumpadSubtract')) { e.preventDefault(); fcxVaZoom(c === 'NumpadAdd' ? 1 : -1); }
       else if (dn && !e.repeat && c === 'Numpad0') { e.preventDefault(); FCX.va.dir = FCX.va.dir === 'down' ? 'up' : 'down'; }
     }
     window.addEventListener('keydown', fcxKey, true); window.addEventListener('keyup', fcxKey, true);
@@ -13836,12 +13848,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), mat); dot.rotation.x = -Math.PI / 2; g.add(dot);
       g.renderOrder = 999; g.traverse(o => { o.renderOrder = 999; o.frustumCulled = false; }); g.visible = false; scene.add(g); fcxAR = g; return g;
     }
+    function fcxVaSize() { const v = FCX.va; v.on = true; v.big = ((v.big || 0) + 1) % 3; showToast(['מצלמה תחתונה: קטנה', 'מצלמה תחתונה: גדולה', 'מצלמה תחתונה: מסך מלא'][v.big]); }
+    function fcxVaZoom(d) { const v = FCX.va; v.z = Math.max(1, Math.min(8, (v.z || 1) * (d > 0 ? 1.25 : 0.8))); if (v.z < 1.05) v.z = 1; }
     function fcxRenderVA(W, H) {
       if (state.droneId !== 'fc100' || state.inHub || !FCX.ui || !document.body.classList.contains('fcx')) { if (FCX.ui) FCX.ui.va.style.display = 'none'; return; }
       const U = FCX.ui, show = FCX.va.on;   // shown even with the PiP off: it is the payload camera (small inset, no grass / fronds) U.va.style.display = show ? 'block' : 'none'; if (!show) return;
       const map = document.getElementById('p2-map'), mr = map && map.getBoundingClientRect();
       // above the map like DJI's Vision Assist, clear of the left button column
-      const ok = mr && mr.width > 10, lx = ok ? Math.max(68, mr.left) : 68, vw = Math.round(Math.max(200, (ok ? mr.right : 310) - lx)), bottom = ok ? (H - mr.top) + 8 : 210, vh = Math.round(Math.min(vw * 0.5625, H - bottom - 228));   // never over the view list
+      const ok = mr && mr.width > 10; let lx = ok ? Math.max(68, mr.left) : 68, vw = Math.round(Math.max(200, (ok ? mr.right : 310) - lx)), bottom = ok ? (H - mr.top) + 8 : 210, vh = Math.round(Math.min(vw * 0.5625, H - bottom - 228));   // never over the view list
+      const big = FCX.va.big || 0; U.va.classList.toggle('big', big === 1); U.va.classList.toggle('full', big === 2);
+      if (big === 1) { vw = Math.round(Math.max(320, Math.min(W * 0.52, W - 500, (H - 190) / 0.5625))); vh = Math.round(vw * 0.5625); lx = Math.round((W - vw) / 2); bottom = H - 104 - vh; }   // large: centred under the payload strip, clear of the operation panel
+      else if (big === 2) { vw = W; vh = H; lx = 0; bottom = 0; }   // full screen: becomes the main view, the HUD stays on top
+      { const cv = U.vac, tw = Math.min(1920, Math.max(300, vw)), th = Math.round(tw * vh / Math.max(1, vw)); if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; } }
       if (U.va._w !== vw || U.va._h !== vh) { U.va._w = vw; U.va._h = vh; U.va.style.width = vw + 'px'; U.va.style.height = vh + 'px'; }
       U.va.style.bottom = bottom + 'px'; U.va.style.left = lx + 'px';
       const r = { x: lx, y: H - bottom - vh, w: vw, h: vh };
@@ -13849,7 +13867,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       euler.setFromQuaternion(craft.quat, 'YXZ');
       fcxCam.position.copy(craft.pos).add(_xA.set(0, -0.62, 0));
       fcxCam.quaternion.setFromEuler(_xE.set(FCX.va.dir === 'down' ? -Math.PI / 2 + 0.001 : -0.42, euler.y, 0, 'YXZ'));
-      fcxCam.fov = FCX.va.dir === 'down' ? 72 : 75; fcxCam.aspect = r.w / r.h; fcxCam.updateProjectionMatrix(); fcxCam.updateMatrixWorld();
+      { const z = FCX.va.z || 1, f0 = FCX.va.dir === 'down' ? 72 : 75; fcxCam.fov = 2 * Math.atan(Math.tan(f0 * Math.PI / 360) / z) * 180 / Math.PI; const zl = document.getElementById('fcx-vaz'), zt = z.toFixed(1) + 'x'; if (zl && zl.textContent !== zt) zl.textContent = zt; } fcxCam.aspect = r.w / r.h; fcxCam.updateProjectionMatrix(); fcxCam.updateMatrixWorld();
       const ar = fcxArMesh(), arv = ar.visible; ar.visible = !FCX.cut && fcS().L > 0.3;
       const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false;
       droneParts(true); const F = fcS(); if (F.sw) { F.sw.visible = true; }   // the cable, hook and cargo stay visible from the belly
