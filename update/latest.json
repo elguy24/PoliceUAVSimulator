@@ -1,7 +1,7 @@
 {
- "version": "1.9.110",
+ "version": "1.9.111",
  "html": "UAV_Simulator.html",
- "sha256": "504c7aab181046e19a5848642f24efd53bd6ccb481437d2c2bc868edad5fca67",
- "size": 55114660,
- "notes": "Sentinel G3: עדשות מצלמה עם ציפוי צבעוני"
+ "sha256": "7880f27c2de644f9d46803075c14848817d820c62af71226b49099279eed4857",
+ "size": 55040576,
+ "notes": "תמונות ה-Sentinel G3 בתפריט עודכנו לדגם החדש"
 }
