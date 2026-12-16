@@ -19041,20 +19041,30 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(TAC_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepTac(m, s, t) })), [0].map(i => ({ id: 'cin' + i, name: CIN_MOODS[i].name, st: 60 / CIN_MOODS[i].bpm / 4, step: (s, t) => musStepCin(CIN_MOODS[i], s, t) })), [{ id: 'synthwave', name: 'סינת׳ווייב', st: SYN_ST, step: musStepSynthwave }, { id: 'night', name: 'רוכב הלילה', st: NR_ST, step: musStepNight }]);
-    MUS.style = (() => { try { const v = parseInt(localStorage.getItem('dji_music_style'), 10); return v >= 0 && v < MUS_STYLES.length ? v : 0; } catch (e) { return 0; } })();
+    // selection: 0..N-1 = one style, N = automatic (default): a new style every ~2.5 minutes, switched on a phrase boundary, never the same twice in a row
+    const MUS_N = MUS_STYLES.length;
+    MUS.sel = (() => { try { const v = parseInt(localStorage.getItem('dji_music_sel'), 10); return v >= 0 && v <= MUS_N ? v : MUS_N; } catch (e) { return MUS_N; } })();
+    MUS.style = MUS.sel < MUS_N ? MUS.sel : Math.floor(Math.random() * MUS_N); MUS.since = 0;
+    function musLabel() { return 'סגנון: ' + (MUS.sel === MUS_N ? 'אוטומטי (' + MUS_STYLES[MUS.style].name + ')' : MUS_STYLES[MUS.style].name); }
     function musTick() {
       if (!MUS.on || !audioCtx || MUS.ctx !== audioCtx) return;
       const ctx = MUS.ctx, now = ctx.currentTime; if (MUS.next < now) MUS.next = now + 0.1;
-      if (MUS.run !== MUS.style) { MUS.run = MUS.style; MUS.step = 0; MUS.next = now + 0.15; }
-      const S = MUS_STYLES[MUS.style];
-      while (MUS.next < now + 0.5) { S.step(MUS.step, MUS.next); MUS.step++; MUS.next += S.st; }
+      if (MUS.run !== MUS.style) { MUS.run = MUS.style; MUS.step = 0; MUS.next = now + 0.15; MUS.since = now; }
+      let S = MUS_STYLES[MUS.style];
+      while (MUS.next < now + 0.5) {
+        if (MUS.sel === MUS_N && MUS.step > 0 && MUS.step % 128 === 0 && now - MUS.since > 150) {   // 8-bar boundary after ~2.5 min: next style
+          let n = Math.floor(Math.random() * (MUS_N - 1)); if (n >= MUS.style) n++; MUS.style = MUS.run = n; MUS.step = 0; MUS.since = now; S = MUS_STYLES[n];
+          const b = document.getElementById('hub-mstyle'); if (b) b.textContent = musLabel();
+        }
+        S.step(MUS.step, MUS.next); MUS.step++; MUS.next += S.st;
+      }
     }
-    function musSetStyle(i) { MUS.style = ((i % MUS_STYLES.length) + MUS_STYLES.length) % MUS_STYLES.length; try { localStorage.setItem('dji_music_style', MUS.style); } catch (e) {} const b = document.getElementById('hub-mstyle'); if (b) b.textContent = 'סגנון: ' + MUS_STYLES[MUS.style].name; if (!audioCtx) initAudio(); hubMusic(state.inHub); }
+    function musSetStyle(i) { MUS.sel = ((i % (MUS_N + 1)) + MUS_N + 1) % (MUS_N + 1); if (MUS.sel < MUS_N) MUS.style = MUS.sel; try { localStorage.setItem('dji_music_sel', MUS.sel); } catch (e) {} const b = document.getElementById('hub-mstyle'); if (b) b.textContent = musLabel(); if (!audioCtx) initAudio(); hubMusic(state.inHub); }
     (() => {
-      // style button next to the music volume (the game-style menu shows it as a row in settings)
+      // style button next to the music volume (the game-style menu shows it as a row in settings); the last choice is "automatic"
       const w = document.getElementById('hub-mvol'); if (!w) return; const host = w.parentNode;
-      const b = document.createElement('button'); b.id = 'hub-mstyle'; b.className = 'hub-tool'; b.title = 'החלפת סגנון המוזיקה בתפריט'; b.textContent = 'סגנון: ' + MUS_STYLES[MUS.style].name;
-      b.addEventListener('click', () => musSetStyle(MUS.style + 1)); host.after(b);
+      const b = document.createElement('button'); b.id = 'hub-mstyle'; b.className = 'hub-tool'; b.title = 'החלפת סגנון המוזיקה בתפריט (או מעבר אוטומטי בין כל הסגנונות)'; b.textContent = musLabel();
+      b.addEventListener('click', () => musSetStyle(MUS.sel + 1)); host.after(b);
     })();
 
 
