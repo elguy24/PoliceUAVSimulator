@@ -5083,7 +5083,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
                 <option value="course3">חישוקים · רמה 3 · מתקדם</option>
                 <option value="course4">חישוקים · רמה 4 · מומחה</option>
               </optgroup>
-              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמיניה באף קבוע</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חלון ומנהרה בטון</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
+              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
               <optgroup label="משימות">
                 
                 <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
@@ -14409,7 +14409,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function setView(v) {
       const spec = DRONE_SPECS[state.droneId];
       if (state.mission === 'screen' && typeof scr !== 'undefined' && scr && !state.inHub) v = 'chase';   // screening test: chase camera only
-      if (typeof drl !== 'undefined' && drl && drl.fpvOnly && !state.inHub) v = 'fpv';   // camera-only drill: the outside view is locked
+      if (typeof drl !== 'undefined' && drl && drl.viewLock && !state.inHub) v = drl.viewLock;   // camera-locked drills (FPV only / chase)
       if (spec.osd === 'gg' && v === 'gimbal') v = 'fpv';
       state.view = v; state.camMode = v === 'gimbal' ? state.lens : v;
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
@@ -16915,14 +16915,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ==================== FLIGHT-SKILL DRILLS (אימוני הטסה) — 10 drills on the concrete test range ====================
     // Each drill builds only into missionGroup (+ mission colliders for hoop poles) and restores wind / night / camera lock in drRestore(), which buildMission() calls first,
     // so a drill never outlives a mission reset, a map change or a return to the hub.
-    const DR_NAMES = { dr1: 'סלאלום עמודים', dr2: 'ריבוע ושמיניה באף קבוע', dr3: 'מסלול נוז-אין', dr4: 'הקפה סביב נקודה', dr5: 'ריחוף מדויק ונחיתה', dr6: 'חלון ומנהרה בטון', dr7: 'מסלול נגד הרוח', dr8: 'טיסה במצלמה בלבד', dr9: 'מסלול לילה', dr10: 'מסלול אקראי' };
+    const DR_NAMES = { dr1: 'סלאלום עמודים', dr2: 'ריבוע ושמינייה — אף בכיוון הטיסה', dr3: 'מסלול נוז-אין', dr4: 'הקפה סביב נקודה', dr5: 'ריחוף מדויק ונחיתה', dr6: 'חיפוש בבית דו-קומתי', dr7: 'מסלול נגד הרוח', dr8: 'טיסה במצלמה בלבד', dr9: 'מסלול לילה', dr10: 'מסלול אקראי' };
     const DR_DESC = {
       dr1: 'שמונה עמודים בשורה. עבור ביניהם בזיגזג: את העמוד הראשון מימין (מזרח), את השני משמאל, וכן הלאה — הכתם הירוק על הקרקע מסמן את הצד. שמור על גובה קבוע של 1.2–5 מ׳. הציון לפי זמן; פגיעה בעמוד, צד שגוי או חריגת גובה מורידים נקודות. בסיום נחת על המנחת.',
-      dr2: 'האף נשאר מופנה צפונה (קדימה) לכל אורך התרגיל, גם כשהרחפן נע הצידה או אחורה. עבור דרך הכדורים: קודם ריבוע, ואחריו צורת 8 סביב שני העמודים. סטייה של יותר מ-25° באף מורידה נקודות. בסיום נחת על המנחת.',
+      dr2: 'האף מוביל את הטיסה: לכל אורך התרגיל הוא חייב לפנות לכיוון התנועה (בלי החלקה הצידה או טיסה אחורה). עבור דרך הכדורים לפי הסדר — קודם ריבוע, ואחריו צורת 8 סביב שני העמודים. הכדור הראשון של כל תרגיל מסומן בטבעת תכלת ובכיתוב. סטייה של יותר מ-30° באף מורידה נקודות. בסיום נחת על המנחת.',
       dr3: 'מסלול של 8 חישוקים בגבהים משתנים. כל הטיסה — האף חייב לפנות לכיוון התנועה (בלי להחליק הצידה או לטוס אחורה). נגיעה בחישוק, החלקה והאטה מורידות נקודות. בסיום נחת על המנחת.',
-      dr4: 'הקף ידנית את המטרה במרכז (רדיוס 15 מ׳, גובה כ-8 מ׳) הקפה שלמה אחת, כשהאף והמצלמה נשארים על המטרה. הציון לפי אחוז הזמן שהיית בתוך המעגל, בגובה ובכיוון הנכון. בסיום נחת על המנחת.',
-      dr5: 'שלב 1: רחף בתוך הקובייה הירוקה 10 שניות ברצף (יציאה מהקובייה מאפסת את הספירה). שלב 2: נחת במרכז המשטח הקטן — כל מטר מהמרכז מוריד נקודות.',
-      dr6: 'עבור דרך החלון הצר שבקיר הבטון, המשך במסדרון הסגור ויצא מהצד השני. מגע בקירות, במסגרת החלון או בתקרה מוריד נקודות. אחרי היציאה — נחת על המנחת.',
+      dr4: 'הקף ידנית את המטרה הזוהרת במרכז הקפה שלמה אחת: מעגל בקוטר 40 מ׳ (רדיוס 20), גובה כ-8 מ׳, כשהאף והמצלמה נשארים על המטרה. הציון לפי אחוז הזמן שהיית בתוך המעגל, בגובה ובכיוון הנכון. בסיום נחת על המנחת.',
+      dr5: 'מצב ATTI (אין החזקת מיקום — הרוח סוחפת) ומצלמת מרדף. רחף בתוך הקובייה הירוקה 30 שניות. כל נגיעה בפאת הקובייה (יציאה ממנה) מורידה נקודות. אחר כך נחת במרכז המשטח הקטן — כל מטר מהמרכז מוריד נקודות.',
+      dr6: 'בית בטון בן שתי קומות, 5 חדרים בכל קומה, עם דלתות בין החדרים ושני גרמי מדרגות (ישר ומעגלי). כנס דרך החלון האמצעי בקיר הקדמי. 4 אנשים מסתתרים בחדרים אקראיים בכל ניסיון — אתר את כולם בקו ראייה (האף ומצלמת המרדף מופנים אליהם). מגע בקירות מוריד נקודות. בסיום נחת על המנחת.',
       dr7: 'אותו מסלול חישוקים, אבל עם רוח צד (ממזרח) שמתחזקת בכל חישוק, עם משבים. פצה על הסחיפה ושמור על הקו. בסיום נחת על המנחת.',
       dr8: 'הטסה דרך המצלמה בלבד: תצוגת FPV ננעלת ואי אפשר לעבור למבט מבחוץ. עבור בחישוקים לפי הסדר ונחת על המנחת.',
       dr9: 'מסלול חישוקים בלילה — החישוקים מוארים בחושך. הדלק את הזרקור (L) או עבור למצלמה התרמית (7) כדי לראות את הדרך. בסיום נחת על המנחת.',
@@ -17025,9 +17025,22 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     const drDisc = (x, z, r, color, op = 0.55) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, terrainHeight(x, z) + 0.05, z); missionGroup.add(m); return m; };
     const drOrb = (x, y, z, i, rad = 0.6) => { const m = new THREE.Mesh(drGeoCache.orb = drGeoCache.orb || new THREE.SphereGeometry(1, 14, 10), i === 0 ? hoopMats.next : hoopMats.todo); m.scale.setScalar(rad); m.position.set(x, y, z); missionGroup.add(m); return m; };
+    function drLabel(txt) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#0b1220dd'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#67e8f9'; x.font = 'bold 30px Rubik, Heebo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 34); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); sp.scale.set(4, 1, 1); return sp; }
+    function drGlow(color, size) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32), col = new THREE.Color(color), rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`; g.addColorStop(0, `rgba(${rgb},0.9)`); g.addColorStop(0.35, `rgba(${rgb},0.35)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.set(size, size, 1); return sp; }
+    function drLos(boxes, a, b) {   // true when the segment a→b crosses no solid box
+      for (const k of boxes) {
+        let t0 = 0, t1 = 1;
+        for (let ax = 0; ax < 3 && t0 <= t1; ax++) {
+          const o = ax === 0 ? a.x : ax === 1 ? a.y : a.z, d = (ax === 0 ? b.x - a.x : ax === 1 ? b.y - a.y : b.z - a.z), lo = ax === 0 ? k.x0 : ax === 1 ? k.y0 : k.z0, hi = ax === 0 ? k.x1 : ax === 1 ? k.y1 : k.z1;
+          if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) t0 = 2; } else { let ta = (lo - o) / d, tb = (hi - o) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
+        }
+        if (t0 <= t1) return false;
+      }
+      return true;
+    }
     function drRestore() {
       const D = drl; if (!D) return; const s = D.sav;
-      if (s) { Object.assign(state.wind, s.wind); state.windSteady = s.steady; if (s.hour !== undefined) { state.hour = s.hour; state.weather = s.weather; applyEnv(true); } }
+      if (s) { Object.assign(state.wind, s.wind); state.windSteady = s.steady; if (s.mode && state.flightMode !== s.mode) setFlightMode(s.mode); if (s.hour !== undefined) { state.hour = s.hour; state.weather = s.weather; applyEnv(true); } }
       drl = null;
     }
     function drWind(kn, gust, dir = 90) { state.windSteady = false; state.wind.dir = dir; state.wind.speed = kn / KN; state.wind.gust = gust / KN; state.wind.vari = 12; }
@@ -17075,99 +17088,151 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const wps = [[-12, -22], [12, -22], [12, -46], [-12, -46], [-12, -22]];
         for (let k = 0; k <= 12; k++) { const t = k * Math.PI / 6; wps.push([16 * Math.sin(t), -74 + 9 * Math.sin(2 * t)]); }
         [[-8, -74], [8, -74]].forEach(([x, z]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 })); c.position.set(DRH.x + x, H + 2.5, DRH.z + z); missionGroup.add(c); });
-        const line = [drHome()];
-        wps.forEach(([dx, dz], i) => { const x = DRH.x + dx, z = DRH.z + dz, o = drOrb(x, H + 4, z, i, 0.7); missionTargets.push({ mesh: o, num: { visible: false }, x, y: H + 4, z }); line.push(new THREE.Vector3(x, H + 4, z)); });
+        const line = [drHome()], starts = { 0: 'התחלת ריבוע', 5: 'התחלת שמינייה' };
+        wps.forEach(([dx, dz], i) => {
+          const x = DRH.x + dx, z = DRH.z + dz, st = starts[i] !== undefined, o = drOrb(x, H + 4, z, i, st ? 1.0 : 0.7);
+          if (st) {   // the first ball of each exercise: bigger, with a cyan halo ring and a label
+            const halo = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.09, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x22d3ee })); halo.position.set(x, H + 4, z); missionGroup.add(halo);
+            const lb = drLabel(starts[i]); lb.position.set(x, H + 6.4, z); missionGroup.add(lb);
+          }
+          missionTargets.push({ mesh: o, num: { visible: false }, x, y: H + 4, z }); line.push(new THREE.Vector3(x, H + 4, z));
+        });
         line.push(drHome()); drGuide(line);
         D.noseT = 0; D.par = 110; D.nWp = wps.length;
         D.upd = (dt, p) => {
           if (D.started) {
             const n = missionTargets.length; hoopMats.next.emissiveIntensity = 0.9 + Math.sin(performance.now() * 0.008) * 0.5;
-            if (!D.land && drAd(drYaw(), 0) > 0.436) D.noseT += dt;
+            if (!D.land) { const v = craft.vel, sp = Math.hypot(v.x, v.z); if (sp > 1.5 && drAd(drYaw(), Math.atan2(v.x, -v.z)) > 0.52) D.noseT += dt; }
             if (state.gateIdx < n) {
               const t = missionTargets[state.gateIdx];
-              if (Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) < 3) { t.mesh.material = hoopMats.done; playTone(880, 0.1); state.gateIdx++; if (state.gateIdx < n) missionTargets[state.gateIdx].mesh.material = hoopMats.next; else { D.land = true; showToast('הריבוע והשמיניה הושלמו — נחת על המנחת'); } }
+              if (Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) < 3) { t.mesh.material = hoopMats.done; playTone(880, 0.1); state.gateIdx++; if (state.gateIdx < n) missionTargets[state.gateIdx].mesh.material = hoopMats.next; else { D.land = true; showToast('הריבוע והשמיניה הושלמו — נחת על המנחת'); } if (state.gateIdx === 5) showToast('ריבוע הושלם — המשך לכדור ההתחלה של השמינייה'); }
             }
             if (D.land && drLanded(D, p)) {
               const over = Math.max(0, D.t - D.par), sc = 100 - Math.max(0, D.noseT - 3) * 3 - over * 0.4;
-              drEnd(sc, sc >= 60, `${D.nWp} נקודות · סטיית אף ${D.noseT.toFixed(0)} שנ׳ · זמן ${D.t.toFixed(0)} שנ׳`, [`זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`, `זמן עם אף שסטה מעל 25°: ${D.noseT.toFixed(1)} שנ׳ (3 שנ׳ ראשונות פטורות, -3 לכל שנייה)`]);
+              drEnd(sc, sc >= 60, `${D.nWp} נקודות · האף לא בכיוון הטיסה ${D.noseT.toFixed(0)} שנ׳ · זמן ${D.t.toFixed(0)} שנ׳`, [`זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`, `זמן שהאף לא פנה לכיוון התנועה (סטייה מעל 30°): ${D.noseT.toFixed(1)} שנ׳ (3 שנ׳ ראשונות פטורות, -3 לכל שנייה)`]);
             }
           }
-          const dev = drAd(drYaw(), 0) * 57.3;
-          return [`נקודה <b>${Math.min(state.gateIdx + 1, D.nWp)}/${D.nWp}</b> · ${state.gateIdx < 5 ? 'ריבוע' : 'שמיניה'}`, D.land ? '🛬 נחת על המנחת לסיום' : `האף חייב לפנות צפונה · סטייה <b style="color:${dev > 25 ? '#f87171' : '#4ade80'}">${dev.toFixed(0)}°</b> · זמן סטייה ${D.noseT.toFixed(0)} שנ׳`];
+          const v = craft.vel, sp = Math.hypot(v.x, v.z), dev = sp > 1.5 ? drAd(drYaw(), Math.atan2(v.x, -v.z)) * 57.3 : 0;
+          return [`נקודה <b>${Math.min(state.gateIdx + 1, D.nWp)}/${D.nWp}</b> · ${state.gateIdx < 5 ? 'ריבוע' : 'שמיניה'}`, D.land ? '🛬 נחת על המנחת לסיום' : `האף מוביל את הטיסה (לכיוון התנועה) · סטייה <b style="color:${dev > 30 ? '#f87171' : '#4ade80'}">${dev.toFixed(0)}°</b> · זמן סטייה ${D.noseT.toFixed(0)} שנ׳`];
         };
       } else if (id === 'dr3') {
         drHoopDrill([[0, -14, 2], [-10, -26, 4.5], [-4, -40, 7], [10, -48, 3], [22, -38, 5.5], [26, -22, 3], [16, -10, 6], [4, -2, 2.5]].map(([a, b, c]) => [a * K, b * K, c]), 2.2 * K, { nose: true, hint: 'האף לכיוון התנועה — בלי החלקה' });
       } else if (id === 'dr4') {
-        const cx = DRH.x, cz = DRH.z - 45, R = 15, AL = 8, mc = new THREE.MeshStandardMaterial({ color: 0x6f7377, roughness: 0.95 });
+        const cx = DRH.x, cz = DRH.z - 50, R = 20, AL = 8, mc = new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.95 });
         const ped = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 3), mc); ped.position.set(cx, H + 0.6, cz); missionGroup.add(ped);
         const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 8), hoopMats.pole); pl.position.set(cx, H + 3.2, cz); missionGroup.add(pl);
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 10), hoopMats.todo); ball.position.set(cx, H + 5.4, cz); missionGroup.add(ball);
-        const ring = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI; ring.push(new THREE.Vector3(cx + Math.cos(a) * R, H + AL, cz + Math.sin(a) * R)); }
-        const lg = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineDashedMaterial({ color: 0x4ade80, dashSize: 1, gapSize: 0.8, transparent: true, opacity: 0.8 })); lg.computeLineDistances(); missionGroup.add(lg);
-        missionTargets.push({ mesh: ball, num: { visible: false }, x: cx, y: H + 5.4, z: cz });
+        const ballM = new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), ball = new THREE.Mesh(new THREE.SphereGeometry(0.8, 18, 12), ballM); ball.position.set(cx, H + 5.6, cz); missionGroup.add(ball);   // glowing magenta target
+        const halo = drGlow(0xff2bd6, 5); halo.position.copy(ball.position); missionGroup.add(halo);
+        const ring = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * 2 * Math.PI; ring.push(new THREE.Vector3(cx + Math.cos(a) * R, H + AL, cz + Math.sin(a) * R)); }
+        const lg = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineDashedMaterial({ color: 0x4ade80, dashSize: 1.2, gapSize: 0.9, transparent: true, opacity: 0.85 })); lg.computeLineDistances(); missionGroup.add(lg);
+        missionTargets.push({ mesh: ball, num: { visible: false }, x: cx, y: H + 5.6, z: cz });
         Object.assign(D, { step: 'goto', sweep: 0, last: 0, ok: 0, n: 0, ot: 0 });
         D.upd = (dt, p) => {
-          const r = Math.hypot(p.x - cx, p.z - cz), alt = p.y - H, rErr = Math.abs(r - R), aErr = Math.abs(alt - AL), nose = drAd(drYaw(), Math.atan2(cx - p.x, -(cz - p.z))) * 57.3, inb = rErr < 3 && aErr < 3 && nose < 30;
+          const r = Math.hypot(p.x - cx, p.z - cz), alt = p.y - H, rErr = Math.abs(r - R), aErr = Math.abs(alt - AL), nose = drAd(drYaw(), Math.atan2(cx - p.x, -(cz - p.z))) * 57.3, inb = rErr < 4 && aErr < 3 && nose < 30;
           if (D.started) {
-            if (D.step === 'goto' && rErr < 3 && aErr < 3.5) { D.step = 'orbit'; D.last = Math.atan2(p.z - cz, p.x - cx); showToast('הקפה התחילה — סובב סביב המטרה והשאר אותה במרכז'); }
+            if (D.step === 'goto' && rErr < 4 && aErr < 3.5) { D.step = 'orbit'; D.last = Math.atan2(p.z - cz, p.x - cx); showToast('הקפה התחילה — סובב סביב המטרה והשאר אותה במרכז'); }
             else if (D.step === 'orbit') {
               D.ot += dt; D.n++; if (inb) D.ok++;
               const a = Math.atan2(p.z - cz, p.x - cx); D.sweep += drWrap(a - D.last); D.last = a;
-              if (Math.abs(D.sweep) >= 2 * Math.PI * 0.97) { D.step = 'done'; D.land = true; ball.material = hoopMats.done; playTone(1174, 0.2); showToast('הקפה הושלמה — נחת על המנחת'); }
+              if (Math.abs(D.sweep) >= 2 * Math.PI * 0.97) { D.step = 'done'; D.land = true; ballM.color.setHex(0x22c55e); playTone(1174, 0.2); showToast('הקפה הושלמה — נחת על המנחת'); }
             }
             if (D.land && drLanded(D, p)) {
-              const frac = D.n ? D.ok / D.n : 0, sc = 100 * frac - Math.max(0, D.ot - 75) * 0.5;
-              drEnd(sc, sc >= 60, `${(frac * 100).toFixed(0)}% מההקפה בטווח · הקפה ${D.ot.toFixed(0)} שנ׳`, [`אחוז הזמן בתוך הרדיוס (±3 מ׳), הגובה (8 ±3 מ׳) והכיוון (אף ±30° אל המטרה): ${(frac * 100).toFixed(0)}%`, `משך ההקפה ${D.ot.toFixed(0)} שנ׳ (יעד עד 75 שנ׳)`]);
+              const frac = D.n ? D.ok / D.n : 0, sc = 100 * frac - Math.max(0, D.ot - 90) * 0.5;
+              drEnd(sc, sc >= 60, `${(frac * 100).toFixed(0)}% מההקפה בטווח · הקפה ${D.ot.toFixed(0)} שנ׳`, [`אחוז הזמן בתוך הרדיוס (±4 מ׳ ממעגל בקוטר 40 מ׳), הגובה (8 ±3 מ׳) והכיוון (אף ±30° אל המטרה): ${(frac * 100).toFixed(0)}%`, `משך ההקפה ${D.ot.toFixed(0)} שנ׳ (יעד עד 90 שנ׳)`]);
             }
           }
-          return [D.step === 'goto' ? 'הגע למעגל הירוק (רדיוס 15 מ׳, גובה 8 מ׳)' : D.step === 'orbit' ? `הקפה <b>${Math.min(100, Math.abs(D.sweep) / (2 * Math.PI) * 100).toFixed(0)}%</b> · בטווח <b>${D.n ? (D.ok / D.n * 100).toFixed(0) : 0}%</b>` : '🛬 נחת על המנחת לסיום', `רדיוס <b style="color:${rErr < 3 ? '#4ade80' : '#f87171'}">${r.toFixed(0)} מ׳</b> · גובה <b style="color:${aErr < 3 ? '#4ade80' : '#f87171'}">${alt.toFixed(0)} מ׳</b> · אף אל המטרה <b style="color:${nose < 30 ? '#4ade80' : '#f87171'}">${nose.toFixed(0)}°</b>`];
+          return [D.step === 'goto' ? 'הגע למעגל הירוק (קוטר 40 מ׳, גובה 8 מ׳)' : D.step === 'orbit' ? `הקפה <b>${Math.min(100, Math.abs(D.sweep) / (2 * Math.PI) * 100).toFixed(0)}%</b> · בטווח <b>${D.n ? (D.ok / D.n * 100).toFixed(0) : 0}%</b>` : '🛬 נחת על המנחת לסיום', `רדיוס <b style="color:${rErr < 4 ? '#4ade80' : '#f87171'}">${r.toFixed(0)} מ׳</b> (יעד 20) · גובה <b style="color:${aErr < 3 ? '#4ade80' : '#f87171'}">${alt.toFixed(0)} מ׳</b> · אף אל המטרה <b style="color:${nose < 30 ? '#4ade80' : '#f87171'}">${nose.toFixed(0)}°</b>`];
         };
       } else if (id === 'dr5') {
-        const bx = DRH.x, bz = DRH.z - 25, bh = 5, hw = 1.6 * K, pad = { x: DRH.x + 10, z: DRH.z - 42 };
-        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(hw * 2, hw * 2, hw * 2)), new THREE.LineBasicMaterial({ color: 0x22c55e })); edges.position.set(bx, H + bh, bz); missionGroup.add(edges);
+        const bx = DRH.x, bz = DRH.z - 25, bh = 5, hw = 2 * K, pad = { x: DRH.x + 10, z: DRH.z - 42 };
+        D.sav.mode = state.flightMode; setFlightMode('ATTI'); D.viewLock = 'chase'; setView('chase'); drWind(3, 1.5, 90);
+        const cm = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, hw * 2, hw * 2), cm); cube.position.set(bx, H + bh, bz); missionGroup.add(cube);
+        const em = new THREE.LineBasicMaterial({ color: 0x4ade80 }), edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(hw * 2, hw * 2, hw * 2)), em); edges.position.copy(cube.position); missionGroup.add(edges);
+        const cg = new THREE.SphereGeometry(0.14, 8, 6), cmat = new THREE.MeshBasicMaterial({ color: 0xbbf7d0 });
+        for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) for (let c = -1; c <= 1; c += 2) { const m = new THREE.Mesh(cg, cmat); m.position.set(bx + a * hw, H + bh + b * hw, bz + c * hw); missionGroup.add(m); }
+        const lb = drLabel('קובייה 30 שנ׳'); lb.position.set(bx, H + bh + hw + 1, bz); missionGroup.add(lb);
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, bh - hw, 6), hoopMats.pole); stem.position.set(bx, H + (bh - hw) / 2, bz); missionGroup.add(stem);
         const base = new THREE.Mesh(new THREE.BoxGeometry(1.7 * K, 0.06, 1.7 * K), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 })); base.position.set(pad.x, H + 0.04, pad.z); missionGroup.add(base);
         const mark = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.28, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf59e0b })); mark.position.set(pad.x, H + 0.09, pad.z); missionGroup.add(mark);
-        missionTargets.push({ mesh: edges, num: { visible: false }, x: bx, y: H + bh, z: bz }, { mesh: base, num: { visible: false }, x: pad.x, y: H, z: pad.z });
-        Object.assign(D, { step: 'hover', hold: 0, exits: 0, inside: false, in0: false, best: 0 }); D.par = 80;
+        missionTargets.push({ mesh: cube, num: { visible: false }, x: bx, y: H + bh, z: bz }, { mesh: base, num: { visible: false }, x: pad.x, y: H, z: pad.z });
+        Object.assign(D, { step: 'hover', hold: 0, touches: 0, in0: false, wasIn: false, tcd: 0 }); D.par = 110;
         D.upd = (dt, p, dR) => {
           const inside = Math.abs(p.x - bx) < hw - dR * 0.5 && Math.abs(p.y - (H + bh)) < hw - dR * 0.5 && Math.abs(p.z - bz) < hw - dR * 0.5;
           if (D.started) {
+            D.tcd -= dt;
             if (D.step === 'hover') {
-              if (inside) { D.hold += dt; D.best = Math.max(D.best, D.hold); edges.material.color.setHex(0xfacc15); } else { if (D.hold > 0.3 && D.in0) D.exits++; D.hold = 0; edges.material.color.setHex(0x22c55e); }
-              if (inside) D.in0 = true;
-              if (D.hold >= 10) { D.step = 'land'; edges.visible = false; stem.visible = false; playTone(1174, 0.2); showToast('ריחוף הושלם — נחת במרכז המשטח הקטן'); }
+              if (inside) { D.in0 = true; D.hold += dt; em.color.setHex(0xfacc15); cm.color.setHex(0xfacc15); } else { em.color.setHex(0x4ade80); cm.color.setHex(0x22c55e); }
+              if (D.in0 && D.wasIn && !inside && D.tcd <= 0) { D.touches++; D.tcd = 1.2; playTone(220, 0.18, 'sawtooth', 0.08); showToast('נגיעה בפאת הקובייה! (+עונש)'); }
+              D.wasIn = inside;
+              if (D.hold >= 30) { D.step = 'land'; cube.visible = edges.visible = stem.visible = lb.visible = false; playTone(1174, 0.2); showToast('ריחוף הושלם — נחת במרכז המשטח הקטן'); }
             } else if (D.step === 'land' && state.phase === 'ground') {
-              const d = Math.hypot(p.x - pad.x, p.z - pad.z), over = Math.max(0, D.t - D.par), sc = 100 - D.exits * 4 - d * 28 - over * 0.4;
-              drEnd(sc, sc >= 60 && d < 1.5, `נחיתה ${d.toFixed(2)} מ׳ מהמרכז · ${D.exits} יציאות מהקובייה · זמן ${D.t.toFixed(0)} שנ׳`, [`מרחק מהמרכז: ${d.toFixed(2)} מ׳ (-28 למטר)`, `יציאות מהקובייה במהלך הריחוף: ${D.exits} (-4 לכל יציאה)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
+              const d = Math.hypot(p.x - pad.x, p.z - pad.z), over = Math.max(0, D.t - D.par), sc = 100 - D.touches * 6 - d * 28 - over * 0.4;
+              drEnd(sc, sc >= 60 && d < 1.5, `נחיתה ${d.toFixed(2)} מ׳ מהמרכז · ${D.touches} נגיעות בפאות · זמן ${D.t.toFixed(0)} שנ׳`, [`מרחק מהמרכז: ${d.toFixed(2)} מ׳ (-28 למטר)`, `נגיעות בפאות הקובייה: ${D.touches} (-6 לכל נגיעה)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
             }
           }
-          return [D.step === 'hover' ? `ריחוף בקובייה <b style="color:${inside ? '#4ade80' : '#f87171'}">${D.hold.toFixed(1)}/10 שנ׳</b>${D.exits ? ` · יציאות ${D.exits}` : ''}` : 'נחיתה על המשטח הקטן', D.step === 'hover' ? 'רחף בתוך הקובייה הירוקה 10 שניות ברצף' : `מרחק מהמרכז <b>${Math.hypot(p.x - pad.x, p.z - pad.z).toFixed(1)} מ׳</b> · נחת בדיוק על הסימון`];
+          return [D.step === 'hover' ? `ריחוף בקובייה <b style="color:${inside ? '#4ade80' : '#f87171'}">${D.hold.toFixed(1)}/30 שנ׳</b>${D.touches ? ` · נגיעות ${D.touches}` : ''}` : 'נחיתה על המשטח הקטן', D.step === 'hover' ? 'מצב ATTI (ללא החזקת מיקום) · מצלמת מרדף · רחף בתוך הקובייה 30 שניות' : `מרחק מהמרכז <b>${Math.hypot(p.x - pad.x, p.z - pad.z).toFixed(1)} מ׳</b> · נחת בדיוק על הסימון`];
         };
       } else if (id === 'dr6') {
-        const mc = new THREE.MeshStandardMaterial({ color: 0x6f7377, roughness: 0.95 }), zw = DRH.z - 28, zE = DRH.z - 28 - 18, ww = 3.2 * K, y0 = 1.4 * K, y1 = y0 + 2.2 * K, iw = ww / 2 + 0.7 * K, ih = y1 + 0.8, Ht = ih + 0.5, B = [];
-        const bx = (a, b, c, d, e, f) => B.push(drBox(DRH.x + a, DRH.x + b, H + c, H + d, e, f, mc));
-        bx(-11, -ww / 2, 0, Ht + 2, zw - 0.4, zw + 0.4); bx(ww / 2, 11, 0, Ht + 2, zw - 0.4, zw + 0.4);   // front wall either side of the window
-        bx(-ww / 2, ww / 2, 0, y0, zw - 0.4, zw + 0.4); bx(-ww / 2, ww / 2, y1, Ht + 2, zw - 0.4, zw + 0.4);   // sill and lintel
-        bx(-iw - 0.5, -iw, 0, Ht, zE, zw - 0.4); bx(iw, iw + 0.5, 0, Ht, zE, zw - 0.4);   // corridor walls
-        bx(-iw - 0.5, iw + 0.5, ih, Ht, zE, zw - 0.4);   // roof slab
-        D.boxes = B; D.stage = 0; D.par = 70;
-        const f = new THREE.Mesh(new THREE.PlaneGeometry(ww, y1 - y0), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); f.position.set(DRH.x, H + (y0 + y1) / 2, zw); missionGroup.add(f);
-        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(2 * iw, ih), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })); f2.position.set(DRH.x, H + ih / 2, zE); missionGroup.add(f2);
-        missionTargets.push({ mesh: f, num: { visible: false }, x: DRH.x, y: H + y1, z: zw }, { mesh: f2, num: { visible: false }, x: DRH.x, y: H + ih / 2, z: zE });
+        // two-storey concrete house: 5 rooms per floor, interior doors, a straight stair (room 1) and a spiral stair (room 5), people hidden at random
+        const S = Math.min(1.8, K), tw = 0.2, xs = [0, 1, 2, 3, 4, 5].map(k => DRH.x - 15 * S + 6 * S * k), zF = DRH.z - 26, zB = zF - 10 * S, zc = (zF + zB) / 2;
+        const h1 = 3.2 * S, sl = 0.4, fl2 = h1 + sl, h2 = fl2 + 3.2 * S, top = h2 + sl, dw = 2.6 * S, dh = 2.4 * S, ww = 3.2 * S, wy0 = 0.9 * S, wy1 = 2.9 * S;
+        const V = [], B = [], CW = 0x6f7276, CF = 0x5e6266;
+        const part = (cx, cy, cz, sx, sy, sz, c, ry = 0) => {
+          V.push({ p: [cx, H + cy, cz], s: [sx, sy, sz], ry, c });
+          const ca = Math.abs(Math.cos(ry)), sa = Math.abs(Math.sin(ry)), ex = (ca * sx + sa * sz) / 2, ez = (sa * sx + ca * sz) / 2;
+          B.push({ x0: cx - ex, x1: cx + ex, y0: H + cy - sy / 2, y1: H + cy + sy / 2, z0: cz - ez, z1: cz + ez });
+        };
+        const box = (x0, x1, y0, y1, z0, z1, c = CW) => part((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c);
+        box(xs[0] - tw, xs[0] + tw, 0, top, zB, zF); box(xs[5] - tw, xs[5] + tw, 0, top, zB, zF);   // end walls
+        box(xs[0], xs[5], 0, top, zB - tw, zB + tw);   // back wall
+        box(xs[0], -ww / 2, 0, h1, zF - tw, zF + tw); box(ww / 2, xs[5], 0, h1, zF - tw, zF + tw); box(-ww / 2, ww / 2, 0, wy0, zF - tw, zF + tw); box(-ww / 2, ww / 2, wy1, h1, zF - tw, zF + tw); box(xs[0], xs[5], h1, top, zF - tw, zF + tw);   // front wall with the entry window in room 3
+        for (let k = 1; k <= 4; k++) [[0, h1], [fl2, h2]].forEach(([a, b]) => { box(xs[k] - tw, xs[k] + tw, a, b, zc + dw / 2, zF); box(xs[k] - tw, xs[k] + tw, a, b, zB, zc - dw / 2); box(xs[k] - tw, xs[k] + tw, a + dh, b, zc - dw / 2, zc + dw / 2); });   // partitions with doors
+        box(xs[0], xs[5], h2, top, zB, zF);   // roof
+        for (const k of [1, 2, 3]) box(xs[k], xs[k + 1], h1, fl2, zB, zF, CF);   // first-floor slab
+        // stair A: straight flight against the back wall of room 1, opening in the slab above it
+        const ax0 = xs[0] + 0.4 * S, ax1 = ax0 + 2.4 * S, az0 = zB + 0.3 * S, az1 = az0 + 5 * S, NA = 16;
+        for (let i = 0; i < NA; i++) { const hh = fl2 * (i + 1) / NA, zr = (az1 - az0) / NA; box(ax0, ax1, 0, hh, az1 - (i + 1) * zr, az1 - i * zr, 0x9a9da0); }
+        box(xs[0], ax0, h1, fl2, zB, zF, CF); box(ax1, xs[1], h1, fl2, zB, zF, CF); box(ax0, ax1, h1, fl2, zB, az0, CF); box(ax0, ax1, h1, fl2, az1, zF, CF);
+        // stair B: spiral round a central column in room 5
+        const scx = xs[4] + 3 * S, scz = zc, NB = 16, hs = 1.8 * S;
+        box(scx - 0.18 * S, scx + 0.18 * S, 0, fl2, scz - 0.18 * S, scz + 0.18 * S, 0xa89a7e);
+        for (let i = 0; i < NB; i++) { const a = i / NB * 2 * Math.PI, r = 0.95 * S, hh = fl2 * (i + 1) / NB; part(scx + Math.cos(a) * r, hh / 2, scz + Math.sin(a) * r, 1.1 * S, hh, 0.55 * S, 0xa89a7e, -a); }
+        box(xs[4], scx - hs, h1, fl2, zB, zF, CF); box(scx + hs, xs[5], h1, fl2, zB, zF, CF); box(scx - hs, scx + hs, h1, fl2, zB, scz - hs, CF); box(scx - hs, scx + hs, h1, fl2, scz + hs, zF, CF);
+        // all concrete parts in one instanced draw call
+        const im = new THREE.InstancedMesh(drGeoCache.box = drGeoCache.box || new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), V.length), mm4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), cc = new THREE.Color();
+        V.forEach((v, i) => { mm4.compose(_dv[0].set(...v.p), qq.setFromAxisAngle(UPV, v.ry), _dv[1].set(...v.s)); im.setMatrixAt(i, mm4); im.setColorAt(i, cc.setHex(v.c)); });
+        im.castShadow = im.receiveShadow = true; im.frustumCulled = false; missionGroup.add(im);
+        D.boxes = B; D.par = 240; D.people = [];
+        // 4 people hidden in random rooms (0-4 ground floor, 5-9 first floor)
+        const rooms = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 4);
+        rooms.forEach(rm => {
+          const k = rm % 5, fl = rm < 5 ? 0 : fl2; let x0 = xs[k] + 1.2 * S, x1 = xs[k + 1] - 1.2 * S;
+          if (k === 0) x0 = ax1 + 0.8 * S; if (k === 4) x1 = xs[4] + 1.1 * S;
+          const x = x0 + Math.random() * Math.max(0, x1 - x0), z = zB + 1.2 * S + Math.random() * (zF - zB - 2.4 * S), pm = personMesh([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0x7c3aed][Math.floor(Math.random() * 5)]);
+          pm.position.set(x, H + fl + 0.02, z); pm.rotation.y = Math.random() * 6.28; missionGroup.add(pm); D.people.push({ m: pm, x, y: H + fl + 1.2, z, found: false });
+        });
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); f.position.set(DRH.x, H + (wy0 + wy1) / 2, zF); missionGroup.add(f);
+        missionTargets.push({ mesh: f, num: { visible: false }, x: DRH.x, y: H + wy1, z: zF });
         D.upd = (dt, p, dR) => {
           if (D.started) {
             drSoft(D, p, dR * 0.9);
-            const pz = D.cp ? D.cp.z : p.z;
-            if (D.stage === 0 && pz > zw && p.z <= zw && Math.abs(p.x - DRH.x) < ww / 2 && p.y - H > y0 && p.y - H < y1) { D.stage = 1; f.material.color.setHex(0x64748b); playTone(880, 0.12); showToast('עברת בחלון — המשך במסדרון והיציאה מהצד השני'); }
-            else if (D.stage === 1 && pz > zE && p.z <= zE) { D.stage = 2; D.land = true; f2.material.color.setHex(0x64748b); playTone(1174, 0.15); showToast('יצאת מהמנהרה — נחת על המנחת'); }
-            state.gateIdx = D.stage;
-            if (D.land && drLanded(D, p)) {
-              const over = Math.max(0, D.t - D.par), sc = 100 - D.hits * 8 - over * 0.5;
-              drEnd(sc, sc >= 60, `${D.hits} מגעים בקירות · זמן ${D.t.toFixed(0)} שנ׳`, [`מגעים בקירות / מסגרת / תקרה: ${D.hits} (-8 לכל מגע)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
+            const fw = _dv[2].set(0, 0, -1).applyQuaternion(craft.quat); fw.y = 0; fw.normalize();
+            D.people.forEach(q => {
+              if (q.found) return; const to = _dv[3].set(q.x - p.x, 0, q.z - p.z), d = to.length();
+              if (d < 12 * S && to.divideScalar(d || 1).dot(fw) > 0.8 && drLos(D.boxes, p, _dv[4].set(q.x, q.y, q.z))) {
+                q.found = true; D.nFound = (D.nFound || 0) + 1; playTone(988, 0.15);
+                const mk = new THREE.Mesh(drGeoCache.orb = drGeoCache.orb || new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e })); mk.scale.setScalar(0.22); mk.position.set(q.x, q.y + 0.9, q.z); missionGroup.add(mk);
+                showToast(`אדם אותר (${D.nFound}/${D.people.length})`); if (D.nFound >= D.people.length) showToast('כל האנשים אותרו — צא ונחת על המנחת');
+              }
+            });
+            if (D.t > 15 && drLanded(D, p)) {
+              const nf = D.nFound || 0, miss = D.people.length - nf, over = Math.max(0, D.t - D.par), sc = 100 - miss * 25 - D.hits * 4 - over * 0.3;
+              drEnd(sc, miss === 0 && sc >= 60, `אותרו ${nf}/${D.people.length} · ${D.hits} מגעים · זמן ${D.t.toFixed(0)} שנ׳`, [`אנשים שלא אותרו: ${miss} (-25 לכל אחד)`, `מגעים בקירות / מסגרות / מדרגות: ${D.hits} (-4 לכל מגע)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
             }
           }
-          return [`${['עבור דרך החלון', 'המשך במסדרון ויצא', 'נחת על המנחת'][D.stage]}${D.hits ? ` · מגעים ${D.hits}` : ''}`, D.stage === 0 ? 'חלון צר בקיר הבטון — כוון למרכזו וחדור פנימה' : D.stage === 1 ? 'מסדרון סגור — שמור על מרכז ויצא מהקצה השני' : '🛬 נחת על המנחת לסיום'];
+          const nf = D.nFound || 0;
+          return [`אותרו <b>${nf}/${D.people.length}</b>${D.hits ? ` · מגעים ${D.hits}` : ''}`, nf >= D.people.length ? '🛬 כולם אותרו — חזור דרך החלון ונחת על המנחת' : 'כנס דרך החלון האמצעי, חפש בעשרת החדרים (שתי קומות, שני גרמי מדרגות) לפי קו ראייה'];
         };
       } else if (id === 'dr7') {
         D.kn0 = 4; D.knMax = 4; drWind(4, 2);
@@ -17176,9 +17241,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           hint: () => `רוח צד ממזרח ${Math.round((state.windNow || 0) * KN)} קשר (עד ${Math.round(D.knMax)}) — פצה על הסחיפה`, extra: d => [`רוח מקסימלית בתרגיל: ${d.knMax.toFixed(0)} קשר`]
         });
       } else if (id === 'dr8') {
-        setView('fpv');
         drHoopDrill([[0, -16, 3], [-8, -30, 4.5], [-2, -46, 6], [12, -54, 4], [24, -44, 5], [22, -26, 3.5], [10, -14, 3]], 2.4 * K, { hint: 'מבט FPV בלבד — אין מבט מבחוץ' });
-        D.fpvOnly = true;
+        D.viewLock = 'fpv';
       } else if (id === 'dr9') {
         showToast('מסלול לילה: הדלק זרקור (L) או מצלמה תרמית (7)');
         drHoopDrill([[0, -12, 2.4], [-7, -24, 4], [-14, -38, 6], [-4, -50, 3.5], [10, -56, 6], [20, -46, 8], [28, -30, 5], [20, -16, 2.4]], 2.0 * K, { hint: 'החישוקים מוארים — הדלק זרקור (L) או תרמית (7)' });
@@ -17195,7 +17259,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function updateDrill(dt) {
       const D = drl; if (!D) return; const p = craft.pos, spec = DRONE_SPECS[state.droneId], dR = 0.42 * (spec.size || 1);
-      if (D.fpvOnly && state.view !== 'fpv' && !state.inHub) setView('fpv');
+      if (D.viewLock && state.view !== D.viewLock && !state.inHub) setView(D.viewLock);
       if (!D.started && state.armed && state.phase === 'air' && state.agl > 0.3) { D.started = true; playTone(988, 0.12); }
       if (D.started && !D.done) { D.t += dt; state.missionTimer = D.t; }
       let hud = ['', ''];
@@ -17653,7 +17717,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמיניה באף קבוע'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חלון ומנהרה בטון'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
     function styleMissionBtns() { const cur = document.getElementById('hub-mission').value; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
     styleMissionBtns();
