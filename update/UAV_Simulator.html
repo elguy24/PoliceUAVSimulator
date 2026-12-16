@@ -22193,11 +22193,11 @@ var qrcode = function() {
       // ---- live camera: the picture of the main canvas, small JPEGs at ~7 fps, only while the phone shows it ----
       const fc2 = document.createElement('canvas'), fx = fc2.getContext('2d');
       window.__phoneFrame = function () {
-        if (!P.info.cam || P.busy) return; const now = performance.now(); if (now - P.fr < 140) return; P.fr = now;
+        if (!P.info.cam || P.busy) return; const now = performance.now(); if (now - P.fr < 66) return; P.fr = now;
         try {
-          const w = 560, h = Math.max(2, Math.round(w * canvas.height / canvas.width)); if (fc2.width !== w || fc2.height !== h) { fc2.width = w; fc2.height = h; }
+          const w = 480, h = Math.max(2, Math.round(w * canvas.height / canvas.width)); if (fc2.width !== w || fc2.height !== h) { fc2.width = w; fc2.height = h; }
           fx.drawImage(canvas, 0, 0, w, h); P.busy = true;
-          fc2.toBlob(b => { if (!b) { P.busy = false; return; } b.arrayBuffer().then(ab => { PH.sendFrame(ab); P.busy = false; }, () => { P.busy = false; }); }, 'image/jpeg', 0.6);
+          fc2.toBlob(b => { if (!b) { P.busy = false; return; } b.arrayBuffer().then(ab => { PH.sendFrame(ab); P.busy = false; }, () => { P.busy = false; }); }, 'image/jpeg', 0.55);
         } catch (e) { P.busy = false; }
       };
       // ---- commands from the phone ----
