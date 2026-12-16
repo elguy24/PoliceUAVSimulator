@@ -13501,6 +13501,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         <button data-o="out" title="שחרור כבל: לחיצה ארוכה (גם ] או החוגה הימנית)">${FCX_IC.rel}<span>Release Cable</span></button>
         <button data-o="in" title="גלילת כבל: לחיצה ארוכה (גם [)">${FCX_IC.ret}<span>Retract Cable</span></button>
         <button data-o="hook" title="פתיחה / סגירה של הוו (F)">${FCX_IC.open}<span id="fcx-hkb">Open Hook</span></button>
+        <button data-o="tap" title="Tap to Fly: הקש על נקודה בתמונה החיה והרחפן יטוס אליה (Esc מבטל)">${FCX_IC.nav}<span>Tap to Fly</span></button>
         <div class="row"><button class="tri" data-o="go" title="טוס לנקודה הנבחרת (Fly to Selected Point)">${FCX_IC.nav}</button><button data-o="add" title="הוספת נקודת סימון במיקום הרחפן (A = העמסה, B = פריקה)"><span id="fcx-addl">Add</span></button></div>`;
       document.body.appendChild(ops);
       const menu = document.createElement('div'); menu.id = 'fcx-menu'; document.body.appendChild(menu);
@@ -13525,7 +13526,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (a === 'out' || a === 'in') {
           const set = v => { const F = fcS(); if (v && !fcxWinchOk(a)) return; F.hold = v; };
           el.addEventListener('pointerdown', () => set(a === 'out' ? 1 : -1)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => set(0)));
-        } else el.addEventListener('click', () => { if (a === 'more') fcxMenu(!FCX.menu); else if (a === 'hook') fcxHook(); else if (a === 'add') fcxAdd(); else if (a === 'go') fcxGo(); });
+        } else el.addEventListener('click', () => { if (a === 'more') fcxMenu(!FCX.menu); else if (a === 'hook') fcxHook(); else if (a === 'add') fcxAdd(); else if (a === 'go') fcxGo(); else if (a === 'tap') fcxTfToggle(); });
       });
       pay.querySelector('#fcx-chute').addEventListener('click', () => fcxChuteAsk());
       sb.querySelector('#fcx-au').addEventListener('click', () => fcxAuth());
@@ -13774,6 +13775,93 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       F.crate.position.y = -F.Lv - F.g.drop - F.g.ch / 2; F.hook.position.y = -F.Lv;
       F.p.x = F.p.z = F.p.vx = F.p.vz = 0;
     }
+
+    // ---- Tap to Fly: tap the live view, a target is placed, Go flies there ----
+    const TF = FCX.tf = { on: false, pt: null, y: 0, cam: null, cv: null, bar: null };
+    function fcxTfCam() { return state.view === 'gimbal' ? gimbalCam : fpvCam; }
+    function fcxTfOn() { return state.droneId === 'fc100' && !state.inHub && state.armed && state.phase === 'air'; }
+    function fcxTfToggle(v) {
+      if (v === undefined) v = !TF.on;
+      if (v && !fcxTfOn()) { showToast('Tap to Fly פועל בטיסה: המרא תחילה'); return; }
+      TF.on = v; if (!v) { TF.pt = null; }
+      if (v) { if (state.view !== 'fpv' && state.view !== 'gimbal') setView('fpv'); showToast('Tap to Fly: הקש על נקודה בתמונה החיה, ואז Go. סטיק מבטל'); djiBeep([[1175, 0.05, 0]]); }
+      fcxTfUi();
+    }
+    function fcxTfRay(sx, sy) {
+      const cam = fcxTfCam(); _mxV2.set(sx / window.innerWidth * 2 - 1, -(sy / window.innerHeight * 2 - 1)); _mxRc.setFromCamera(_mxV2, cam);
+      const o = _mxRc.ray.origin, d = _mxRc.ray.direction, far = 2500, cs = mx4Cands(o.x, o.z, o.x + d.x * far, o.z + d.z * far, 0.5);
+      let t = 0.5, prev = 0;
+      while (t < far) {
+        if (mx4Solid(cs, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) {
+          let lo = prev, hi = t; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (mx4Solid(cs, o.x + d.x * m, o.y + d.y * m, o.z + d.z * m)) hi = m; else lo = m; }
+          return new THREE.Vector3(o.x + d.x * hi, o.y + d.y * hi, o.z + d.z * hi);
+        }
+        prev = t; t += Math.max(0.4, t * 0.012);
+      }
+      return null;
+    }
+    function fcxTfAlt(P) {   // cruise altitude: keep the current one, never below 20 m over the target, climb in 5 m steps over whatever is on the line
+      const ax = craft.pos.x, az = craft.pos.z; let y = Math.max(craft.pos.y, surfaceHeight(P.x, P.z) + 20);
+      const cs = mx4Cands(ax, az, P.x, P.z, 3), cap = terrainHeight(HOME.x, HOME.z) + 150, n = Math.min(80, 8 + Math.ceil(Math.hypot(P.x - ax, P.z - az) / 8));
+      for (let it = 0; it < 30; it++) {
+        let hit = false; for (let i = 1; i <= n && !hit; i++) { const t = i / n; if (mx4Solid(cs, ax + (P.x - ax) * t, y - 2.5, az + (P.z - az) * t)) hit = true; }
+        if (!hit || y >= cap) break; y += 5;
+      }
+      return y;
+    }
+    function fcxTfSpeed() { const F = fcS(); let v = F.attached ? Math.min(12, 10 + 5 * (1 - F.kg / 85)) : 15; if (F.L > 0.5 && !FCX.lift) v = Math.min(v, 6); if (FCX.lift && F.attached) v = Math.min(v, 7); return v; }
+    function fcxTfGo() {
+      if (!TF.pt) return;
+      if (!fcxTfOn()) { showToast('Tap to Fly פועל בטיסה'); return; }
+      const P = TF.pt, y = fcxTfAlt(P), spd = fcxTfSpeed();
+      MX4.fly = { x: P.x, z: P.z, y, p: P }; MX4.flySpd = spd; MX4.poi = null; if (state.track) stopTrack();
+      state.auto = 'flyto'; FCX.going = true; TF.fly = P.clone(); TF.pt = null;
+      const d = Math.hypot(P.x - craft.pos.x, P.z - craft.pos.z);
+      showToast(`Tap to Fly: ${Math.round(d)} מ׳ · גובה ${Math.round(y - terrainHeight(HOME.x, HOME.z))} מ׳ · ${Math.round(spd)} מ/ש${fcS().L > 0.5 && !FCX.lift ? ' (כבל בחוץ: טיסה איטית)' : ''} · סטיק מבטל`); logEvent('Tap to Fly הופעל'); djiBeep([[1175, 0.06, 0], [1568, 0.08, 90]]);
+      fcxTfUi();
+    }
+    function fcxTfEnsure() {
+      if (TF.cv) return;
+      const cv = document.createElement('canvas'); cv.id = 'fcx-tfc'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:29;pointer-events:none'; document.body.appendChild(cv); TF.cv = cv;
+      const bar = document.createElement('div'); bar.id = 'fcx-tfb'; bar.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:32;display:none;gap:8px;align-items:center;padding:7px 10px;border-radius:9px;background:rgba(20,22,26,.78);border:1px solid #ffffff30;color:#fff;font:600 13px Heebo,Arial;direction:rtl';
+      bar.innerHTML = '<span id="fcx-tft"></span><button data-t="go" style="height:34px;padding:0 18px;border:0;border-radius:6px;background:#22c55e;color:#04210e;font:700 14px Arial;cursor:pointer">Go</button><button data-t="x" style="height:34px;padding:0 12px;border:0;border-radius:6px;background:#f8f8f8;color:#111;font:600 13px Arial;cursor:pointer">ביטול</button>';
+      bar.addEventListener('pointerdown', e => e.stopPropagation()); bar.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'go') fcxTfGo(); else fcxTfToggle(false); });
+      document.body.appendChild(bar); TF.bar = bar;
+      document.addEventListener('pointerdown', e => {
+        if (!TF.on || !fcxTfOn() || (state.view !== 'fpv' && state.view !== 'gimbal')) return;
+        if (e.target.closest && e.target.closest('button, .pe, input, select, textarea, #fcx-ops, #fcx-pay, #fcx-menu, #fcx-va, #fcx-sb, #fcx-tfb, #p2')) return;
+        e.stopPropagation(); e.preventDefault();
+        const P = fcxTfRay(e.clientX, e.clientY); if (!P) { showToast('לא נמצאה קרקע בנקודה הזו'); return; }
+        if (TF.pt && Math.hypot(P.x - TF.pt.x, P.z - TF.pt.z) < 6) { fcxTfGo(); return; }   // a second tap on the target = Go
+        TF.pt = P; djiBeep([[1319, 0.04, 0]]); fcxTfUi();
+      }, true);
+      document.addEventListener('keydown', e => { if (e.code === 'Escape' && TF.on) { fcxTfToggle(false); } }, true);
+    }
+    function fcxTfUi() {   // called every UI tick: the target pin on the live picture + the Go bar
+      if (state.droneId !== 'fc100' || state.inHub) { if (TF.cv) { TF.cv.style.display = 'none'; TF.bar.style.display = 'none'; } TF.on = false; TF.pt = null; return; }
+      fcxTfEnsure();
+      if (TF.on && !fcxTfOn()) { TF.on = false; TF.pt = null; }
+      const btn = FCX.ui && FCX.ui.ops.querySelector('[data-o="tap"]'); if (btn) btn.classList.toggle('act', TF.on || !!TF.fly);
+      if (TF.fly && !(state.auto === 'flyto' && FCX.going)) TF.fly = null;
+      const cv = TF.cv, W = window.innerWidth, H = window.innerHeight, show = (TF.pt || TF.fly) && (state.view === 'fpv' || state.view === 'gimbal');
+      cv.style.display = show || TF.on ? '' : 'none';
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+      if (TF.on && !TF.pt && !TF.fly) { x.fillStyle = '#000a'; x.fillRect(W / 2 - 120, H * 0.2, 240, 26); x.fillStyle = '#86efac'; x.font = 'bold 13px Heebo,Arial'; x.textAlign = 'center'; x.fillText('Tap to Fly · הקש על היעד בתמונה', W / 2, H * 0.2 + 17); x.textAlign = 'left'; }
+      const P = TF.pt || TF.fly;
+      if (P && show) {
+        const cam = fcxTfCam(); cam.updateMatrixWorld(); const p = _xB.copy(P).project(cam);
+        if (p.z < 1) {
+          const sx = (p.x + 1) / 2 * W, sy = (1 - p.y) / 2 * H, d = Math.hypot(P.x - craft.pos.x, P.z - craft.pos.z), r = 16 + 5 * Math.sin(performance.now() / 260), col = TF.fly ? '#22c55e' : '#86efac';
+          x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); x.ellipse(sx, sy, r * 1.5, r * 0.6, 0, 0, 7); x.stroke(); x.beginPath(); x.ellipse(sx, sy, r * 0.7, r * 0.28, 0, 0, 7); x.stroke();
+          x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx, sy - 46); x.stroke(); x.fillStyle = col; x.beginPath(); x.moveTo(sx, sy - 46); x.lineTo(sx - 9, sy - 62); x.lineTo(sx + 9, sy - 62); x.closePath(); x.fill();
+          const spd = TF.fly ? (MX4.flySpd || 10) : fcxTfSpeed(), tx = `${Math.round(d)} m · ${Math.max(1, Math.round(d / Math.max(1, spd)))} s`;
+          x.direction = 'ltr'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; const tw = x.measureText(tx).width + 12; x.fillStyle = '#000b'; x.fillRect(sx - tw / 2, sy - 90, tw, 20); x.fillStyle = '#fff'; x.fillText(tx, sx, sy - 75); x.textAlign = 'left';
+        }
+      }
+      const bar = TF.bar; bar.style.display = TF.pt && show ? 'flex' : 'none';
+      if (TF.pt) { const d = Math.hypot(TF.pt.x - craft.pos.x, TF.pt.z - craft.pos.z); document.getElementById('fcx-tft').textContent = `יעד ${Math.round(d)} מ׳ · גובה ${Math.round(fcxTfAlt(TF.pt) - terrainHeight(HOME.x, HOME.z))} מ׳`; }
+    }
     // ---- mark points (Add) and Fly to Selected Point ----
     function fcxAdd() {
       if (state.phase !== 'air' && !state.armed) { /* allowed on the ground too: Add Point with Aircraft */ }
@@ -13928,6 +14016,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       dis('out', chOn || FCX.lift || FCX.cut || F.L >= sp.winchMax - 0.01); dis('in', chOn || FCX.lift || FCX.cut || F.L <= 0.01 || !!FCX.snag); dis('hook', FCX.cut || (FCX.lift && state.phase === 'air' && state.agl > 0.5));
       $('fcx-hkb').textContent = F.attached ? 'Open Hook' : FCX.open > 0 ? 'Close Hook' : 'Open Hook';
       U.ops.querySelector('[data-o="go"]').classList.toggle('act', !!FCX.going);
+      fcxTfUi();
       $('fcx-addl').textContent = FCX.pts.length >= 2 ? `Add · ${FCX.pts[FCX.sel >= 0 ? FCX.sel : 1].n}` : 'Add';
       // warnings
       let w = '';
