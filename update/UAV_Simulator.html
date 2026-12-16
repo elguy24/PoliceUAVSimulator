@@ -18953,7 +18953,50 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (ph === 2 && k === 28 && !m.pulse) musNoise(t, 0.5, 600, 0.22, true);
     }
 
-    const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(CIN_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepCin(m, s, t) })));
+    // tactical family: beats are generated bar by bar from a seeded random source, so the drum pattern never repeats (kick, snare, hats, bass rhythm and lead motif all change every bar; fills close each 8-bar phrase)
+    function musRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const TAC_MOODS = [
+      { name: 'טקטי – מבצע', bpm: 120, seed: 11, roots: [45, 45, 41, 43, 45, 45, 48, 43], scale: [0, 3, 5, 7, 10, 12, 15], dens: 0.55, snare: 'full', hat: 0.7, lead: 'square' },
+      { name: 'טקטי – חדירה', bpm: 104, seed: 23, roots: [38, 38, 39, 38, 36, 38, 41, 39], scale: [0, 1, 3, 5, 7, 8, 12], dens: 0.35, snare: 'half', hat: 0.5, lead: 'sawtooth' },
+      { name: 'טקטי – רדיפה', bpm: 140, seed: 37, roots: [40, 40, 43, 38, 40, 40, 36, 38], scale: [0, 3, 5, 7, 10, 12, 14], dens: 0.8, snare: 'break', hat: 0.9, lead: 'square' },
+      { name: 'טקטי – ניטור', bpm: 92, seed: 53, roots: [43, 43, 46, 41, 43, 43, 39, 41], scale: [0, 2, 3, 7, 10, 12, 14], dens: 0.3, snare: 'rim', hat: 0.45, lead: 'triangle' }
+    ];
+    function musTacBar(m, bar) {
+      const r = musRng(m.seed * 1000 + bar * 7919), p = bar % 8, sec = Math.floor(bar / 8) % 4, fill = p === 7, d = m.dens * (sec === 0 ? 0.6 : sec === 3 ? 0.5 : 1);
+      const P = { kick: [], snare: [], hat: [], bass: [], stab: [], lead: [], open: -1, root: m.roots[p], sec, fill };
+      for (let k = 0; k < 16; k++) {
+        P.kick[k] = (k === 0 && (sec !== 3 || r() < 0.5)) || (k === 8 && r() < 0.55 + d * 0.2) || ([3, 6, 7, 10, 11, 14].indexOf(k) >= 0 && r() < d * 0.35) || (m.snare === 'break' && k === 10 && r() < 0.6);
+        let sn = 0;
+        if (m.snare === 'half') { if (k === 8) sn = 1; } else if (m.snare === 'rim') { if (k === 8 || (k === 14 && r() < 0.3)) sn = 1; } else { if (k === 4 || k === 12) sn = 1; }
+        if (m.snare === 'break' && (k === 7 || k === 15) && r() < 0.35) sn = 0.5;
+        if (k !== 4 && k !== 8 && k !== 12 && r() < d * 0.12) sn = 0.4;   // ghost notes
+        if (fill && k >= 10 && r() < 0.45 + (k - 10) * 0.1) sn = Math.max(sn, 0.6 + (k - 10) * 0.08);
+        P.snare[k] = sn;
+        P.hat[k] = r() < m.hat * (k % 2 === 0 ? 1 : 0.55) ? (k % 4 === 2 ? 1 : 0.55 + r() * 0.3) : 0;
+        P.bass[k] = (k % 2 === 0 ? r() < 0.55 + d * 0.25 : r() < d * 0.3) ? [0, 0, 0, 7, 12, 0, 3, 1][Math.floor(r() * 8)] : null;
+        P.stab[k] = (k === 6 || k === 14 || k === 3 || k === 10) && sec >= 1 && r() < 0.28 + d * 0.2;
+      }
+      P.bass[0] = 0; if (r() < 0.5) P.open = [6, 10, 14][Math.floor(r() * 3)];
+      // lead motif: a new random phrase each 2 bars (notes on random steps, drawn from the mood's scale), only in the upper sections
+      if (sec >= 2) { const rr = musRng(m.seed * 77 + Math.floor(bar / 2) * 131), n = 3 + Math.floor(rr() * 4); let deg = Math.floor(rr() * 4); for (let i = 0; i < n; i++) { const k = (bar % 2) * 0 + Math.floor(rr() * 16); deg = Math.max(0, Math.min(m.scale.length - 1, deg + Math.floor(rr() * 5) - 2)); if (P.lead[k] == null) P.lead[k] = m.scale[deg]; } }
+      return P;
+    }
+    function musStepTac(m, s, t) {
+      const k = s % 16, bar = Math.floor(s / 16), st = 60 / m.bpm / 4;
+      if (k === 0 || !m.cur || m.curBar !== bar) { m.cur = musTacBar(m, bar); m.curBar = bar; }
+      const P = m.cur, root = P.root;
+      if (P.kick[k]) musKick(t);
+      if (P.snare[k]) musNoise(t, m.snare === 'rim' ? 0.06 : 0.15, m.snare === 'rim' ? 2500 : 1500, 0.3 * P.snare[k], true);
+      if (P.hat[k]) musNoise(t, 0.035, 7000, 0.12 * P.hat[k]);
+      if (P.open === k) musNoise(t, 0.12, 6500, 0.1);
+      if (P.bass[k] != null) musBass(t, root + P.bass[k], st * (k % 2 ? 1.2 : 1.8));
+      if (P.stab[k]) musStab(t, [root + 24, root + 27, root + 31], 0.18);
+      if (P.lead[k] != null) musLead(t, root + 24 + P.lead[k], st * 2, 0.04);
+      if (k === 0 && P.sec === 0 && bar % 8 === 0) musTone(t, root + 12, st * 16, 0.02, 'sawtooth', 700, 0.5, MUS.bus);
+      if (P.fill && k === 0) musRise(t, st * 16, 0.08);
+    }
+
+    const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(TAC_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepTac(m, s, t) })), [{ id: 'cinematic', name: CIN_MOODS[0].name, st: 60 / CIN_MOODS[0].bpm / 4, step: (s, t) => musStepCin(CIN_MOODS[0], s, t) }]);
     MUS.style = (() => { try { const v = parseInt(localStorage.getItem('dji_music_style'), 10); return v >= 0 && v < MUS_STYLES.length ? v : 0; } catch (e) { return 0; } })();
     function musTick() {
       if (!MUS.on || !audioCtx || MUS.ctx !== audioCtx) return;
