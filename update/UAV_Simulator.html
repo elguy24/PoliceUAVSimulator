@@ -16922,7 +16922,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       dr3: 'מסלול של 8 חישוקים בגבהים משתנים. כל הטיסה — האף חייב לפנות לכיוון התנועה (בלי להחליק הצידה או לטוס אחורה). נגיעה בחישוק, החלקה והאטה מורידות נקודות. בסיום נחת על המנחת.',
       dr4: 'הקף ידנית את המטרה הזוהרת במרכז הקפה שלמה אחת: מעגל בקוטר 40 מ׳ (רדיוס 20), גובה כ-8 מ׳, כשהאף והמצלמה נשארים על המטרה. הציון לפי אחוז הזמן שהיית בתוך המעגל, בגובה ובכיוון הנכון. בסיום נחת על המנחת.',
       dr5: 'מצב ATTI (אין החזקת מיקום — הרוח סוחפת) ומצלמת מרדף. רחף בתוך הקובייה הירוקה 30 שניות. כל נגיעה בפאת הקובייה (יציאה ממנה) מורידה נקודות. אחר כך נחת במרכז המשטח הקטן — כל מטר מהמרכז מוריד נקודות.',
-      dr6: 'בית בטון בן שתי קומות, 5 חדרים בכל קומה, עם דלתות בין החדרים ושני גרמי מדרגות (ישר ומעגלי). כנס דרך החלון האמצעי בקיר הקדמי. 4 אנשים מסתתרים בחדרים אקראיים בכל ניסיון — אתר את כולם בקו ראייה (האף ומצלמת המרדף מופנים אליהם). מגע בקירות מוריד נקודות. בסיום נחת על המנחת.',
+      dr6: 'בית בטון בן שתי קומות, 5 חדרים בכל קומה, עם דלתות בין החדרים ושני גרמי מדרגות (ישר ומעגלי). כנס דרך החלון האמצעי בקיר הקדמי. 4 אנשים מסתתרים בחדרים אקראיים בכל ניסיון — מאחורי ארונות, מאחורי דלתות פתוחות ובפינות קשות ליד הפתחים. אתר את כולם בקו ראייה (האף ומצלמת המרדף מופנים אליהם). מגע בקירות מוריד נקודות. בסיום נחת על המנחת.',
       dr7: 'אותו מסלול חישוקים, אבל עם רוח צד (ממזרח) שמתחזקת בכל חישוק, עם משבים. פצה על הסחיפה ושמור על הקו. בסיום נחת על המנחת.',
       dr8: 'הטסה דרך המצלמה בלבד: תצוגת FPV ננעלת ואי אפשר לעבור למבט מבחוץ. עבור בחישוקים לפי הסדר ונחת על המנחת.',
       dr9: 'מסלול חישוקים בלילה — החישוקים מוארים בחושך. הדלק את הזרקור (L) או עבור למצלמה התרמית (7) כדי לראות את הדרך. בסיום נחת על המנחת.',
@@ -17199,18 +17199,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         box(scx - 0.18 * S, scx + 0.18 * S, 0, fl2, scz - 0.18 * S, scz + 0.18 * S, 0xa89a7e);
         for (let i = 0; i < NB; i++) { const a = i / NB * 2 * Math.PI, r = 0.95 * S, hh = fl2 * (i + 1) / NB; part(scx + Math.cos(a) * r, hh / 2, scz + Math.sin(a) * r, 1.1 * S, hh, 0.55 * S, 0xa89a7e, -a); }
         box(xs[4], scx - hs, h1, fl2, zB, zF, CF); box(scx + hs, xs[5], h1, fl2, zB, zF, CF); box(scx - hs, scx + hs, h1, fl2, zB, scz - hs, CF); box(scx - hs, scx + hs, h1, fl2, scz + hs, zF, CF);
+        // 4 people hide in random rooms (0-4 ground floor, 5-9 first floor): behind a tall cabinet, behind an open door leaf, or tucked into the corner beside a doorway
+        const plan = [], WOOD = 0x7a5a3a;
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 4).forEach(rm => {
+          const k = rm % 5, fl = rm < 5 ? 0 : fl2, xl = xs[k], xr = xs[k + 1], types = k === 4 ? ['corner'] : k === 0 ? ['door', 'corner', 'cover'] : ['door', 'corner', 'cover'], ty = types[Math.floor(Math.random() * types.length)];
+          const xp = k === 4 ? xl : (k === 0 ? xr : (Math.random() < 0.5 ? xl : xr)), sg = xp === xl ? 1 : -1, zjf = zc + dw / 2, zjb = zc - dw / 2;   // doorway partition, direction into the room, door jambs
+          let x, z, label;
+          if (ty === 'door') {   // door leaf opened 90° into the room, person standing in the pocket behind it
+            box(Math.min(xp, xp + sg * dw), Math.max(xp, xp + sg * dw), fl, fl + dh, zjf + 0.04, zjf + 0.14, WOOD); x = xp + sg * dw * 0.5; z = zjf + 0.55; label = 'מאחורי דלת';
+          } else if (ty === 'cover') {   // tall cabinet standing off the back wall, person squeezed behind it
+            const lo = (k === 0 ? ax1 + 1.3 * S : xl + 1.3 * S), hi = xr - 1.3 * S, cx = lo + Math.random() * Math.max(0, hi - lo);
+            box(cx - 1 * S, cx + 1 * S, fl, fl + 2.2 * S, zB + 1.2 * S, zB + 1.9 * S, WOOD); x = cx; z = zB + 0.7 * S; label = 'מאחורי ארון';
+          } else { x = xp + sg * 0.5; z = zjb - 0.5; label = 'בפינה ליד הדלת'; }
+          plan.push({ x, z, fl, label });
+        });
         // all concrete parts in one instanced draw call
         const im = new THREE.InstancedMesh(drGeoCache.box = drGeoCache.box || new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), V.length), mm4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), cc = new THREE.Color();
         V.forEach((v, i) => { mm4.compose(_dv[0].set(...v.p), qq.setFromAxisAngle(UPV, v.ry), _dv[1].set(...v.s)); im.setMatrixAt(i, mm4); im.setColorAt(i, cc.setHex(v.c)); });
         im.castShadow = im.receiveShadow = true; im.frustumCulled = false; missionGroup.add(im);
         D.boxes = B; D.par = 240; D.people = [];
-        // 4 people hidden in random rooms (0-4 ground floor, 5-9 first floor)
-        const rooms = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 4);
-        rooms.forEach(rm => {
-          const k = rm % 5, fl = rm < 5 ? 0 : fl2; let x0 = xs[k] + 1.2 * S, x1 = xs[k + 1] - 1.2 * S;
-          if (k === 0) x0 = ax1 + 0.8 * S; if (k === 4) x1 = xs[4] + 1.1 * S;
-          const x = x0 + Math.random() * Math.max(0, x1 - x0), z = zB + 1.2 * S + Math.random() * (zF - zB - 2.4 * S), pm = personMesh([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0x7c3aed][Math.floor(Math.random() * 5)]);
-          pm.position.set(x, H + fl + 0.02, z); pm.rotation.y = Math.random() * 6.28; missionGroup.add(pm); D.people.push({ m: pm, x, y: H + fl + 1.2, z, found: false });
+        plan.forEach(q => {
+          const pm = personMesh([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0x7c3aed][Math.floor(Math.random() * 5)]); pm.position.set(q.x, H + q.fl + 0.02, q.z); pm.rotation.y = Math.random() * 6.28; missionGroup.add(pm);
+          D.people.push({ m: pm, x: q.x, y: H + q.fl + 1.2, z: q.z, found: false, label: q.label });
         });
         const f = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); f.position.set(DRH.x, H + (wy0 + wy1) / 2, zF); missionGroup.add(f);
         missionTargets.push({ mesh: f, num: { visible: false }, x: DRH.x, y: H + wy1, z: zF });
@@ -17228,11 +17238,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             });
             if (D.t > 15 && drLanded(D, p)) {
               const nf = D.nFound || 0, miss = D.people.length - nf, over = Math.max(0, D.t - D.par), sc = 100 - miss * 25 - D.hits * 4 - over * 0.3;
-              drEnd(sc, miss === 0 && sc >= 60, `אותרו ${nf}/${D.people.length} · ${D.hits} מגעים · זמן ${D.t.toFixed(0)} שנ׳`, [`אנשים שלא אותרו: ${miss} (-25 לכל אחד)`, `מגעים בקירות / מסגרות / מדרגות: ${D.hits} (-4 לכל מגע)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
+              drEnd(sc, miss === 0 && sc >= 60, `אותרו ${nf}/${D.people.length} · ${D.hits} מגעים · זמן ${D.t.toFixed(0)} שנ׳`, [`אנשים שלא אותרו: ${miss} (-25 לכל אחד)${miss ? ' — הסתתרו: ' + D.people.filter(q => !q.found).map(q => q.label).join(', ') : ''}`, `מגעים בקירות / מסגרות / מדרגות: ${D.hits} (-4 לכל מגע)`, `זמן יעד ${D.par} שנ׳ — חריגה ${over.toFixed(0)} שנ׳`]);
             }
           }
           const nf = D.nFound || 0;
-          return [`אותרו <b>${nf}/${D.people.length}</b>${D.hits ? ` · מגעים ${D.hits}` : ''}`, nf >= D.people.length ? '🛬 כולם אותרו — חזור דרך החלון ונחת על המנחת' : 'כנס דרך החלון האמצעי, חפש בעשרת החדרים (שתי קומות, שני גרמי מדרגות) לפי קו ראייה'];
+          return [`אותרו <b>${nf}/${D.people.length}</b>${D.hits ? ` · מגעים ${D.hits}` : ''}`, nf >= D.people.length ? '🛬 כולם אותרו — חזור דרך החלון ונחת על המנחת' : 'כנס דרך החלון האמצעי וחפש בעשרת החדרים: האנשים מסתתרים מאחורי ארונות ודלתות ובפינות ליד הפתחים — צריך להציץ מכל זווית'];
         };
       } else if (id === 'dr7') {
         D.kn0 = 4; D.knMax = 4; drWind(4, 2);
