@@ -18109,7 +18109,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // slow, perfectly smooth 360 turn of each aircraft on the start-screen cards: rendered live (a small second WebGL view, ~30 fps, only cards on screen)
     const HUBLIVE = {};
-    window.__HL = { HUBLIVE, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null) };
+    window.__HL = { HUBLIVE, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
     (function hubSpin() {
       const cvs = {}; let R2 = null, T = null, last = 0;
       function setup() {
@@ -22784,6 +22784,12 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 
 /* main-menu summary (אזור טיסה / משימה / רחפן): lift a little on hover (Guy 2026-12-16) */
 #ax .ax-vs>div{transition:transform .15s ease-out,background .15s}#ax .ax-vs>div:hover{transform:translateY(-6px);background:#121b30f0}
+/* FlyCart variant switch on the drone-select screen (winch / lifting system) */
+#ax-d .kit .hub-kit.fcvar{margin-top:calc(var(--p)*10)}
+#ax-d .kit .fcvar .seg{display:flex;gap:calc(var(--p)*6)}
+#ax-d .kit .fcvar .seg button{font:700 calc(var(--p)*15) Heebo;color:#c6d2ea;background:#0c1220;border:1px solid #2a3a5c;padding:calc(var(--p)*6) calc(var(--p)*12);cursor:pointer;border-radius:0;transition:background .12s}
+#ax-d .kit .fcvar .seg button:hover{background:#22304e;color:#fff}
+#ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border-color:#ffb347}
 </style>
 <script id="ui-trial-a-js">
 (function(){
@@ -22844,6 +22850,13 @@ function drawDrone(){
   // the card's own options (drop-kit switch) move into the select screen while that drone is shown, listeners intact
   const kd=d.querySelector('.kit'), old=kd.firstElementChild; if(old&&old._home)old._home.insertBefore(old,old._home.querySelector('[data-launch]'));
   const kl=c&&c.querySelector('.hub-kit'); if(kl){kl._home=kl.parentNode; kd.appendChild(kl)}
+  // FlyCart: winch or lifting system, picked here (Guy 2026-12-16); the live turn follows the choice
+  kd.querySelectorAll('.fcvar').forEach(e=>e.remove());
+  if(id==='fc100'&&window.__HL&&window.__HL.fcVar){ const v=document.createElement('div'); v.className='hub-kit fcvar';
+    const lift=window.__HL.fcLift();
+    v.innerHTML='<span>מערכת מטען</span><span class="seg"><button type="button" data-v="0" class="'+(lift?'':'on')+'">כננת 0–30 מ׳</button><button type="button" data-v="1" class="'+(lift?'on':'')+'">הרמה · כבל 10 מ׳</button></span>';
+    v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.fcVar(b.dataset.v==='1')}catch(err){console.warn(err)} });
+    kd.appendChild(v) }
   d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
   $('ax-s').querySelector('.pv img').src=IMG(id);
 }
@@ -22869,7 +22882,7 @@ function dedupeTop(){['hub-sound','hub-pad','hub-env','hub-gfx','hub-admin','hub
 function refreshSettings(){const set=ax.querySelector('#ax-s .set'); [['sound','hub-sound'],['pad','hub-pad']].forEach(([k,id])=>{const r=set.querySelector('[data-s="'+k+'"] b'),e=$(id); if(r&&e){r.textContent=(e.textContent.split(':')[1]||'').trim(); r.classList.toggle('on',/פעיל|מחובר/.test(r.textContent)); r.classList.toggle('off',/כבוי|לא מחובר/.test(r.textContent))}})}
 
 // live 360 turn of the selected drone on the select screen: own small WebGL view, only the drone, ~30 fps, runs only while that screen is open
-const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,sc,cam,piv,cv,src=null,sid='',raf=0,last=0,a=0,shown=false;
+const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,sc,cam,piv,cv,src=null,sid='',raf=0,last=0,a=0,shown=false,t0=0;
   const HL=()=>window.__HL;
   function setup(){ if(R!==null)return !!R; try{ if(!window.THREE||!HL()){return false}
     cv=document.createElement('canvas'); cv.className='ax-live'; hero.after(cv);
@@ -22888,15 +22901,15 @@ const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,s
     d.traverse(o=>{ if(o.isSprite||o.isLight){o.visible=false;return} if(o.isMesh&&([].concat(o.material).some(x=>mats.has(x)||x.transparent||x.isMeshBasicMaterial)||(o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===0.009)))o.visible=false; else if(!o.isMesh)o.visible=true });
     sc.environment=H.env||null; R.toneMapping=H.tm; R.toneMappingExposure=H.exp;
     const dir=new THREE.Vector3(0,-0.15,-1).normalize(), dist=L.rad/(Math.tan(14*Math.PI/180)*cam.aspect)*1.02; cam.position.copy(dir).multiplyScalar(dist); cam.lookAt(0,0,0);
-    src=L.obj; sid=cur; a=0; shown=false; cv.style.opacity=0; hero.style.opacity=1; return true }
+    const same=sid===cur; src=L.obj; sid=cur; if(!same){a=0; shown=false; cv.style.opacity=0; hero.style.opacity=0} return true }
   function on(){ return D.classList.contains('on')&&!ov.classList.contains('hidden')&&!document.hidden }
   function tick(t){ raf=0; if(!on())return; raf=requestAnimationFrame(tick); if(t-last<32)return; const dt=Math.min(t-last,100); last=t;
-    if(!setup()||!load())return; if(shown)pace(dt); size(); a+=dt/14000*Math.PI*2; piv.rotation.y=a; R.render(sc,cam);
+    if(!setup()||!load()){ if(!shown&&t-t0>1500)hero.style.opacity=1; return } if(shown)pace(dt); size(); a+=dt/14000*Math.PI*2; piv.rotation.y=a; R.render(sc,cam);
     if(!shown){shown=true; cv.style.opacity=1; hero.style.opacity=0} }
   function start(){ if(!raf&&on()){last=performance.now(); raf=requestAnimationFrame(tick)} }
   new MutationObserver(start).observe(D,{attributes:true,attributeFilter:['class']}); new MutationObserver(start).observe(ov,{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',start);
-  return {pick(){ src=null; if(cv){cv.style.opacity=0; hero.style.opacity=1} shown=false; start() }};
+  return {pick(){ src=null; t0=performance.now(); const live=R!==false&&!!window.THREE&&!!HL(); if(cv)cv.style.opacity=0; hero.style.opacity=live?0:1; shown=false; start() }};   // no big static picture flashing before the live turn: the static art shows only if the live view can't start (1.5 s)
 })();
 
 // ===== software update: out of the graphics window, into the top bar (between the pilot page and the central admin panel) =====
