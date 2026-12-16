@@ -19215,8 +19215,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const MUS_STYLES = [{ id: 'tactical', name: 'טקטי', st: MUS_ST, step: musStepTactical }].concat(TAC_MOODS.map(m => ({ id: m.name, name: m.name, st: 60 / m.bpm / 4, step: (s, t) => musStepTac(m, s, t) })), [0].map(i => ({ id: 'cin' + i, name: CIN_MOODS[i].name, st: 60 / CIN_MOODS[i].bpm / 4, step: (s, t) => musStepCin(CIN_MOODS[i], s, t) })), [{ id: 'synthwave', name: 'סינת׳ווייב', st: SYN_ST, step: musStepSynthwave }, { id: 'night', name: 'רוכב הלילה', st: NR_ST, step: musStepNight }]);
     // selection: 0..N-1 = one style, N = automatic (default): a new style every ~2.5 minutes, switched on a phrase boundary, never the same twice in a row
     const MUS_N = MUS_STYLES.length;
-    MUS.sel = (() => { try { const v = parseInt(localStorage.getItem('dji_music_sel'), 10); return v >= 0 && v <= MUS_N ? v : MUS_N; } catch (e) { return MUS_N; } })();
-    MUS.style = MUS.sel < MUS_N ? MUS.sel : Math.floor(Math.random() * MUS_N); MUS.since = 0;
+    const MUS_DEF = Math.max(0, MUS_STYLES.findIndex(x => x.id === 'synthwave'));   // Guy (2026-12-16): Synthwave is the default style when the simulator opens
+    MUS.sel = (() => { try { if (localStorage.getItem('dji_music_def') !== 'synth') { localStorage.setItem('dji_music_def', 'synth'); localStorage.setItem('dji_music_sel', MUS_DEF); return MUS_DEF; } const v = parseInt(localStorage.getItem('dji_music_sel'), 10); return v >= 0 && v <= MUS_N ? v : MUS_DEF; } catch (e) { return MUS_DEF; } })();
+    MUS.style = MUS.sel < MUS_N ? MUS.sel : MUS_DEF; MUS.since = 0;   // auto mode also opens on Synthwave
     function musLabel() { return 'סגנון: ' + (MUS.sel === MUS_N ? 'אוטומטי (' + MUS_STYLES[MUS.style].name + ')' : MUS_STYLES[MUS.style].name); }
     function musTick() {
       if (!MUS.on || !audioCtx || MUS.ctx !== audioCtx) return;
