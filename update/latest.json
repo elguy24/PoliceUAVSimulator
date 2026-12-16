@@ -1,7 +1,7 @@
 {
- "version": "1.9.150",
+ "version": "1.9.151",
  "html": "UAV_Simulator.html",
- "sha256": "64fbfcd59f9c757fa33b8086cd810b859b64750f04b377e438c09fbe321c4912",
- "size": 63682666,
- "notes": "Vision Assist בפלייקארט גדל במקום; רשתות אוורור ל-Mavic 3 ול-M4T; רוטורים אחוריים ממורכזים ב-Avata 2"
+ "sha256": "2f2c760d4ac1fcabdb7d4eb3343ae361b7b4b05cfc57219248c186ad2520e2cb",
+ "size": 63684079,
+ "notes": "מחולל הפריימים: הרחפן מרונדר אמיתי בכל פריים, בלי גוסטינג סביבו"
 }

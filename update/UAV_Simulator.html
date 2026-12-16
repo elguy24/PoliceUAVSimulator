@@ -15342,7 +15342,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const FG = { g: false, lastG: false, have: false, ok: true, rt: null, col: null, cw: 0, ch: 0, w: 0, h: 0, cam: null, fov: 0, dr: 0, tcol: null, dep: null,
       pI: new THREE.Matrix4(), cV: new THREE.Matrix4(), cp: new THREE.Vector3(), cq: new THREE.Quaternion(), dp: new THREE.Vector3(), sz: new THREE.Vector2(), pos: new THREE.Vector2(), pV: new THREE.Matrix4(), dm0: new THREE.Matrix4(), dmI: new THREE.Matrix4(), bx: new THREE.Box3(), b2: new THREE.Box3(), dc: new THREE.Vector3(), v4: new THREE.Vector4(), d2: new THREE.Vector2(),
       scene: new THREE.Scene(), cam0: new THREE.Camera(), quad: null, rp: null, bl: null, chk: false };
-    FG.rp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, extensions: { shaderTextureLOD: true },
+    FG.rp = new THREE.ShaderMaterial({ depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, extensions: { shaderTextureLOD: true, fragDepth: true },
       uniforms: { tCol: { value: null }, tDep: { value: null }, uPI: { value: new THREE.Matrix4() }, uCV: { value: new THREE.Matrix4() }, uDP: { value: new THREE.Vector3() }, uDD: { value: new THREE.Vector3() }, uDR: { value: 0 }, uDS: { value: new THREE.Vector2() }, uDM: { value: new THREE.Matrix4() }, uHR: { value: 0 }, uPx: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D tCol, tDep; uniform mat4 uPI, uCV; uniform vec3 uDP, uDD; uniform float uDR; uniform vec2 uDS, uPx; uniform mat4 uDM; uniform float uHR; varying vec2 vUv;   // FGv4: uHR = hole search radius (uv)
@@ -15352,7 +15352,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         vec2 prj(vec3 w){ vec4 p = uCV * vec4(w, 1.0); return p.w > 1e-5 ? p.xy / p.w * 0.5 + 0.5 : vec2(-9.0); }
         void main(){
           float px2 = max(uPx.x, uPx.y) * max(uPx.x, uPx.y) * 2.25;
-          if (uDR > 0.0) {   // 1) the aircraft layer: its own motion; accepted only where an aircraft pixel lands on this pixel
+          if (uDR < 0.0) {   // FGv5: off, the aircraft is re-rendered instead. 1) the aircraft layer: its own motion; accepted only where an aircraft pixel lands on this pixel
             vec2 s = vUv - uDS;
             for (int i = 0; i < 3; i++) { vec3 w = wp(s); vec2 e = vUv - prj((uDM * vec4(w, 1.0)).xyz); s += e; }
             vec3 w = wp(s); vec2 e = vUv - prj((uDM * vec4(w, 1.0)).xyz);
@@ -15367,7 +15367,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               float d = texture2DLodEXT(tDep, q, 0.0).r; if (!isDr(w) && d > fd) { fd = d; c = q; } }
             if (fd >= 0.0) { s = c; for (int i = 0; i < 2; i++) { vec2 e = vUv - prj(wp(s)); s += e; } vec3 w = wp(s); b = isDr(w) ? c : s; }
           }
-          gl_FragColor = vec4(texture2DLodEXT(tCol, clamp(b, vec2(0.0005), vec2(0.9995)), 0.0).rgb, 1.0); }` });
+          b = clamp(b, vec2(0.0005), vec2(0.9995)); float db = texture2DLodEXT(tDep, b, 0.0).r; vec4 pc = uCV * vec4(wp(b), 1.0);
+          gl_FragDepthEXT = db >= 0.99999 ? 1.0 : clamp(pc.z / pc.w * 0.5 + 0.5, 0.0, 1.0);   // depth of the warped background, so the re-rendered aircraft is hidden correctly behind trees etc.
+          gl_FragColor = vec4(texture2DLodEXT(tCol, b, 0.0).rgb, 1.0); }` });
     FG.bl = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uPx: { value: new THREE.Vector2() }, uFx: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D t; uniform vec2 uPx; uniform float uFx; varying vec2 vUv;
@@ -15441,10 +15443,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         { const a = FG.v4.set(FG.dp.x, FG.dp.y, FG.dp.z, 1).applyMatrix4(FG.pV), ax = a.x / a.w, ay = a.y / a.w, c = FG.v4.set(FG.dp.x + U.uDD.value.x, FG.dp.y + U.uDD.value.y, FG.dp.z + U.uDD.value.z, 1).applyMatrix4(FG.cV);
           if (a.w > 1e-4 && c.w > 1e-4) U.uDS.value.set((c.x / c.w - ax) * 0.5, (c.y / c.w - ay) * 0.5); else U.uDS.value.set(0, 0); }   // the aircraft's screen motion since the real frame
         { const e = U.uDM.value.elements, ang = FG.dr > 0 ? Math.acos(THREE.MathUtils.clamp((e[0] + e[5] + e[10] - 1) / 2, -1, 1)) : 0, sm = U.uDS.value.length();
-          if (ang > 0.07 || sm > 0.025) { FG.have = false; FG.skip = (FG.skip || 0) + 1; return false; }   // sharp move: draw a real frame instead (no ghosting)
+          if (sm > 0.2) {   // FGv5: only a huge jump forces a real frame (keeps the pacing even)
+           FG.have = false; FG.skip = (FG.skip || 0) + 1; return false; }   // sharp move: draw a real frame instead (no ghosting)
           const dd = Math.max(0.5, FG.dp.distanceTo(cam.position)), rs = FG.dr / (dd * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) * 0.5;   // the drone's radius on screen (uv)
           U.uHR.value = sm + rs * ang * 1.5 + 4 / FG.w; }
-        FG.quad.material = FG.rp; renderer.setRenderTarget(null); renderer.render(FG.scene, FG.cam0); return true;
+        FG.quad.material = FG.rp; renderer.setRenderTarget(null); renderer.render(FG.scene, FG.cam0);
+        if (FG.dr > 0 && droneGroup.parent === scene) {   // the aircraft itself, rendered for real over the warped background (lights stay visible: same programs)
+          if (!FG.lc || ++FG.lcN > 300) { FG.lc = new WeakMap(); FG.lcN = 0; }
+          const hid = FG.hid || (FG.hid = []), ac = renderer.autoClear, bg = scene.background, au = renderer.shadowMap.autoUpdate; hid.length = 0;
+          for (const o of scene.children) { if (!o.visible || o === droneGroup || o.isLight) continue; let L = FG.lc.get(o); if (L === undefined) { L = false; o.traverse(x => { if (x.isLight) L = true; }); FG.lc.set(o, L); } if (!L) { o.visible = false; hid.push(o); } }
+          renderer.autoClear = false; scene.background = null; renderer.shadowMap.autoUpdate = false;
+          try { renderer.render(scene, cam); } finally { for (const o of hid) o.visible = true; renderer.autoClear = ac; scene.background = bg; renderer.shadowMap.autoUpdate = au; }
+        }
+        return true;
       } catch (e) { fgFail(e); return false; }
     }
     function renderFrame() {
