@@ -15339,18 +15339,33 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // full frame rate while the expensive scene render (draw calls, shadows, post) runs at half rate. Pixels within the aircraft's radius move with the
     // aircraft. Other moving things (people, cars, rotors) update at half rate. Cuts, large turns, zoom changes, thermal and screenshots always render for real.
     const FG = { g: false, lastG: false, have: false, ok: true, rt: null, col: null, cw: 0, ch: 0, w: 0, h: 0, cam: null, fov: 0, dr: 0, tcol: null, dep: null,
-      pI: new THREE.Matrix4(), cV: new THREE.Matrix4(), cp: new THREE.Vector3(), cq: new THREE.Quaternion(), dp: new THREE.Vector3(), sz: new THREE.Vector2(), pos: new THREE.Vector2(),
+      pI: new THREE.Matrix4(), cV: new THREE.Matrix4(), cp: new THREE.Vector3(), cq: new THREE.Quaternion(), dp: new THREE.Vector3(), sz: new THREE.Vector2(), pos: new THREE.Vector2(), pV: new THREE.Matrix4(), bx: new THREE.Box3(), b2: new THREE.Box3(), dc: new THREE.Vector3(), v4: new THREE.Vector4(), d2: new THREE.Vector2(),
       scene: new THREE.Scene(), cam0: new THREE.Camera(), quad: null, rp: null, bl: null, chk: false };
-    FG.rp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
-      uniforms: { tCol: { value: null }, tDep: { value: null }, uPI: { value: new THREE.Matrix4() }, uCV: { value: new THREE.Matrix4() }, uDP: { value: new THREE.Vector3() }, uDD: { value: new THREE.Vector3() }, uDR: { value: 0 } },
+    FG.rp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, extensions: { shaderTextureLOD: true },
+      uniforms: { tCol: { value: null }, tDep: { value: null }, uPI: { value: new THREE.Matrix4() }, uCV: { value: new THREE.Matrix4() }, uDP: { value: new THREE.Vector3() }, uDD: { value: new THREE.Vector3() }, uDR: { value: 0 }, uDS: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tCol, tDep; uniform mat4 uPI, uCV; uniform vec3 uDP, uDD; uniform float uDR; varying vec2 vUv;
-        vec2 fwd(vec2 s){ float d = texture2D(tDep, s).r; vec4 w = uPI * vec4(s * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); w.xyz /= w.w;
-          if (uDR > 0.0 && distance(w.xyz, uDP) < uDR) w.xyz += uDD;
-          vec4 p = uCV * vec4(w.xyz, 1.0); return p.w > 1e-5 ? p.xy / p.w * 0.5 + 0.5 : s; }
-        void main(){ vec2 s = vUv, b = vUv; float be = 1e9;
-          for (int i = 0; i < 4; i++) { vec2 e = vUv - fwd(s); float m = dot(e, e); if (m < be) { be = m; b = s; } s += e; }
-          gl_FragColor = vec4(texture2D(tCol, clamp(b, vec2(0.0005), vec2(0.9995))).rgb, 1.0); }` });
+      fragmentShader: `uniform sampler2D tCol, tDep; uniform mat4 uPI, uCV; uniform vec3 uDP, uDD; uniform float uDR; uniform vec2 uDS, uPx; varying vec2 vUv;   // FGv2
+        vec3 wp(vec2 s){ float d = texture2DLodEXT(tDep, s, 0.0).r; vec4 w = uPI * vec4(s * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+        bool isDr(vec3 w){ return uDR > 0.0 && distance(w, uDP) < uDR; }
+        vec2 prj(vec3 w){ vec4 p = uCV * vec4(w, 1.0); return p.w > 1e-5 ? p.xy / p.w * 0.5 + 0.5 : vec2(-9.0); }
+        void main(){
+          float px2 = max(uPx.x, uPx.y) * max(uPx.x, uPx.y) * 2.25;
+          if (uDR > 0.0) {   // 1) the aircraft layer: its own motion; accepted only where an aircraft pixel lands on this pixel
+            vec2 s = vUv - uDS;
+            for (int i = 0; i < 3; i++) { vec3 w = wp(s); vec2 e = vUv - prj(w + uDD); s += e; }
+            vec3 w = wp(s); vec2 e = vUv - prj(w + uDD);
+            if (isDr(w) && dot(e, e) < px2 * 4.0) { gl_FragColor = vec4(texture2DLodEXT(tCol, s, 0.0).rgb, 1.0); return; }
+          }
+          // 2) the background: static world
+          vec2 s = vUv, b = vUv; float be = 1e9; bool bd = false;
+          for (int i = 0; i < 4; i++) { vec3 w = wp(s); vec2 e = vUv - prj(w); float m = dot(e, e); bool dr = isDr(w); if (!dr && m < be) { be = m; b = s; } s += e; }
+          if (be > px2) {   // 3) uncovered background (was behind the aircraft): take the farthest nearby non-aircraft pixel
+            float r = length(uDS) + 4.0 * uPx.x, fd = -1.0; vec2 c = b;
+            for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; vec2 q = clamp(b + vec2(cos(a), sin(a)) * r, vec2(0.0), vec2(1.0)); vec3 w = wp(q);
+              float d = texture2DLodEXT(tDep, q, 0.0).r; if (!isDr(w) && d > fd) { fd = d; c = q; } }
+            if (fd >= 0.0) { s = c; for (int i = 0; i < 2; i++) { vec2 e = vUv - prj(wp(s)); s += e; } vec3 w = wp(s); b = isDr(w) ? c : s; }
+          }
+          gl_FragColor = vec4(texture2DLodEXT(tCol, clamp(b, vec2(0.0005), vec2(0.9995)), 0.0).rgb, 1.0); }` });
     FG.bl = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uPx: { value: new THREE.Vector2() }, uFx: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D t; uniform vec2 uPx; uniform float uFx; varying vec2 vUv;
@@ -15379,7 +15394,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function fgKeep(cam, col, dep) {
       cam.updateMatrixWorld(); FG.pI.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
       FG.cam = cam; FG.cp.copy(cam.position); FG.cq.copy(cam.quaternion); FG.fov = cam.fov; FG.dp.copy(craft.pos); FG.tcol = col; FG.dep = dep; FG.have = true;
-      FG.dr = (state.view === 'gimbal' || state.view === 'fpv') ? 0 : (state.droneId === 'fc100' ? 5 : 1.8);
+      FG.dr = 0; FG.pV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      if (state.view !== 'gimbal' && state.view !== 'fpv') {   // the aircraft's real bounds (props, payload), measured on the visible meshes only (no cable / glow sprites)
+        const bx = FG.bx.makeEmpty(); droneGroup.updateMatrixWorld(true);
+        droneGroup.traverseVisible(o => { if (o.isMesh && !o.isSprite && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); FG.b2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (FG.b2.max.distanceTo(FG.b2.min) < 12) bx.union(FG.b2); } });
+        if (!bx.isEmpty()) { bx.getCenter(FG.dp); FG.dr = THREE.MathUtils.clamp(bx.max.distanceTo(bx.min) * 0.5 + 0.08, 0.25, 5); } }
+      FG.dc.copy(FG.dp).sub(craft.pos);   // sphere centre relative to the aircraft
     }
     function fgReal(cam) {   // post-processing off: draw the real frame into a target with a depth texture, then blit it
       if (!fgOn()) return false;
@@ -15413,7 +15433,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try {
         cam.updateMatrixWorld(); FG.cV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         const U = FG.rp.uniforms; U.tCol.value = FG.tcol; U.tDep.value = FG.dep; U.uPI.value.copy(FG.pI); U.uCV.value.copy(FG.cV);
-        U.uDP.value.copy(FG.dp); U.uDD.value.copy(craft.pos).sub(FG.dp); U.uDR.value = FG.dr;
+        U.uDP.value.copy(FG.dp); U.uDD.value.copy(craft.pos).add(FG.dc).sub(FG.dp); U.uDR.value = FG.dr; U.uPx.value.set(1 / FG.w, 1 / FG.h);
+        { const a = FG.v4.set(FG.dp.x, FG.dp.y, FG.dp.z, 1).applyMatrix4(FG.pV), ax = a.x / a.w, ay = a.y / a.w, c = FG.v4.set(FG.dp.x + U.uDD.value.x, FG.dp.y + U.uDD.value.y, FG.dp.z + U.uDD.value.z, 1).applyMatrix4(FG.cV);
+          if (a.w > 1e-4 && c.w > 1e-4) U.uDS.value.set((c.x / c.w - ax) * 0.5, (c.y / c.w - ay) * 0.5); else U.uDS.value.set(0, 0); }   // the aircraft's screen motion since the real frame
         FG.quad.material = FG.rp; renderer.setRenderTarget(null); renderer.render(FG.scene, FG.cam0); return true;
       } catch (e) { fgFail(e); return false; }
     }
