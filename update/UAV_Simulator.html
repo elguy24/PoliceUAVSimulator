@@ -5143,7 +5143,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <label class="flex items-center justify-between fld"><span>עננים</span><input id="gfx-clouds" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>צל מגע והצללת בסיס</span><input id="gfx-ao" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>חלקיקים (עשן/גשם)</span><input id="gfx-fx" type="checkbox"></label>
-        <label class="flex items-center justify-between fld"><span>עיבוד לאחר (Bloom, SSAO, עומק שדה, קרני אור)</span><input id="gfx-post" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>SSAO (הצללה במגע בין עצמים)</span><input id="gfx-pssao" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>Bloom (זוהר אורות)</span><input id="gfx-pbloom" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>עומק שדה (טשטוש רחוק)</span><input id="gfx-pdof" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>קרני אור שמש</span><input id="gfx-prays" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>אובך אווירי</span><input id="gfx-phaze" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>אפקטי עדשה (גרעין, הצללת שוליים)</span><input id="gfx-plens" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>רזולוציה דינמית (מוריד פיקסלים כשיש לאגים)</span><input id="gfx-dyn" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>מונה FPS</span><input id="gfx-fps" type="checkbox"></label>
       </div>
@@ -5606,7 +5611,9 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     Object.assign(DRONE_SPECS.m300, { gimbalYawRange: 320 }); Object.assign(DRONE_SPECS.m30, { gimbalYawRange: 90 }); Object.assign(DRONE_SPECS.mavic3t, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.avata2, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { gimbalYawRange: 180 });
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
-    const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };
+    const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
+    const POST_SUBS = ['pSsao', 'pBloom', 'pDof', 'pRays', 'pHaze', 'pLens'];
+    function postNorm(o) { POST_SUBS.forEach(k => { if (o[k] === undefined) o[k] = !!o.post; }); o.post = POST_SUBS.some(k => o[k]); return o; }   // post-processing split into separate effects
     const GFX_PRESETS = {
       low: { aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 60, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: true, fx: false, post: false },
       laptop: { aa: false, vsync: 1, res: 0.7, shadow: 1024, sdist: 45, veg: 0.4, view: 0.75, pip: 1, grass: true, env: false, clouds: true, ao: true, fx: true, post: false, dyn: true },   // integrated graphics + 8 GB shared memory (e.g. Ryzen 7735U / Radeon 680M, Intel Iris Xe)
@@ -5621,6 +5628,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const WEAK_GPU = /SwiftShader|llvmpipe|Microsoft Basic/i.test(GPU_INFO) ? 2 : (/Radeon\(TM\) Graphics|Radeon Graphics|Radeon Vega|Vega \d|Radeon 6[0-9]0M|Radeon 7[0-9]0M|Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR|Apple M1/i.test(GPU_INFO) && !/RX \d|RTX|GTX|Quadro|Arc\(TM\) A|Arc A\d/i.test(GPU_INFO)) || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1 : 0;
     let GFX_AUTO = '';
     try { const g = localStorage.getItem('dji_sim_gfx'); if (g) Object.assign(gfx, JSON.parse(g)); else if (WEAK_GPU) { Object.assign(gfx, WEAK_GPU === 2 ? GFX_PRESETS.low : GFX_PRESETS.laptop); GFX_AUTO = WEAK_GPU === 2 ? 'low' : 'laptop'; localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); } } catch (e) {}
+    postNorm(gfx);
     ['res', 'sdist', 'veg', 'view'].forEach(k => { if (!(+gfx[k] > 0)) gfx[k] = (WEAK_GPU ? GFX_PRESETS.laptop : GFX_DEFAULT)[k] || GFX_PRESETS.med[k]; });   // repair values an older menu saved as 0 (laptop preset had no matching options)
 
     const state = {
@@ -15192,14 +15200,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const U = pxComp.uniforms;
         // SSAO
         pxAO.uniforms.tDepth.value = P.rt.depthTexture; pxAO.uniforms.uNear.value = cam.near; pxAO.uniforms.uFar.value = cam.far; pxAO.uniforms.uTan.value = tanH; pxAO.uniforms.uAsp.value = asp;
-        pxPass(pxAO, P.ao);
+        if (gfx.pSsao) pxPass(pxAO, P.ao);
         // auto-focus (smoothed centre depth)
         pxFoc.uniforms.tDepth.value = P.rt.depthTexture; pxFoc.uniforms.tPrev.value = P.f[P.fi].texture; pxFoc.uniforms.uNear.value = cam.near; pxFoc.uniforms.uFar.value = cam.far; pxFoc.uniforms.uInit.value = P.init ? 1 : 0;
-        pxPass(pxFoc, P.f[1 - P.fi]); P.fi = 1 - P.fi;
+        if (gfx.pDof) { pxPass(pxFoc, P.f[1 - P.fi]); P.fi = 1 - P.fi; }
         // bloom pyramid
         let src = P.rt.texture, sw = w, sh = h;
-        for (let i = 0; i < 5; i++) { const rt = P.bl[i]; pxDn.uniforms.tSrc.value = src; pxDn.uniforms.uPx.value.set(1 / sw, 1 / sh); pxDn.uniforms.uFirst.value = i === 0 ? 1 : 0; pxPass(pxDn, rt); src = rt.texture; sw = rt.width; sh = rt.height; }
-        for (let i = 3; i >= 0; i--) { const s2 = P.bl[i + 1]; pxUp.uniforms.tSrc.value = s2.texture; pxUp.uniforms.uPx.value.set(1 / s2.width, 1 / s2.height); pxPass(pxUp, P.bl[i], true); }
+        if (gfx.pBloom) for (let i = 0; i < 5; i++) { const rt = P.bl[i]; pxDn.uniforms.tSrc.value = src; pxDn.uniforms.uPx.value.set(1 / sw, 1 / sh); pxDn.uniforms.uFirst.value = i === 0 ? 1 : 0; pxPass(pxDn, rt); src = rt.texture; sw = rt.width; sh = rt.height; }
+        if (gfx.pBloom) for (let i = 3; i >= 0; i--) { const s2 = P.bl[i + 1]; pxUp.uniforms.tSrc.value = s2.texture; pxUp.uniforms.uPx.value.set(1 / s2.width, 1 / s2.height); pxPass(pxUp, P.bl[i], true); }
         // composite to screen
         U.tScene.value = P.rt.texture; U.tDepth.value = P.rt.depthTexture; U.tAO.value = P.ao.texture; U.tBloom.value = P.bl[0].texture; U.tFocus.value = P.f[P.fi].texture;
         U.uRes.value.set(w, h); U.uAOpx.value.set(1 / P.ao.width, 1 / P.ao.height); U.uNear.value = cam.near; U.uFar.value = cam.far; U.uTan.value = tanH; U.uAsp.value = asp; U.uTime.value = t;
@@ -15215,6 +15223,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         U.uFocD.value = (view === 'chase' || view === 'los') && !state.inHub ? Math.max(1.5, cam.position.distanceTo(craft.pos)) : 0;   // focus locked on the aircraft; gimbal/FPV use auto-focus
         const zmax = Math.max(8, ...(DRONE_SPECS[state.droneId].zoomLevels || [1])); U.uPix.value = 2.0 + Math.min(1, Math.max(0, (zm - 40) / 160)); U.uPixMix.value = (view === 'gimbal' && !state.inHub && zm > 3) ? Math.min(1, Math.max(0, (zm - 3) / (Math.min(zmax, 100) - 3))) * 0.7 : 0;
         U.uShake.value.set((Math.sin(t * 37.1) + 0.6 * Math.sin(t * 91.7 + 1.3) + (Math.random() - 0.5) * 0.8) * amp, (Math.sin(t * 41.3 + 2.0) + 0.6 * Math.sin(t * 83.9) + (Math.random() - 0.5) * 0.8) * amp);
+        if (!gfx.pSsao) U.uAO.value = 0; if (!gfx.pBloom) U.uBloom.value = 0; if (!gfx.pDof) U.uDOF.value = 0; if (!gfx.pRays) U.uRays.value = 0;
+        if (!gfx.pHaze) { U.uFog.value = 0; U.uSunK.value = 0; } if (!gfx.pLens) { U.uCA.value = 0; U.uGrain.value = 0; U.uVig.value = 0; U.uDist.value = 0; }   // separate effect switches
         if (window.__pxo) for (const k in window.__pxo) U[k].value = window.__pxo[k];   // debug override
         pxPass(pxComp, null);
         P.init = false;
@@ -18256,13 +18266,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     syncEnvUi();
 
     // ---------- Graphics modal ----------
-    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', post: 'gfx-post', fps: 'gfx-fps', dyn: 'gfx-dyn' };
+    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', pSsao: 'gfx-pssao', pBloom: 'gfx-pbloom', pDof: 'gfx-pdof', pRays: 'gfx-prays', pHaze: 'gfx-phaze', pLens: 'gfx-plens', fps: 'gfx-fps', dyn: 'gfx-dyn' };
     function fillGfx(src = gfx) { for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]), v = String(src[k]); if (![...el.options].some(o => o.value === v) && src[k] != null) { const o = document.createElement('option'); o.value = v; o.textContent = 'מותאם (' + v + ')'; el.appendChild(o); } el.value = v; } for (const k in GFX_CB) document.getElementById(GFX_CB[k]).checked = !!src[k]; }
-    document.querySelectorAll('#gfx-presets button').forEach(b => b.addEventListener('click', () => fillGfx(Object.assign({}, gfx, GFX_PRESETS[b.dataset.p]))));
+    document.querySelectorAll('#gfx-presets button').forEach(b => b.addEventListener('click', () => fillGfx(postNorm(Object.assign({}, gfx, POST_SUBS.reduce((o, k) => (o[k] = undefined, o), {}), GFX_PRESETS[b.dataset.p])))));
     document.getElementById('gfx-apply').addEventListener('click', () => {
       const prevVeg = gfx.veg, prevGrass = gfx.grass, prevVs = gfx.vsync;
       for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]); if (el.value !== '' && Number.isFinite(+el.value)) gfx[k] = +el.value; } if (!(gfx.res > 0)) gfx.res = 1;
-      for (const k in GFX_CB) gfx[k] = document.getElementById(GFX_CB[k]).checked;
+      for (const k in GFX_CB) gfx[k] = document.getElementById(GFX_CB[k]).checked; postNorm(gfx);
       try { localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); } catch (e) {}
       applyGfx(prevVeg !== gfx.veg || prevGrass !== gfx.grass); closeModal('modal-gfx');
       try { window.desktopApp && window.desktopApp.setVsync && window.desktopApp.setVsync(!!gfx.vsync); } catch (e) {}
@@ -22382,7 +22392,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   function gfxTabs(applyScale) {
     const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
     const L = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-post']]];
+    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
     const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
     const els = panes.map(([title, ids], i) => {
       const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
