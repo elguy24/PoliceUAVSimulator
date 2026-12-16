@@ -121,3 +121,4 @@
 #ax-d .kit .hub-kit .sw{width:calc(var(--p)*52);height:calc(var(--p)*26);border-radius:0}#ax-d .kit .hub-kit .sw::after{border-radius:0;width:calc(var(--p)*20);height:calc(var(--p)*20);top:calc(var(--p)*3);right:calc(var(--p)*3)}
 #ax-d .kit .hub-kit input:checked+.sw::after{right:calc(var(--p)*29)}
 #ax-d .tile img{filter:drop-shadow(0 0 calc(var(--p)*2) #5ab4ffd0) drop-shadow(0 0 calc(var(--p)*7) #3a8cff70)}
+#ax-d .ax-live{position:absolute;pointer-events:none;left:calc(var(--p)*40);top:calc(var(--p)*150);width:calc(var(--p)*900);height:calc(var(--p)*555);opacity:0;transition:opacity .25s}#ax-d .ax-hero{transition:opacity .25s}

@@ -48,7 +48,7 @@ function drawDrone(){
   nm.querySelector('h1').textContent=name; nm.querySelector('p').textContent=(role?role+' · ':'')+tag;
   const w=name.split(' '); [bigs,bigsD].forEach(B=>{B[0].textContent=w[0]||''; B[1].textContent=w.slice(1).join(' ')});
   $('ax-v3').textContent=name;
-  const d=$('ax-d'); d.querySelector('.ax-hero').src=IMG(id);
+  const d=$('ax-d'); d.querySelector('.ax-hero').src=IMG(id); try{LV.pick()}catch(e){}
   d.querySelector('h2').textContent=name; d.querySelector('.tag').textContent=(tag||'')+(role?' · '+role:'');
   d.querySelector('.desc').textContent=T(c,'.hub-desc');
   d.querySelector('.chips').innerHTML=c?[...c.querySelectorAll('.hub-chips span')].map(s=>'<span>'+s.textContent+'</span>').join(''):'';
@@ -78,6 +78,34 @@ function buildSettings(){
 // top bar keeps only what the settings screen does not have (profile / login, central admin panel)
 function dedupeTop(){['hub-sound','hub-pad','hub-env','hub-gfx','hub-admin','hub-exit'].forEach(id=>{const e=$(id); if(e)e.style.display='none'}); const mv=$('hub-mvol'); if(mv){let w=mv; while(w.parentNode&&!w.parentNode.classList.contains('hub-tools'))w=w.parentNode; if(w.parentNode)w.style.display='none'}}
 function refreshSettings(){const set=ax.querySelector('#ax-s .set'); [['sound','hub-sound'],['pad','hub-pad']].forEach(([k,id])=>{const r=set.querySelector('[data-s="'+k+'"] b'),e=$(id); if(r&&e)r.textContent=(e.textContent.split(':')[1]||'').trim()})}
+
+// live 360 turn of the selected drone on the select screen: own small WebGL view, only the drone, ~30 fps, runs only while that screen is open
+const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,sc,cam,piv,cv,src=null,sid='',raf=0,last=0,a=0,shown=false;
+  const HL=()=>window.__HL;
+  function setup(){ if(R!==null)return !!R; try{ if(!window.THREE||!HL()){return false}
+    cv=document.createElement('canvas'); cv.className='ax-live'; hero.after(cv);
+    R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'}); R.setClearColor(0,0); R.outputEncoding=THREE.sRGBEncoding;
+    sc=new THREE.Scene(); piv=new THREE.Group(); sc.add(piv);
+    const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(-1.5,3,-4);const r1=new THREE.DirectionalLight(0xff8a3a,1.2);r1.position.set(-4,1,2);const r2=new THREE.DirectionalLight(0x3aa8ff,1.4);r2.position.set(4,1,2);const f=new THREE.DirectionalLight(0xbcd0ff,0.6);f.position.set(0,-2,-4);
+    sc.add(new THREE.HemisphereLight(0xdfe8ff,0x101820,0.6),k,r1,r2,f); cam=new THREE.PerspectiveCamera(28,900/555,0.05,200);
+  }catch(e){R=false} return !!R }
+  function size(){ const r=hero.getBoundingClientRect(), pr=Math.min(window.devicePixelRatio||1,1.5); let w=Math.round(r.width*pr), h=Math.round(w*555/900); if(w<50)return; const m=Math.min(1,1400/w); w=Math.round(w*m); h=Math.round(h*m); if(cv.width!==w||cv.height!==h){R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()} }
+  function load(){ const H=HL(), L=H&&H.HUBLIVE[cur]; if(!L)return false; if(L.obj===src&&sid===cur)return true;
+    piv.clear(); const d=L.obj.clone(true); d.position.sub(L.c); piv.add(d);
+    const mats=new Set(); try{const F=cur==='fc100'&&H.fcS&&H.fcS(); if(F)[F.crate,F.cable].forEach(o=>o&&o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>mats.add(x))}))}catch(e){}
+    d.traverse(o=>{ if(o.isSprite||o.isLight){o.visible=false;return} if(o.isMesh&&([].concat(o.material).some(x=>mats.has(x)||x.transparent||x.isMeshBasicMaterial)||(o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===0.009)))o.visible=false; else if(!o.isMesh)o.visible=true });
+    sc.environment=H.env||null; R.toneMapping=H.tm; R.toneMappingExposure=H.exp;
+    const dir=new THREE.Vector3(0,-0.15,-1).normalize(), dist=L.rad/(Math.tan(14*Math.PI/180)*cam.aspect)*1.02; cam.position.copy(dir).multiplyScalar(dist); cam.lookAt(0,0,0);
+    src=L.obj; sid=cur; a=0; shown=false; cv.style.opacity=0; hero.style.opacity=1; return true }
+  function on(){ return D.classList.contains('on')&&!ov.classList.contains('hidden')&&!document.hidden }
+  function tick(t){ raf=0; if(!on())return; raf=requestAnimationFrame(tick); if(t-last<32)return; const dt=Math.min(t-last,100); last=t;
+    if(!setup()||!load())return; size(); a+=dt/14000*Math.PI*2; piv.rotation.y=a; R.render(sc,cam);
+    if(!shown){shown=true; cv.style.opacity=1; hero.style.opacity=0} }
+  function start(){ if(!raf&&on()){last=performance.now(); raf=requestAnimationFrame(tick)} }
+  new MutationObserver(start).observe(D,{attributes:true,attributeFilter:['class']}); new MutationObserver(start).observe(ov,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('visibilitychange',start);
+  return {pick(){ src=null; if(cv){cv.style.opacity=0; hero.style.opacity=1} shown=false; start() }};
+})();
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
