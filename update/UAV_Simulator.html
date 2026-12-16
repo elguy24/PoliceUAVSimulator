@@ -13425,6 +13425,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       #fcx-ops .row { display: flex; gap: 6px; } #fcx-ops .row button:first-child { width: 46px; flex: none; } #fcx-ops .row button:last-child { flex: 1; }
       #fcx-ops .crew { display: none; direction: rtl; text-align: center; font: 600 12px Heebo, Arial, sans-serif; color: #fff; background: #1a73e8cc; border-radius: 5px; padding: 3px 4px; }
       body.fcx-c2 #fcx-ops .crew { display: block; }
+      #fcx-ops .sys { direction: rtl; text-align: center; font: 600 12px Heebo, Arial, sans-serif; color: #fff; background: #0f766ecc; border-radius: 5px; padding: 3px 4px; }
+      #fcx-warn.info { background: rgba(29,78,216,.9); }
       #fcx-ops .more { font-size: 22px; letter-spacing: 2px; line-height: 1; }
       body.fcx-los #fcx-ops { right: 70px; } body.fcx-los #fcx-menu { right: 290px; }
       #fcx-menu { position: fixed; right: 232px; top: 22%; z-index: 33; width: 300px; max-height: 70vh; overflow: auto; background: rgba(24,26,30,.95); border: 1px solid #ffffff26; border-radius: 10px; padding: 10px 12px; color: #e5e7eb; font: 13px Heebo, Rubik, sans-serif; direction: rtl; display: none; }
@@ -13484,7 +13486,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         <div class="grp"><div class="c chute" id="fcx-chute" title="פתיחת מצנח החירום (E2MSF-100A)">${FCX_IC.chute}<span id="fcx-chl">Open Parachute</span></div></div>`;
       document.body.appendChild(pay);
       const ops = document.createElement('div'); ops.id = 'fcx-ops';
-      ops.innerHTML = `<div class="crew" id="fcx-crew">מפעיל מטען · Numpad 2/8/5</div><button class="tri more" data-o="more" title="פעולות מטען נוספות">···</button>
+      ops.innerHTML = `<div class="sys" id="fcx-sys"></div><div class="crew" id="fcx-crew">מפעיל מטען · Numpad 2/8/5</div><button class="tri more" data-o="more" title="פעולות מטען נוספות">···</button>
         <button data-o="out" title="שחרור כבל: לחיצה ארוכה (גם ] או החוגה הימנית)">${FCX_IC.rel}<span>Release Cable</span></button>
         <button data-o="in" title="גלילת כבל: לחיצה ארוכה (גם [)">${FCX_IC.ret}<span>Retract Cable</span></button>
         <button data-o="hook" title="פתיחה / סגירה של הוו (F)">${FCX_IC.open}<span id="fcx-hkb">Open Hook</span></button>
@@ -13590,6 +13592,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.droneId !== 'fc100' || !document.body.classList.contains('fcx')) return;
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
       const c = e.code, dn = e.type === 'keydown';
+      if (FCX.lift && (c === 'BracketRight' || c === 'BracketLeft' || c === 'Numpad2' || c === 'Numpad8')) {   // lifting system: fixed sling, no winch
+        e.stopImmediatePropagation(); e.preventDefault(); fcS().hold = 0; if (dn && !e.repeat && performance.now() - (FCX._liftNag || 0) > 3000) { FCX._liftNag = performance.now(); showToast('מותקנת מערכת ההרמה: כבל קבוע 10 מ׳ בלי כננת. כדי להרים את המטען טפס מעל 11 מ׳. לכבל שעולה ויורד: ··· ← Flagship Winch System (על הקרקע)'); } return;
+      }
       if (FCX.crew === 2 && (c === 'BracketRight' || c === 'BracketLeft' || c === 'KeyF')) {   // pilot's payload keys belong to the payload operator
         e.stopImmediatePropagation(); if (dn && !e.repeat && performance.now() - FCX.op.nag > 4000) { FCX.op.nag = performance.now(); showToast('מצב שני מפעילים: הכננת והוו אצל מפעיל המטען (Numpad 2 / 8 / 5)'); } return;
       }
@@ -13907,6 +13912,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (C.st === 'fire' || C.st === 'open') w = `מצנח פתוח · ירידה ${Math.max(0, -craft.vel.y).toFixed(1)} מ׳/ש׳ · גובה ${state.agl.toFixed(0)} מ׳`;
       else if (F.attached && sw > 18 && state.phase === 'air') w = `⚠ המטען מתנדנד (${sw.toFixed(0)}°): ··· ← Balance Control`;
       else if (C.st === 'ready' && state.armed && state.phase === 'air' && state.agl < 100 && state.agl > 30 && F.attached && F.kg > 60 && Math.hypot(craft.vel.x, craft.vel.z) > 3 && !FCX._lowNote) { FCX._lowNote = true; showToast('לתשומת לב: גובה הפתיחה המינימלי של המצנח הוא 100 מ׳'); }
+      let info = false;
+      if (!w && FCX.lift && F.attached && !FCX.cut && state.phase === 'air' && F.L - F.Lv > 0.05) { info = true; w = `מערכת הרמה: המטען עדיין על הקרקע (כבל קבוע ${F.L.toFixed(0)} מ׳) · טפס עוד ${(F.L - F.Lv + 0.3).toFixed(1)} מ׳ כדי להרים אותו`; }
+      U.warn.classList.toggle('info', info);
+      { const sy = document.getElementById('fcx-sys'), t = FCX.lift ? 'Lifting System · כבל קבוע 10 מ׳' : 'Winch System · כבל 0–30 מ׳'; if (sy && sy.textContent !== t) sy.textContent = t; }
       document.body.classList.toggle('fcx-los', state.view === 'los');
       if (U.warn.textContent !== w) U.warn.textContent = w; U.warn.style.display = w ? 'block' : 'none';
       // lifting system: Release/Retract greyed and the Released readout is the fixed sling
