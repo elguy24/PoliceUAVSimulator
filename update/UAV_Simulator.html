@@ -19883,7 +19883,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Checklist: a small panel while the aircraft sits on the pad before the first arming. Battery, GPS, link, RTH height, wind and home point
     // tick by themselves from the sim state; the walk-around items are ticked by click. It never blocks arming and hides once the motors start.
     const PFC = { el: null, done: false, man: {}, off: LS.get('dji_pfc_off', false) };
-    const PFC_MAN = [['area', 'אזור ההמראה פנוי מאנשים ומכשולים'], ['props', 'מדחפים שלמים ונעולים'], ['gimbal', 'מגן הג׳ימבל הוסר, העדשות נקיות'], ['bat', 'הסוללות נעולות במקומן']];
+    const PFC_MAN = [['area', 'אזור ההמראה פנוי מאנשים ומכשולים'], ['props', 'מדחפים שלמים ונעולים'], ['gimbal', 'מגן הגימבל הוסר, העדשות נקיות'], ['bat', 'הסוללות נעולות במקומן']];
     function pfcItems() {
       const spec = DRONE_SPECS[state.droneId] || {}, L = state.limits, w = state.wind || {}, wk = ((w.speed || 0) + (w.gust || 0)) * 1.944, lim = (spec.windTO || spec.windRes || 12) * 1.944;
       const b = Math.round(state.battery || 0);
