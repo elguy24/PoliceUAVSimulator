@@ -5016,6 +5016,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="oa">🛡 חיישני התנגשות: פעילים</button>
     <button data-act="full">⛶ מסך מלא</button>
     <button data-act="help">❔ מקרא מקשים [Home]</button>
+    <button data-act="debrief">📊 תחקיר טיסה וצפייה חוזרת</button>
     <button data-act="admin" style="color:#fca5a5">🔒 אזור מנהל</button>
   </div>
 
@@ -11890,7 +11891,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function logEvent(msg, lvl = 'info') {
       const t = state.flightTime || 0;
       state.events.unshift({ t: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`, msg, lvl });
-      state.events.length = Math.min(state.events.length, 120);
+      state.events.length = Math.min(state.events.length, 120); recEvent(msg, lvl);
       if (!document.getElementById('admin').classList.contains('hidden')) refreshAdmin();
     }
     let wasM = false;
@@ -11913,6 +11914,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       setTimeout(finishMission0, 1700);
     }
     function finishMission0() {
+      setTimeout(dbOffer, 600);
       if (state.mission === 'scn') { showScenarioResult(); return; }
       if (polIs()) { showPoliceResult(); return; }
       if (state.mission === 'exam') { showExamResult(); return; }
@@ -18297,6 +18299,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.add('hidden'); });
     menu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.act === 'dji') { menu.classList.add('hidden'); toggleDjiMenu(true); return; }
+      if (b.dataset.act === 'debrief') { menu.classList.add('hidden'); dbOpen(); return; }
       menu.classList.add('hidden');
       const a = b.dataset.act;
       if (a === 'hub') goHub(); if (a === 'reset') resetCraft(); if (a === 'home') hpickOpen(); if (a === 'env') openModal('modal-env');
@@ -19612,11 +19615,162 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } catch (e) { PIPS.ok = false; }
     }
     const HUBF = { n: 0, dt: 0 };
+    // ==================== flight debrief: recording + 2D route / graphs + 3D replay (Guy, Dec 17) ====================
+    // The flight is sampled 4x a second (position, attitude, gimbal, height, speed, battery) with the event log; the debrief shows the route on
+    // a top-down map coloured by height, height/speed graphs, stats and the events, with a timeline; "replay" flies the recording again in 3D.
+    const REC = { s: [], ev: [], t: 0, acc: 0, dt: 0.25, fresh: true };
+    const REP = { on: false, play: true, spd: 1, t: 0, snap: null, bar: null };
+    function recReset() { REC.s = []; REC.ev = []; REC.t = 0; REC.acc = 0; REC.dt = 0.25; REC.crash0 = state.crashes || 0; REC.home = [HOME.x, HOME.z]; REC.map = state.map; REC.drone = state.droneId; }
+    function recStep(dt) {
+      if (REC.fresh) { REC.fresh = false; recReset(); }
+      if (!(state.armed || state.phase === 'air' || state.phase === 'falling') && !REC.s.length) return;
+      REC.t += dt; REC.acc += dt; if (REC.acc < REC.dt) return; REC.acc = 0;
+      const q = craft.quat, v = craft.vel;
+      REC.s.push([+REC.t.toFixed(2), craft.pos.x, craft.pos.y, craft.pos.z, q.x, q.y, q.z, q.w, state.gimbalPitch || 0, state.gimbalYaw || 0, state.agl || 0, Math.hypot(v.x, v.y, v.z), state.battery || 0, v.x, v.y, v.z]);
+      if (REC.s.length > 20000) { REC.s = REC.s.filter((_, i) => !(i & 1)); REC.dt *= 2; }
+    }
+    function recEvent(msg, lvl) { if (REC.s.length) REC.ev.push({ t: REC.t, msg, lvl }); }
+    const _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion();
+    function recAt(t) {   // interpolated sample at time t
+      const S = REC.s; if (!S.length) return null; if (t <= S[0][0]) return S[0]; if (t >= S[S.length - 1][0]) return S[S.length - 1];
+      let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m][0] <= t) lo = m; else hi = m; }
+      const a = S[lo], b = S[hi], f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]), o = a.map((x, i) => x + (b[i] - x) * f);
+      _rq.set(a[4], a[5], a[6], a[7]); _rq2.set(b[4], b[5], b[6], b[7]); _rq.slerp(_rq2, f); o[4] = _rq.x; o[5] = _rq.y; o[6] = _rq.z; o[7] = _rq.w; return o;
+    }
+    const fmtT = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    function recStats() {
+      const S = REC.s; let dist = 0, maxA = 0, maxV = 0, maxD = 0;
+      for (let i = 0; i < S.length; i++) { const s = S[i]; if (i) dist += Math.hypot(s[1] - S[i - 1][1], s[3] - S[i - 1][3]); maxA = Math.max(maxA, s[10]); maxV = Math.max(maxV, s[11]); maxD = Math.max(maxD, Math.hypot(s[1] - REC.home[0], s[3] - REC.home[1])); }
+      return { dur: S.length ? S[S.length - 1][0] : 0, dist, maxA, maxV, maxD, bat: S.length ? S[0][12] - S[S.length - 1][12] : 0, crashes: Math.max(0, (state.crashes || 0) - (REC.crash0 || 0)), ev: REC.ev.length };
+    }
+    // ---- 3D replay: the physics is paused, the aircraft follows the recording; the chase / camera views keep working ----
+    function repStep(dt) {
+      if (REP.play) { REP.t += dt * REP.spd; const T = REC.s[REC.s.length - 1][0]; if (REP.t >= T) { REP.t = T; REP.play = false; } }
+      const o = recAt(REP.t); if (!o) return;
+      craft.pos.set(o[1], o[2], o[3]); craft.quat.set(o[4], o[5], o[6], o[7]).normalize(); craft.vel.set(o[13], o[14], o[15]);
+      state.gimbalPitch = o[8]; state.gimbalYaw = o[9]; state.agl = o[10];
+      droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
+      updateMovers(dt); realPeopleStep(dt); updateCams(dt);
+      try { updateHud(dt); } catch (e) {}
+      updateRotorSound(null, camera.position, dt);
+      repBarSync();
+    }
+    function repStart(t0) {
+      if (REC.s.length < 4) { showToast('אין עדיין הקלטת טיסה'); return; }
+      if (state.inHub || REC.map !== state.map) { showToast('הצפייה החוזרת זמינה במפה שבה הוקלטה הטיסה, לפני חזרה למסך הפתיחה'); return; }
+      dbClose();
+      REP.snap = { pos: craft.pos.clone(), quat: craft.quat.clone(), vel: craft.vel.clone(), ang: craft.angVel.clone(), agl: state.agl, gp: state.gimbalPitch, gy: state.gimbalYaw, armed: state.armed, phase: state.phase, auto: state.auto };
+      state.armed = false; state.auto = null; REP.on = true; REP.play = true; REP.t = t0 || 0; repBar(true);
+      logEvent('צפייה חוזרת בטיסה');
+    }
+    function repStop() {
+      if (!REP.on) return; const S = REP.snap; REP.on = false; repBar(false);
+      craft.pos.copy(S.pos); craft.quat.copy(S.quat); craft.vel.copy(S.vel); craft.angVel.copy(S.ang); Object.assign(state, { agl: S.agl, gimbalPitch: S.gp, gimbalYaw: S.gy, armed: S.armed, phase: S.phase, auto: S.auto });
+      droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
+    }
+    function repBar(on) {
+      if (!REP.bar) {
+        const b = REP.bar = document.createElement('div'); b.id = 'rep-bar';
+        b.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:58;display:none;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:#0b1220ee;border:1px solid #38bdf8aa;color:#e2e8f0;font:700 14px Heebo,sans-serif;direction:rtl;box-shadow:0 10px 30px #0008';
+        b.innerHTML = '<b style="color:#38bdf8">⏵ צפייה חוזרת</b><button id="rep-pp" style="min-width:38px">⏸</button><input id="rep-sl" type="range" min="0" max="1000" value="0" style="width:min(42vw,520px);direction:ltr"><span id="rep-tm" style="font-family:monospace;min-width:92px;text-align:center"></span><select id="rep-sp"><option value="1">x1</option><option value="2">x2</option><option value="4">x4</option><option value="8">x8</option></select><button id="rep-db">📊 תחקיר</button><button id="rep-x" style="color:#fca5a5">✕ יציאה</button>';
+        b.querySelectorAll('button,select').forEach(e => e.style.cssText += ';background:#1e293b;color:inherit;border:1px solid #334155;border-radius:9px;padding:4px 10px;font:inherit;cursor:pointer');
+        document.body.appendChild(b);
+        b.querySelector('#rep-pp').onclick = () => { if (!REP.play && REP.t >= REC.s[REC.s.length - 1][0] - 0.01) REP.t = 0; REP.play = !REP.play; };
+        b.querySelector('#rep-sl').oninput = e => { REP.t = e.target.value / 1000 * REC.s[REC.s.length - 1][0]; };
+        b.querySelector('#rep-sp').onchange = e => { REP.spd = +e.target.value; };
+        b.querySelector('#rep-x').onclick = repStop; b.querySelector('#rep-db').onclick = () => { const t = REP.t; repStop(); dbOpen(t); };
+        b.addEventListener('keydown', e => e.stopPropagation()); b.addEventListener('pointerdown', e => e.stopPropagation());
+      }
+      REP.bar.style.display = on ? 'flex' : 'none';
+    }
+    function repBarSync() { const b = REP.bar; if (!b) return; const T = REC.s[REC.s.length - 1][0] || 1; b.querySelector('#rep-pp').textContent = REP.play ? '⏸' : '⏵'; if (document.activeElement !== b.querySelector('#rep-sl')) b.querySelector('#rep-sl').value = Math.round(REP.t / T * 1000); b.querySelector('#rep-tm').textContent = fmtT(REP.t) + ' / ' + fmtT(T); }
+    // ---- the debrief card ----
+    const DB = { el: null, t: 0, play: false, spd: 4, raf: 0, last: 0, view: null };
+    function dbBuild() {
+      const d = DB.el = document.createElement('div'); d.id = 'modal-debrief';
+      d.style.cssText = 'position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#020617cc;direction:rtl;font-family:Heebo,sans-serif;color:#e2e8f0';
+      d.innerHTML = `<div style="width:min(1180px,96vw);max-height:94vh;overflow:auto;background:#0b1220;border:1px solid #38bdf866;border-radius:18px;padding:16px 18px;box-shadow:0 20px 60px #000a">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><b style="font-size:22px;color:#38bdf8">📊 תחקיר טיסה</b><span id="db-sub" style="color:#94a3b8;font-weight:600"></span><span style="flex:1"></span><button id="db-rep" class="db-b" style="background:#0ea5e9;color:#04111c;border-color:#38bdf8">▶ צפייה חוזרת בתלת־ממד</button><button id="db-x" class="db-b">✕ סגור</button></div>
+        <div id="db-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:10px"></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px">
+          <div><canvas id="db-map" style="width:100%;aspect-ratio:16/10;background:#0f172a;border-radius:12px;display:block"></canvas>
+            <canvas id="db-gr" style="width:100%;height:120px;background:#0f172a;border-radius:12px;display:block;margin-top:8px"></canvas>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;direction:rtl"><button id="db-pp" class="db-b" style="min-width:42px">⏵</button><input id="db-sl" type="range" min="0" max="1000" value="0" style="flex:1;direction:ltr"><span id="db-tm" style="font-family:monospace;min-width:96px;text-align:center"></span><select id="db-sp" class="db-b"><option value="2">x2</option><option value="4" selected>x4</option><option value="10">x10</option><option value="30">x30</option></select></div></div>
+          <div><div style="font-weight:800;margin-bottom:6px">אירועים בטיסה</div><div id="db-ev" style="max-height:min(56vh,520px);overflow:auto;display:flex;flex-direction:column;gap:4px"></div>
+            <div style="color:#94a3b8;font-size:12px;margin-top:8px">צבע המסלול לפי גובה: <span style="color:#38bdf8">נמוך</span> → <span style="color:#facc15">בינוני</span> → <span style="color:#ef4444">גבוה</span>. לחיצה על אירוע או על המסלול מזיזה את ציר הזמן.</div></div>
+        </div></div>`;
+      document.body.appendChild(d);
+      const st = document.createElement('style'); st.textContent = '#modal-debrief .db-b{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 12px;font:700 14px Heebo,sans-serif;cursor:pointer}#modal-debrief .db-b:hover{filter:brightness(1.2)}#db-ev .e{padding:5px 8px;border-radius:8px;background:#111a2c;cursor:pointer;font-size:13px;display:flex;gap:8px}#db-ev .e:hover{background:#1b2740}#db-ev .e b{font-family:monospace;color:#94a3b8}#db-stats>div{background:#111a2c;border-radius:10px;padding:7px 10px}#db-stats small{display:block;color:#94a3b8;font-size:12px}#db-stats b{font-size:19px}'; document.head.appendChild(st);
+      const $ = id => d.querySelector('#' + id);
+      $('db-x').onclick = dbClose; $('db-rep').onclick = () => repStart(DB.t);
+      $('db-pp').onclick = () => { if (!DB.play && DB.t >= recStats().dur - 0.01) DB.t = 0; DB.play = !DB.play; DB.last = performance.now(); };
+      $('db-sl').oninput = e => { DB.t = e.target.value / 1000 * recStats().dur; dbDraw(); };
+      $('db-sp').onchange = e => { DB.spd = +e.target.value; };
+      $('db-map').addEventListener('click', e => { const v = DB.view; if (!v) return; const r = e.target.getBoundingClientRect(), px = (e.clientX - r.left) * v.k0, py = (e.clientY - r.top) * v.k0; let best = 0, bd = 1e18; REC.s.forEach(s => { const [x, y] = v.P(s[1], s[3]), dd = (x - px) ** 2 + (y - py) ** 2; if (dd < bd) { bd = dd; best = s[0]; } }); DB.t = best; dbDraw(); });
+      $('db-gr').addEventListener('click', e => { const r = e.target.getBoundingClientRect(); DB.t = (e.clientX - r.left) / r.width * recStats().dur; dbDraw(); });
+      ['keydown', 'pointerdown', 'wheel'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
+      document.addEventListener('keydown', e => { if (e.code === 'Escape' && DB.el.style.display !== 'none') { e.stopImmediatePropagation(); e.preventDefault(); dbClose(); } }, true);
+    }
+    function dbOpen(t) {
+      if (REC.s.length < 4) { showToast('אין עדיין הקלטת טיסה — המרא וטוס, ואז פתח את התחקיר'); return; }
+      if (!DB.el) dbBuild(); try { closeAllOverlays(); } catch (e) {}
+      const S = recStats(), $ = id => DB.el.querySelector('#' + id), spec = DRONE_SPECS[REC.drone] || {};
+      const mapBtn = document.querySelector(`.map-btn[data-map="${REC.map}"]`);
+      $('db-sub').textContent = `${spec.name || REC.drone} · ${mapBtn ? mapBtn.textContent.trim() : REC.map}`;
+      const cell = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
+      $('db-stats').innerHTML = cell('משך', fmtT(S.dur)) + cell('מרחק טיסה', S.dist >= 1000 ? (S.dist / 1000).toFixed(2) + ' ק״מ' : Math.round(S.dist) + ' מ׳') + cell('גובה מרבי', Math.round(S.maxA) + ' מ׳') + cell('מהירות מרבית', Math.round(S.maxV * 3.6) + ' קמ״ש') + cell('מרחק מרבי מהבית', Math.round(S.maxD) + ' מ׳') + cell('סוללה שנוצלה', Math.max(0, Math.round(S.bat)) + '%') + cell('פגיעות', S.crashes) + cell('אירועים', S.ev);
+      const col = { warn: '#facc15', err: '#ef4444', ok: '#22c55e' };
+      $('db-ev').innerHTML = REC.ev.length ? REC.ev.map((e, i) => `<div class="e" data-i="${i}"><b>${fmtT(e.t)}</b><span style="color:${col[e.lvl] || '#e2e8f0'}">${String(e.msg).replace(/</g, '&lt;')}</span></div>`).join('') : '<div style="color:#94a3b8">לא נרשמו אירועים</div>';
+      $('db-ev').querySelectorAll('.e').forEach(x => x.onclick = () => { DB.t = REC.ev[+x.dataset.i].t; dbDraw(); });
+      DB.t = t !== undefined ? t : S.dur; DB.play = false; DB.el.style.display = 'flex';
+      requestAnimationFrame(() => { dbDraw(); cancelAnimationFrame(DB.raf); const tick = now => { if (DB.el.style.display === 'none') return; DB.raf = requestAnimationFrame(tick); if (DB.play) { DB.t += (now - DB.last) / 1000 * DB.spd; DB.last = now; const T = recStats().dur; if (DB.t >= T) { DB.t = T; DB.play = false; } dbDraw(); } else DB.last = now; }; DB.raf = requestAnimationFrame(tick); });
+    }
+    function dbClose() { if (DB.el) DB.el.style.display = 'none'; DB.play = false; }
+    function dbDraw() {
+      const S = REC.s, $ = id => DB.el.querySelector('#' + id), st = recStats(), T = st.dur || 1, o = recAt(DB.t);
+      $('db-pp').textContent = DB.play ? '⏸' : '⏵'; $('db-sl').value = Math.round(DB.t / T * 1000); $('db-tm').textContent = fmtT(DB.t) + ' / ' + fmtT(T);
+      // map
+      const cv = $('db-map'), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.width = Math.round(r.width * dpr), H = cv.height = Math.round(r.height * dpr), g = cv.getContext('2d');
+      let x0 = REC.home[0], x1 = x0, z0 = REC.home[1], z1 = z0; S.forEach(s => { x0 = Math.min(x0, s[1]); x1 = Math.max(x1, s[1]); z0 = Math.min(z0, s[3]); z1 = Math.max(z1, s[3]); });
+      const pad = 30, span = Math.max(60, x1 - x0, (z1 - z0) * W / H) * 1.15, k = W / span, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const P = (x, z) => [W / 2 + (x - cx) * k, H / 2 + (z - cz) * k]; DB.view = { P, k0: dpr };
+      g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, H);
+      // grid every 50 / 100 m
+      const step = span > 1200 ? 200 : span > 500 ? 100 : 50; g.strokeStyle = '#1e293b'; g.lineWidth = 1; g.beginPath();
+      for (let x = Math.floor((cx - span) / step) * step; x < cx + span; x += step) { const [px] = P(x, 0); g.moveTo(px, 0); g.lineTo(px, H); }
+      for (let z = Math.floor((cz - span) / step) * step; z < cz + span; z += step) { const [, py] = P(0, z); g.moveTo(0, py); g.lineTo(W, py); } g.stroke();
+      g.fillStyle = '#334155'; minimapBuildings.forEach(b => { const [px, py] = P(b.x - b.w / 2, b.z - b.d / 2); const w = b.w * k, h = b.d * k; if (px > W || py > H || px + w < 0 || py + h < 0) return; g.fillRect(px, py, Math.max(1, w), Math.max(1, h)); });
+      // route by height
+      const mA = Math.max(5, st.maxA); g.lineWidth = 3 * dpr; g.lineCap = 'round';
+      for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], f = Math.min(1, b[10] / mA); g.strokeStyle = `hsl(${200 - f * 200},90%,${55 - (b[0] > DB.t ? 25 : 0)}%)`; g.globalAlpha = b[0] > DB.t ? 0.45 : 1; g.beginPath(); g.moveTo(...P(a[1], a[3])); g.lineTo(...P(b[1], b[3])); g.stroke(); }
+      g.globalAlpha = 1;
+      // home + events
+      { const [hx, hy] = P(REC.home[0], REC.home[1]); g.fillStyle = '#22c55e'; g.beginPath(); g.arc(hx, hy, 9 * dpr, 0, 6.3); g.fill(); g.fillStyle = '#04111c'; g.font = `800 ${11 * dpr}px Heebo`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', hx, hy + dpr); }
+      REC.ev.forEach(e => { const q = recAt(e.t); if (!q) return; const [px, py] = P(q[1], q[3]); g.fillStyle = e.lvl === 'warn' ? '#facc15' : e.lvl === 'err' ? '#ef4444' : '#e2e8f0'; g.beginPath(); g.arc(px, py, 3.5 * dpr, 0, 6.3); g.fill(); });
+      // aircraft at the playhead
+      if (o) { const [px, py] = P(o[1], o[3]); _rq.set(o[4], o[5], o[6], o[7]); const e = new THREE.Euler().setFromQuaternion(_rq, 'YXZ'), a = -e.y; g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#fff'; g.strokeStyle = '#0ea5e9'; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(0, 4 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      // scale bar
+      g.fillStyle = '#94a3b8'; g.font = `600 ${12 * dpr}px Heebo`; g.textAlign = 'left'; g.fillRect(pad, H - pad, step * k, 3 * dpr); g.fillText(step + ' מ׳', pad, H - pad - 8 * dpr);
+      // graphs: height (blue) and speed (orange)
+      const gc = $('db-gr'), gr = gc.getBoundingClientRect(), GW = gc.width = Math.round(gr.width * dpr), GH = gc.height = Math.round(gr.height * dpr), q = gc.getContext('2d');
+      q.fillStyle = '#0f172a'; q.fillRect(0, 0, GW, GH); const mV = Math.max(2, st.maxV);
+      [[10, mA, '#38bdf8'], [11, mV, '#fb923c']].forEach(([i, m, c]) => { q.strokeStyle = c; q.lineWidth = 2 * dpr; q.beginPath(); S.forEach((s, j) => { const x = s[0] / T * GW, y = GH - 8 * dpr - s[i] / m * (GH - 22 * dpr); j ? q.lineTo(x, y) : q.moveTo(x, y); }); q.stroke(); });
+      q.fillStyle = '#38bdf8'; q.font = `700 ${12 * dpr}px Heebo`; q.textAlign = 'right'; q.fillText(`גובה ${o ? Math.round(o[10]) : 0} מ׳`, GW - 8 * dpr, 14 * dpr); q.fillStyle = '#fb923c'; q.fillText(`מהירות ${o ? Math.round(o[11] * 3.6) : 0} קמ״ש`, GW - 110 * dpr, 14 * dpr);
+      q.strokeStyle = '#fff'; q.lineWidth = 1.5 * dpr; const xp = DB.t / T * GW; q.beginPath(); q.moveTo(xp, 0); q.lineTo(xp, GH); q.stroke();
+    }
+    window.flightDebrief = dbOpen;
+    function dbOffer() {   // after a mission: a button that opens the debrief, for 30 s
+      if (REC.s.length < 8) return; let b = document.getElementById('db-offer');
+      if (!b) { b = document.createElement('button'); b.id = 'db-offer'; b.textContent = '📊 תחקיר טיסה וצפייה חוזרת'; b.style.cssText = 'position:fixed;left:18px;bottom:120px;z-index:57;padding:10px 16px;border-radius:12px;background:#0ea5e9;color:#04111c;border:0;font:800 15px Heebo,sans-serif;cursor:pointer;box-shadow:0 8px 24px #0008'; b.onclick = () => { b.style.display = 'none'; dbOpen(); }; document.body.appendChild(b); }
+      b.style.display = 'block'; clearTimeout(b._t); b._t = setTimeout(() => { b.style.display = 'none'; }, 30000);
+    }
+    document.addEventListener('keydown', e => { if (e.code === 'Escape' && REP.on) { e.stopImmediatePropagation(); e.preventDefault(); repStop(); } }, true);
     function loop(now) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
       updateWind(dt);
       if (state.inHub) {
+        REC.fresh = true; if (REP.on) repStop();
         HUBF.n++; HUBF.dt += dt; if (HUBF.n % 3 === 0) { updateMovers(HUBF.dt); realPeopleStep(HUBF.dt); HUBF.dt = 0; }
         // cinematic menu orbit: slow eased drift around the aircraft on the pad, smoothed height and gaze (no terrain jitter)
         const H = hubCam; H.t += dt;
@@ -19628,13 +19782,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         H.look.lerp(_v3.set(cx, craft.pos.y + 0.6, cz), H.first ? 1 : Math.min(1, dt * 1.5)); H.first = false;
         camera.lookAt(H.look);
         updateRotorSound(null, camera.position, dt); fcStep(dt);
-      } else {
+      } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
         updateMovers(dt); realPeopleStep(dt);
         stepDrops(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
         stepPhysics(dt);
-        stepBattery(dt);
+        stepBattery(dt); recStep(dt);
         updateTrack(dt);
         updateCams(dt);
         updateLrf(dt);
