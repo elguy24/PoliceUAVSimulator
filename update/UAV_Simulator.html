@@ -9487,9 +9487,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let P = out; for (let it = 0; it < 2; it++) P = P.map((q, i) => { const a = P[(i - 1 + P.length) % P.length], c = P[(i + 1) % P.length]; const nx = (a[0] + q[0] * 2 + c[0]) / 4, nz = (a[1] + q[1] * 2 + c[1]) / 4; return footBlocked(nx, nz, m * 0.6) ? q : [nx, nz]; });
       // no straight leg may cut a building corner: where one does, insert a pushed-out midpoint (a few passes)
       const push = (x, z) => { for (let r = 0.6; r < 20; r += 0.6) for (let q = 0; q < 16; q++) { const px = x + Math.cos(q * 0.3927) * r, pz = z + Math.sin(q * 0.3927) * r; if (!footBlocked(px, pz, m)) return [px, pz]; } return [x, z]; };
-      for (let pass = 0; pass < 3; pass++) { const Q = []; let fixed = false;
+      for (let pass = 0; pass < 8; pass++) { const Q = []; let fixed = false;
         for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; Q.push(a);
-          let hit = false; for (let k = 1; k < 5 && !hit; k++) { const t = k / 5; if (footBlocked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, m * 0.5)) hit = true; }
+          let hit = false; const ns = Math.max(5, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.7)); for (let k = 1; k < ns && !hit; k++) { const t = k / ns; if (footBlocked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, m * 0.5)) hit = true; }
           if (hit) { Q.push(push((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); fixed = true; } }
         P = Q; if (!fixed) break; }
       return P;
@@ -9514,7 +9514,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const sg = mv.segs[lo], f = (s - sg.L0) / (sg.l || 1); return [sg.a[0] + (sg.b[0] - sg.a[0]) * f, sg.a[1] + (sg.b[1] - sg.a[1]) * f, sg];
     }
     function addMover(kind, pts, speed, color, s0, opt = {}) {
-      const animal = !!(ANI[kind] || ANIM[kind]);
+      const animal = !!(ANI[kind] || ANIM[kind]), home = pts.c;
       if (kind === 'person') pts = footPath(pts); else if (animal) pts = footPath(pts, 1.0); else if (opt.lane !== false && (state.map !== 'israel' || opt.laneW)) pts = lanePath(pts, opt.laneW || 1.75);
       const g = kind === 'person' ? personMesh(color, true) : ANI[kind] ? animalMesh(kind, color) : ANIM[kind] ? animalMeshOld(kind) : carMesh(kind, color); moverGroup.add(g);
       const segs = []; let L = 0;
@@ -9522,9 +9522,24 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const foot = kind === 'person' || animal;
       const mv = { g, kind, animal, foot, segs, L, s: s0 !== undefined ? ((s0 % L) + L) % L : Math.random() * L, speed, base: speed * (kind === 'person' ? 0.8 + Math.random() * 0.35 : 0.88 + Math.random() * 0.24), side: 0, sideT: 0, acc: 0, yr: 0, cur: speed, tgt: speed, ph: Math.random() * 6, pause: 0, watch: 0, hurry: 0,
         size: kind === 'person' ? 1.8 : animal ? (ANI[kind] || { size: 0.6 }).size : 4.6, name: kind === 'person' ? 'אדם' : animal ? (ANI[kind] || ANIM[kind]).name : kind === 'police' ? 'ניידת' : kind === 'pickup' ? 'טנדר' : 'רכב', vel: new THREE.Vector3() };
+      if (kind === 'person' && home && !opt.fixed) mv.home = home;
       movers.push(mv); if (mv.animal) animalize(mv); if (kind === 'person') { mv.idleG = ['phone', 'text', null, null][Math.floor(Math.random() * 4)]; humanize(mv); } return mv;
     }
-    const ring = (cx, cz, r, n = 18) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * r, cz + Math.sin(i / n * Math.PI * 2) * r]);
+    const ring = (cx, cz, r, n = 18) => { const a = Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * r, cz + Math.sin(i / n * Math.PI * 2) * r]); a.c = [cx, cz, r]; return a; };
+    // a stroller walks to a spot, lingers, then heads for another one around its home area (it used to circle a small ring forever)
+    function setMoverPath(mv, pts) { const segs = []; let L = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, L0: L }); L += l; } mv.segs = segs; mv.L = Math.max(0.5, L); mv.s = 0; }
+    function wanderReplan(mv) {
+      const p = mv.g.position, [hx, hz, hr] = mv.home, R = THREE.MathUtils.clamp(hr * 4, 22, 45);
+      for (let k = 0; k < 14; k++) {
+        const a = Math.random() * 6.283, d = R * (0.25 + Math.random() * 0.75), tx = hx + Math.cos(a) * d, tz = hz + Math.sin(a) * d;
+        if (Math.hypot(tx - p.x, tz - p.z) < 8 || footBlocked(tx, tz, 1.0) || slopeAt(tx, tz) > 0.45 || onRunway(tx, tz, 6) || !lmClear(tx, tz, 1)) continue;
+        const r = footRoute(p.x, p.z, tx, tz, 0.55); if (!r || !r.length) continue;
+        const end = r[r.length - 1]; if (Math.hypot(end[0] - tx, end[1] - tz) > 1.5) continue;
+        const go = [[p.x, p.z], ...r]; let len = 0; for (let i = 1; i < go.length; i++) len += Math.hypot(go[i][0] - go[i - 1][0], go[i][1] - go[i - 1][1]); if (len > R * 3) continue;
+        setMoverPath(mv, go.concat(go.slice(1, -1).reverse())); mv.wHalf = mv.L / 2; return true;   // out and back: the walk ends at the half-way point
+      }
+      return false;
+    }
     // a free, flat-enough spot for a herd (off buildings, water, runway and the home pad)
     function openSpot(cands, R) {
       for (const [x0, z0] of cands) { const [x, z] = scnFree(x0, z0); if (!inWater(x, z, R) && !onRunway(x, z, R + 6) && clearOf(x, z, R) && slopeAt(x, z) < 0.35) return [x, z]; }
@@ -9533,10 +9548,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function addHerd(kind, cx, cz, R, n, spd, shepherd) {
       const L0 = Math.random() * 6.28;
       for (let i = 0; i < n; i++) { const r = R + (Math.random() - 0.5) * R * 0.55, ang = L0 + (Math.random() - 0.5) * 0.9; addMover(kind, ring(cx, cz, r, 22), spd * r / R, null, ang / (Math.PI * 2) * (2 * Math.PI * r)); }
-      if (shepherd) { const p = addMover('person', ring(cx, cz, R + 2.5, 22), spd * (R + 2.5) / R, 0x57534e, (L0 - 0.5) / (Math.PI * 2) * (2 * Math.PI * (R + 2.5))); addMover('dog', ring(cx, cz, R + 4, 22), spd * (R + 4) / R, 0x1c1917, (L0 - 0.2) / (Math.PI * 2) * (2 * Math.PI * (R + 4))); return p; }
+      if (shepherd) { const p = addMover('person', ring(cx, cz, R + 2.5, 22), spd * (R + 2.5) / R, 0x57534e, (L0 - 0.5) / (Math.PI * 2) * (2 * Math.PI * (R + 2.5)), { fixed: true }); addMover('dog', ring(cx, cz, R + 4, 22), spd * (R + 4) / R, 0x1c1917, (L0 - 0.2) / (Math.PI * 2) * (2 * Math.PI * (R + 4))); return p; }
     }
     // dog on a lead: walks a little ahead of its owner on the same path
-    function addDogWalker(pts, spd, color) { const p = addMover('person', pts, spd, color); const d = addMover('dog', pts, spd, null, p.s + 1.3); d.base = p.base; d.leader = p; return p; }
+    function addDogWalker(pts, spd, color) { const p = addMover('person', pts, spd, color, undefined, { fixed: true }); const d = addMover('dog', pts, spd, null, p.s + 1.3); d.base = p.base; d.leader = p; return p; }
     // ---------- dirt tracks (Guy): outside the city, vehicles drive only on graded dirt tracks that are drawn on the ground; in the city only on the streets ----------
     const TRACKS = {
       airfield: [{ w: 4.2, p: [[16, -92], [60, -92], [64, 30], [48, 72], [16, 72], [15, 12]] },                       // perimeter track round the runway
@@ -9651,10 +9666,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const spec0 = () => DRONE_SPECS[state.droneId];
     function updateMovers(dt) {
       const cpx = craft.pos.x, cpz = craft.pos.z, many = movers.length > 30, t = performance.now() / 1000;
-      aiT -= dt; const think = aiT <= 0; if (think) aiT = 0.2;
+      aiT -= dt; const think = aiT <= 0, thinkStep = Math.min(1, 0.2 - aiT); if (think) aiT = 0.2;
       movers.forEach((mv, idx) => {
         if (many) { const fx = mv.g.position.x - cpx, fz = mv.g.position.z - cpz, vis = fx * fx + fz * fz < (mv.foot ? 380 * 380 : 700 * 700); mv.g.visible = vis; if (!vis && mv.g.position.y !== 0) { mv._skip = (mv._skip || 0) + 1; if (mv._skip % 6) { mv.s = (mv.s + mv.cur * dt * 1) % mv.L; return; } } }
-        if (think && dt < 0.5) moverThink(mv, 0.2);
+        if (think) moverThink(mv, thinkStep);
         if (mv.hitT > 0) { mv.hitT -= dt; if (mv.flee) mv.tgt = Math.max(1, mv.base || 1) * 2.6; else { mv.tgt = 0; mv.cur = 0; } if (mv.hitT <= 0) mv.flee = 0; }
         const prevCur = mv.cur;
         if (mv.foot) { mv.cur += (mv.tgt - mv.cur) * Math.min(1, dt * 3); }
@@ -9665,6 +9680,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (mv.cur < 0.02 && mv.tgt === 0) mv.cur = 0;
         mv.acc += ((dt > 0 ? (mv.cur - prevCur) / dt : 0) - mv.acc) * Math.min(1, dt * 4);
         mv.s = (mv.s + mv.cur * dt) % mv.L;
+        if (mv.home && !state.inHub && !(mv.hitT > 0)) {   // stroller: on arrival linger a few seconds, then walk to a new spot
+          if (mv.wHalf && mv.s >= mv.wHalf) { mv.pause = Math.max(mv.pause || 0, 2 + Math.random() * 7); mv.wHalf = 0; }
+          else if (!mv.wHalf && !(mv.pause > 0)) { if (wanderReplan(mv)) mv.wFail = 0; else if ((mv.wFail = (mv.wFail || 0) + 1) > 3) mv.home = null; else mv.pause = 3; }
+        }
         const look = mv.foot ? 0.9 : 3.2, [x0, z0, seg] = moverAt(mv, mv.s), [xa, za] = moverAt(mv, mv.s + look);
         mv.seg = seg;
         let hx = xa - x0, hz = za - z0; const hl = hyp(hx, hz) || 1; hx /= hl; hz /= hl;
