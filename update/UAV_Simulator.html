@@ -5010,6 +5010,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="home">📍 הזזת נקודת ההמראה</button>
     <button data-act="env">🌦 מזג אוויר, זמן ורוח</button>
     <button data-act="gfx">🖥 גרפיקה ואיכות</button>
+    <button data-act="cfgexp">💾 ייצוא הגדרות לקובץ</button>
+    <button data-act="cfgimp">📂 ייבוא הגדרות מקובץ</button>
     <button data-act="rc">🎮 שלט RC-N3 / גיימפד</button>
     <button data-act="sound">🔊 קול: פעיל</button>
     <button data-act="photo">📸 צילום תמונה [P]</button>
@@ -5017,6 +5019,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="full">⛶ מסך מלא</button>
     <button data-act="help">❔ מקרא מקשים [Home]</button>
     <button data-act="debrief">📊 תחקיר טיסה וצפייה חוזרת</button>
+    <button data-act="photomode">📷 מצב צילום [F2]</button>
+    <button data-act="pfc">📋 צ׳ק־ליסט לפני המראה</button>
     <button data-act="admin" style="color:#fca5a5">🔒 אזור מנהל</button>
   </div>
 
@@ -18300,6 +18304,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     menu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.act === 'dji') { menu.classList.add('hidden'); toggleDjiMenu(true); return; }
       if (b.dataset.act === 'debrief') { menu.classList.add('hidden'); dbOpen(); return; }
+      if (b.dataset.act === 'pfc') { menu.classList.add('hidden'); pfcOn(); return; }
+      if (b.dataset.act === 'photomode') { menu.classList.add('hidden'); phToggle(true); return; }
       menu.classList.add('hidden');
       const a = b.dataset.act;
       if (a === 'hub') goHub(); if (a === 'reset') resetCraft(); if (a === 'home') hpickOpen(); if (a === 'env') openModal('modal-env');
@@ -19620,7 +19626,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // a top-down map coloured by height, height/speed graphs, stats and the events, with a timeline; "replay" flies the recording again in 3D.
     const REC = { s: [], ev: [], t: 0, acc: 0, dt: 0.25, fresh: true };
     const REP = { on: false, play: true, spd: 1, t: 0, snap: null, bar: null };
-    function recReset() { REC.s = []; REC.ev = []; REC.t = 0; REC.acc = 0; REC.dt = 0.25; REC.crash0 = state.crashes || 0; REC.home = [HOME.x, HOME.z]; REC.map = state.map; REC.drone = state.droneId; }
+    function recReset() { REC.s = []; REC.ev = []; REC.t = 0; REC.acc = 0; REC.dt = 0.25; REC.crash0 = state.crashes || 0; REC.home = [HOME.x, HOME.z]; REC.map = state.map; REC.drone = state.droneId; REC.mission = state.mission; REC.id = Date.now(); REC.saved = false; }
     function recStep(dt) {
       if (REC.fresh) { REC.fresh = false; recReset(); }
       if (!(state.armed || state.phase === 'air' || state.phase === 'falling') && !REC.s.length) return;
@@ -19691,7 +19697,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       d.style.cssText = 'position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#020617cc;direction:rtl;font-family:Heebo,sans-serif;color:#e2e8f0';
       d.innerHTML = `<div style="width:min(1180px,96vw);max-height:94vh;overflow:auto;background:#0b1220;border:1px solid #38bdf866;border-radius:18px;padding:16px 18px;box-shadow:0 20px 60px #000a">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><b style="font-size:22px;color:#38bdf8">📊 תחקיר טיסה</b><span id="db-sub" style="color:#94a3b8;font-weight:600"></span><span style="flex:1"></span><button id="db-rep" class="db-b" style="background:#0ea5e9;color:#04111c;border-color:#38bdf8">▶ צפייה חוזרת בתלת־ממד</button><button id="db-x" class="db-b">✕ סגור</button></div>
-        <div id="db-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:10px"></div>
+        <div id="db-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:6px"></div><div id="db-cmp" style="font-size:13px;margin-bottom:10px;line-height:1.6"></div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px">
           <div><canvas id="db-map" style="width:100%;aspect-ratio:16/10;background:#0f172a;border-radius:12px;display:block"></canvas>
             <canvas id="db-gr" style="width:100%;height:120px;background:#0f172a;border-radius:12px;display:block;margin-top:8px"></canvas>
@@ -19718,7 +19724,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const mapBtn = document.querySelector(`.map-btn[data-map="${REC.map}"]`);
       $('db-sub').textContent = `${spec.name || REC.drone} · ${mapBtn ? mapBtn.textContent.trim() : REC.map}`;
       const cell = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
-      $('db-stats').innerHTML = cell('משך', fmtT(S.dur)) + cell('מרחק טיסה', S.dist >= 1000 ? (S.dist / 1000).toFixed(2) + ' ק״מ' : Math.round(S.dist) + ' מ׳') + cell('גובה מרבי', Math.round(S.maxA) + ' מ׳') + cell('מהירות מרבית', Math.round(S.maxV * 3.6) + ' קמ״ש') + cell('מרחק מרבי מהבית', Math.round(S.maxD) + ' מ׳') + cell('סוללה שנוצלה', Math.max(0, Math.round(S.bat)) + '%') + cell('פגיעות', S.crashes) + cell('אירועים', S.ev);
+      $('db-stats').innerHTML = cell('משך', fmtT(S.dur)) + cell('מרחק טיסה', S.dist >= 1000 ? (S.dist / 1000).toFixed(2) + ' ק״מ' : Math.round(S.dist) + ' מ׳') + cell('גובה מרבי', Math.round(S.maxA) + ' מ׳') + cell('מהירות מרבית', Math.round(S.maxV * 3.6) + ' קמ״ש') + cell('מרחק מרבי מהבית', Math.round(S.maxD) + ' מ׳') + cell('סוללה שנוצלה', Math.max(0, Math.round(S.bat)) + '%') + cell('פגיעות', S.crashes) + cell('אירועים', S.ev); dbCmp($);
       const col = { warn: '#facc15', err: '#ef4444', ok: '#22c55e' };
       $('db-ev').innerHTML = REC.ev.length ? REC.ev.map((e, i) => `<div class="e" data-i="${i}"><b>${fmtT(e.t)}</b><span style="color:${col[e.lvl] || '#e2e8f0'}">${String(e.msg).replace(/</g, '&lt;')}</span></div>`).join('') : '<div style="color:#94a3b8">לא נרשמו אירועים</div>';
       $('db-ev').querySelectorAll('.e').forEach(x => x.onclick = () => { DB.t = REC.ev[+x.dataset.i].t; dbDraw(); });
@@ -19740,6 +19746,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let x = Math.floor((cx - span) / step) * step; x < cx + span; x += step) { const [px] = P(x, 0); g.moveTo(px, 0); g.lineTo(px, H); }
       for (let z = Math.floor((cz - span) / step) * step; z < cz + span; z += step) { const [, py] = P(0, z); g.moveTo(0, py); g.lineTo(W, py); } g.stroke();
       g.fillStyle = '#334155'; minimapBuildings.forEach(b => { const [px, py] = P(b.x - b.w / 2, b.z - b.d / 2); const w = b.w * k, h = b.d * k; if (px > W || py > H || px + w < 0 || py + h < 0) return; g.fillRect(px, py, Math.max(1, w), Math.max(1, h)); });
+      dbGhost(g, P, dpr);
       // route by height
       const mA = Math.max(5, st.maxA); g.lineWidth = 3 * dpr; g.lineCap = 'round';
       for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], f = Math.min(1, b[10] / mA); g.strokeStyle = `hsl(${200 - f * 200},90%,${55 - (b[0] > DB.t ? 25 : 0)}%)`; g.globalAlpha = b[0] > DB.t ? 0.45 : 1; g.beginPath(); g.moveTo(...P(a[1], a[3])); g.lineTo(...P(b[1], b[3])); g.stroke(); }
@@ -19765,12 +19772,137 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       b.style.display = 'block'; clearTimeout(b._t); b._t = setTimeout(() => { b.style.display = 'none'; }, 30000);
     }
     document.addEventListener('keydown', e => { if (e.code === 'Escape' && REP.on) { e.stopImmediatePropagation(); e.preventDefault(); repStop(); } }, true);
+    // ==================== photo mode (Guy's improvement list): the world pauses, the HUD hides, a free camera orbits the aircraft ====================
+    const PH = { on: false, yaw: 0, pitch: 0.25, dist: 8, tgt: new THREE.Vector3(), prev: 'chase', drag: null, bar: null, fov: 0 };
+    function phToggle(on) {
+      on = on === undefined ? !PH.on : on; if (on === PH.on) return;
+      if (on) {
+        if (state.inHub || REP.on) { showToast('מצב צילום זמין בזמן טיסה'); return; }
+        try { closeAllOverlays(); } catch (e) {}
+        PH.prev = state.view; if (state.view !== 'chase') setView('chase');
+        const d = camera.position.clone().sub(craft.pos); PH.dist = THREE.MathUtils.clamp(d.length(), 2, 60); PH.yaw = Math.atan2(d.x, d.z); PH.pitch = THREE.MathUtils.clamp(Math.asin(d.y / Math.max(0.01, d.length())), -0.2, 1.45); PH.fov = camera.fov;
+        PH.on = true; renderer.domElement.classList.add('ph-keep'); phBar(); document.body.classList.add('ph-on');
+      } else {
+        PH.on = false; document.body.classList.remove('ph-on'); camera.fov = PH.fov || camera.fov; camera.updateProjectionMatrix(); if (PH.prev && PH.prev !== 'chase') setView(PH.prev);
+      }
+    }
+    function phStep(dt) {
+      PH.tgt.copy(craft.pos); PH.tgt.y += 0.15;
+      const cp = Math.cos(PH.pitch), x = PH.tgt.x + Math.sin(PH.yaw) * cp * PH.dist, z = PH.tgt.z + Math.cos(PH.yaw) * cp * PH.dist;
+      let y = PH.tgt.y + Math.sin(PH.pitch) * PH.dist; y = Math.max(y, terrainHeight(x, z) + 0.3);
+      camera.position.set(x, y, z); camera.lookAt(PH.tgt);
+      updateRotorSound(null, camera.position, dt);
+    }
+    function phShot() {
+      renderFrame(); const u = renderer.domElement.toDataURL('image/png');
+      try { state.shots = state.shots || []; state.shots.unshift(u); state.shots.length = Math.min(state.shots.length, 16); } catch (e) {}
+      const a = document.createElement('a'); const d = new Date(); a.href = u; a.download = `UAV_photo_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}.png`; document.body.appendChild(a); a.click(); a.remove();
+      try { playShutter(); } catch (e) {}
+      const f = document.createElement('div'); f.className = 'ph-keep'; f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:80;pointer-events:none;opacity:.7;transition:opacity .35s'; document.body.appendChild(f); requestAnimationFrame(() => { f.style.opacity = 0; setTimeout(() => f.remove(), 400); });
+    }
+    function phBar() {
+      if (PH.bar) return;
+      const st = document.createElement('style'); st.textContent = 'body.ph-on *{visibility:hidden!important}body.ph-on .ph-keep,body.ph-on .ph-keep *{visibility:visible!important}body.ph-on{cursor:grab}#ph-bar{display:none}body.ph-on #ph-bar{display:flex}#ph-bar button{background:#1e293bcc;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 12px;font:700 14px Heebo,sans-serif;cursor:pointer}'; document.head.appendChild(st);
+      const b = PH.bar = document.createElement('div'); b.id = 'ph-bar'; b.className = 'ph-keep';
+      b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:79;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:#0b1220aa;color:#cbd5e1;font:600 13px Heebo,sans-serif;direction:rtl;transition:opacity .3s';
+      b.innerHTML = '<b style="color:#facc15">📷 מצב צילום</b><span>גרירה: סיבוב · גלגלת: מרחק · Shift+גלגלת: זום עדשה</span><button id="ph-shot">צלם (Enter)</button><button id="ph-hide">הסתר סרגל (H)</button><button id="ph-x">✕ יציאה (Esc)</button>';
+      document.body.appendChild(b);
+      b.querySelector('#ph-shot').onclick = e => { e.stopPropagation(); b.style.opacity = 0; requestAnimationFrame(() => { phShot(); b.style.opacity = 1; }); };
+      b.querySelector('#ph-hide').onclick = e => { e.stopPropagation(); b.style.opacity = b.style.opacity === '0' ? 1 : 0; };
+      b.querySelector('#ph-x').onclick = e => { e.stopPropagation(); phToggle(false); };
+      const cv = renderer.domElement;
+      window.addEventListener('pointerdown', e => { if (!PH.on || e.target.closest('#ph-bar')) return; PH.drag = [e.clientX, e.clientY]; e.stopPropagation(); }, true);
+      window.addEventListener('pointermove', e => { if (!PH.on || !PH.drag) return; PH.yaw -= (e.clientX - PH.drag[0]) * 0.006; PH.pitch = THREE.MathUtils.clamp(PH.pitch + (e.clientY - PH.drag[1]) * 0.005, -0.25, 1.5); PH.drag = [e.clientX, e.clientY]; e.stopPropagation(); }, true);
+      window.addEventListener('pointerup', () => { PH.drag = null; }, true);
+      window.addEventListener('wheel', e => { if (!PH.on) return; e.preventDefault(); e.stopPropagation(); if (e.shiftKey) { camera.fov = THREE.MathUtils.clamp(camera.fov * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 8, 90); camera.updateProjectionMatrix(); } else PH.dist = THREE.MathUtils.clamp(PH.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 1.2, 120); }, { capture: true, passive: false });
+      window.addEventListener('keydown', e => {
+        if (!PH.on) return; e.stopImmediatePropagation();
+        if (e.code === 'Escape') { e.preventDefault(); phToggle(false); }
+        else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); b.style.opacity = 0; requestAnimationFrame(() => { phShot(); b.style.opacity = 1; }); }
+        else if (e.code === 'KeyH') b.style.opacity = b.style.opacity === '0' ? 1 : 0;
+        else if (e.code === 'ArrowLeft') PH.yaw += 0.06; else if (e.code === 'ArrowRight') PH.yaw -= 0.06;
+        else if (e.code === 'ArrowUp') PH.pitch = Math.min(1.5, PH.pitch + 0.05); else if (e.code === 'ArrowDown') PH.pitch = Math.max(-0.25, PH.pitch - 0.05);
+        else if (e.code === 'Equal' || e.code === 'NumpadAdd') PH.dist = Math.max(1.2, PH.dist / 1.12); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') PH.dist = Math.min(120, PH.dist * 1.12);
+      }, true);
+      window.addEventListener('keyup', e => { if (PH.on) e.stopImmediatePropagation(); }, true);
+    }
+    // ==================== pre-flight checklist + flight history compare (Guy, Dec 17) ====================
+    // Checklist: a small panel while the aircraft sits on the pad before the first arming. Battery, GPS, link, RTH height, wind and home point
+    // tick by themselves from the sim state; the walk-around items are ticked by click. It never blocks arming and hides once the motors start.
+    const PFC = { el: null, done: false, man: {}, off: LS.get('dji_pfc_off', false) };
+    const PFC_MAN = [['area', 'אזור ההמראה פנוי מאנשים ומכשולים'], ['props', 'מדחפים שלמים ונעולים'], ['gimbal', 'מגן הג׳ימבל הוסר, העדשות נקיות'], ['bat', 'הסוללות נעולות במקומן']];
+    function pfcItems() {
+      const spec = DRONE_SPECS[state.droneId] || {}, L = state.limits, w = state.wind || {}, wk = ((w.speed || 0) + (w.gust || 0)) * 1.944, lim = (spec.windTO || spec.windRes || 12) * 1.944;
+      const b = Math.round(state.battery || 0);
+      return [
+        ['סוללה ' + b + '%', b >= 90 ? 1 : b >= 50 ? 0 : -1],
+        ['GPS: ' + (state.gpsLost ? 'אין קליטה' : 'קליטה תקינה (P-GPS)'), state.gpsLost ? -1 : 1],
+        ['קישור לשלט: ' + (state.linkDrop ? 'מנותק' : 'תקין'), state.linkDrop ? -1 : 1],
+        ['נקודת בית נרשמה', 1],
+        ['גובה RTH ' + L.rthAlt + ' מ׳', L.rthAlt >= 30 ? 1 : 0],
+        ['רוח ' + Math.round(wk) + ' קשר (מגבלה ' + Math.round(lim) + ')', wk <= lim * 0.75 ? 1 : wk <= lim ? 0 : -1],
+      ].concat(state.night ? [['לילה: מגדלור ותאורה דולקים', state.beacon ? 1 : 0]] : []);
+    }
+    function pfcBuild() {
+      const d = PFC.el = document.createElement('div'); d.id = 'pfc'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'צ׳ק־ליסט לפני המראה');
+      d.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:45;width:330px;max-width:92vw;background:#0b1220e8;border:1px solid #334155;border-radius:14px;padding:10px 12px;color:#e2e8f0;font:600 13px Heebo,sans-serif;direction:rtl;box-shadow:0 8px 28px #0008';
+      document.body.appendChild(d);
+      d.addEventListener('mousedown', e => e.preventDefault());   // never take keyboard focus from the flight controls
+      d.addEventListener('click', e => { const t = e.target.closest('[data-pm]'); if (t) { PFC.man[t.dataset.pm] = !PFC.man[t.dataset.pm]; pfcDraw(); }
+        if (e.target.id === 'pfc-x') { PFC.done = true; d.style.display = 'none'; } if (e.target.id === 'pfc-off') { PFC.off = true; LS.set('dji_pfc_off', true); d.style.display = 'none'; showToast('הצ׳ק־ליסט כבוי. אפשר להחזיר אותו מתפריט ☰'); } });
+    }
+    function pfcDraw() {
+      const ic = v => v === 1 ? '<b style="color:#22c55e">✓</b>' : v === 0 ? '<b style="color:#facc15">!</b>' : '<b style="color:#ef4444">✗</b>';
+      const A = pfcItems(), all = A.every(a => a[1] >= 0) && PFC_MAN.every(m => PFC.man[m[0]]), warn = A.some(a => a[1] < 0);
+      PFC.el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:15px">📋 צ׳ק־ליסט לפני המראה</b><span id="pfc-x" style="cursor:pointer;color:#94a3b8;padding:0 4px" title="הסתר">✕</span></div>`
+        + A.map(a => `<div style="display:flex;gap:8px;padding:2px 0">${ic(a[1])}<span>${a[0]}</span></div>`).join('')
+        + '<div style="border-top:1px solid #1e293b;margin:6px 0 4px"></div>'
+        + PFC_MAN.map(m => `<div data-pm="${m[0]}" style="display:flex;gap:8px;padding:3px 0;cursor:pointer">${PFC.man[m[0]] ? '<b style="color:#22c55e">☑</b>' : '<b style="color:#64748b">☐</b>'}<span>${m[1]}</span></div>`).join('')
+        + `<div style="margin-top:7px;padding:5px 8px;border-radius:8px;text-align:center;background:${all ? '#15803d' : warn ? '#7f1d1d' : '#1e293b'}">${all ? '✓ מוכן להמראה' : warn ? 'יש ליקוי. בדוק לפני ההמראה' : 'סמן את הבדיקות החיצוניות'}</div>`
+        + '<div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:#64748b"><span>לא חוסם המראה</span><span id="pfc-off" style="cursor:pointer;text-decoration:underline">אל תציג שוב</span></div>';
+    }
+    function pfcTick() {
+      if (state.inHub) { PFC.done = false; PFC.man = {}; if (PFC.el) PFC.el.style.display = 'none'; return; }
+      if (state.armed || state.phase === 'air') PFC.done = true;
+      const show = !PFC.off && !PFC.done && !REP.on && !PH.on && (state.phase === 'idle' || state.phase === 'ground');
+      if (!show) { if (PFC.el) PFC.el.style.display = 'none'; return; }
+      if (!PFC.el) pfcBuild(); PFC.el.style.display = 'block'; pfcDraw();
+    }
+    setInterval(() => { try { pfcTick(); } catch (e) {} }, 500);
+    function pfcOn() { PFC.off = false; PFC.done = false; LS.set('dji_pfc_off', false); showToast('הצ׳ק־ליסט לפני המראה יוצג לפני כל המראה'); }
+    // ---- flight history: each finished flight keeps its stats and a 1 Hz track; the debrief compares with the last flight of the same mission ----
+    function dbHistKey() { return (REC.map || '') + '|' + (REC.mission || ''); }
+    function dbHistSave() {
+      REC.saved = true; if (REC.s.length < 20) return;
+      const st = recStats(), pts = [], S = REC.s, every = Math.max(1, Math.round(S.length / 600));
+      for (let i = 0; i < S.length; i += every) pts.push([+S[i][0].toFixed(1), Math.round(S[i][1]), Math.round(S[i][3])]);
+      const H = LS.get('dji_dbhist', []); H.push({ ts: Date.now(), id: REC.id, key: dbHistKey(), drone: REC.drone, st: { dur: Math.round(st.dur), dist: Math.round(st.dist), maxA: Math.round(st.maxA), maxV: +st.maxV.toFixed(1), bat: Math.round(st.bat), crashes: st.crashes }, pts });
+      LS.set('dji_dbhist', H.slice(-30));
+    }
+    function dbPrev() { const k = dbHistKey(); return LS.get('dji_dbhist', []).filter(h => h.key === k && h.id !== REC.id).pop() || null; }
+    function dbCmp($) {
+      const p = dbPrev(), el = $('db-cmp'); if (!el) return;
+      if (!p) { el.innerHTML = '<span style="color:#64748b">אין טיסה קודמת באותה משימה ומפה להשוואה</span>'; return; }
+      const S = recStats(), d = (a, b, f, better) => { const x = a - b; if (Math.abs(x) < 0.5) return '<span style="color:#94a3b8">ללא שינוי</span>'; const good = better === 0 ? null : (x < 0) === (better < 0); return `<b style="color:${good === null ? '#e2e8f0' : good ? '#22c55e' : '#f87171'}">${x > 0 ? '+' : '−'}${f(Math.abs(x))}</b>`; };
+      const sp = DRONE_SPECS[p.drone] || {};
+      el.innerHTML = `<span style="color:#94a3b8">לעומת הטיסה הקודמת (${fmtDate(p.ts)}, ${(sp.name || p.drone || '').replace('DJI ', '')}): </span>`
+        + `משך ${d(S.dur, p.st.dur, fmtT, -1)} · מרחק ${d(S.dist, p.st.dist, v => Math.round(v) + ' מ׳', 0)} · גובה מרבי ${d(S.maxA, p.st.maxA, v => Math.round(v) + ' מ׳', 0)} · סוללה ${d(S.bat, p.st.bat, v => Math.round(v) + '%', -1)} · פגיעות ${d(S.crashes, p.st.crashes, v => v, -1)}`
+        + ' <span style="color:#94a3b8">· המסלול הקודם מסומן באפור מקווקו</span>';
+    }
+    function dbGhost(g, P, dpr) {
+      const p = dbPrev(); if (!p || !p.pts || p.pts.length < 2) return;
+      g.save(); g.strokeStyle = '#94a3b8'; g.globalAlpha = 0.55; g.lineWidth = 2 * dpr; g.setLineDash([6 * dpr, 5 * dpr]); g.beginPath();
+      p.pts.forEach((q, i) => { const [x, y] = P(q[1], q[2]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+      let q = p.pts[p.pts.length - 1]; for (let i = 1; i < p.pts.length; i++) if (p.pts[i][0] >= DB.t) { const a = p.pts[i - 1], b = p.pts[i], f = (DB.t - a[0]) / Math.max(1e-3, b[0] - a[0]); q = [DB.t, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; break; }
+      const [gx, gy] = P(q[1], q[2]); g.globalAlpha = 0.9; g.fillStyle = '#cbd5e1'; g.beginPath(); g.arc(gx, gy, 5 * dpr, 0, 6.3); g.fill(); g.restore();
+    }
+    window.addEventListener('keydown', e => { if (e.code === 'F2' && !PH.on && !state.inHub) { e.preventDefault(); phToggle(true); } }, true);
     function loop(now) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
       updateWind(dt);
       if (state.inHub) {
-        REC.fresh = true; if (REP.on) repStop();
+        if (!REC.saved && REC.s.length) dbHistSave(); REC.fresh = true; if (REP.on) repStop(); if (PH.on) phToggle(false);
         HUBF.n++; HUBF.dt += dt; if (HUBF.n % 3 === 0) { updateMovers(HUBF.dt); realPeopleStep(HUBF.dt); HUBF.dt = 0; }
         // cinematic menu orbit: slow eased drift around the aircraft on the pad, smoothed height and gaze (no terrain jitter)
         const H = hubCam; H.t += dt;
@@ -19782,7 +19914,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         H.look.lerp(_v3.set(cx, craft.pos.y + 0.6, cz), H.first ? 1 : Math.min(1, dt * 1.5)); H.first = false;
         camera.lookAt(H.look);
         updateRotorSound(null, camera.position, dt); fcStep(dt);
-      } else if (REP.on) { repStep(dt); } else {
+      } else if (PH.on) { phStep(dt); } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
         updateMovers(dt); realPeopleStep(dt);
         stepDrops(dt); stepSmoke(dt);
@@ -23178,6 +23310,69 @@ const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings()
 })();
 })();
 
+</script>
+
+<style id="ideas-a11y-settings">
+:focus-visible{outline:2px solid #ffb02e!important;outline-offset:2px!important;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>
+(function(){
+  // ---- settings export / import (preferences only: no logbook, PIN, keys, server tokens)
+  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-)/;
+  var KEEP=/^(dji_|ui_|avataVariant)/;
+  function collect(){var o={},i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(KEEP.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k);}return o;}
+  function toast(t){try{if(typeof logEvent==='function'){logEvent(t);return;}}catch(e){}alert(t);}
+  function exp(){
+    var data={app:'PoliceUAVSimulator',kind:'settings',v:1,date:new Date().toISOString(),items:collect()};
+    var b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='uav-sim-settings.json';document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+    toast('ההגדרות יוצאו ('+Object.keys(data.items).length+' פריטים)');
+  }
+  function imp(){
+    var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+    inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
+      r.onload=function(){try{var d=JSON.parse(r.result);
+        if(!d||d.kind!=='settings'||!d.items)throw 0;var n=0;
+        Object.keys(d.items).forEach(function(k){if(KEEP.test(k)&&!SKIP.test(k)&&typeof d.items[k]==='string'){localStorage.setItem(k,d.items[k]);n++;}});
+        toast('יובאו '+n+' הגדרות. טוען מחדש…');setTimeout(function(){location.reload();},900);
+      }catch(e){toast('קובץ הגדרות לא תקין');}};
+      r.readAsText(f);};
+    inp.click();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="cfgexp"],[data-act="cfgimp"]');if(!b)return;
+    e.stopPropagation();var m=document.getElementById('menu');if(m)m.classList.add('hidden');
+    b.getAttribute('data-act')==='cfgexp'?exp():imp();
+  },true);
+  window.uavSettingsExport=exp;window.uavSettingsImport=imp;
+
+  // ---- keyboard / screen-reader accessibility
+  var SEL='[data-act],[data-launch],[data-lock],.hub-card,.ax-vs,.card[onclick],div[onclick],span[onclick],li[onclick]';
+  function scan(root){
+    (root||document).querySelectorAll(SEL).forEach(function(el){
+      if(el.tagName==='BUTTON'||el.tagName==='A'||el.tagName==='INPUT'||el.tagName==='SELECT')return;
+      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+      if(!el.hasAttribute('role'))el.setAttribute('role','button');
+      el.setAttribute('data-a11y','1');
+    });
+    document.querySelectorAll('[id^="modal-"]').forEach(function(m){
+      if(!m.hasAttribute('role')){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');}
+      if(!m.hasAttribute('aria-label')){var t=m.querySelector('h1,h2,h3,b');if(t&&t.textContent)m.setAttribute('aria-label',t.textContent.trim().slice(0,60));}
+    });
+    document.querySelectorAll('button').forEach(function(b){
+      if(!b.hasAttribute('aria-label')&&!b.textContent.replace(/[\s\u200f]/g,'')&&b.title)b.setAttribute('aria-label',b.title);
+    });
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Tab'&&!window.__a11yScanned){window.__a11yScanned=1;scan();}
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('data-a11y')){e.preventDefault();t.click();}
+  },true);
+  setTimeout(scan,2500);
+  document.addEventListener('focusin',function(e){if(!window.__a11yScanned){window.__a11yScanned=1;scan();}},true);
+})();
 </script>
 </body>
 </html>
