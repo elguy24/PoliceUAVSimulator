@@ -5503,10 +5503,10 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   <div id="modal-pin" class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl w-72 p-5 space-y-3 text-center">
       <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold">כניסה לאזור מנהל</h3>
-      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" class="fld w-full text-center text-xl tracking-[0.5em] font-mono" dir="ltr" placeholder="••••">
+      <input id="pin-input" type="password" inputmode="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" class="fld w-full text-center text-xl tracking-[0.5em] font-mono uppercase" dir="ltr" placeholder="•••••">
       <div id="pin-err" class="text-rose-400 text-xs h-4"></div>
       <div class="flex gap-2"><button data-close="modal-pin" class="flex-1 adm-btn text-center">ביטול</button><button id="pin-ok" class="flex-1 adm-btn go text-center">כניסה</button></div>
-      <p class="text-[10px] text-slate-500">קוד ברירת מחדל: 1234 · ניתן לשנות בדשבורד</p>
+      <p class="text-[10px] text-slate-500">קוד מנהל יומי (5 תווים) · מתחלף בחצות · מוצג למדריך באפליקציית המדריך ובשרת המדור</p>
     </div>
   </div>
 
@@ -5619,7 +5619,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <div class="text-[11px] text-slate-400">כל המפות, המשימות והתרחישים נעולים למטיסים עד שתפתח אותם. בחר למי לפתוח (לכולם, לקורס או למטיס) וסמן מה פתוח לו. המטיס רואה בעמדה רק מה שפתוח לו או לקורס שלו.</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="ac-scope" class="fld"><option value="course">לקורס</option><option value="user">למטיס יחיד</option><option value="all">לכל המטיסים</option></select><select id="ac-target" class="fld"></select></div>
           <div id="ac-grid"></div>
-          <label class="flex items-center gap-2 text-xs" style="color:#fbbf24"><input type="checkbox" id="ac-instr"> מצב מנהל בעמדה זו — הכול פתוח עד סגירת התוכנה (נדלק אוטומטית בכניסת מנהל)</label>
+          <label class="flex items-center gap-2 text-xs" style="color:#fbbf24"><input type="checkbox" id="ac-instr"> מצב מנהל בעמדה זו — הכול פתוח עד סגירת דשבורד המנהל (נדלק אוטומטית בכניסת מנהל)</label>
           <label class="flex items-center gap-2 text-xs" style="color:#f87171"><input type="checkbox" id="ac-perm"> עמדת מנהל קבועה — הכול פתוח תמיד במחשב הזה (לא לסמן במחשבי מטיסים)</label>
           <div class="font-bold text-slate-300 text-xs">מה פתוח כרגע</div>
           <div id="ac-list" class="space-y-1" style="max-height:240px;overflow-y:auto"></div>
@@ -5663,7 +5663,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <div id="adm-log" class="text-xs h-28 overflow-y-auto bg-slate-950/60 rounded-lg p-2"></div>
           <h3 class="font-extrabold text-sky-300">🎖 תוצאות מבחני מיון</h3>
           <div id="adm-screen" class="text-xs max-h-72 overflow-y-auto bg-slate-950/60 rounded-lg p-2"></div>
-          <div class="flex gap-2 items-center"><input id="adm-newpin" type="password" maxlength="8" class="fld w-24 font-mono" dir="ltr" placeholder="PIN חדש"><button id="adm-setpin" class="adm-btn">שנה קוד</button><button id="adm-clrlog" class="adm-btn">נקה יומן</button></div>
+          <div class="flex gap-2 items-center"><span class="text-[11px] text-slate-400">קוד המנהל מתחלף כל יום ומוצג רק למדריך (אפליקציית המדריך / שרת המדור)</span><button id="adm-clrlog" class="adm-btn">נקה יומן</button></div>
         </div>
       </details>
     </div>
@@ -6336,7 +6336,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
 
     const canvas = document.getElementById('sim-canvas');
     // dynamic resolution: when the frame rate drops, the 3D view renders at fewer pixels (down to 55%) and climbs back when there is headroom; the HUD stays sharp
-    const DYN = { k: 1, n: 0, t0: 0, good: 0 };
+    const DYN = { k: 1, n: 0, t0: 0, good: 0, low: 0 };
     function gfxPR() {
       const rs = gfx.res > 0 ? gfx.res : 1, base = Math.min(gfx.dyn !== false ? 2 : 3, (window.devicePixelRatio || 1) * rs);
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
@@ -6929,7 +6929,19 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return h;
     }
     function clearGrp(g) { while (g.children.length) g.remove(g.children[0]); }
-    function disposeGrp(g) { g.traverse(o => { if (o.geometry && o !== g) o.geometry.dispose(); }); clearGrp(g); }
+    // free GPU memory of a subtree. tex: also its textures (never env maps or render targets); skipCad: leave cached CAD meshes alone
+    function freeObj(root, tex, skipCad) {
+      const envT = typeof envRT !== 'undefined' && envRT ? envRT.texture : null;
+      (function walk(o) {
+        if (skipCad && o.userData && o.userData.cad) return;   // cached CAD airframe meshes are reused by the next build
+        o.children.forEach(walk);
+        if (o.geometry && !o.isSprite && !(o.geometry.userData && o.geometry.userData.keep)) o.geometry.dispose();
+        const ms = Array.isArray(o.material) ? o.material.slice() : o.material ? [o.material] : [];
+        if (o.userData && o.userData.thOrig) ms.push(o.userData.thOrig);
+        ms.forEach(m => { if (!m || !m.dispose) return; m.dispose(); if (tex && !m.isShaderMaterial) for (const k in m) { const t = m[k]; if (k !== 'envMap' && t && t.isTexture && t !== envT && !(t.userData && t.userData.keep)) t.dispose(); } });
+      })(root);
+    }
+    function disposeGrp(g) { g.children.forEach(c => freeObj(c, true)); clearGrp(g); }
     const slopeAt = (x, z) => Math.hypot(terrainHeight(x + 1, z) - terrainHeight(x - 1, z), terrainHeight(x, z + 1) - terrainHeight(x, z - 1)) / 2;
     const clearOf = (x, z, r) => Math.hypot(x, z - 12) > 13 + r && Math.hypot(x, z - 18) > 6 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 9 + r);
     const onRunway = (x, z, m = 0) => state.map === 'airfield' && Math.abs(x - RW.x) < RW.hw + m && Math.abs(z - RW.z) < RW.hl + m;
@@ -8562,7 +8574,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
     function buildWorld0() {
       disposeGrp(worldGroup); disposeGrp(decoGroup); clearGrp(aoGroup); aoList = []; lrfTargets = null; mapRoads = []; mapParks = [];
-      thermalObjects.length = 0; minimapBuildings.length = 0; colliders.length = 0; LAND_PADS.length = 0; NOGRASS.length = 0;
+      thermalObjects.length = 0; minimapBuildings.length = 0; colliders.length = 0; LAND_PADS.length = 0; NOGRASS.length = 0; lodCells.length = 0; windsocks.length = 0;
       rs = 1234567;
       const map = state.map;
       buildTerrain(map);
@@ -8960,7 +8972,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         thSaved = { fog: scene.fog, bg: scene.background }; scene.fog = null; g3Thermal(true);
         const skyT = ['clear', 'partly'].includes(state.weather) ? -18 : state.temp - 8, hv = (skyT + 20) / 120; TH.skyB = Math.round(hv * 255);
         scene.background = new THREE.Color(hv, hv, hv);
-        [skyDome, decoGroup, aoGroup, contact, droneShadow, rain, dust, fxGroup].forEach(g => { thHide.push([g, g.visible]); g.visible = false; });
+        [skyDome, decoGroup, aoGroup, contact, droneShadow, rain, dust, fxGroup, birdGroup].forEach(g => { thHide.push([g, g.visible]); g.visible = false; });
       } else {
         thermalObjects.forEach(o => { o.mesh.material = o.origMat; if (o.ic) { o.mesh.instanceColor = o.ic; o.ic = null; } });
         missionGroup.traverse(m => { if (m.userData.thOrig) { m.material = m.userData.thOrig; delete m.userData.thOrig; } });
@@ -9652,7 +9664,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const _bq = new THREE.Vector3(), _bc = new THREE.Vector3(), _bv = new THREE.Vector3(), _ba = new THREE.Vector3(), _bt = new THREE.Vector3();
     // simple boids: each bird steers by cohesion, alignment, separation and toward a slowly wandering flock goal; flees the aircraft and regroups
     function stepBirds(dt) {
-      birdGroup.visible = !state.night && !thermalOn;
+      birdGroup.visible = !state.night;
       if (!birdGroup.visible) return;
       dt = Math.min(dt, 0.05);
       const t = performance.now() / 1000;
@@ -10453,7 +10465,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (on !== KS.on) { KS.on = on; document.body.classList.toggle('ks-on', on); document.getElementById('ks-osd').classList.toggle('hidden', !on); document.getElementById('ks-ctl').classList.toggle('hidden', !on); if (!on) KS.geo = null; }
       if (!on) return;
       ksGeoStep(dt);
-      KS.t += dt; if (KS.t < 1 / 30) return; KS.t = 0;
+      KS.t += dt; if (KS.t < 1 / 30) return; const ksEl = Math.min(KS.t, 0.25); KS.t = 0;
       const cv = KS.cv || (KS.cv = document.getElementById('ks-osd')), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       const x = KS.cx || (KS.cx = cv.getContext('2d')); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
@@ -10485,7 +10497,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // top-right: time / recording / aircraft
       const d = new Date(), pad = n => String(n).padStart(2, '0');
       y = top; T(`${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}  ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`, W - m - 110, y, 'right'); y += lh;
-      if (state.recActive) { KS.rec = (KS.rec || 0) + 1 / 30; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - m - 110 - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - m - 110, y, 'right'); } else { KS.rec = 0; T('STBY', W - m - 110, y, 'right'); } y += lh;
+      if (state.recActive) { KS.rec = (KS.rec || 0) + ksEl; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - m - 110 - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - m - 110, y, 'right'); } else { KS.rec = 0; T('STBY', W - m - 110, y, 'right'); } y += lh;
       const [la, lo] = toLatLon(craft.pos.x, craft.pos.z);
       T(`UAV ${la.toFixed(5)}N ${lo.toFixed(5)}E`, W - m - 110, y, 'right'); y += lh;
       // bottom-left: line of sight and target geolocation
@@ -10506,7 +10518,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (c.z < 1) { T(`TRK  ${dist.toFixed(0)} m  ${(t.vel().length() * 3.6).toFixed(0)} km/h`, X, Y + Math.max(20, t.size * pxM * 0.5) + 6, 'center'); }
         if (t.plate) {
           const plPx = 0.52 * pxM;   // plate width on screen
-          if (plPx > 38 && !ir) { KS.lprT += 1 / 30; } else KS.lprT = Math.max(0, KS.lprT - 1 / 15);
+          if (plPx > 38 && !ir) { KS.lprT += ksEl; } else KS.lprT = Math.max(0, KS.lprT - 2 * ksEl);
           const ok = KS.lprT > 0.8, conf = Math.min(99, Math.round(70 + plPx / 4));
           const s2 = ok ? `LPR  ${t.plate}  ${conf}%` : ir ? 'LPR  ---  (IR)' : plPx > 18 ? 'LPR  ...' : 'LPR  ---  ZOOM IN';
           x.textAlign = 'center'; const w2 = x.measureText(s2).width + 18, bx = cx - w2 / 2, by = top + lh * 3.2;
@@ -10912,6 +10924,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
       dsDirty = true;
+      droneGroup.children.forEach(c => freeObj(c, false, true));
       clearGrp(droneGroup);
       droneGroup.add(spotlight, spotTarget, auxLight, auxTarget);
       dropperParts = []; rotors = []; armParts = []; ledFront = []; ledRear = []; ledGlows = []; beaconParts = []; auxParts = []; droneHot = []; batteryParts = [];
@@ -11859,15 +11872,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       m.userData = { v: v.clone(), w: new THREE.Vector3((Math.random() - 0.5) * spinK, (Math.random() - 0.5) * spinK, (Math.random() - 0.5) * spinK), rest: false };
       fxGroup.add(m); debris.push(m);
     }
-    function clearFx() { [...smokes, ...sparks, ...debris, ...scars].forEach(o => fxGroup.remove(o)); smokes.length = sparks.length = debris.length = scars.length = 0; wreckFire = null; if (fireL) fireL.intensity = 0; }
+    function fxFree(o) { if (o.material && (o.isSprite || scars.includes(o))) o.material.dispose(); if (o.geometry && !o.isSprite && (scars.includes(o) || (o.geometry.userData && o.geometry.userData.fxOwn))) o.geometry.dispose(); }
+    function clearFx() { [...smokes, ...sparks, ...debris, ...scars].forEach(o => { fxGroup.remove(o); fxFree(o); }); smokes.length = sparks.length = debris.length = scars.length = 0; wreckFire = null; if (fireL) fireL.intensity = 0; }
     // ---------- crash extras: ground gouge / scorch, LiPo venting (jetting smoke, flame flicker, crackle), irregular shards in the airframe's own colours ----------
     const scars = []; let wreckFire = null, fireL = null, fireSpr = null;
     function addScar(p, size, dark) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contactTex, color: dark ? 0x000000 : 0x2a2016, transparent: true, opacity: dark ? 0.7 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
       m.position.set(p.x, terrainHeight(p.x, p.z) + 0.015, p.z); m.scale.set(size * (1.3 + Math.random() * 0.6), 1, size); m.rotation.y = Math.random() * 6.28; m.renderOrder = 2; fxGroup.add(m); scars.push(m);
-      if (scars.length > 12) fxGroup.remove(scars.shift());
+      if (scars.length > 12) { const o = scars[0]; fxGroup.remove(o); fxFree(o); scars.shift(); }
     }
-    function shardGeo(sz) { const g = new THREE.TetrahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * sz * (0.5 + Math.random()), P.getY(i) * sz * 0.35 * (0.5 + Math.random()), P.getZ(i) * sz * (0.6 + Math.random())); g.computeVertexNormals(); return g; }
+    function shardGeo(sz) { const g = new THREE.TetrahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * sz * (0.5 + Math.random()), P.getY(i) * sz * 0.35 * (0.5 + Math.random()), P.getZ(i) * sz * (0.6 + Math.random())); g.computeVertexNormals(); g.userData.fxOwn = true; return g; }
     // PERF (crash freeze): compile the crash-effect shaders (debris, sparks, dust, scorch) once while the menu is idle, not at the moment of impact
     function prewarmFx() {
       try {
@@ -11897,8 +11911,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function stepFx(dt) {
       stepWreckFire(dt);
-      for (let i = smokes.length - 1; i >= 0; i--) { const s = smokes[i], u = s.userData; u.life += dt; s.position.addScaledVector(u.v, dt).addScaledVector(envWind, dt * 0.5); s.scale.setScalar(0.3 + u.life * 1.1); s.material.opacity = 0.55 * (1 - u.life / u.max); if (u.life > u.max) { fxGroup.remove(s); smokes.splice(i, 1); } }
-      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], u = s.userData; u.life += dt; u.v.y -= 9.8 * dt; s.position.addScaledVector(u.v, dt); s.material.opacity = 1 - u.life / u.max; if (u.life > u.max) { fxGroup.remove(s); sparks.splice(i, 1); } }
+      for (let i = smokes.length - 1; i >= 0; i--) { const s = smokes[i], u = s.userData; u.life += dt; s.position.addScaledVector(u.v, dt).addScaledVector(envWind, dt * 0.5); s.scale.setScalar(0.3 + u.life * 1.1); s.material.opacity = 0.55 * (1 - u.life / u.max); if (u.life > u.max) { fxGroup.remove(s); s.material.dispose(); smokes.splice(i, 1); } }
+      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], u = s.userData; u.life += dt; u.v.y -= 9.8 * dt; s.position.addScaledVector(u.v, dt); s.material.opacity = 1 - u.life / u.max; if (u.life > u.max) { fxGroup.remove(s); s.material.dispose(); sparks.splice(i, 1); } }
       debris.forEach(m => {
         const u = m.userData; if (u.rest) return;
         u.v.y -= 9.81 * dt; m.position.addScaledVector(u.v, dt);
@@ -11991,7 +12005,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function rebuildDroneShadow() {
       dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0; dsStatic = null;
       droneGroup.updateMatrixWorld(true);
-      const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) dyn.add(gimbalPivot);
+      const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) dyn.add(gimbalPivot); if (window.FCS && FCS.sw) dyn.add(FCS.sw);   // FC100 cable / hook / crate swing every frame
       const pos = [], mm = new THREE.Matrix4(), v3 = new THREE.Vector3(), rot = new Map(), bl = new Set(); dsRot.length = 0;
       rotors.forEach(r => { if (r && r.userData.blades) bl.add(r.userData.blades); });
       const put = (arr, o, base) => { mm.multiplyMatrices(base, o.matrixWorld); const pa = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : pa.count;
@@ -12232,7 +12246,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const px = 1.8 * H / (2 * Math.max(1, d) * tn), st = !inView ? 2 : (a.lod ? px < 34 : px < 24) ? 1 : 0;
         if (st === a.st) continue;
         a.st = st; a.lod = st === 1;
-        if (st === 1 && !a.px) { const ck = a.col || 0x4b5563, m = polLodM[ck] || (polLodM[ck] = polMat(ck)); a.px = new THREE.Mesh(polLodG, m); a.g.add(a.px); thermalObjects.push({ mesh: a.px, origMat: m, heat: 1, person: true, cloth: true }); }
+        if (st === 1 && !a.px) { const ck = a.col || 0x4b5563, m = polLodM[ck] || (polLodM[ck] = polMat(ck)); a.px = new THREE.Mesh(polLodG, m); polLodG.userData.keep = true; a.g.add(a.px); thermalObjects.push({ mesh: a.px, origMat: m, heat: 1, person: true, cloth: true }); }
         if (a.px) a.px.visible = st === 1; a.body.visible = st === 0; const rw = a.g.userData.real && a.g.userData.real.wrap; if (rw) rw.visible = st === 0;   /* real (ara3d) figures live beside body, not in it */
       }
     }
@@ -12681,6 +12695,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function buildMission() {
       drRestore();
+      missionGroup.children.forEach(c => freeObj(c, true));
+      for (let i = thermalObjects.length - 1; i >= 0; i--) { let p = thermalObjects[i].mesh; while (p && p !== missionGroup) p = p.parent; if (p === missionGroup) thermalObjects.splice(i, 1); }
       clearGrp(missionGroup);
       missionTargets = []; pkgMesh = null;
       state.gateIdx = 0; state.missionTimer = 0; state.pkgDropped = false;
@@ -13668,8 +13684,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       FC.Lv = Math.min(FC.L, Math.max(0, gH + g.y0 - g.drop - g.ch));   // the crate rests on the ground, the cable goes slack
       const restOnGround = FC.attached && FC.L > FC.Lv + 0.02, lift = Math.max(0, -gH - (g.y0 - FC.Lv - g.drop - g.ch));   // docked and landed: the crate is pushed up against the aircraft instead of through the ground
       // load-dependent flight: heavier = slower to accelerate, brake and turn, shorter flight (14 min at 149.9 kg takeoff weight)
-      const m = FC.attached ? FC.kg : 0, k = FC_EMPTY / (FC_EMPTY + m);
-      spec.mass = FC_EMPTY + m; spec.accelGain = FC.b.a * Math.pow(k, 0.8); spec.brakeGain = FC.b.br * Math.pow(k, 0.8); spec.angResp = FC.b.ar * Math.pow(k, 0.5);
+      const m = FC.attached ? FC.kg : 0, fcE = window.FCX && window.FCX.lift ? 84.6 : FC_EMPTY, k = fcE / (fcE + m);
+      spec.mass = fcE + m; spec.accelGain = FC.b.a * Math.pow(k, 0.8); spec.brakeGain = FC.b.br * Math.pow(k, 0.8); spec.angResp = FC.b.ar * Math.pow(k, 0.5);
       Object.keys(FC.b.v).forEach(q => { spec.maxSpeed[q] = FC.b.v[q] * (0.85 + 0.15 * k); });
       spec.flightMin = Math.max(8, Math.min(32, 14 * Math.pow(149.9 / spec.mass, 1.5)));
       // pendulum: the crate lags the aircraft's horizontal acceleration
@@ -13950,7 +13966,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {}
       const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0;
       const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6;
-      try { if (typeof applyCad === 'function') { buildDroneMesh(); applyCad(); } } catch (e) { console.warn('fcx variant', e); }
+      try { buildDroneMesh(); } catch (e) { console.warn('fcx variant', e); }
       showToast(lift ? 'הותקנה מערכת ההרמה (Dual-Battery Lifting System): כבל קבוע 10 מ׳' : 'הותקנה מערכת הכננת (Flagship Winch System): כבל 0–30 מ׳');
     }
     function fcxHook() {
@@ -14569,7 +14585,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (targetVy > 0 && !state.auto && state.agl < 3) targetVy = Math.min(targetVy, 0.8 + state.agl * 1.1);
         const altHome = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z);
         if (altHome >= state.limits.maxAlt && targetVy > 0) { targetVy = 0; state.altCap = true; } else state.altCap = false;
-        const aslNow = homeASL() + altHome; if (aslNow >= spec.ceiling && targetVy > 0) { targetVy = 0; state.ceilingHit = true; }
+        const aslNow = homeASL() + altHome; state.ceilingHit = false; if (aslNow >= spec.ceiling && targetVy > 0) { targetVy = 0; state.ceilingHit = true; }
         if (targetVy > 0) targetVy *= 1 - Math.min(0.35, Math.max(0, aslNow) / spec.ceiling * 0.3);
         const powerLim = state.emg.cell ? 0.6 : 1;
         if (targetVy > 0) targetVy *= powerLim * (1 - defSum * 0.5);
@@ -14585,7 +14601,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         motorCmd = [0, 1, 2, 3].map(i => { const b = rotors[i] ? rotors[i].userData.base : tv2.set(0, 0, 0); return THREE.MathUtils.clamp(thrust + (b.z > 0 ? -1 : 1) * aF * 0.012 + (b.x > 0 ? 1 : -1) * aR * 0.012 + def[i] * 0.3, 0.1, 1); });
       }
       if (mode === 'M') motorCmd = [thrust, thrust, thrust, thrust];
-      state.ceilingHit = false;
 
       craft.pos.addScaledVector(craft.vel, dt);
       if (collide(spec)) return;
@@ -14821,7 +14836,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (R.water > 20) step(2, () => { logEvent(`גשם: חדירת מים ל-${spec.short} — הפרעת מצפן/IMU`, 'err'); showToast('חדירת מים: הפרעת מצפן — שקול נחיתה מיידית'); triggerEmg('compass'); });
       if (R.water > 38) step(3, () => { logEvent(`גשם: קצר חשמלי במעגל מנוע/ESC ב-${spec.short}`, 'err'); showToast('חדירת מים: תקלת מנוע!'); const mi = Math.floor(Math.random() * 4); state.dmg.motors[mi] = spec.id === 'mavic3t' || spec.id === 'avata2' ? 0 : 0.35; state.emg.motor = true; refreshAdmin(); });
       if (R.water > 55) step(4, () => { logEvent('גשם: כשל מערכת — השבתת מנועים', 'err'); state.dmg.motors = state.dmg.motors.map(m => m * 0.2); });
-      if (state.phase === 'air') state.battery = Math.max(0, state.battery - dt * 0.012); // extra power draw in rain
+      if (state.phase === 'air' && Array.isArray(state.batt)) state.batt = state.batt.map(b => Math.max(0, b - dt * 0.012)); // extra power draw in rain (stepBattery derives state.battery from state.batt)
     }
     // intermittent partial link loss (interference / obstruction / antenna orientation): weak bars, short RC dropouts in which
     // the aircraft brakes and hovers, video freezes / breaks up. Dropouts stay under ~2.5 s, so the 3 s failsafe rarely fires.
@@ -15275,9 +15290,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const osm = await rmFetchOsm(la, lo, latS, lonW, latN, lonE); if (osm.osmOk) { Object.assign(d, osm); rmCachePut(key, { ...d }); fromCache = false; }
         }
         const im = await createImageBitmap(d.img), cv = document.createElement('canvas'); cv.width = cv.height = 2048; cv.getContext('2d').drawImage(im, 0, 0);
-        d.imgCanvas = cv; d.key = key; const n = d.n; d.h0 = d.dem[((n - 1) / 2) * n + (n - 1) / 2]; RM.d = d; RM.on = true; rmIndex();
+        d.imgCanvas = cv; d.key = key; const n = d.n; d.h0 = d.dem[((n - 1) / 2) * n + (n - 1) / 2];
         RM.busy = false;
-        if (rmWanted() && key === rmKey(state.isr.lat, state.isr.lon, state.realSrc || 'esri')) { buildWorld(); spawnMovers(); buildMission(); resetCraft(); }
+        if (!(rmWanted() && key === rmKey(state.isr.lat, state.isr.lon, state.realSrc || 'esri'))) { if (rmWanted()) setTimeout(rmEnsure, 0); return; }   // the user moved on while this area was downloading: it stays cached, load the current one
+        RM.d = d; RM.on = true; rmIndex();
+        buildWorld(); spawnMovers(); buildMission(); resetCraft();
         rmStatus(`מפה אמיתית פעילה ✓ · ${RM_KIND[RM.kind] || ''} · ${d.bld.length} בניינים${d.osmOk ? '' : ' (⚠ הבניינים לא ירדו משרתי OpenStreetMap — כבה והדלק את ״מפה אמיתית״ כדי לנסות שוב' + (RM.osmErr ? ': ' + RM.osmErr : '') + ')'}${fromCache ? ' · נטען מהמחשב' : ''}`, !d.osmOk);
         if (!d.osmOk) { clearTimeout(RM.retryT); RM.retryT = setTimeout(() => rmRetryOsm(d), 30000); }
       } catch (e) { RM.busy = false; rmStatus('לא הצלחתי להוריד את המפה: ' + (e.message || e) + ' — נדרש חיבור לאינטרנט', true); }
@@ -15970,7 +15987,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const SCN_PERSON = ['person', 'group', 'armed', 'armedgrp', 'crowd'];
     const SCN_MAPS = { airfield: 'עמק, מסלול ובסיס', urban: 'קומפלקס עירוני', desert: 'מדבר ודיונות', israel: 'מפת ישראל', range: 'מגרש מבחנים' };
     const SCN_WX = { clear: 'בהיר', partly: 'מעונן חלקית', overcast: 'מעונן', fog: 'ערפל', rain: 'גשם', storm: 'סערה', dust: 'אובך' };
-    const scnLib = () => LS.get('dji_scn_lib', []);
+    const scnLib = () => { const l = LS.get('dji_scn_lib', []); return (Array.isArray(l) ? l : []).filter(s => s && s.id && Array.isArray(s.steps)).map(s => { if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; return s; }); };
     const scnSave = lib => LS.set('dji_scn_lib', lib);
     const scnGet = id => scnLib().find(s => s.id === id);
     const scnNew = () => ({ id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: 'תרחיש חדש', brief: '', map: 'airfield', isr: null, drone: '', weather: 'clear', hour: 12, wind: { dir: 270, kn: 8, gust: 5 }, timeLimit: 0, maxAlt: 120, steps: [{ t: 'takeoff', alt: 30 }], events: [], nfz: [], published: false, diff: 1 });
@@ -16564,7 +16581,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         scnSave([...out, ...lib]); out.forEach(sc => scnServerPush(sc)); scnAdmList(); scnHubList(); showToast(`נוצרו ${out.length} תרחישים — מפורסמים למטיסים`);
       });
       $('scn-exp').addEventListener('click', () => { const b = new Blob([JSON.stringify(scnLib(), null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'uav-scenarios.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
-      $('scn-imp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) throw 0; const lib = scnLib(); let k = 0; arr.forEach(s => { if (!s || !s.id || !Array.isArray(s.steps) || !SCN_MAPS[s.map]) return; const i = lib.findIndex(x => x.id === s.id); if (i >= 0) lib[i] = s; else lib.push(s); k++; scnServerPush(s); }); scnSave(lib); scnAdmList(); scnHubList(); showToast(`יובאו ${k} תרחישים`); } catch (er) { showToast('קובץ לא תקין'); } e.target.value = ''; });
+      $('scn-imp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) throw 0; const lib = scnLib(); let k = 0; arr.forEach(s => { if (!s || !s.id || !Array.isArray(s.steps) || !SCN_MAPS[s.map]) return; if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; const i = lib.findIndex(x => x.id === s.id); if (i >= 0) lib[i] = s; else lib.push(s); k++; scnServerPush(s); }); scnSave(lib); scnAdmList(); scnHubList(); showToast(`יובאו ${k} תרחישים`); } catch (er) { showToast('קובץ לא תקין'); } e.target.value = ''; });
       $('scn-res-f').addEventListener('change', scnResults); $('scn-res-q').addEventListener('input', scnResults);
       document.querySelector('[data-sec="scn"]').addEventListener('toggle', e => { if (e.target.open) { scnAdmList(); scnServerPull(); } });
       const _open = scnEditor; scnEditor = id => { _open(id); styleTools(); };
@@ -16857,7 +16874,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function resetDropper() {
       loadSlots(DROP_MISSIONS.includes(state.mission) ? 'rescue' : state.payload);
       drops.forEach(d => { missionGroup.remove(d.m); if (d.st) missionGroup.remove(d.st.mesh); }); drops = [];
-      smokePuffs.forEach(q => missionGroup.remove(q.sp)); smokePuffs = []; smokeSrc = [];
+      smokePuffs.forEach(q => { missionGroup.remove(q.sp); if (q.sp.material) q.sp.material.dispose(); }); smokePuffs = []; smokeSrc = [];
     }
     function capsuleAccel(p, v, out) {
       // quadratic drag towards the local wind (weaker close to the ground) — terminal velocity ≈ 13 m/s
@@ -17186,7 +17203,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['משימה 3 · נחיתה על רכבת נוסעת', ['רכבת נוסעת על מסילה מעגלית, במרחק 200 מ׳ ממך. על הקרון האחרון יש מנחת לבן עם H המואר בנורות אדומות.', 'עליך לנחות עליו תוך דקה וחצי מרגע ההמראה. פגיעה בקרונות מסיימת את התרגיל.'], 'מצב GPS · מצלמת מרדף · חיישני מכשולים כבויים']
     ];
     let scr = null;
-    function scrClear() { if (scr && scr.grp) { missionGroup.remove(scr.grp); } scr && (scr.train = null); for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].scr) colliders.splice(i, 1); }
+    function scrClear() { if (scr && scr.grp) { missionGroup.remove(scr.grp); freeObj(scr.grp, true); } scr && (scr.train = null); for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].scr) colliders.splice(i, 1); }
     const scrBlocked = (x, z, top) => colliders.reduce((n, c) => { if (c.mission || c.topY < top) return n; const d = c.type === 'box' ? Math.hypot(Math.max(0, Math.abs(x - c.x) - c.hx), Math.max(0, Math.abs(z - c.z) - c.hz)) : Math.hypot(x - c.x, z - c.z) - c.r; return n + (d < 3 ? 1 : 0); }, 0);
     function padReset() {
       const spec = DRONE_SPECS[state.droneId];
@@ -17693,7 +17710,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       };
     }
     // soft solid boxes ({x0,x1,y0,y1,z0,z1}): touching one costs points and pushes the craft out instead of crashing it
-    function drSoft(D, p, dR) {
+    function drSoft(D, p, dR, dt = 0.016) {
       for (const b of D.boxes) {
         const q = _dv[0].set(drCl(p.x, b.x0, b.x1), drCl(p.y, b.y0, b.y1), drCl(p.z, b.z0, b.z1)), d = q.distanceTo(p);
         if (d < dR) {
@@ -17702,7 +17719,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (D.hitCD <= 0) { D.hits++; D.hitCD = 0.7; playTone(220, 0.18, 'sawtooth', 0.08); showToast('פגיעה! (+עונש)'); }
         }
       }
-      D.hitCD -= 0.016;
+      D.hitCD -= dt;
     }
     function drBox(x0, x1, y0, y1, z0, z1, mat) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; missionGroup.add(m);
@@ -17948,7 +17965,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         missionTargets.push({ mesh: f, num: { visible: false }, x: DRH.x, y: H + wy1, z: zF });
         D.upd = (dt, p, dR) => {
           if (D.started) {
-            drSoft(D, p, dR * 0.9);
+            drSoft(D, p, dR * 0.9, dt);
             const fw = _dv[2].set(0, 0, -1).applyQuaternion(craft.quat); fw.y = 0; fw.normalize();
             D.people.forEach(q => {
               if (q.found) return; const to = _dv[3].set(q.x - p.x, 0, q.z - p.z), d = to.length();
@@ -18015,7 +18032,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       gunFxUpdate(dt); GUN.rif && GUN.rif.forEach(r => { r.userData.kick = Math.max(0, r.userData.kick - dt * 14); });
       const spd = craft.vel.length();
       if (state.missionActive) {
-        if (!isCourse() && !isDrill() && state.mission !== 'exam' && state.mission !== 'rescue' && state.mission !== 'screen') state.missionTimer += dt;
+        if (!isCourse() && !isDrill() && state.mission !== 'exam' && state.mission !== 'rescue' && state.mission !== 'buoy' && state.mission !== 'night' && state.mission !== 'screen') state.missionTimer += dt;
         if (state.mission === 'scn') updateScenario(dt);
         else if (polIs()) updatePolice(dt);
         else if (state.mission === 'screen') updateScreen(dt);
@@ -18377,7 +18394,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (state.gpsLost || state.emg.gps) W.push(['GPS signal weak. ATTI mode', 'warn']);
           const html = W.map(w => `<div class='gg-w ${w[1]}'>${w[0]}</div>`).join(''); if (html !== state._ggw) { state._ggw = html; $('gg-warn').innerHTML = html; } }
         { const hm = $('gg-home'), cm = state.view === 'fpv' ? fpvCam : state.view === 'gimbal' ? gimbalCam : null;
-          if (cm) { cm.updateMatrixWorld(true); const hp = _pv.set(0, 0.5, 12).project(cm), ok = hp.z < 1 && Math.abs(hp.x) < 0.95 && Math.abs(hp.y) < 0.9; hm.style.display = ok ? 'block' : 'none'; if (ok) { hm.style.left = ((hp.x + 1) * 50) + '%'; hm.style.top = ((1 - hp.y) * 50) + '%'; } } else hm.style.display = 'none'; }
+          if (cm) { cm.updateMatrixWorld(true); const hp = _pv.set(HOME.x, terrainHeight(HOME.x, HOME.z) + 0.5, HOME.z).project(cm), ok = hp.z < 1 && Math.abs(hp.x) < 0.95 && Math.abs(hp.y) < 0.9; hm.style.display = ok ? 'block' : 'none'; if (ok) { hm.style.left = ((hp.x + 1) * 50) + '%'; hm.style.top = ((1 - hp.y) * 50) + '%'; } } else hm.style.display = 'none'; }
         drawGgCompass(hdg);
       }
       try { drawFpvPFD(); } catch (e) { if (!window._pfdE) { window._pfdE = 1; console.warn('pfd', e); } }
@@ -18524,7 +18541,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.addEventListener('fullscreenchange', () => { try { if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); else if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {} });
     function closeAllOverlays() {
       ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg'].forEach(closeModal); toggleDjiMenu(false);
-      document.getElementById('menu').classList.add('hidden'); document.getElementById('admin').classList.add('hidden');
+      document.getElementById('menu').classList.add('hidden'); { const ad = document.getElementById('admin'); if (!ad.classList.contains('hidden')) { ad.classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} } }
       const g = document.getElementById('gallery'); if (g) g.classList.add('hidden');
     }
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
@@ -19131,11 +19148,31 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('emg-clear').addEventListener('click', () => { Object.keys(state.emg).filter(k => state.emg[k]).forEach(k => clearEmg(k)); emgPanel(); });
     setInterval(() => { const f = document.getElementById('emg-fab'); if (f) f.style.display = state.inHub ? 'none' : 'flex'; }, 400);
     // ---------- Admin (PIN-protected) ----------
-    const getPin = () => { try { return localStorage.getItem('dji_sim_pin') || '1234'; } catch (e) { return '1234'; } };
+    // ---- daily admin code: 5 letters/digits, changes at midnight (Israel time). Only instructors see it (instructor phone app / server panel).
+    // Online the server checks it; offline the station checks against PBKDF2 hashes of the coming days, fetched while a pilot was logged in.
+    const ilDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+    const pinHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), pinUnhex = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
+    async function pinVerify(code) {
+      try { const j = await NET.api('/api/daily-code/verify', { code }); return { ok: !!(j && j.ok) }; }
+      catch (e) { if (e.status === 429 || (e.status && e.status < 500 && e.status !== 404)) return { ok: false, msg: e.message }; }
+      let days = []; try { days = JSON.parse(localStorage.getItem('dji_pin_days') || '[]'); } catch (e) {}
+      const d = Array.isArray(days) && days.find(x => x && x.date === ilDay());
+      if (!d || !d.salt || !d.h) return { ok: false, msg: 'אין חיבור לשרת המדור ואין קוד שמור להיום. התחבר לרשת ונסה שוב.' };
+      try {
+        const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+        const h = pinHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: pinUnhex(d.salt), iterations: +d.iter || 100000 }, k, 256));
+        return { ok: h === d.h };
+      } catch (e) { return { ok: false, msg: 'בדיקת הקוד נכשלה' }; }
+    }
+    window.dailyPinSync = async function () { try { const j = await NET.api('/api/daily-code/offline'); if (j && Array.isArray(j.days)) localStorage.setItem('dji_pin_days', JSON.stringify(j.days.slice(0, 14))); } catch (e) {} };
     function askPin(cb) { window._pinCb = typeof cb === 'function' ? cb : null; document.getElementById('pin-input').value = ''; document.getElementById('pin-err').textContent = ''; openModal('modal-pin'); setTimeout(() => document.getElementById('pin-input').focus(), 50); }
-    function tryPin() {
-      if (document.getElementById('pin-input').value === getPin()) { closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
-      else { document.getElementById('pin-err').textContent = 'קוד שגוי'; playTone(220, 0.15); }
+    let pinBusy = false;
+    async function tryPin() {
+      if (pinBusy) return; const code = document.getElementById('pin-input').value.trim().toUpperCase(), errEl = document.getElementById('pin-err');
+      if (!/^[A-Z0-9]{5}$/.test(code)) { errEl.textContent = 'הקוד בן 5 תווים (אותיות באנגלית וספרות)'; playTone(220, 0.15); return; }
+      pinBusy = true; errEl.textContent = 'בודק…'; let r; try { r = await pinVerify(code); } finally { pinBusy = false; }
+      if (r.ok) { errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
+      else { errEl.textContent = r.msg || 'קוד שגוי'; playTone(220, 0.15); }
     }
     document.getElementById('pin-ok').addEventListener('click', tryPin);
     document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
@@ -19147,8 +19184,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       o.innerHTML = '<div style="font-size:44px">⏻</div><div style="font-family:Rubik,Heebo;font-size:26px;font-weight:800">הסימולטור נסגר</div><div style="color:#94a3b8;max-width:420px">אפשר לסגור את הלשונית או את החלון. הדפדפן לא מאפשר לדף לסגור לשונית שהמשתמש פתח בעצמו.</div><button id="exit-back" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:12px;padding:9px 20px;cursor:pointer">חזרה לסימולטור</button>';
       document.body.appendChild(o); document.getElementById('exit-back').onclick = () => location.reload();
     });
-    ['p2-adm', 'gg-adm'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); if (!document.getElementById('admin').classList.contains('hidden')) { document.getElementById('admin').classList.add('hidden'); return; } askPin(); }));
-    document.getElementById('adm-close').addEventListener('click', () => document.getElementById('admin').classList.add('hidden'));
+    ['p2-adm', 'gg-adm'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); if (!document.getElementById('admin').classList.contains('hidden')) { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} return; } askPin(); }));
+    document.getElementById('adm-close').addEventListener('click', () => { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} });
     (function () {
       const secs = [...document.querySelectorAll('#admin .adm-sec')];
       try { const k = JSON.parse(localStorage.getItem('dji_sim_admsec') || 'null'); if (Array.isArray(k)) secs.forEach(d => { d.open = k.includes(d.dataset.sec); }); } catch (e) {}
@@ -19193,7 +19230,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       refreshAdmin();
     }));
     document.getElementById('adm-clear').addEventListener('click', () => { Object.keys(state.emg).forEach(clearEmg); state.pendingEmg = []; refreshAdmin(); });
-    document.getElementById('adm-setpin').addEventListener('click', () => { const v = document.getElementById('adm-newpin').value.trim(); if (!/^\d{4,8}$/.test(v)) { showToast('הקוד חייב להיות 4–8 ספרות'); return; } try { localStorage.setItem('dji_sim_pin', v); } catch (e) {} document.getElementById('adm-newpin').value = ''; showToast('קוד המנהל עודכן'); });
+    try { localStorage.removeItem('dji_sim_pin'); } catch (e) {}   // the old fixed station PIN is no longer used
     document.getElementById('adm-clrlog').addEventListener('click', () => { try { localStorage.removeItem('dji_sim_log'); } catch (e) {} state.events = []; refreshAdmin(); });
     function refreshAdmin() {
       const box = document.getElementById('adm-emg'); if (!box) return;
@@ -19204,7 +19241,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (delay > 0) { state.pendingEmg.push({ id, t: delay }); logEvent(`מצב חירום תוזמן: ${EMG.find(e => e[0] === id)[1]} (${Math.round(delay)}s)`); refreshAdmin(); } else triggerEmg(id);
       });
       const col = { err: 'text-rose-300', warn: 'text-amber-300', ok: 'text-emerald-300', info: 'text-slate-300' };
-      document.getElementById('adm-events').innerHTML = state.events.map(e => `<div class="${col[e.lvl] || ''}"><span class="font-mono text-slate-500">${e.t}</span> ${e.msg}</div>`).join('') || '<div class="text-slate-500">אין אירועים</div>';
+      document.getElementById('adm-events').innerHTML = state.events.map(e => `<div class="${col[e.lvl] || ''}"><span class="font-mono text-slate-500">${esc(e.t)}</span> ${esc(e.msg)}</div>`).join('') || '<div class="text-slate-500">אין אירועים</div>';
       let scl = []; try { scl = JSON.parse(localStorage.getItem('dji_sim_screen') || '[]'); } catch (e) {}
       const live = state.mission === 'screen' && scr && scr.task < 3 ? `<div style="border:1px dashed #38bdf8;border-radius:8px;padding:6px;margin-bottom:6px"><b>מבחן פעיל עכשיו</b> — משימה ${scr.task + 1}/3 · ${scr.res.map((r, i) => `${i + 1}: ${r ? `${r.score} ${r.pass ? '✓' : '✗'}` : '—'}`).join(' · ')}</div>` : '';
       document.getElementById('adm-screen').innerHTML = live + (scl.length ? scl.map(x => `<div style="border-bottom:1px solid #ffffff14;padding:6px 0"><div>${x.pilot ? `👤 <b>${esc(x.pilot)}</b> · ` : ''}<b style="color:${x.pass ? '#4ade80' : '#f87171'}">${x.total} · ${x.pass ? 'עבר' : 'נכשל'}</b> · ${x.at} · ${x.drone} · רוח ${x.wind} kn · ${x.time} שנ׳</div>${x.summ ? `<div style="color:#e2e8f0;background:#0ea5e914;border-radius:6px;padding:4px 6px;margin:3px 0">📝 ${esc(x.summ)}</div>` : ''}${x.res.map((r, i) => `<div style="color:#cbd5e1">${i + 1}. ${r.name} — <b style="color:${r.pass ? '#4ade80' : '#f87171'}">${r.score} ${r.pass ? '✓' : '✗'}</b>${r.narr ? `<div style="color:#e2e8f0">${esc(r.narr)}</div>` : ''}<div style="color:#94a3b8">${r.detail}</div></div>`).join('')}</div>`).join('') : (live ? '' : '<div class="text-slate-500">אין עדיין תוצאות</div>'));
@@ -19413,7 +19450,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         us.push(lu); LS.set('dji_sim_users', us); setUser(lu);
         const ab = $('hub-net-admin'); if (ab) ab.classList.toggle('hidden', u.role !== 'admin');
         showToast(`שלום ${u.name} — מחובר לשרת המדור`);
-        flushQueue();
+        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {}
       }
       function tab(m) {
         mode = m; $('ng-tab-in').classList.toggle('on', m === 'in'); $('ng-tab-reg').classList.toggle('on', m === 'reg');
@@ -19424,7 +19461,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         try {
           if (mode === 'in') {
             const j = await api('/api/login', { id: v('ng-id'), password: $('ng-pw').value });
-            setTok(j.token, $('ng-rem').checked); LS.set('dji_net_lastid', $('ng-rem').checked ? v('ng-id') : ''); $('ng-pw').value = ''; unlock(j.user);
+            setTok(j.token, $('ng-rem').checked); LS.set('dji_net_lastid', $('ng-rem').checked ? v('ng-id') : ''); $('ng-pw').value = ''; unlock(j.user); if (!$('ng-rem').checked) { LS.set('dji_sim_cur', null); try { sessionStorage.setItem('dji_sim_cur', 'n' + j.user.id); } catch (e) {} }
           } else {
             if ($('ng-pw1').value !== $('ng-pw2').value) throw new Error('אימות הסיסמה אינו תואם');
             const j = await api('/api/register', { name: v('ng-name'), unit: v('ng-unit'), num: v('ng-num'), email: v('ng-email'), phone: v('ng-phone'), password: $('ng-pw1').value });
@@ -19443,10 +19480,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       async function probe() { if (tok) return check(); try { const j = await api('/api/health'); if (!j || !j.ok) { whyMsg = 'תשובה לא צפויה מהשרת'; goLocal(); } } catch (e) { whyMsg = e.message; goLocal(); } }
       async function logout() { try { await api('/api/logout', {}); } catch (e) {} setTok(''); lock('התנתקת.'); }
       // ---- records: every flight / mission result goes to the server (queued while offline) ----
-      function queue(item) { const qd = LS.get('dji_net_queue', []); qd.push(item); LS.set('dji_net_queue', qd.slice(-200)); }
+      function queue(item) { const qd = LS.get('dji_net_queue', []); qd.push(Object.assign({}, item, { uid: user ? 'n' + user.id : (curUser && curUser.net ? curUser.id : null) })); LS.set('dji_net_queue', qd.slice(-200)); }
       async function flushQueue() {
         if (!user) return; const qd = LS.get('dji_net_queue', []); if (!qd.length) return;
-        const left = []; for (const it of qd) { try { await api('/api/flights', it); } catch (e) { if (e.net || !e.status || e.status >= 500) left.push(it); } }
+        const left = []; for (const it of qd) { if ('uid' in it && it.uid !== 'n' + user.id) { left.push(it); continue; } const { uid, ...body } = it; try { await api('/api/flights', body); } catch (e) { if (e.net || !e.status || e.status >= 500) left.push(it); } }
         LS.set('dji_net_queue', left);
       }
       function send(kind, rec, trk) {
@@ -19587,6 +19624,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('ac-perm').checked = accPerm;
     document.getElementById('ac-perm').addEventListener('change', e => { accPerm = e.target.checked; try { localStorage.setItem('dji_sim_admstation', accPerm ? '1' : '0'); } catch (x) {} accApply(); showToast(accPerm ? 'המחשב הזה הוגדר כעמדת מנהל — הכול פתוח תמיד' : 'עמדת מנהל קבועה בוטלה'); });
     window.accAdminOn = () => { accInstr = true; document.getElementById('ac-instr').checked = true; accApply(); };
+    window.accAdminOff = () => { if (!accInstr) return; accInstr = false; document.getElementById('ac-instr').checked = false; accApply(); };
     document.getElementById('ac-instr').addEventListener('change', e => { accInstr = e.target.checked; accApply(); showToast(accInstr ? 'מצב מדריך: כל המפות והמשימות פתוחות בעמדה הזו' : 'מצב מדריך כבוי — ההרשאות חלות שוב'); });
     document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) accAdm(); });
     if (!Array.isArray(LS.get('dji_sim_access', null))) LS.set('dji_sim_access', accAll());
@@ -20487,7 +20525,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     window.addEventListener('keydown', e => { if (e.code === 'F2' && !PH.on && !state.inHub) { e.preventDefault(); phToggle(true); } }, true);
     function loop(now) {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+      const dt = Math.max(0, Math.min((now - lastT) / 1000, 0.05)); lastT = now;
       updateWind(dt);
       if (state.inHub) {
         if (!REC.saved && REC.s.length) dbHistSave(); GH.lead = null; REC.fresh = true; if (REP.on) repStop(); if (PH.on) phToggle(false);
@@ -20501,7 +20539,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         camera.position.set(px, H.y, pz);
         H.look.lerp(_v3.set(cx, craft.pos.y + 0.6, cz), H.first ? 1 : Math.min(1, dt * 1.5)); H.first = false;
         camera.lookAt(H.look);
-        updateRotorSound(null, camera.position, dt); fcStep(dt);
+        updateRotorSound(null, camera.position, dt); fcStep(dt); stepPilot(dt);
       } else if (PH.on) { phStep(dt); } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
         updateMovers(dt); realPeopleStep(dt);
@@ -23325,7 +23363,7 @@ var qrcode = function() {
         pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState) && R.pc === pc) { setTimeout(() => { if (R.pc === pc && pc.connectionState !== 'connected') closeLink(false); }, 4000); } };
         pc.ondatachannel = e => { const dc = R.dc = e.channel; dc.onopen = () => { dc.send(JSON.stringify({ t: 'hello', level: R.level })); banner(); R.st = setInterval(pushState, 250); if (R.level === 'operator' && state.droneId === 'fc100' && typeof fcxCrew === 'function') { R.crew0 = FCX.crew; fcxCrew(2); } }; dc.onmessage = onData; dc.onclose = () => { if (R.dc === dc) closeLink(false); }; };
         await pc.setRemoteDescription({ type: 'offer', sdp: m.data.sdp });
-        const stream = canvas.captureStream(24); stream.getVideoTracks().forEach(t => pc.addTrack(t, stream));
+        const stream = R.stream = canvas.captureStream(24); stream.getVideoTracks().forEach(t => pc.addTrack(t, stream));
         const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
         try { pc.getSenders().forEach(s => { if (s.track && s.track.kind === 'video') { const p = s.getParameters(); p.encodings = p.encodings && p.encodings.length ? p.encodings : [{}]; p.encodings[0].maxBitrate = 2.5e6; p.encodings[0].scaleResolutionDownBy = Math.max(1, canvas.width / 1280); s.setParameters(p).catch(() => {}); } }); } catch (e) {}
         await sendTo('answer', { sdp: pc.localDescription.sdp });
@@ -23344,11 +23382,297 @@ var qrcode = function() {
       }
       function closeLink(notify) {
         clearInterval(R.st); if (R.ui) { R.ui.remove(); R.ui = null; } 
-        const pc = R.pc, peer = R.peer; R.pc = null; R.dc = null; R.peer = 0;
+        const pc = R.pc, peer = R.peer; R.pc = null; R.dc = null; R.peer = 0; if (R.stream) { try { R.stream.getTracks().forEach(t => t.stop()); } catch (e) {} R.stream = null; }
         if (pc) { try { pc.close(); } catch (e) {} if (notify && peer) sendTo('bye', {}, peer); }
         try { if (P.holdSet) P.holdSet(0); } catch (e) {}
         if (R.crew0 != null && typeof fcxCrew === 'function') { try { fcxCrew(R.crew0); } catch (e) {} R.crew0 = null; }
       }
+    })();
+    // ---------- Instructor centre: courses, pilots, results, live + daily admin code (opened from the admin dashboard) ----------
+    (function instructorCentre() {
+      const DAY = 864e5, $i = id => document.getElementById(id);
+      let tab = 'ov', q = '', fCourse = '', fStat = '', selC = null, netRecs = null, netT = 0, liveT = null, codeTxt = null, rCourse = '', chartTable = false, delKey = null;
+      const st = document.createElement('style');
+      st.textContent = `
+#toast{z-index:90}
+#ihub{position:fixed;inset:0;z-index:70;display:none;background:radial-gradient(1200px 600px at 85% -10%,#0e749033,transparent),radial-gradient(900px 500px at -10% 110%,#6d28d933,transparent),#070b13f2;backdrop-filter:blur(6px);color:#e2e8f0;font-family:Heebo,system-ui,sans-serif;direction:rtl}
+#ihub.on{display:flex}
+#ihub *{box-sizing:border-box}
+.ih-side{width:232px;flex:none;padding:22px 14px;border-left:1px solid #ffffff12;background:#0b1220cc;display:flex;flex-direction:column;gap:6px}
+.ih-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.ih-logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 6px 20px #0ea5e955}
+.ih-brand b{display:block;font-size:15px;font-weight:800}.ih-brand small{color:#94a3b8;font-size:11px}
+.ih-nav{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:#94a3b8;font-weight:700;font-size:14px;transition:.15s}
+.ih-nav:hover{background:#ffffff0d;color:#e2e8f0}.ih-nav.on{background:linear-gradient(90deg,#0ea5e926,#6366f11f);color:#fff;box-shadow:inset -3px 0 0 #38bdf8}
+.ih-nav i{font-style:normal;width:22px;text-align:center}.ih-nav .cnt:empty{display:none}.ih-nav .cnt{margin-inline-start:auto;font-size:11px;background:#ffffff14;border-radius:99px;padding:1px 8px;color:#cbd5e1}
+.ih-sp{flex:1}.ih-foot{font-size:11px;color:#64748b;padding:8px;line-height:1.5}
+.ih-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.ih-top{display:flex;align-items:center;gap:12px;padding:18px 26px;border-bottom:1px solid #ffffff10}
+.ih-top h2{margin:0;font-size:22px;font-weight:800;flex:1}.ih-top small{display:block;color:#94a3b8;font-size:12px;font-weight:500}
+.ih-body{flex:1;overflow-y:auto;padding:22px 26px 40px}
+.ih-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;background:#1e293b;border:1px solid #334155;font-weight:700;font-size:13px;color:#e2e8f0;transition:.15s;white-space:nowrap}
+.ih-btn:hover{background:#273449;border-color:#475569}.ih-btn.pri{background:linear-gradient(135deg,#0284c7,#4f46e5);border-color:transparent}.ih-btn.pri:hover{filter:brightness(1.1)}
+.ih-btn.ok{background:#065f46;border-color:#10b981}.ih-btn.bad{background:#4c0519;border-color:#e11d48}.ih-btn.sm{padding:5px 10px;font-size:12px;border-radius:9px}
+.ih-in{background:#0b1220;border:1px solid #334155;border-radius:11px;color:#e2e8f0;padding:9px 12px;font:inherit;font-size:13px;outline:none}.ih-in:focus{border-color:#38bdf8;box-shadow:0 0 0 3px #38bdf833}
+.ih-grid{display:grid;gap:14px}.ih-k5{grid-template-columns:repeat(5,minmax(0,1fr))}.ih-2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.ih-card{background:linear-gradient(180deg,#111a2bcc,#0d1524cc);border:1px solid #ffffff12;border-radius:18px;padding:16px 18px;box-shadow:0 10px 30px #0006}
+.ih-card h3{margin:0 0 12px;font-size:14px;font-weight:800;color:#cbd5e1;display:flex;align-items:center;gap:8px}.ih-card h3 .x{margin-inline-start:auto}
+.ih-kpi b{display:block;font-size:28px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.ih-kpi span{color:#94a3b8;font-size:12px;font-weight:600}.ih-kpi small{display:block;color:#64748b;font-size:11px;margin-top:2px}
+.ih-code{font:800 40px/1.1 ui-monospace,Consolas,monospace;letter-spacing:12px;text-align:center;padding:14px 0 8px;background:linear-gradient(90deg,#7dd3fc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ih-mut{color:#94a3b8;font-size:12px}.ih-dim{color:#64748b}
+.ih-tbl{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px}.ih-tbl th{color:#64748b;font-weight:700;font-size:11px;text-align:start;padding:0 10px}
+.ih-tbl td{background:#0f1829;padding:10px;border-top:1px solid #ffffff0a;border-bottom:1px solid #ffffff0a}.ih-tbl td:first-child{border-radius:0 12px 12px 0;border-right:1px solid #ffffff0a}.ih-tbl td:last-child{border-radius:12px 0 0 12px;border-left:1px solid #ffffff0a}
+.ih-tbl tr:hover td{background:#14203a}
+.ih-av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:none}
+.ih-who{display:flex;align-items:center;gap:10px;min-width:0}.ih-who b{display:block;font-size:14px}.ih-who small{color:#94a3b8;font-size:11px}
+.ih-chip{display:inline-flex;align-items:center;gap:4px;background:#1e293b;border:1px solid #334155;border-radius:99px;padding:2px 9px;font-size:11px;margin:2px;color:#cbd5e1}
+.ih-badge{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700}
+.ih-badge.g{background:#05966922;color:#6ee7b7}.ih-badge.y{background:#d9770622;color:#fcd34d}.ih-badge.r{background:#e11d4822;color:#fda4af}.ih-badge.b{background:#0284c722;color:#7dd3fc}.ih-badge.n{background:#ffffff10;color:#94a3b8}
+.ih-bar{height:8px;border-radius:99px;background:#1e293b;overflow:hidden}.ih-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#6366f1)}
+.ih-clist{display:flex;flex-direction:column;gap:10px}
+.ih-cc{all:unset;cursor:pointer;display:block;background:#0f1829;border:1px solid #ffffff10;border-radius:16px;padding:14px;transition:.15s}.ih-cc:hover{border-color:#38bdf866}.ih-cc.on{border-color:#38bdf8;box-shadow:0 0 0 3px #38bdf822}
+.ih-cc b{font-size:15px}.ih-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ih-empty{padding:28px;text-align:center;color:#64748b;border:1px dashed #334155;border-radius:16px}
+.ih-mx{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font-size:13px;font-weight:800}
+.ih-mx.ok{background:#05966933;color:#6ee7b7}.ih-mx.no{background:#e11d4833;color:#fda4af}.ih-mx.na{background:#ffffff0d;color:#475569}
+.ih-tip{position:fixed;z-index:95;pointer-events:none;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;color:#e2e8f0;box-shadow:0 8px 24px #000a;display:none;white-space:nowrap}
+.ih-live{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff0a}.ih-live:last-child{border:0}
+.ih-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e;flex:none}.ih-dot.off{background:#475569;box-shadow:none}
+.ih-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ih-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#94a3b8;font-weight:700}.ih-form .full{grid-column:1/3}
+.ih-mis{display:flex;flex-wrap:wrap;gap:6px}.ih-mis label{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;color:#cbd5e1}
+.ih-mis label:has(input:checked){border-color:#38bdf8;background:#0c4a6e55;color:#fff}.ih-mis input{accent-color:#38bdf8}
+@media (max-width:1100px){.ih-k5{grid-template-columns:repeat(3,minmax(0,1fr))}.ih-2{grid-template-columns:1fr}.ih-side{width:70px}.ih-nav span,.ih-brand div,.ih-foot,.ih-nav .cnt{display:none}}
+`;
+      document.head.appendChild(st);
+      const root = document.createElement('div'); root.id = 'ihub'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'מרכז קורסים ומטיסים');
+      root.innerHTML = `<aside class="ih-side"><div class="ih-brand"><span class="ih-logo">🎓</span><div><b>מרכז הדרכה</b><small>קורסים ומטיסים</small></div></div>
+        <button class="ih-nav" data-ih="ov"><i>◎</i><span>סקירה</span></button>
+        <button class="ih-nav" data-ih="pl"><i>👤</i><span>מטיסים</span><em class="cnt" id="ih-n-pl"></em></button>
+        <button class="ih-nav" data-ih="cr"><i>🎓</i><span>קורסים</span><em class="cnt" id="ih-n-cr"></em></button>
+        <button class="ih-nav" data-ih="rs"><i>📊</i><span>תוצאות</span></button>
+        <div class="ih-sp"></div><div class="ih-foot" id="ih-src"></div>
+        <button class="ih-nav" id="ih-close"><i>✕</i><span>חזרה (Esc)</span></button></aside>
+        <section class="ih-main"><div class="ih-top"><h2 id="ih-title"></h2><span id="ih-act"></span></div><div class="ih-body" id="ih-body"></div></section>`;
+      document.body.appendChild(root);
+      const tip = document.createElement('div'); tip.className = 'ih-tip'; document.body.appendChild(tip);
+      root.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.display = 'none'; return; } tip.textContent = t.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY - 34) + 'px'; });
+      root.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+
+      // ---- data ----
+      const isNetAdm = () => typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin();
+      const saveCourses = cs => { LS.set('dji_sim_courses', cs); try { refreshPilotsAdmin(); } catch (e) {} };
+      async function pullNet(force) {
+        if (!isNetAdm() || (!force && Date.now() - netT < 30e3)) return false; netT = Date.now();
+        try { await NET.syncUsers(true); } catch (e) {}
+        try {
+          const fl = (await NET.api('/api/admin/flights?limit=500')).flights || [];
+          netRecs = fl.map(f => { const sm = f.summary || {}, b = { u: 'n' + f.uid, un: f.name, ts: f.ts, d: f.drone, t: f.dur };
+            return f.kind === 'flight' ? { ...b, m: 'flight', mission: f.mission, alt: sm.maxAlt != null ? Math.round(sm.maxAlt) : '', emg: sm.emg || [], crash: !!f.crash }
+              : { ...b, m: f.kind === 'screen' ? 'screen' : f.mission, s: f.score, pass: f.pass === 1 ? true : f.pass === 0 ? false : undefined }; });
+        } catch (e) { return false; }
+        return true;
+      }
+      function recs() {   // server records for server pilots (when an instructor is logged in), this station's records for everyone else
+        const loc = pRecs(); if (!netRecs) return loc;
+        const netIds = new Set(pUsers().filter(u => u.net).map(u => u.id));
+        return netRecs.concat(loc.filter(r => !netIds.has(r.u))).sort((a, b) => b.ts - a.ts);
+      }
+      const isMission = r => r.m && r.m !== 'flight';
+      const passed = r => r.pass === true || (r.pass === undefined && typeof r.s === 'number');
+      function stats(uid, R) {
+        const mine = R.filter(r => r.u === uid), F = mine.filter(r => r.m === 'flight'), M = mine.filter(isMission);
+        const sc = M.filter(r => r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100);
+        return { flights: F.length, secs: F.reduce((a, r) => a + (r.t || 0), 0), missions: M.length, crashes: F.filter(r => r.crash).length,
+          avg: sc.length ? Math.round(sc.reduce((a, r) => a + r.s, 0) / sc.length) : null, last: mine.length ? Math.max(...mine.map(r => r.ts || 0)) : null };
+      }
+      function progress(c, uid, R) {
+        const req = c.req || []; if (!req.length) return null;
+        const cells = req.map(m => { const t = R.filter(r => r.u === uid && r.m === m); return t.some(passed) ? 'ok' : t.length ? 'no' : 'na'; });
+        return { cells, pct: Math.round(cells.filter(x => x === 'ok').length / req.length * 100) };
+      }
+      const hours = s => s >= 3600 ? (s / 3600).toFixed(1) + ' שע׳' : Math.round(s / 60) + ' דק׳';
+      const ago = ts => { if (!ts) return '—'; const d = Date.now() - ts; return d < 36e5 ? Math.max(1, Math.round(d / 6e4)) + ' דק׳' : d < DAY ? Math.round(d / 36e5) + ' שע׳' : Math.round(d / DAY) + ' ימים'; };
+      const AVC = ['#0284c7', '#7c3aed', '#059669', '#d97706', '#db2777', '#4f46e5', '#0d9488', '#dc2626'];
+      const av = u => { const n = String(u.name || '?').trim().split(/\s+/), h = [...String(u.id)].reduce((a, c) => a + c.charCodeAt(0), 0); return `<span class="ih-av" style="background:${AVC[h % AVC.length]}">${esc((n[0] || '?')[0] + (n[1] ? n[1][0] : ''))}</span>`; };
+      const stBadge = u => !u.net ? '<span class="ih-badge n">מקומי</span>' : u.status === 'pending' ? '<span class="ih-badge y">⏳ ממתין לאישור</span>' : u.status && u.status !== 'approved' ? `<span class="ih-badge r">✕ ${({ suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || esc(u.status)}</span>` : u.online ? '<span class="ih-badge g">● מחובר</span>' : '<span class="ih-badge b">✓ פעיל</span>';
+      const cState = c => c.closed ? ['n', 'נסגר'] : c.start && Date.now() < Date.parse(c.start) ? ['y', 'טרם התחיל'] : c.end && Date.now() > Date.parse(c.end) + DAY ? ['r', 'הסתיים'] : ['g', 'פעיל'];
+      const misOpts = () => Object.entries(MNAMES).filter(([k]) => !['scn'].includes(k));
+
+      // ---- chart: single series vertical bars (one hue, rounded data end, 2px gaps, tooltip per bar) ----
+      function bars(data, unit) {   // data: [{label, v, tip}]
+        if (chartTable) return `<table class="ih-tbl"><tr><th>יום</th><th>${unit}</th></tr>${data.map(d => `<tr><td>${esc(d.label)}</td><td><b>${d.v}</b></td></tr>`).join('')}</table>`;
+        const W = 640, H = 170, pb = 22, max = Math.max(1, ...data.map(d => d.v)), bw = W / data.length, w = Math.max(4, bw - 6);
+        const grid = [0.5, 1].map(f => `<line x1="0" x2="${W}" y1="${(H - pb) * (1 - f)}" y2="${(H - pb) * (1 - f)}" stroke="#ffffff12"/><text x="${W}" y="${(H - pb) * (1 - f) - 4}" fill="#64748b" font-size="10" text-anchor="start">${Math.round(max * f)}</text>`).join('');
+        const b = data.map((d, i) => { const h = d.v ? Math.max(3, d.v / max * (H - pb - 8)) : 0, x = i * bw + (bw - w) / 2, y = H - pb - h, r = Math.min(4, w / 2, h);
+          const p = h ? `<path d="M${x},${H - pb} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${H - pb} Z" fill="#338ced"/>` : '';
+          return `<g data-tip="${esc(d.tip)}"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>${p}${i % 2 === 0 || data.length < 10 ? `<text x="${x + w / 2}" y="${H - 6}" fill="#64748b" font-size="10" text-anchor="middle">${esc(d.label)}</text>` : ''}</g>`; }).join('');
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible" role="img" aria-label="${esc(unit)}">${grid}<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#334155"/>${b}</svg>`;
+      }
+      function hbars(rows) {   // rows: [{label, v(0..100), n}]
+        if (!rows.length) return '<div class="ih-empty">עוד אין ציונים</div>';
+        return rows.map(r => `<div data-tip="${esc(r.label)}: ממוצע ${r.v} · ${r.n} ביצועים" style="display:grid;grid-template-columns:150px 1fr 42px;gap:10px;align-items:center;margin:7px 0"><span style="font-size:12px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span><div style="height:12px;background:#ffffff08;border-radius:4px"><div style="height:100%;width:${r.v}%;background:#338ced;border-radius:4px 0 0 4px"></div></div><b style="font-size:13px;font-variant-numeric:tabular-nums">${r.v}</b></div>`).join('');
+      }
+
+      // ---- views ----
+      const TITLES = { ov: ['סקירה', 'תמונת מצב של המטיסים והקורסים'], pl: ['מטיסים', 'כל המטיסים, ההתקדמות והפעולות'], cr: ['קורסים', 'פתיחת קורס, חברים, משימות חובה ומעקב'], rs: ['תוצאות', 'ציונים, דירוג ופעילות'] };
+      function vOverview() {
+        const us = pUsers(), cs = pCourses(), R = recs(), now = Date.now(), R30 = R.filter(r => now - r.ts < 30 * DAY), F30 = R30.filter(r => r.m === 'flight');
+        const sc = R30.filter(r => isMission(r) && r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100), avg = sc.length ? Math.round(sc.reduce((a, r) => a + r.s, 0) / sc.length) : null;
+        const pend = us.filter(u => u.net && u.status === 'pending').length, act = cs.filter(c => cState(c)[1] === 'פעיל').length;
+        const days = Array.from({ length: 14 }, (_, i) => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime() - (13 - i) * DAY, n = R.filter(r => r.m === 'flight' && r.ts >= t0 && r.ts < t0 + DAY).length, dd = new Date(t0);
+          return { label: `${dd.getDate()}/${dd.getMonth() + 1}`, v: n, tip: `${dd.toLocaleDateString('he-IL')}: ${n} טיסות` }; });
+        const uName = id => (us.find(u => u.id === id) || {}).name || '';
+        return `<div class="ih-grid ih-k5">
+          <div class="ih-card ih-kpi"><span>מטיסים</span><b>${us.filter(u => !u.net || u.status === 'approved').length}</b><small>${pend ? `<span style="color:#fcd34d">${pend} ממתינים לאישור</span>` : 'אין ממתינים לאישור'}</small></div>
+          <div class="ih-card ih-kpi"><span>קורסים פעילים</span><b>${act}</b><small>מתוך ${cs.length} קורסים</small></div>
+          <div class="ih-card ih-kpi"><span>טיסות · 30 יום</span><b>${F30.length}</b><small>${new Set(F30.map(r => r.u)).size} מטיסים טסו</small></div>
+          <div class="ih-card ih-kpi"><span>שעות טיסה · 30 יום</span><b>${(F30.reduce((a, r) => a + (r.t || 0), 0) / 3600).toFixed(1)}</b><small>${F30.filter(r => r.crash).length} התרסקויות</small></div>
+          <div class="ih-card ih-kpi"><span>ציון ממוצע · 30 יום</span><b>${avg ?? '—'}</b><small>${sc.length} משימות עם ציון</small></div></div>
+          <div class="ih-grid ih-2" style="margin-top:14px">
+            <div class="ih-card"><h3>📈 טיסות ב-14 הימים האחרונים<button class="ih-btn sm x" data-ihx="tbl">${chartTable ? 'גרף' : 'טבלה'}</button></h3>${bars(days, 'טיסות')}</div>
+            <div class="ih-card"><h3>🔐 קוד מנהל להיום</h3>${codeTxt ? `<div class="ih-code" dir="ltr">${esc(codeTxt.code)}</div><div class="ih-mut" style="text-align:center">${esc(codeTxt.date)} · מתחלף בחצות</div>` : isNetAdm() ? '<div class="ih-mut" style="text-align:center;padding:24px">טוען…</div>' : '<div class="ih-mut" style="line-height:1.7">הקוד מוצג רק למדריך שמחובר לשרת המדור בחשבון מדריך, או באפליקציית המדריך בטלפון.</div>'}</div></div>
+          <div class="ih-grid ih-2" style="margin-top:14px">
+            <div class="ih-card"><h3>🕘 פעילות אחרונה</h3>${R.slice(0, 8).map(r => `<div class="ih-live"><span class="ih-dot off" style="background:${r.m === 'flight' ? (r.crash ? '#f43f5e' : '#38bdf8') : passed(r) ? '#22c55e' : '#f59e0b'}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(uName(r.u) || r.un || 'אורח')}</b> <span class="ih-mut">${r.m === 'flight' ? `טיסה · ${hours(r.t || 0)}${r.crash ? ' · התרסקות' : ''}` : `${esc(MNAMES[r.m] || r.m)}${typeof r.s === 'number' && r.m !== 'screen' ? ' · ציון ' + r.s : ''}`}</span></div><span class="ih-dim" style="font-size:11px">לפני ${ago(r.ts)}</span></div>`).join('') || '<div class="ih-empty">עוד אין פעילות</div>'}</div>
+            <div class="ih-card"><h3>📡 באוויר עכשיו</h3><div id="ih-live">${liveHtml()}</div></div></div>`;
+      }
+      let liveRows = null;
+      function liveHtml() {
+        if (!isNetAdm()) { const on = !state.inHub && state.armed; return `<div class="ih-live"><span class="ih-dot ${on ? '' : 'off'}"></span><div style="flex:1"><b style="font-size:13px">עמדה זו${curUser ? ' · ' + esc(curUser.name) : ''}</b><div class="ih-mut">${on ? `${esc(DRONE_SPECS[state.droneId].name)} · ${Math.round(state.agl || 0)} מ׳ · ${Math.round(state.battery)}%` : 'לא בטיסה'}</div></div></div><div class="ih-mut" style="margin-top:8px">כשמדריך מחובר לשרת המדור, יוצגו כאן כל המטיסים המחוברים.</div>`; }
+        if (!liveRows) return '<div class="ih-mut">טוען…</div>';
+        return liveRows.length ? liveRows.map(p => `<div class="ih-live"><span class="ih-dot ${p.armed ? '' : 'off'}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(p.name)}</b> <span class="ih-mut">${esc(p.unit || '')}</span><div class="ih-mut">${esc(p.drone || '')} · ${esc(MNAMES[p.mission] || (p.mission === 'free' ? 'טיסה חופשית' : p.mission) || '')}${p.armed ? ` · ${Math.round(p.alt || 0)} מ׳ · ${Math.round(p.bat || 0)}%` : ' · על הקרקע'}${(p.emg || []).length ? ` · <span style="color:#fda4af">חירום: ${esc(p.emg.join(', '))}</span>` : ''}</div></div>${p.share ? '<span class="ih-badge b">משתף</span>' : ''}</div>`).join('') : '<div class="ih-empty">אין כרגע מטיסים מחוברים</div>';
+      }
+      async function pollLive() {
+        clearTimeout(liveT); if (!root.classList.contains('on') || tab !== 'ov') return;
+        if (isNetAdm()) { try { liveRows = (await NET.api('/api/admin/live')).live || []; } catch (e) { liveRows = liveRows || []; } }
+        const el = $i('ih-live'); if (el) el.innerHTML = liveHtml();
+        liveT = setTimeout(pollLive, 5000);
+      }
+      function vPilots() {
+        const us = pUsers(), cs = pCourses(), R = recs(), qq = q.trim().toLowerCase();
+        let list = us.filter(u => !qq || [u.name, u.unit, u.num, u.email].some(x => String(x || '').toLowerCase().includes(qq)));
+        if (fCourse) { const c = cs.find(x => x.id === fCourse); list = list.filter(u => c && c.members.includes(u.id)); }
+        if (fStat === 'pending') list = list.filter(u => u.net && u.status === 'pending'); else if (fStat === 'active') list = list.filter(u => !u.net || u.status === 'approved');
+        const rows = list.map(u => ({ u, s: stats(u.id, R), crs: cs.filter(c => c.members.includes(u.id)) })).sort((a, b) => (b.u.status === 'pending') - (a.u.status === 'pending') || (b.s.last || 0) - (a.s.last || 0));
+        return `<div class="ih-row" style="margin-bottom:14px"><input class="ih-in" id="ih-q" placeholder="🔍 חיפוש לפי שם, יחידה, מספר אישי או מייל" style="flex:1;min-width:240px" value="${esc(q)}">
+          <select class="ih-in" id="ih-fc"><option value="">כל הקורסים</option>${cs.map(c => `<option value="${c.id}" ${fCourse === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+          <select class="ih-in" id="ih-fs"><option value="">כל הסטטוסים</option><option value="active" ${fStat === 'active' ? 'selected' : ''}>פעילים</option><option value="pending" ${fStat === 'pending' ? 'selected' : ''}>ממתינים לאישור</option></select></div>
+          ${rows.length ? `<table class="ih-tbl"><tr><th>מטיס</th><th>קורסים</th><th>טיסות</th><th>שעות</th><th>ציון ממוצע</th><th>פעילות אחרונה</th><th>סטטוס</th><th></th></tr>${rows.map(({ u, s, crs }) => `<tr>
+            <td><div class="ih-who">${av(u)}<div style="min-width:0"><b>${esc(u.name)}</b><small>${esc(u.unit || '')} · <span dir="ltr">${esc(u.num || '')}</span></small></div></div></td>
+            <td>${crs.map(c => `<span class="ih-chip">🎓 ${esc(c.name)}</span>`).join('') || '<span class="ih-dim">—</span>'}</td>
+            <td><b>${s.flights}</b>${s.crashes ? ` <span class="ih-dim" style="font-size:11px">(${s.crashes} התרסקויות)</span>` : ''}</td><td>${hours(s.secs)}</td>
+            <td>${s.avg == null ? '<span class="ih-dim">—</span>' : `<span class="ih-badge ${s.avg >= 80 ? 'g' : s.avg >= 60 ? 'y' : 'r'}">${s.avg}</span>`}</td><td class="ih-mut">${s.last ? 'לפני ' + ago(s.last) : '—'}</td><td>${stBadge(u)}</td>
+            <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>
+              <select class="ih-in" style="padding:5px 8px;font-size:12px" data-ihadd="${u.id}"><option value="">+ לקורס</option>${cs.filter(c => !c.members.includes(u.id) && !c.closed).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+              <button class="ih-btn sm bad" data-ihdel="${u.id}" title="מחיקת מטיס">🗑</button></div></td></tr>`).join('')}</table>` : `<div class="ih-empty">${us.length ? 'אין מטיסים שמתאימים לחיפוש' : 'עוד אין מטיסים רשומים. מטיסים נרשמים מהמסך הראשי (התחברות / הרשמה) או בשרת המדור.'}</div>`}`;
+      }
+      function courseForm(c) {
+        const req = new Set((c && c.req) || []);
+        return `<div class="ih-form"><label class="full">שם הקורס<input class="ih-in" id="ihc-name" value="${esc(c ? c.name : '')}" placeholder="למשל: קורס מטיסים 12"></label>
+          <label>תאריך פתיחה<input class="ih-in" type="date" id="ihc-start" value="${esc((c && c.start) || '')}"></label><label>תאריך סיום<input class="ih-in" type="date" id="ihc-end" value="${esc((c && c.end) || '')}"></label>
+          <label class="full">תיאור / הערות<input class="ih-in" id="ihc-desc" value="${esc((c && c.desc) || '')}" placeholder="מטרות, מדריך אחראי, מיקום"></label>
+          <label class="full">משימות חובה לסיום הקורס<div class="ih-mis">${misOpts().map(([k, n]) => `<label><input type="checkbox" value="${k}" ${req.has(k) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></label></div>
+          <div class="ih-row" style="margin-top:12px;justify-content:flex-end"><button class="ih-btn" data-ihx="cancel">ביטול</button><button class="ih-btn pri" data-ihx="savec">${c ? 'שמור שינויים' : '＋ פתח קורס'}</button></div>`;
+      }
+      function vCourses() {
+        const us = pUsers(), cs = pCourses(), R = recs();
+        if (selC && selC !== 'new' && !cs.some(c => c.id === selC)) selC = null;
+        if (!selC && cs.length) selC = cs[0].id;
+        const card = c => { const [k, t] = cState(c), pr = c.members.map(m => progress(c, m, R)).filter(Boolean), avgP = pr.length ? Math.round(pr.reduce((a, p) => a + p.pct, 0) / pr.length) : null;
+          return `<button class="ih-cc ${selC === c.id ? 'on' : ''}" data-ihsel="${c.id}"><div class="ih-row" style="justify-content:space-between"><b>${esc(c.name)}</b><span class="ih-badge ${k}">${t}</span></div>
+            <div class="ih-mut" style="margin:6px 0">${c.members.length} מטיסים${c.start ? ' · מ-' + new Date(c.start).toLocaleDateString('he-IL') : ''}${c.end ? ' עד ' + new Date(c.end).toLocaleDateString('he-IL') : ''}</div>
+            ${avgP == null ? '<div class="ih-dim" style="font-size:11px">לא הוגדרו משימות חובה</div>' : `<div class="ih-row" style="flex-wrap:nowrap"><div class="ih-bar" style="flex:1"><div style="width:${avgP}%"></div></div><span style="font-size:12px;font-weight:800">${avgP}%</span></div>`}</button>`; };
+        let detail = '';
+        if (selC === 'new') detail = `<div class="ih-card"><h3>＋ קורס חדש</h3>${courseForm(null)}</div>`;
+        else if (selC) {
+          const c = cs.find(x => x.id === selC), editing = root.dataset.edit === c.id, units = [...new Set(us.map(u => u.unit).filter(Boolean))];
+          const mem = c.members.map(id => us.find(u => u.id === id)).filter(Boolean), req = c.req || [];
+          detail = editing ? `<div class="ih-card"><h3>✎ עריכת קורס</h3>${courseForm(c)}</div>` : `<div class="ih-card"><div class="ih-row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div class="ih-row"><h3 style="margin:0;font-size:20px;color:#fff">${esc(c.name)}</h3><span class="ih-badge ${cState(c)[0]}">${cState(c)[1]}</span></div>
+              <div class="ih-mut" style="margin-top:6px">${c.start ? 'נפתח ' + new Date(c.start).toLocaleDateString('he-IL') : 'ללא תאריך פתיחה'}${c.end ? ' · מסתיים ' + new Date(c.end).toLocaleDateString('he-IL') : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div></div>
+              <button class="ih-btn sm" data-ihx="edit">✎ עריכה</button><button class="ih-btn sm" data-ihx="close">${c.closed ? '↺ פתח מחדש' : '■ סגור קורס'}</button><button class="ih-btn sm bad" data-ihx="delc">🗑 מחק</button></div>
+            <div class="ih-row" style="margin:16px 0 6px"><select class="ih-in" id="ihc-addu" style="flex:1"><option value="">＋ הוסף מטיס לקורס…</option>${us.filter(u => !c.members.includes(u.id) && (!u.net || u.status === 'approved')).map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.unit || '')}</option>`).join('')}</select>
+              <select class="ih-in" id="ihc-addunit"><option value="">＋ הוסף יחידה שלמה…</option>${units.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
+            ${mem.length ? `<table class="ih-tbl"><tr><th>מטיס</th>${req.map(m => `<th data-tip="${esc(MNAMES[m] || m)}" style="max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(MNAMES[m] || m)}</th>`).join('')}<th>התקדמות</th><th>טיסות</th><th></th></tr>${mem.map(u => { const p = progress(c, u.id, R), s = stats(u.id, R);
+              return `<tr><td><div class="ih-who">${av(u)}<div><b>${esc(u.name)}</b><small>${esc(u.unit || '')}</small></div></div></td>${p ? p.cells.map((x, i) => `<td><span class="ih-mx ${x}" data-tip="${esc(MNAMES[req[i]] || req[i])}: ${x === 'ok' ? 'עבר' : x === 'no' ? 'ניסה, טרם עבר' : 'טרם ביצע'}">${x === 'ok' ? '✓' : x === 'no' ? '✗' : '·'}</span></td>`).join('') : ''}
+                <td style="min-width:120px">${p ? `<div class="ih-row" style="flex-wrap:nowrap"><div class="ih-bar" style="flex:1"><div style="width:${p.pct}%"></div></div><b style="font-size:12px">${p.pct}%</b></div>` : '<span class="ih-dim">—</span>'}</td><td>${s.flights} · ${hours(s.secs)}</td>
+                <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end"><button class="ih-btn sm" data-ihopen="${u.id}">📄</button><button class="ih-btn sm" data-ihrm="${u.id}" title="הסר מהקורס">✕</button></div></td></tr>`; }).join('')}</table>` : '<div class="ih-empty">אין עדיין מטיסים בקורס. הוסף מטיסים מהרשימה למעלה.</div>'}
+            ${req.length ? '' : '<div class="ih-mut" style="margin-top:10px">טיפ: הגדר משימות חובה (✎ עריכה) כדי לעקוב אחרי ההתקדמות של כל מטיס.</div>'}</div>`;
+        }
+        return `<div class="ih-grid" style="grid-template-columns:300px minmax(0,1fr);align-items:start"><div class="ih-clist"><button class="ih-btn pri" data-ihx="newc" style="justify-content:center">＋ קורס חדש</button>${cs.map(card).join('') || '<div class="ih-empty">עוד לא נפתחו קורסים</div>'}</div><div>${detail || '<div class="ih-empty">בחר קורס או פתח קורס חדש</div>'}</div></div>`;
+      }
+      function vResults() {
+        const us = pUsers(), cs = pCourses(), c = cs.find(x => x.id === rCourse), inC = id => !c || c.members.includes(id);
+        const R = recs().filter(r => inC(r.u)), M = R.filter(r => isMission(r) && r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100);
+        const by = {}; M.forEach(r => { (by[r.m] = by[r.m] || []).push(r.s); });
+        const mrows = Object.entries(by).map(([k, a]) => ({ label: MNAMES[k] || k, v: Math.round(a.reduce((x, y) => x + y, 0) / a.length), n: a.length })).sort((a, b) => b.n - a.n).slice(0, 12);
+        const lead = us.filter(u => inC(u.id)).map(u => ({ u, s: stats(u.id, R) })).filter(x => x.s.avg != null).sort((a, b) => b.s.avg - a.s.avg).slice(0, 10);
+        const uName = id => (us.find(u => u.id === id) || {}).name || '';
+        return `<div class="ih-row" style="margin-bottom:14px"><select class="ih-in" id="ih-rc"><option value="">כל המטיסים</option>${cs.map(x => `<option value="${x.id}" ${rCourse === x.id ? 'selected' : ''}>🎓 ${esc(x.name)}</option>`).join('')}</select><span class="ih-mut">${M.length} משימות עם ציון · מבחני מיון מוצגים רק בדף המטיס</span></div>
+          <div class="ih-grid ih-2"><div class="ih-card"><h3>🎯 ציון ממוצע לפי משימה</h3>${hbars(mrows)}</div>
+          <div class="ih-card"><h3>🏆 דירוג מטיסים</h3>${lead.length ? lead.map((x, i) => `<div class="ih-live"><b style="width:22px;color:${i < 3 ? '#fcd34d' : '#64748b'}">${i + 1}</b>${av(x.u)}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(x.u.name)}</b><div class="ih-mut">${x.s.missions} משימות · ${x.s.flights} טיסות</div></div><span class="ih-badge ${x.s.avg >= 80 ? 'g' : x.s.avg >= 60 ? 'y' : 'r'}">${x.s.avg}</span></div>`).join('') : '<div class="ih-empty">עוד אין ציונים</div>'}</div></div>
+          <div class="ih-card" style="margin-top:14px"><h3>📋 משימות אחרונות</h3>${M.length ? `<table class="ih-tbl"><tr><th>תאריך</th><th>מטיס</th><th>משימה</th><th>רחפן</th><th>זמן</th><th>ציון</th><th>תוצאה</th></tr>${M.slice(0, 40).map(r => `<tr><td class="ih-mut">${fmtDate(r.ts)}</td><td><b>${esc(uName(r.u) || r.un || 'אורח')}</b></td><td>${esc(MNAMES[r.m] || r.m)}</td><td class="ih-mut">${esc(String(r.d || '').replace('DJI ', ''))}</td><td>${r.t != null ? fmtDur(r.t) : ''}</td><td><b>${r.s}</b></td><td>${r.pass === false ? '<span class="ih-badge r">נכשל</span>' : '<span class="ih-badge g">עבר</span>'}</td></tr>`).join('')}</table>` : '<div class="ih-empty">עוד אין משימות עם ציון</div>'}</div>`;
+      }
+
+      function render() {
+        root.querySelectorAll('[data-ih]').forEach(b => b.classList.toggle('on', b.dataset.ih === tab));
+        const us = pUsers(); $i('ih-n-pl').textContent = us.length || ''; $i('ih-n-cr').textContent = pCourses().length || '';
+        $i('ih-title').innerHTML = `${TITLES[tab][0]}<small>${TITLES[tab][1]}</small>`;
+        $i('ih-src').textContent = isNetAdm() ? '● מחובר לשרת המדור · נתוני כל העמדות' : 'נתוני עמדה זו בלבד · התחבר לשרת כמדריך לנתוני כל העמדות';
+        $i('ih-act').innerHTML = isNetAdm() ? '<button class="ih-btn sm" data-ihx="sync">⟳ רענון מהשרת</button>' : '';
+        const body = $i('ih-body'), keepScroll = body.scrollTop;
+        body.innerHTML = tab === 'ov' ? vOverview() : tab === 'pl' ? vPilots() : tab === 'cr' ? vCourses() : vResults();
+        body.scrollTop = keepScroll; wire();
+      }
+      function wire() {
+        const b = $i('ih-body');
+        const qi = $i('ih-q'); if (qi) qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; render(); const n = $i('ih-q'); n.focus(); n.setSelectionRange(pos, pos); };
+        const fc = $i('ih-fc'); if (fc) fc.onchange = () => { fCourse = fc.value; render(); };
+        const fs = $i('ih-fs'); if (fs) fs.onchange = () => { fStat = fs.value; render(); };
+        const rc = $i('ih-rc'); if (rc) rc.onchange = () => { rCourse = rc.value; render(); };
+        b.querySelectorAll('[data-ihopen]').forEach(x => x.onclick = () => openPilot(x.dataset.ihopen, true));
+        b.querySelectorAll('[data-ihok]').forEach(x => x.onclick = () => NET.adminAct(x.dataset.ihok, 'approve').then(() => pullNet(true)).then(render));
+        b.querySelectorAll('[data-ihadd]').forEach(s => s.onchange = () => { if (!s.value) return; const cs = pCourses(), c = cs.find(x => x.id === s.value); if (c && !c.members.includes(s.dataset.ihadd)) { c.members.push(s.dataset.ihadd); saveCourses(cs); showToast(`נוסף לקורס ${c.name}`); } render(); });
+        b.querySelectorAll('[data-ihdel]').forEach(x => x.onclick = () => confirmDo('u' + x.dataset.ihdel, x, () => {
+          const id = x.dataset.ihdel, u = pUsers().find(y => y.id === id);
+          if (u && u.net && isNetAdm()) { NET.adminAct(id, 'remove').then(() => pullNet(true)).then(render); return; }
+          LS.set('dji_sim_users', pUsers().filter(y => y.id !== id)); const cs = pCourses(); cs.forEach(c => { c.members = c.members.filter(m => m !== id); }); saveCourses(cs);
+          LS.set('dji_sim_assign', pAssigns().filter(a => !(a.scope === 'user' && a.target === id))); if (curUser && curUser.id === id) setUser(null); render(); }));
+        b.querySelectorAll('[data-ihsel]').forEach(x => x.onclick = () => { selC = x.dataset.ihsel; delete root.dataset.edit; render(); });
+        b.querySelectorAll('[data-ihrm]').forEach(x => x.onclick = () => { const cs = pCourses(), c = cs.find(y => y.id === selC); if (c) { c.members = c.members.filter(m => m !== x.dataset.ihrm); saveCourses(cs); } render(); });
+        const au = $i('ihc-addu'); if (au) au.onchange = () => { if (!au.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (c && !c.members.includes(au.value)) { c.members.push(au.value); saveCourses(cs); } render(); };
+        const aun = $i('ihc-addunit'); if (aun) aun.onchange = () => { if (!aun.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const add = pUsers().filter(u => u.unit === aun.value && (!u.net || u.status === 'approved') && !c.members.includes(u.id)).map(u => u.id); c.members.push(...add); saveCourses(cs); showToast(`נוספו ${add.length} מטיסים מהיחידה ${aun.value}`); render(); };
+        b.querySelectorAll('[data-ihx]').forEach(x => x.onclick = () => act(x.dataset.ihx, x));
+      }
+      function confirmDo(key, btn, fn) { if (delKey === key) { delKey = null; fn(); return; } delKey = key; btn.textContent = 'בטוח?'; setTimeout(() => { if (delKey === key) { delKey = null; render(); } }, 2500); }
+      function act(a, btn) {
+        const cs = pCourses(), c = cs.find(x => x.id === selC);
+        if (a === 'tbl') { chartTable = !chartTable; render(); }
+        else if (a === 'sync') { btn.textContent = '…'; pullNet(true).then(render); }
+        else if (a === 'newc') { selC = 'new'; delete root.dataset.edit; render(); setTimeout(() => { const n = $i('ihc-name'); if (n) n.focus(); }, 30); }
+        else if (a === 'cancel') { if (selC === 'new') selC = null; delete root.dataset.edit; render(); }
+        else if (a === 'edit' && c) { root.dataset.edit = c.id; render(); }
+        else if (a === 'savec') {
+          const name = $i('ihc-name').value.trim().replace(/\s+/g, ' '); if (name.length < 2) { showToast('הזן שם לקורס'); return; }
+          const start = $i('ihc-start').value, end = $i('ihc-end').value; if (start && end && end < start) { showToast('תאריך הסיום לפני תאריך הפתיחה'); return; }
+          const fields = { name, start, end, desc: $i('ihc-desc').value.trim().slice(0, 200), req: [...root.querySelectorAll('.ih-mis input:checked')].map(i => i.value) };
+          if (selC === 'new') { const nc = { id: newId('c'), members: [], created: Date.now(), ...fields }; cs.push(nc); selC = nc.id; logEvent(`נפתח קורס: ${name}`, 'ok'); }
+          else if (c) Object.assign(c, fields);
+          saveCourses(cs); delete root.dataset.edit; showToast('הקורס נשמר'); render();
+        }
+        else if (a === 'close' && c) { c.closed = !c.closed; saveCourses(cs); render(); }
+        else if (a === 'delc' && c) confirmDo('c' + c.id, btn, () => { saveCourses(cs.filter(x => x.id !== c.id)); LS.set('dji_sim_assign', pAssigns().filter(x => !(x.scope === 'course' && x.target === c.id))); selC = null; render(); });
+      }
+      root.querySelectorAll('[data-ih]').forEach(b => b.onclick = () => { tab = b.dataset.ih; render(); if (tab === 'ov') pollLive(); });
+      function close() { root.classList.remove('on'); clearTimeout(liveT); tip.style.display = 'none'; }
+      $i('ih-close').onclick = close;
+      document.addEventListener('keydown', e => { if (e.code === 'Escape' && root.classList.contains('on') && document.getElementById('modal-pilot').classList.contains('hidden')) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }, true);
+      window.ihubOpen = function (t) {
+        if (!accAdmin()) { askPin(() => window.ihubOpen(t)); return; }
+        if (t) tab = t; root.classList.add('on'); render(); pollLive();
+        pullNet(false).then(ch => { if (ch && root.classList.contains('on')) render(); });
+        if (isNetAdm() && !codeTxt) NET.api('/api/admin/daily-code').then(j => { codeTxt = j; if (root.classList.contains('on') && tab === 'ov') render(); }).catch(() => {});
+      };
+      const hd = document.querySelector('#admin .adm-head'), cb = document.getElementById('adm-close');
+      if (hd && cb) { const ob = document.createElement('button'); ob.className = 'adm-btn'; ob.style.cssText = 'background:linear-gradient(135deg,#0284c7,#4f46e5);border-color:transparent;color:#fff;font-weight:800'; ob.textContent = '🎓 מרכז קורסים ומטיסים'; ob.onclick = () => window.ihubOpen(); hd.insertBefore(ob, cb); }
     })();
     const _go = () => requestAnimationFrame(() => setTimeout(() => { try { initSim(); } catch (e) { window.hideBoot && window.hideBoot(); throw e; } }, 60));
     if (document.readyState === 'complete') _go();
@@ -23538,7 +23862,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 <script>
 (function(){
   // ---- settings export / import (preferences only: no logbook, PIN, keys, server tokens)
-  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-)/;
+  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs)|dji_dbhist)/;
   var KEEP=/^(dji_|ui_|avataVariant)/;
   function collect(){var o={},i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(KEEP.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k);}return o;}
   function toast(t){try{if(typeof logEvent==='function'){logEvent(t);return;}}catch(e){}alert(t);}

@@ -1,7 +1,7 @@
 {
- "version": "1.9.169",
+ "version": "1.9.170",
  "html": "UAV_Simulator.html",
- "sha256": "be98517eabaa6a2529d683bcabfa3a52e85343616b3ecfacacb0248bbda2339e",
- "size": 69632052,
- "notes": "Real lens glare in the drone cameras: sun halo, aperture rays, ghosts, veiling glare and auto-exposure; night street lamps and headlights; IR sun blob and M4T IR burn-protection shutter"
+ "sha256": "6a073859ff879c8003ff8e64025f092927b8859f2353559e80133ba01e97b1ea",
+ "size": 69679289,
+ "notes": "קוד מנהל יומי (5 תווים) שמוצג רק למדריכים באפליקציה ובשרת; מרכז קורסים ומטיסים חדש בדשבורד המנהל (קורסים, מטיסים, תוצאות וסטטיסטיקה, חי); 17 תיקוני באגים (דליפת נתונים בייצוא, XSS ביומן, תור טיסות לפי מטיס, דליפות זיכרון ועוד); מצב מדריך נכבה בסגירת הדשבורד"
 }
