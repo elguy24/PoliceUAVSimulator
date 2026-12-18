@@ -5966,8 +5966,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const A = THREE.MathUtils.degToRad(90 + (h - 6) / 12 * 180);
       return { v: new THREE.Vector3(Math.sin(A) * Math.cos(e), Math.sin(e), -Math.cos(A) * Math.cos(e)), e };
     }
+    const WXB = { from: null, to: null, k: 1, dur: 10 }, _wxa = new THREE.Color(), _wxb = new THREE.Color();
+    function wxMix() {
+      if (WXB.k >= 1 || WXB.to !== state.weather || !WX[WXB.from] || !WX[WXB.to]) return null;
+      const a = WX[WXB.from], b = WX[WXB.to], k = WXB.k * WXB.k * (3 - 2 * WXB.k), n = x => a[x] + (b[x] - a[x]) * k, c = x => _wxa.setHex(a[x]).lerp(_wxb.setHex(b[x]), k).getHex();
+      return { top: c('top'), hor: c('hor'), cloud: n('cloud'), sun: n('sun'), fog: n('fog') };
+    }
+    function wxTo(w) {   // the pilot (or the rain emergency) changes the weather during a flight: sky, light and fog blend; rain or dust starts half way
+      const from = state.weather; if (from === w) return;
+      if (state.inHub || !WX[from] || !WX[w]) { WXB.k = 1; state.weather = w; applyEnv(); return; }
+      WXB.from = from; WXB.to = w; WXB.k = 0; state.weather = w; applyEnv();
+    }
+    function wxStep(dt) { if (WXB.k >= 1) return; WXB.k = Math.min(1, WXB.k + dt / WXB.dur); const fin = WXB.k >= 1; TFLOW.lite = !fin; try { applyEnv(fin); } finally { TFLOW.lite = false; } }
     function applyEnv(force) {
-      const w = state.weather, E = WX[w] || WX.clear, desert = state.map === 'desert' || (state.map === 'israel' && isrArid(ISR.lat0, ISR.lon0) > 0.7);
+      const w = state.weather, E = wxMix() || WX[w] || WX.clear, wv = WXB.k < 0.5 && WXB.to === w && WX[WXB.from] ? WXB.from : w, desert = state.map === 'desert' || (state.map === 'israel' && isrArid(ISR.lat0, ISR.lon0) > 0.7);
       const sv = sunVector(state.hour); sunElev = Math.sin(sv.e);
       const day = sst(sunElev, -0.12, 0.1), golden = 1 - sst(sunElev, 0.05, 0.35);
       state.night = day < 0.35;
@@ -5991,8 +6003,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       scene.fog.density = E.fog * (day < 0.5 ? 1.2 : 1) * (1 + 2.2 * mist) / gfx.view;
       if (!thermalOn) { scene.fog.color.copy(hor); scene.background.copy(hor); }
       nightMats.forEach(o => { o.mat.emissiveIntensity = (1 - day) * o.on; });
-      rain.visible = gfx.fx && (w === 'rain' || w === 'storm'); if (typeof splash !== 'undefined') splash.visible = rain.visible;
-      dust.visible = gfx.fx && w === 'dust';
+      rain.visible = gfx.fx && (wv === 'rain' || wv === 'storm'); if (typeof splash !== 'undefined') splash.visible = rain.visible;
+      dust.visible = gfx.fx && wv === 'dust';
       if (!TFLOW.lite || Math.abs(state.hour - TFLOW.envH) > 0.25) { TFLOW.envH = state.hour; clearTimeout(envTimer); envTimer = setTimeout(() => { updateEnvMap(); if (!gfx.env) scene.environment = null; }, force ? 0 : 160); }
     }
     // time flow (Guy, Dec 18): the hour advances while flying; the sky, sun, lights and street lamps follow
@@ -6473,7 +6485,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!document.getElementById('admin').classList.contains('hidden')) refreshAdmin();
     }
     let wasM = false;
-    const MNAMES = { scn: 'תרחיש', shooters: 'איתור חמושים יורים', cache: 'מעקב אחר הטמנת נשק', protest: 'תיעוד מסיתים בהפגנה', screen: 'מבחן מיון', orient: 'מבחן תצ"א', rescue: 'הטלת ערכות חילוץ', buoy: 'גלגל הצלה לטובע', night: 'חילוץ לילי בתרמית', exam: 'מבחן הטסה', course1: 'חישוקים · רמה 1', course2: 'חישוקים · רמה 2', course3: 'חישוקים · רמה 3', course4: 'חישוקים · רמה 4', rings: 'מרוץ שערים', delivery: 'הטלת חבילה', search: 'חיפוש תרמי', free: 'טיסה חופשית' };
+    const MNAMES = { tut: 'טיסת היכרות מודרכת', scn: 'תרחיש', shooters: 'איתור חמושים יורים', cache: 'מעקב אחר הטמנת נשק', protest: 'תיעוד מסיתים בהפגנה', screen: 'מבחן מיון', orient: 'מבחן תצ"א', rescue: 'הטלת ערכות חילוץ', buoy: 'גלגל הצלה לטובע', night: 'חילוץ לילי בתרמית', exam: 'מבחן הטסה', course1: 'חישוקים · רמה 1', course2: 'חישוקים · רמה 2', course3: 'חישוקים · רמה 3', course4: 'חישוקים · רמה 4', rings: 'מרוץ שערים', delivery: 'הטלת חבילה', search: 'חיפוש תרמי', free: 'טיסה חופשית' };
     function missionBanner(ok, why) {
       let b = document.getElementById('m-banner');
       if (!b) { b = document.createElement('div'); b.id = 'm-banner'; b.style.cssText = 'position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:60;padding:18px 38px;border-radius:18px;font:800 32px Heebo,sans-serif;color:#fff;pointer-events:none;box-shadow:0 12px 44px #000a;transition:opacity .45s;text-align:center;white-space:nowrap'; document.body.appendChild(b); }
@@ -6483,6 +6495,129 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (ok === true) djiBeep([[880, 0.12, 0], [1175, 0.12, 140], [1568, 0.2, 280]]);
       logEvent(ok === true ? 'המשימה הושלמה' : 'המשימה הסתיימה' + (why ? ' · ' + why : ''), ok === false ? 'warn' : 'ok');
     }
+
+    // ==================== one mission-end card for every mission: score, stars, personal best, try again, debrief ====================
+    function scuKey() { return state.mission === 'scn' ? 'scn:' + (state.scnId || '') : state.mission; }
+    function scuPrevBest() { try { const k = scuKey(), u = pUid(); const v = pRecs().filter(r => r.m === k && (r.u ?? null) === u && Number.isFinite(+r.s)).map(r => +r.s); return v.length ? Math.max(...v) : null; } catch (e) { return null; } }
+    function scuUnify(pb) {
+      const el = document.getElementById('score-card'), inner = el && el.firstElementChild;
+      if (!el || !inner || el.classList.contains('hidden') || inner.classList.contains('scu') || state.mission === 'screen') return;   // the screening test keeps its own card: results only for the examiner
+      const rec = pRecs()[0]; if (!rec || Date.now() - (rec.ts || 0) > 15000) return;
+      const title = ((inner.querySelector('h3') || {}).textContent || MNAMES[state.mission] || 'סיכום משימה').replace(/^סיכום משימה · /, '');
+      const sub0 = inner.querySelector('.sub'), sub = sub0 ? sub0.textContent : `${DRONE_SPECS[state.droneId].name.replace('DJI ', '')} · ${new Date().toLocaleString('he-IL')} · ${Math.round(rec.t || 0)} שנ׳`;
+      const close = inner.querySelector('#score-close'), again = inner.querySelector('#exam-again,#score-again');
+      const det = document.createElement('div'); det.className = 'scu-dd';
+      const onlyBtns = c => { const bs = c.querySelectorAll('button'); if (!bs.length) return false; let t = c.textContent; bs.forEach(x => { t = t.replace(x.textContent, ''); }); return !t.trim(); };
+      [...inner.children].forEach(c => { if (c.matches('h3,.sub,.exam-total,button') || onlyBtns(c)) return; det.appendChild(c); });
+      det.querySelectorAll('button').forEach(b => b.remove());
+      const s0 = +rec.s || 0, big = s0 > 100, frac = Math.max(0, Math.min(1, big ? s0 / 1000 : s0 / 100));
+      const pass = rec.pass, show = state.limits.score !== false;
+      const stars = pass === false ? 0 : frac >= 0.9 ? 3 : frac >= 0.75 ? 2 : pass || frac >= 0.5 ? 1 : 0;
+      const badge = pass === false ? '<span class="scu-badge no">✗ לא עבר</span>' : pass === true && !big ? '<span class="scu-badge ok">✓ עבר</span>' : '<span class="scu-badge done">✓ המשימה הושלמה</span>';
+      const pbl = !show ? '' : pb === null ? '<div class="scu-pb">תוצאה ראשונה שלך במשימה הזו</div>' : s0 > pb ? `<div class="scu-pb new">🏆 שיא אישי חדש! הקודם: ${pb}</div>` : `<div class="scu-pb">השיא שלך: ${pb}${s0 === pb ? ' (השווית אותו)' : ''}</div>`;
+      const R = 44, C = 2 * Math.PI * R, col = pass === false ? '#f87171' : frac >= 0.75 ? '#4ade80' : '#fbbf24';
+      const ring = show ? `<div class="scu-ring"><svg width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="${R}" fill="none" stroke="#1e293b" stroke-width="9"/><circle cx="52" cy="52" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${s0}</b></div>` : '';
+      const dbOk = typeof REC !== 'undefined' && REC.s.length >= 8;
+      const card = document.createElement('div'); card.className = 'scu'; card.setAttribute('role', 'dialog');
+      card.innerHTML = `<div class="scu-t">${esc(title)}</div><div class="scu-s">${esc(sub)}</div>`
+        + `<div class="scu-hero">${ring}<div class="scu-hi">${badge}${show ? `<div class="scu-stars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}${pbl}${show ? `<div class="scu-m">${big ? 'ניקוד (מתוך 1000)' : 'ציון (מתוך 100)'} · זמן ${Math.round(rec.t || 0)} שנ׳${rec.c ? ` · התרסקויות ${rec.c}` : ''}</div>` : ''}</div></div>`
+        + (det.childElementCount ? `<details class="scu-d"${det.childElementCount <= 8 ? ' open' : ''}><summary>פירוט</summary></details>` : '')
+        + `<div class="scu-b"><button class="p" data-a="again">🔁 נסה שוב</button>${dbOk ? '<button class="s" data-a="db">📊 תחקיר הטיסה</button>' : ''}<button class="s" data-a="close">סגור</button></div>`;
+      const d = card.querySelector('.scu-d'); if (d) d.appendChild(det);
+      const shut = () => { if (close && close.onclick) close.onclick(); else el.classList.add('hidden'); };
+      card.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+        if (a === 'close') shut();
+        if (a === 'db') { shut(); dbOpen(); }
+        if (a === 'again') { if (again && again.onclick) again.onclick(); else { shut(); const r = document.getElementById('btn-mreset'); if (r) r.click(); } } });
+      ['pointerdown', 'keydown'].forEach(k => card.addEventListener(k, e => e.stopPropagation()));
+      el.innerHTML = ''; el.appendChild(card); el.classList.remove('hidden');
+      if (dbOk) { window.__scuRec = REC.id; const o = document.getElementById('db-offer'); if (o) { o.style.display = 'none'; clearInterval(o._iv); } }   // the debrief button is on the card: no second offer
+    }
+
+    // ==================== guided first flight (mission "tut"): eight steps, each checked live ====================
+    const TUT = { i: 0, t: 0, hold: 0, p0: null, yaw: null, turn: 0, skips: 0, times: [], off: 0, note: '', el: null, h: '', offered: false, offerEl: null, done: false };
+    const _tutE = new THREE.Euler();
+    const tutHd = () => Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z);
+    const TUT_STEPS = [
+      { n: 'הנעת מנועים', k: 'מקש <kbd>רווח</kbd>', c: 'שני הסטיקים למטה ובאלכסון (CSC)', d: 'המנועים מתחילים להסתובב. הרחפן עדיין על הקרקע.', ok: () => state.armed },
+      { n: 'המראה', k: '<kbd>T</kbd> המראה אוטומטית, או <kbd>W</kbd> לעלייה', c: 'סטיק הגובה למעלה', d: 'עלה לפחות למטר אחד מעל הקרקע.', ok: () => state.armed && state.agl > 1 },
+      { n: 'ריחוף', k: 'עזוב את כל המקשים', c: 'עזוב את הסטיקים, הם חוזרים למרכז', d: 'הרחפן מחזיק את המקום והגובה לבד. שמור על ריחוף יציב 3 שניות.', hold: 3, ok: () => state.armed && state.agl > 0.7 && craft.vel.length() < 0.7, pr: () => Math.min(3, TUT.hold).toFixed(1) + ' / 3 שנ׳' },
+      { n: 'טיסה קדימה', k: '<kbd>↑</kbd> חץ למעלה', c: 'סטיק התנועה קדימה', d: 'טוס 20 מטר קדימה. כשעוזבים את המקש הרחפן עוצר.', ok: () => TUT.p0 && Math.hypot(craft.pos.x - TUT.p0.x, craft.pos.z - TUT.p0.z) >= 20, pr: () => TUT.p0 ? Math.min(20, Math.hypot(craft.pos.x - TUT.p0.x, craft.pos.z - TUT.p0.z)).toFixed(0) + ' / 20 מ׳' : '' },
+      { n: 'סיבוב במקום', k: '<kbd>A</kbd> או <kbd>D</kbd>', c: 'סטיק הגובה ימינה או שמאלה', d: 'סובב את האף של הרחפן חצי סיבוב (180°). המצפן מראה את הכיוון.', ok: () => TUT.turn >= 175, pr: () => Math.min(180, TUT.turn).toFixed(0) + '° / 180°' },
+      { n: 'עלייה לגובה', k: '<kbd>W</kbd>', c: 'סטיק הגובה למעלה', d: 'עלה לגובה 30 מטר. הגובה מוצג בשדה ALT ליד המצפן.', ok: () => state.armed && state.agl >= 29.5, pr: () => Math.max(0, state.agl).toFixed(0) + ' / 30 מ׳' },
+      { n: 'חזרה הביתה', k: '<kbd>H</kbd> חזרה אוטומטית (RTH)', c: 'כפתור RTH בשלט', d: 'חזור אל נקודת ההמראה, האות H במפה ובמצפן, אוטומטית או בטיסה שלך.', ok: () => state.armed && tutHd() < 6, pr: () => tutHd().toFixed(0) + ' מ׳ מהבית' },
+      { n: 'נחיתה', k: '<kbd>S</kbd> להנמכה, או <kbd>T</kbd> לנחיתה אוטומטית', c: 'סטיק הגובה למטה עד הקרקע', d: 'נחת. המנועים נכבים לבד אחרי הנחיתה.', ok: () => !state.armed && state.agl < 0.8 }
+    ];
+    function tutReset() { Object.assign(TUT, { i: 0, t: 0, hold: 0, p0: null, yaw: null, turn: 0, skips: 0, times: [], off: 0, note: '', done: false }); TUT.h = ''; }
+    function tutGo(i, skipped) { TUT.times[TUT.i] = skipped ? -1 : TUT.t; if (skipped) TUT.skips++; TUT.i = i; TUT.t = 0; TUT.hold = 0; TUT.p0 = craft.pos.clone(); TUT.yaw = null; TUT.turn = 0; TUT.note = ''; if (!skipped) djiBeep([[988, 0.08, 0], [1319, 0.12, 110]]); }
+    function tutUi() {
+      if (!TUT.el) {
+        TUT.el = document.createElement('div'); TUT.el.id = 'tut-coach'; document.body.appendChild(TUT.el);
+        TUT.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'skip' && TUT.i < TUT_STEPS.length - 1) tutGo(TUT.i + 1, true); });
+        ['pointerdown', 'keydown'].forEach(k => TUT.el.addEventListener(k, e => e.stopPropagation()));
+      }
+      const S = TUT_STEPS[TUT.i], N = TUT_STEPS.length, pr = S.pr ? S.pr() : '';
+      const h = `<div class="tc-h"><b>🎓 טיסת היכרות</b><span>שלב ${TUT.i + 1} מתוך ${N}</span></div><div class="tc-dots">${TUT_STEPS.map((x, i) => `<i class="${i < TUT.i ? 'ok' : i === TUT.i ? 'on' : ''}"></i>`).join('')}</div>`
+        + `<div class="tc-n">${S.n}</div><div class="tc-d">${S.d}</div><div class="tc-k"><span>⌨</span>${S.k}</div><div class="tc-k"><span>🎮</span>${S.c}</div>`
+        + (pr ? `<div class="tc-p">${pr}</div>` : '') + (TUT.note ? `<div class="tc-w">${TUT.note}</div>` : '') + (TUT.i < N - 1 ? '<button data-a="skip">דלג על השלב</button>' : '');
+      if (h !== TUT.h) { TUT.h = h; TUT.el.innerHTML = h; }
+    }
+    function tutStep(dt) {
+      if (state.mission !== 'tut' || !state.missionActive || TUT.done) return;
+      TUT.t += dt; const S = TUT_STEPS[TUT.i];
+      if (!TUT.p0) TUT.p0 = craft.pos.clone();
+      const y = _tutE.setFromQuaternion(craft.quat, 'YXZ').y; if (TUT.yaw !== null) { let d = y - TUT.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); TUT.turn += Math.abs(d) * 57.2958; } TUT.yaw = y;
+      if (state.crashed) { if (TUT.i) { TUT.i = 0; TUT.t = 0; } TUT.note = 'הרחפן התרסק. לחץ <kbd>R</kbd> לאיפוס הרחפן ונתחיל שוב מהנעת המנועים.'; tutUi(); return; }
+      if (TUT.i >= 1 && TUT.i <= 6 && !state.armed && state.agl < 0.5) { TUT.off += dt; if (TUT.off > 1.2) { TUT.i = 0; TUT.t = 0; TUT.off = 0; TUT.note = 'הרחפן על הקרקע והמנועים כבויים. מתחילים שוב מהנעת המנועים.'; } } else TUT.off = 0;
+      if (S.hold) { TUT.hold = S.ok() ? TUT.hold + dt : 0; if (TUT.hold >= S.hold) tutGo(TUT.i + 1); }
+      else if (S.ok()) { if (TUT.i === TUT_STEPS.length - 1) { TUT.times[TUT.i] = TUT.t; TUT.done = true; state.missionActive = false; } else tutGo(TUT.i + 1); }
+      tutUi();
+    }
+    function tutResult() {
+      const N = TUT_STEPS.length, sk = TUT.skips, score = Math.max(0, 100 - sk * 15), pass = sk <= 2, t = state.missionTimer;
+      LS.set('dji_tut_done', true);
+      logEvent(`טיסת היכרות הסתיימה · ${N - sk}/${N} שלבים`, 'ok');
+      recordPerf({ m: 'tut', d: DRONE_SPECS[state.droneId].name, s: score, t: +t.toFixed(1), c: state.crashes || 0, pass, detail: TUT_STEPS.map((x, i) => `${x.n}: ${TUT.times[i] < 0 ? 'דולג' : Math.round(TUT.times[i] || 0) + ' שנ׳'}`).join(' · ') });
+      let el = document.getElementById('score-card'); if (el) el.remove();
+      el = document.createElement('div'); el.id = 'score-card'; document.body.appendChild(el);
+      el.innerHTML = `<div class="exam-card"><h3>🎓 טיסת היכרות מודרכת</h3><div class="sub">${DRONE_SPECS[state.droneId].name.replace('DJI ', '')} · ${new Date().toLocaleString('he-IL')} · ${Math.round(t)} שנ׳</div>`
+        + TUT_STEPS.map((x, i) => `<div class="exam-row"><div class="nm">${i + 1}. ${x.n}</div><div style="font-weight:800;color:${TUT.times[i] < 0 ? '#fbbf24' : '#4ade80'}">${TUT.times[i] < 0 ? 'דולג' : '✓ ' + Math.round(TUT.times[i] || 0) + ' שנ׳'}</div></div>`).join('')
+        + `<div style="margin-top:10px;color:#cbd5e1;font-size:14px;line-height:1.6">${pass ? 'כל הכבוד! ' : ''}הצעד הבא: טיסה חופשית לתרגול, ואחריה מסלולי האימון (חישוקים רמה 1, סלאלום עמודים) כשהמדריך פותח אותם.</div><button id="score-close">סגור</button> <button id="exam-again">שוב</button></div>`;
+      document.getElementById('score-close').onclick = () => el.remove();
+      document.getElementById('exam-again').onclick = () => { el.remove(); resetCraft(); buildMission(); };
+    }
+    function tutStart() {
+      const ms = document.getElementById('hub-mission'); if (ms) ms.value = 'tut'; state.mission = 'tut';
+      try { syncMissionDesc(); styleMissionBtns(); } catch (e) {}
+      resetCraft(); buildMission(); showToast('טיסת היכרות: עקוב אחרי ההוראות בחלון שבצד ימין');
+    }
+    // first free flight of a pilot who never flew here: offer the guided flight once (the pilot chooses)
+    setInterval(() => {
+      if (TUT.offered || state.inHub || state.mission !== 'free' || state.armed || (typeof REP !== 'undefined' && REP.on)) return;
+      TUT.offered = true;
+      if (LS.get('dji_tut_done', false) || LS.get('dji_tut_no', false)) return;
+      try { const u = pUid(); if (pRecs().some(r => (r.u ?? null) === u)) return; } catch (e) { return; }
+      const b = TUT.offerEl = document.createElement('div'); b.id = 'tut-offer'; b.setAttribute('role', 'dialog');
+      b.innerHTML = '<div class="to-t">👋 טיסה ראשונה בסימולטור?</div><div class="to-d">טיסת היכרות מודרכת מלמדת שלב אחרי שלב: הנעת מנועים, המראה, ריחוף, תנועה, סיבוב, חזרה הביתה ונחיתה. כ-3 דקות.</div>'
+        + '<div class="to-b"><button data-a="y">התחל הדרכה</button><button data-a="n">לא עכשיו</button></div><button class="to-x" data-a="never">אל תציע שוב</button>';
+      b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.remove(); if (t.dataset.a === 'never') LS.set('dji_tut_no', true); if (t.dataset.a === 'y') tutStart(); });
+      ['pointerdown', 'keydown'].forEach(k => b.addEventListener(k, e => e.stopPropagation()));
+      document.body.appendChild(b);
+      const iv = setInterval(() => { if (!b.isConnected) { clearInterval(iv); return; } if (state.inHub || state.armed || state.mission !== 'free') { b.remove(); clearInterval(iv); } }, 700);
+    }, 1500);
+
+    // ==================== simple view: fewer buttons for practice flights (menu ☰ → תצוגה פשוטה) ====================
+    const UIB = { on: (() => { try { return JSON.parse(localStorage.getItem('dji_ui_basic')) === true; } catch (e) { return false; } })() };   // read directly: LS is defined further down
+    const UIB_MIS = ['free', 'tut', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr7', 'dr10'];
+    function uiBasicLabel() { const b = document.querySelector('#menu [data-act="basic"]'); if (b) { const t = '🧩 תצוגה פשוטה: ' + (UIB.on ? 'פעילה' : 'כבויה'); if (b.textContent.trim() !== t && !(b.querySelector('.ig-l') && b.querySelector('.ig-l').textContent === t.replace('🧩 ', ''))) b.textContent = t; } }
+    function uiBasicSet(v) { UIB.on = !!v; LS.set('dji_ui_basic', UIB.on); uiBasicLabel(); uiBasicApply(); showToast(UIB.on ? 'תצוגה פשוטה: כפתורי האורות, STEALTH, הנתונים, מד הטווח והמעקב מוסתרים בטיסה חופשית ובמסלולי האימון. המקשים במקלדת ממשיכים לעבוד' : 'תצוגה מלאה: כל הכפתורים מוצגים'); }
+    function uiBasicApply() {
+      const m = state.mission, on = !state.inHub && (m === 'tut' || (UIB.on && (UIB_MIS.includes(m) || (typeof isCourse === 'function' && isCourse()))));
+      document.body.classList.toggle('ui-basic', on);
+      if (TUT.el) TUT.el.style.display = m === 'tut' && !state.inHub && state.missionActive ? '' : 'none';
+    }
+    setInterval(uiBasicApply, 600); setTimeout(uiBasicLabel, 0);
+
     function finishMission() {   // announce, close the mission HUD, then show the result card
       const pol = polIs(), sc = state.mission === 'scn';
       const ok = pol ? !(POL && POL.why) : sc ? !!(scnRT && scnRT.completed) : ['exam', 'rescue', 'buoy', 'night', 'screen'].includes(state.mission) ? null : isDrill() ? (drl && drl.res ? drl.res.pass : null) : true;
@@ -6491,8 +6626,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       missionBanner(ok, why);
       setTimeout(finishMission0, 1700);
     }
-    function finishMission0() {
+    function finishMission0() { const pb = scuPrevBest(); try { finishMission1(); } finally { setTimeout(() => { try { scuUnify(pb); } catch (e) { console.warn('scu', e); } }, 0); } }
+    function finishMission1() {
       setTimeout(dbOffer, 600);
+      if (state.mission === 'tut') { tutResult(); return; }
       if (state.mission === 'scn') { showScenarioResult(); return; }
       if (polIs()) { showPoliceResult(); return; }
       if (state.mission === 'exam') { showExamResult(); return; }
@@ -7004,6 +7141,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       missionTargets = []; pkgMesh = null;
       state.gateIdx = 0; state.missionTimer = 0; state.pkgDropped = false;
       state.missionActive = state.mission !== 'free';
+      tutReset();
       { const rb = document.getElementById('btn-mreset'); if (rb) rb.classList.toggle('hidden', state.mission === 'free'); }
       for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].mission) colliders.splice(i, 1);
       document.getElementById('crs-hud').classList.add('hidden'); document.getElementById('crs-hud').classList.remove('exam'); document.querySelectorAll('.msgc').forEach(m => { m.style.top = ''; });
@@ -7113,7 +7251,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       gpIdx = e.gamepad.index;
       document.getElementById('rc-status').textContent = `מחובר: ${e.gamepad.id}`;
       fillAxisOpts(e.gamepad.axes.length);
-      showToast(`RC-N3 / שלט זוהה: ${e.gamepad.id.slice(0, 28)}`);
+      showToast(`RC-N3 / שלט זוהה: ${e.gamepad.id.slice(0, 28)}`); rcvOffer(e.gamepad.id);
     });
     window.addEventListener('gamepaddisconnected', () => { gpIdx = null; document.getElementById('rc-status').textContent = 'השלט נותק.'; });
 
@@ -7280,6 +7418,51 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       set(0, R.btn[0]); set(7, R.btn[1]); set(2, R.btn[2]); set(5, R.btn[3]);
       return { id: 'DJI RC (USB)', connected: true, axes: [R.lx, -R.ly, R.rx, -R.ry], buttons: b, dial: R.dial };
     }
+
+    // ---------- controller check (Guy's UX list): live sticks + direction test in the calibration window, also from the start screen ----------
+    const RCV = { seen: {}, src: '', offerQ: [], offerShown: {}, offerEl: null };
+    const RCV_F = { thr: ['גובה', 'עלייה', 'ירידה'], yaw: ['סיבוב', 'סיבוב ימינה', 'סיבוב שמאלה'], pit: ['קדימה / אחורה', 'קדימה', 'אחורה'], rol: ['הצידה', 'ימינה', 'שמאלה'] };
+    function rcvMap() { const m = state.stickMode; return m === 1 ? { LV: 'pit', LH: 'yaw', RV: 'thr', RH: 'rol' } : m === 3 ? { LV: 'pit', LH: 'rol', RV: 'thr', RH: 'yaw' } : { LV: 'thr', LH: 'yaw', RV: 'pit', RH: 'rol' }; }
+    function rcvTick() {
+      const md = document.getElementById('modal-rc'); if (!md || md.classList.contains('hidden') || !document.getElementById('rcv')) return;
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      let gp = null; try { gp = djiRcPad() || (gpIdx !== null ? gps[gpIdx] : Array.from(gps || []).find(g => g && g.connected)); } catch (e) {}
+      let LV = 0, LH = 0, RV = 0, RH = 0, pressed = [], src;
+      if (gp) {
+        const c = state.rcCfg, ax = (i, inv) => (gp.axes[i] || 0) * (inv ? -1 : 1);
+        LV = ax(c.thr, c.invThr); LH = ax(c.yaw, c.invYaw); RV = ax(c.pit, c.invPit); RH = ax(c.rol, c.invRol);
+        (gp.buttons || []).forEach((b, i) => { if (b && b.pressed) pressed.push(i); }); src = (gp.id || 'שלט').slice(0, 34);
+        ['thr', 'yaw', 'pit', 'rol'].forEach((k, i) => { const bar = document.getElementById('bar-' + k); if (bar) bar.style.width = `${([LV, LH, RV, RH][i] + 1) * 50}%`; });
+        const lb = document.getElementById('rc-live-btn'); if (lb) lb.textContent = `כפתורים לחוצים: ${pressed.length ? pressed.join(', ') : '---'}`;
+      } else { LV = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0); LH = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); RV = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); RH = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); src = 'מקלדת: W A S D וחיצים'; }
+      if (src !== RCV.src) { RCV.src = src; RCV.seen = {}; document.getElementById('rcv-src').textContent = src; }
+      const M = gp ? rcvMap() : { LV: 'thr', LH: 'yaw', RV: 'pit', RH: 'rol' }, cl = v => Math.max(-1, Math.min(1, v));
+      document.getElementById('rcv-l').style.transform = `translate(${(cl(LH) * 34).toFixed(1)}px,${(-cl(LV) * 34).toFixed(1)}px)`;
+      document.getElementById('rcv-r').style.transform = `translate(${(cl(RH) * 34).toFixed(1)}px,${(-cl(RV) * 34).toFixed(1)}px)`;
+      const V = { LV, LH, RV, RH };
+      for (const a in V) { if (V[a] > 0.8) RCV.seen[a + '+'] = 1; if (V[a] < -0.8) RCV.seen[a + '-'] = 1; }
+      const lbl = (v, h) => `↕ ${RCV_F[M[v]][0]}<br>↔ ${RCV_F[M[h]][0]}`;
+      const L1 = lbl('LV', 'LH'), R1 = lbl('RV', 'RH'), el1 = document.getElementById('rcv-lbl-l'), el2 = document.getElementById('rcv-lbl-r');
+      if (el1._h !== L1) { el1._h = L1; el1.innerHTML = L1; } if (el2._h !== R1) { el2._h = R1; el2.innerHTML = R1; }
+      const items = [['LV+', 'שמאלי ↑'], ['LV-', 'שמאלי ↓'], ['LH-', 'שמאלי ←'], ['LH+', 'שמאלי →'], ['RV+', 'ימני ↑'], ['RV-', 'ימני ↓'], ['RH-', 'ימני ←'], ['RH+', 'ימני →']];
+      const ch = items.map(([k, n]) => { const f = RCV_F[M[k.slice(0, 2)]], d = k[2] === '+' ? f[1] : f[2]; return `<span class="${RCV.seen[k] ? 'ok' : ''}">${RCV.seen[k] ? '✓' : '○'} ${n} ${d}</span>`; }).join('');
+      const ce = document.getElementById('rcv-chk'); if (ce._h !== ch) { ce._h = ch; ce.innerHTML = ch; }
+      const n = Object.keys(RCV.seen).length; document.getElementById('rcv-cnt').textContent = n === 8 ? '✓ כל הכיוונים תקינים' : n + '/8 כיוונים';
+      const bt = pressed.length ? pressed.map(i => `<i>${i}</i>`).join('') : '—', be = document.getElementById('rcv-btns'); if (be._h !== bt) { be._h = bt; be.innerHTML = bt; }
+    }
+    setInterval(rcvTick, 50);
+    function rcvOffer(id) { if (!id || RCV.offerShown[id]) return; const seen = LS.get('dji_rc_seen', []); if (seen.includes(id)) return; RCV.offerShown[id] = 1; RCV.offerQ.push(id); }
+    setInterval(() => {
+      try { if (state.djiRc) rcvOffer('DJI RC (USB)'); } catch (e) {}
+      if (!RCV.offerQ.length || RCV.offerEl || (!state.inHub && state.armed)) return;
+      const md = document.getElementById('modal-rc'); if (md && !md.classList.contains('hidden')) { RCV.offerQ = []; return; }
+      const id = RCV.offerQ.shift(); LS.set('dji_rc_seen', LS.get('dji_rc_seen', []).concat([id]).slice(-20));
+      const b = RCV.offerEl = document.createElement('div'); b.id = 'rcv-offer'; b.setAttribute('role', 'dialog');
+      b.innerHTML = `<div class="to-t">🎮 זוהה שלט</div><div class="to-d">${esc(id.slice(0, 40))}<br>לבדוק שכל הסטיקים והכפתורים מגיבים? לוקח חצי דקה.</div><div class="to-b"><button data-a="y">בדיקת שלט</button><button data-a="n">לא עכשיו</button></div>`;
+      b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.remove(); RCV.offerEl = null; if (t.dataset.a === 'y') openModal('modal-rc'); });
+      ['pointerdown', 'keydown'].forEach(k => b.addEventListener(k, e => e.stopPropagation()));
+      document.body.appendChild(b); setTimeout(() => { if (b.isConnected) { b.remove(); RCV.offerEl = null; } }, 30000);
+    }, 2000);
 
     function readInputs() {
       let thr = 0, yaw = 0, pit = 0, rol = 0, gimb = 0;
@@ -9102,7 +9285,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (id === 'rain') {
         const ip = /^IP\d\d$/.test(spec.ip || '') ? spec.ip : '', wd = ip ? +ip[3] : 0, rate = wd >= 4 ? 0 : wd >= 3 ? 0.3 : 1;   // 2nd IP digit = water: 4 splashing (M300 IP45), 5 water jets (M400 / M30T IP55): rated for flight in rain, no ingress
         state.rainEmg = { t: 0, water: 0, rate, prevWeather: state.weather, stage: 0 };
-        state.weather = 'rain'; applyEnv(); const sel = document.getElementById('env-weather'); if (sel) sel.value = 'rain';
+        wxTo('rain'); const sel = document.getElementById('env-weather'); if (sel) sel.value = 'rain';
         showToast(ip && rate === 0 ? `גשם: ${spec.short} בתקן ${ip}, מאושר לטיסה בגשם. מים לא יחדרו, אבל חיישני הראייה והמצלמה מושפעים` : ip ? `גשם: ${spec.short} בתקן ${ip}, עמידות חלקית בלבד. הגבל את משך הטיסה` : `גשם: ל-${spec.short} אין תקן עמידות למים. נחת בהקדם!`);
       }
       if (id === 'spoof') {
@@ -9122,7 +9305,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       delete state.emg[id];
       if (id === 'gps') state.gpsLost = false;
       if (id === 'spoof') state.spoof = null;
-      if (id === 'rain') { if (state.rainEmg) { state.weather = state.rainEmg.prevWeather || 'clear'; applyEnv(); const sel = document.getElementById('env-weather'); if (sel) sel.value = state.weather; } state.rainEmg = null; document.getElementById('rain-drops').classList.add('hidden'); }
+      if (id === 'rain') { if (state.rainEmg) { wxTo(state.rainEmg.prevWeather || 'clear'); const sel = document.getElementById('env-weather'); if (sel) sel.value = state.weather; } state.rainEmg = null; document.getElementById('rain-drops').classList.add('hidden'); }
       if (id === 'motor' && !state.crashed) state.dmg.motors = state.dmg.motors.map(m => Math.max(m, 1));
       if (id === 'prop' && !state.crashed) { state.dmg.props = state.dmg.props.map(p => p > 0.05 ? 1 : p); applyDamageVisuals(); }
       if (id === 'rc') { state.rcLostT = 0; if (state.autoForced) { state.autoForced = false; } }
@@ -12985,7 +13168,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', '🎓 טיסת היכרות מודרכת'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
     function styleMissionBtns() { const cur = document.getElementById('hub-mission').value; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
     styleMissionBtns();
@@ -13004,7 +13187,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['avata2', 'FPV', '#e879f9', 'Avata 2', 'רחפן FPV למבנים', 'רחפן FPV לטיסה בתוך מבנים: סריקת חדרים, חניונים ומנהרות לפני כניסת כוח.<br>מוגן מדחפים ומוטס דרך משקפים; דורש מיומנות שליטה ידנית מלאה (מצב M).<br><span style="font-size:10px;opacity:.6" dir="ltr">3D model: Voxel3D_Nederland (Printables), CC BY-NC 4.0</span>', ['⚖ 0.38 ק"ג', '⏱ 23 דק׳', '🚀 97 קמ"ש'], 'מצלמה רחבה ⁦155°⁩ · משקפי Goggles 3']
     ];
     document.getElementById('hub-cards').innerHTML = CARDS.map(([id, tag, col, name, role, desc, chips, cams]) => `<div class="hub-card" style="--c:${col}"><div class="hub-img"><img id="thumb-${id}" alt="${name}"><span class="tag">${tag}</span>${DRONE_SPECS[id].dropper ? `<span class="kit-chip" data-kitchip="${id}"${kitOn(id) ? '' : ' style="display:none"'}>🟠 מערכת הטלה מותקנת</span>` : ''}</div><div class="hub-body"><div class="hub-name" dir="ltr" style="text-align:right">${name}</div><div class="hub-role">${role}</div><p class="hub-desc">${desc}</p><div class="hub-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div><div class="hub-cams">📷 ${cams}</div>${DRONE_SPECS[id].dropper ? `<label class="hub-kit"><input type="checkbox" data-kit="${id}"${kitOn(id) ? ' checked' : ''}><span class="sw"></span><span>המראה עם מערכת הטלה</span></label>` : ''}<button data-launch="${id}" class="hub-go">המרא עם ${name.replace('Matrice ', 'M').replace(' RTK', '')}</button></div></div>`).join('');
-    const MDESC = { shooters: 'דיווח על ירי. אתר מהאוויר 3 חמושים לפי הבזקי הלוע וקולות הירי (הצליל מגיע באיחור לפי המרחק), החזק כל אחד במרכז התמונה כדי לאתר ולקבל מיקום, ותעד בצילום בזום. אל תיכנס לטווח האש — פחות מ-40 מ׳ בגובה נמוך מ-30 מ׳.', cache: 'מעקב סמוי: חשוד יוצא מרכב עם תיק ארוך ומטמין נשק בשטח. עקוב אחריו במצלמה בלי להתגלות — טיסה נמוכה וקרובה מעלה את סיכון הגילוי. אחרי שיעזוב, תעד בתמונה אחת את נקודת ההטמנה (או סמן במד טווח), וצלם בזום את לוחית הזיהוי של הרכב לפני שייעלם.', protest: 'הפגנה מול קו שוטרים. רוב המשתתפים מפגינים כחוק — זהה את 3 המסיתים (קריאות הסתה מעל הקהל, יידוי אבנים) ותעד כל אחד בזמן המעשה ובזום שבו רואים אותו בבירור. תיעוד של משתתף שלא עשה דבר — חריגה. אסור לרחף נמוך מ-40 מ׳ מעל הקהל.', scn: 'תרחישים שהמדריך בנה או שהמערכת יצרה: מפה, מזג אוויר, שלבים ותקלות מוגדרים מראש. בחר תרחיש ברשימה, בחר רחפן והמרא.', buoy: 'Matrice 400 / Sentinel G3 · אדם נסחף במים באגם. הטל גלגל הצלה במעלה הזרם והרוח כך שייסחף אליו — לא עליו (מתחת ל-1.6 מ׳ זו סכנת פגיעה). 3 גלגלים; הצלחה כשהטובע תופס גלגל. לקריאת הזרם — עקוב אחרי הענפים הצפים.', night: 'Matrice 400 / Sentinel G3 · לילה. מטייל תקוע במרחק 200–400 מ׳ מהמנחת, בכיוון משוער. אתר אותו במצלמה התרמית והטל ערכת חילוץ 3–10 מ׳ ממנו — לא עליו. 3 ערכות.', screen: 'מבחן מיון במגרש בטון ריק, חיישני מכשולים כבויים: (1) מסלול 12 חישוקים ב-GPS ובמצלמת מרדף — כל נגיעה מורידה ניקוד, (2) ייצוב מעל עיגול עם לייזר: 8 שנ׳ כשהאף מופנה הרחק מהמטיס, סבסוב ב-180 מעלות ועוד 8 שנ׳ — ב-ATTI, במבט מהקרקע וברוח צד קבועה, (3) נחיתה על מנחת בקרון האחרון של רכבת נוסעת, 200 מ׳ מהמטיס, תוך 90 שנ׳ מההמראה. הציון מוצג רק במסך המנהל.', rescue: 'Matrice 400 / Sentinel G3 עם מתקן הטלה: הטל 6 קפסולות חילוץ לתוך העיגולים הירוקים ליד מטיילים תקועים — לא עליהם. נדרש 4 מתוך 6. מצלמת הטלה (A / C) מראה את נקודת הפגיעה הצפויה ואת הרוח.', exam: 'מבחן הטסה: (1) ריחוף יציב 8 שניות וסיבוב אף ⁦90°⁩ עד ⁦360°⁩, (2) ריבוע 50×50 מ׳, (3) מעגל אינדיאני עם האף למרכז. ציון ועובר/נכשל לכל תרגיל.', free: 'טיסה חופשית בלי מטרה — לתרגול חופשי ולסיור.', course1: 'חישוקים גדולים בגובה נמוך במסלול פשוט. ממריאים מהמנחת, עוברים בכל החישוקים לפי הסדר ונוחתים חזרה.', course2: 'סלאלום עם שינויי גובה וחישוקים בינוניים. המראה מהקרקע ונחיתה על המנחת בסיום.', course3: 'חישוקים קטנים, פניות חדות וחישוק אופקי שעוברים בו מלמטה כלפי מעלה.', course4: 'מסלול שמיניות צפוף עם חישוקים קטנים, נמוכים ואופקיים. מומלץ לכבות חיישני התנגשות (O).', rings: 'שערים גדולים באוויר — מרוץ נגד השעון.', delivery: 'טוס ליעד והטל את החבילה בעזרת מקש F.', search: 'אתר 3 מטרות בעזרת המצלמה התרמית (מקש 7).' };
+    const MDESC = { tut: 'הדרכה שלב אחרי שלב למטיס חדש: הנעת מנועים, המראה, ריחוף, טיסה קדימה, סיבוב, עלייה לגובה, חזרה הביתה ונחיתה. ההוראות מופיעות בחלון בצד ימין.', shooters: 'דיווח על ירי. אתר מהאוויר 3 חמושים לפי הבזקי הלוע וקולות הירי (הצליל מגיע באיחור לפי המרחק), החזק כל אחד במרכז התמונה כדי לאתר ולקבל מיקום, ותעד בצילום בזום. אל תיכנס לטווח האש — פחות מ-40 מ׳ בגובה נמוך מ-30 מ׳.', cache: 'מעקב סמוי: חשוד יוצא מרכב עם תיק ארוך ומטמין נשק בשטח. עקוב אחריו במצלמה בלי להתגלות — טיסה נמוכה וקרובה מעלה את סיכון הגילוי. אחרי שיעזוב, תעד בתמונה אחת את נקודת ההטמנה (או סמן במד טווח), וצלם בזום את לוחית הזיהוי של הרכב לפני שייעלם.', protest: 'הפגנה מול קו שוטרים. רוב המשתתפים מפגינים כחוק — זהה את 3 המסיתים (קריאות הסתה מעל הקהל, יידוי אבנים) ותעד כל אחד בזמן המעשה ובזום שבו רואים אותו בבירור. תיעוד של משתתף שלא עשה דבר — חריגה. אסור לרחף נמוך מ-40 מ׳ מעל הקהל.', scn: 'תרחישים שהמדריך בנה או שהמערכת יצרה: מפה, מזג אוויר, שלבים ותקלות מוגדרים מראש. בחר תרחיש ברשימה, בחר רחפן והמרא.', buoy: 'Matrice 400 / Sentinel G3 · אדם נסחף במים באגם. הטל גלגל הצלה במעלה הזרם והרוח כך שייסחף אליו — לא עליו (מתחת ל-1.6 מ׳ זו סכנת פגיעה). 3 גלגלים; הצלחה כשהטובע תופס גלגל. לקריאת הזרם — עקוב אחרי הענפים הצפים.', night: 'Matrice 400 / Sentinel G3 · לילה. מטייל תקוע במרחק 200–400 מ׳ מהמנחת, בכיוון משוער. אתר אותו במצלמה התרמית והטל ערכת חילוץ 3–10 מ׳ ממנו — לא עליו. 3 ערכות.', screen: 'מבחן מיון במגרש בטון ריק, חיישני מכשולים כבויים: (1) מסלול 12 חישוקים ב-GPS ובמצלמת מרדף — כל נגיעה מורידה ניקוד, (2) ייצוב מעל עיגול עם לייזר: 8 שנ׳ כשהאף מופנה הרחק מהמטיס, סבסוב ב-180 מעלות ועוד 8 שנ׳ — ב-ATTI, במבט מהקרקע וברוח צד קבועה, (3) נחיתה על מנחת בקרון האחרון של רכבת נוסעת, 200 מ׳ מהמטיס, תוך 90 שנ׳ מההמראה. הציון מוצג רק במסך המנהל.', rescue: 'Matrice 400 / Sentinel G3 עם מתקן הטלה: הטל 6 קפסולות חילוץ לתוך העיגולים הירוקים ליד מטיילים תקועים — לא עליהם. נדרש 4 מתוך 6. מצלמת הטלה (A / C) מראה את נקודת הפגיעה הצפויה ואת הרוח.', exam: 'מבחן הטסה: (1) ריחוף יציב 8 שניות וסיבוב אף ⁦90°⁩ עד ⁦360°⁩, (2) ריבוע 50×50 מ׳, (3) מעגל אינדיאני עם האף למרכז. ציון ועובר/נכשל לכל תרגיל.', free: 'טיסה חופשית בלי מטרה — לתרגול חופשי ולסיור.', course1: 'חישוקים גדולים בגובה נמוך במסלול פשוט. ממריאים מהמנחת, עוברים בכל החישוקים לפי הסדר ונוחתים חזרה.', course2: 'סלאלום עם שינויי גובה וחישוקים בינוניים. המראה מהקרקע ונחיתה על המנחת בסיום.', course3: 'חישוקים קטנים, פניות חדות וחישוק אופקי שעוברים בו מלמטה כלפי מעלה.', course4: 'מסלול שמיניות צפוף עם חישוקים קטנים, נמוכים ואופקיים. מומלץ לכבות חיישני התנגשות (O).', rings: 'שערים גדולים באוויר — מרוץ נגד השעון.', delivery: 'טוס ליעד והטל את החבילה בעזרת מקש F.', search: 'אתר 3 מטרות בעזרת המצלמה התרמית (מקש 7).' };
     Object.assign(MDESC, DR_DESC);
     // mission explanation stays on screen until the motors are started
     function updMissionBrief() {
@@ -13243,6 +13426,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (a === 'gfx') { fillGfx(); openModal('modal-gfx'); } if (a === 'rc') openModal('modal-rc'); if (a === 'help') openModal('modal-help');
       if (a === 'photo') state.snap = true; if (a === 'admin') askPin();
       if (a === 'sound') toggleMute();
+      if (a === 'basic') uiBasicSet(!UIB.on);
       if (a === 'oa') toggleOA();
       if (a === 'full') { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => showToast('לחץ F11 למסך מלא')); else document.exitFullscreen(); } catch (e) { showToast('לחץ F11 למסך מלא'); } }
     }));
@@ -13325,7 +13509,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('wind-dir-v').textContent = '⁦' + w.dir + '°⁩'; document.getElementById('wind-spd-v').textContent = Math.round(w.speed * KN) + ` (${(w.speed * KMH).toFixed(0)} קמ"ש · ${w.speed.toFixed(1)} מ׳/ש · ${beaufort(w.speed)})`; document.getElementById('wind-gust-v').textContent = Math.round(w.gust * KN); document.getElementById('wind-var-v').textContent = w.vari;
       document.getElementById('wind-arrow').setAttribute('transform', `rotate(${w.dir})`);   // the orange dot marks where the wind comes from, the arrow flies with it
     }
-    document.getElementById('env-weather').addEventListener('change', e => { state.weather = e.target.value; applyEnv(); logEvent('מזג אוויר: ' + e.target.selectedOptions[0].text); });
+    document.getElementById('env-weather').addEventListener('change', e => { wxTo(e.target.value); logEvent('מזג אוויר: ' + e.target.selectedOptions[0].text); });
     envIn('env-temp', t => { state.temp = +t.value; syncEnvUi(); });
     envIn('env-hour', t => { state.hour = +t.value; syncEnvUi(); applyEnv(); });
     { TFLOW.rate = +(localStorage.getItem('dji_timeflow') || 0) || 0; const f = document.getElementById('env-flow'); f.value = String(TFLOW.rate); f.addEventListener('change', () => { TFLOW.rate = +f.value; try { localStorage.setItem('dji_timeflow', TFLOW.rate); } catch (e) {} showToast(TFLOW.rate ? 'הזמן יזרום בזמן הטיסה' : 'השעה קבועה'); }); }
@@ -13369,6 +13553,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]); if (el.value !== '' && Number.isFinite(+el.value)) gfx[k] = +el.value; } if (!(gfx.res > 0)) gfx.res = 1;
       for (const k in GFX_CB) gfx[k] = document.getElementById(GFX_CB[k]).checked; postNorm(gfx);
       try { localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); } catch (e) {}
+      LS.set('dji_gfx_user', true);   // the pilot chose: no automatic tuning from now on
       applyGfx(prevVeg !== gfx.veg || prevGrass !== gfx.grass); closeModal('modal-gfx');
       try { window.desktopApp && window.desktopApp.setVsync && window.desktopApp.setVsync(!!gfx.vsync); } catch (e) {}
       showToast(prevVs !== gfx.vsync ? 'הגדרות הגרפיקה נשמרו · שינוי V-SYNC ייכנס לתוקף אחרי הפעלה מחדש של התוכנה' : 'הגדרות הגרפיקה נשמרו');
@@ -13398,6 +13583,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       autoTuning = false;
       showToast(done.length ? 'כוונון הסתיים: ' + Math.round(f) + ' FPS. שינויים: ' + done.length + ' (' + done.join(', ') + '). אפשר לשנות בתפריט הגרפיקה.' : 'כבר ' + Math.round(f) + ' FPS, אין צורך בשינוי.');
     }
+    // runs by itself once per session: free flight, motors on, this computer under 38 FPS for 8 seconds, and the pilot never saved graphics settings himself
+    setInterval(() => {
+      if (autoDone || autoTuning || WEAK_GPU === 2 || state.inHub || state.mission !== 'free' || !state.armed || document.hidden || (typeof REP !== 'undefined' && REP.on) || (typeof PH !== 'undefined' && PH.on)) { lowN = 0; return; }
+      if (LS.get('dji_gfx_user', false)) { autoDone = true; return; }
+      lowN = lastFps < 38 ? lowN + 1 : 0;
+      if (lowN >= 8) { autoDone = true; lowN = 0; runAutoTune(true); }
+    }, 1000);
+    document.getElementById('gfx-auto').addEventListener('click', () => runAutoTune(false));
     // (auto-tune removed at Guy's request, 2026-12-15; runAutoTune stays unused)
     // PERF: diagnostics. Switches each feature off ON ITS OWN for ~3 s, measures wall-clock FPS, restores everything and shows a table.
     document.getElementById('gfx-diag').addEventListener('click', async () => {
@@ -13947,7 +14140,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
     function accOpen(k, i) {
       try {
-        if (accAdmin()) return true;
+        if (accAdmin() || (k === 'mis' && i === 'tut')) return true;   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
@@ -14756,7 +14949,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     window.flightDebrief = dbOpen;
     function dbOffer() {   // after a mission: ask the pilot whether to open the debrief; the choice stays on screen until he answers, flies again or returns to the hub
-      if (REC.s.length < 8) return; let b = document.getElementById('db-offer');
+      if (REC.s.length < 8 || (window.__scuRec && window.__scuRec === REC.id)) return; let b = document.getElementById('db-offer');
       if (!b) {
         b = document.createElement('div'); b.id = 'db-offer'; b.setAttribute('role', 'dialog');
         b.style.cssText = 'position:fixed;left:18px;bottom:120px;z-index:57;display:none;direction:rtl;width:min(330px,86vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 12px 32px #000a';
@@ -14941,11 +15134,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         stepDrops(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
         stepPhysics(dt);
-        stepBattery(dt); recStep(dt); tfStep(dt);
+        stepBattery(dt); recStep(dt); tfStep(dt); wxStep(dt);
         updateTrack(dt);
         updateCams(dt);
         updateLrf(dt);
-        updateMissions(dt);
+        updateMissions(dt); tutStep(dt);
         if (wasM && !state.missionActive && (state.missionTimer > 1 || (rescue && rescue.hits.length >= DROP_N))) finishMission();
         wasM = state.missionActive;
         const listener = state.view === 'chase' ? camera.position : _v3.set(HOME.x, terrainHeight(HOME.x, HOME.z + 6) + 1.7, HOME.z + 6);

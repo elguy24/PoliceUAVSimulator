@@ -299,7 +299,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="photo">📸 צילום תמונה [P]</button>
     <button data-act="oa">🛡 חיישני התנגשות: פעילים</button>
     <button data-act="full">⛶ מסך מלא</button>
-    <button data-act="help">❔ מקרא מקשים [Home]</button>
+    <button data-act="help">❔ מקרא מקשים [Home]</button><button data-act="basic">🧩 תצוגה פשוטה: כבויה</button>
     <button data-act="debrief">📊 תחקיר טיסה וצפייה חוזרת</button>
     <button data-act="photomode">📷 מצב צילום [F2]</button>
     <button data-act="pfc">📋 צ׳ק־ליסט לפני המראה</button>
@@ -360,6 +360,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
             <div id="hub-mbtns" class="flex flex-wrap gap-2 w-full"></div>
             <select id="hub-mission" class="fld hub-select" style="display:none">
               <option value="free">טיסה חופשית וסיור</option>
+              <option value="tut">🎓 טיסת היכרות מודרכת · למטיס חדש</option>
               <option value="scn">📋 תרחישים מהמדריך</option>
               <optgroup label="משימות משטרה — תצפית ותיעוד"><option value="shooters">איתור חמושים יורים</option><option value="cache">מעקב אחר הטמנת נשק</option></optgroup>
               <option value="screen">🎖 מבחן מיון — 3 משימות (מגרש בטון)</option>
@@ -413,6 +414,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">גרפיקה ואיכות</h3><button data-close="modal-gfx" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
       <div class="flex gap-2" id="gfx-presets"><button data-p="low" class="adm-btn flex-1 text-center">נמוכה</button><button data-p="laptop" class="adm-btn flex-1 text-center" title="מחשב נייד עם כרטיס מסך משולב">נייד</button><button data-p="med" class="adm-btn flex-1 text-center">בינונית</button><button data-p="high" class="adm-btn flex-1 text-center">גבוהה</button><button data-p="ultra" class="adm-btn flex-1 text-center">אולטרה</button></div>
+      <button id="gfx-auto" class="adm-btn w-full text-center" title="בתוך טיסה: מודד את קצב התמונה במחשב הזה ומוריד בהדרגה את ההגדרות הכבדות עד לתנועה חלקה">⚡ כוונון אוטומטי לפי המחשב (בתוך טיסה)</button>
       <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
         <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
@@ -449,6 +451,14 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
       <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">כיול שלט DJI RC-N3 (vgamepad / USB)</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div id="rcv" dir="rtl">
+        <div class="rcv-h"><b>🎮 בדיקה חיה של השלט</b><span id="rcv-src">מקלדת</span><span id="rcv-cnt">0/8</span></div>
+        <div class="rcv-body" dir="ltr"><div class="rcv-st"><div class="rcv-well"><i id="rcv-l"></i></div><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div></div>
+        <div class="rcv-mid" dir="rtl"><div class="rcv-mt">כפתורים</div><div id="rcv-btns">—</div></div>
+        <div class="rcv-st"><div class="rcv-well"><i id="rcv-r"></i></div><div class="rcv-lb" id="rcv-lbl-r" dir="rtl"></div></div></div>
+        <div class="rcv-chk" id="rcv-chk"></div>
+        <div class="rcv-n">הזז כל סטיק עד הסוף לכל כיוון: כל כיוון שהשלט מדווח מסומן ✓. כיוון שלא מסתמן, או נקודה שזזה הפוך, מתקנים בבחירת הציר או ב"הפוך ציר" למטה.</div>
+      </div>
       <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">הפעל את סקריפט ה-vgamepad של RC-N3 או חבר גיימפאד והזז סטיק לזיהוי.</div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-slate-400 block mb-1">מצערת (Throttle)</label><select id="ax-thr" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-thr"> הפוך ציר</label></div>
@@ -760,7 +770,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
 <script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.03f69dd5ac.js" charset="utf-8"></script>
+<script src="f/app.b9c8c23206.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1180,5 +1190,65 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 </style>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
 <script src="f/hubart.9388222640.js" charset="utf-8" id="ui-trial-a-js"></script>
+<style id="ux-more">
+#score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
+#score-card.hidden{display:none!important}
+.scu{width:min(560px,94vw);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#101c2e,#0a111d);border:1px solid #38bdf855;border-radius:20px;padding:20px 22px;color:#e2e8f0;font-family:Heebo,sans-serif;direction:rtl;text-align:right;box-shadow:0 20px 60px #000a}
+.scu-t{font:800 21px Rubik,Heebo,sans-serif;color:#fff}.scu-s{color:#94a3b8;font-size:13px;margin-top:2px}
+.scu-hero{display:flex;align-items:center;gap:18px;margin:14px 0 8px;padding:14px;border-radius:16px;background:#0b1424;border:1px solid #ffffff12}
+.scu-ring{position:relative;width:104px;height:104px;flex:none}.scu-ring svg{transform:rotate(-90deg)}.scu-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 28px Rubik,Heebo,sans-serif;color:#fff}
+.scu-badge{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:800;font-size:15px}
+.scu-badge.ok{background:#16a34a2e;color:#4ade80;border:1px solid #22c55e66}.scu-badge.no{background:#dc26262e;color:#f87171;border:1px solid #ef444466}.scu-badge.done{background:#0ea5e92e;color:#7dd3fc;border:1px solid #38bdf866}
+.scu-stars{font-size:25px;letter-spacing:3px;margin:6px 0 2px;color:#334155;direction:ltr;text-align:right}.scu-stars i{font-style:normal}.scu-stars i.on{color:#fbbf24}
+.scu-pb{font-size:14px;color:#cbd5e1}.scu-pb.new{color:#fbbf24;font-weight:800}.scu-m{font-size:12.5px;color:#94a3b8;margin-top:3px}
+.scu-d>summary{cursor:pointer;color:#7dd3fc;font-weight:700;font-size:14px;padding:6px 0}.scu-dd{font-size:13px}
+.scu-b{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.scu-b button{flex:1;min-width:120px;padding:10px 14px;border-radius:12px;font:800 15px Heebo,sans-serif;border:0;cursor:pointer;margin:0}
+.scu-b .p{background:#0ea5e9;color:#04111c}.scu-b .s{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+#tut-coach{position:fixed;top:64px;right:92px;z-index:34;width:min(320px,40vw);padding:12px 14px;border-radius:16px;background:#0b1220ee;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;direction:rtl;box-shadow:0 10px 30px #0009;pointer-events:auto}
+#tut-coach .tc-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#94a3b8}#tut-coach .tc-h b{color:#7dd3fc;font-size:14px}
+#tut-coach .tc-dots{display:flex;gap:5px;margin:7px 0 8px}#tut-coach .tc-dots i{flex:1;height:5px;border-radius:9px;background:#1e293b}#tut-coach .tc-dots i.ok{background:#22c55e}#tut-coach .tc-dots i.on{background:#38bdf8}
+#tut-coach .tc-n{font:800 18px Rubik,Heebo,sans-serif;color:#fff}#tut-coach .tc-d{font-size:13.5px;color:#cbd5e1;line-height:1.5;margin:3px 0 7px}
+#tut-coach .tc-k{display:flex;gap:7px;align-items:baseline;font-size:13.5px;margin-top:3px}#tut-coach .tc-k span{width:18px;flex:none}
+#tut-coach kbd,#uxtip kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:5px;background:#1e293b;border:1px solid #475569;border-bottom-width:2px;font:700 12px Roboto,Heebo,sans-serif;color:#fff;text-align:center;direction:ltr}
+#tut-coach .tc-p{margin-top:8px;font:800 15px Rubik,Heebo,sans-serif;color:#fbbf24;direction:rtl}#tut-coach .tc-w{margin-top:8px;padding:6px 8px;border-radius:9px;background:#7f1d1d55;color:#fecaca;font-size:13px}
+#tut-coach button{margin-top:9px;background:none;border:0;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline;padding:0}
+#tut-offer,#rcv-offer{position:fixed;left:18px;bottom:120px;z-index:57;direction:rtl;width:min(340px,86vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 10px 30px #0009}
+#rcv-offer{bottom:auto;top:80px}
+.to-t{font:800 16px Heebo,sans-serif;color:#7dd3fc}.to-d{font-size:13px;color:#94a3b8;margin:4px 0 12px;line-height:1.5}.to-b{display:flex;gap:8px}
+.to-b button{flex:1;padding:9px 12px;border-radius:11px;border:0;font:800 14px Heebo,sans-serif;cursor:pointer;background:#1e293b;color:#e2e8f0}.to-b button[data-a="y"]{background:#0ea5e9;color:#04111c}
+.to-x{margin-top:8px;background:none;border:0;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline}
+#rcv{border:1px solid #38bdf855;border-radius:14px;padding:10px 12px;background:#0b1220}
+.rcv-h{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#94a3b8}.rcv-h b{color:#7dd3fc;font-size:13px}#rcv-cnt{color:#fbbf24;font-weight:800}
+.rcv-body{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px}
+.rcv-st{display:flex;flex-direction:column;align-items:center;gap:5px;width:120px}.rcv-lb{font-size:11.5px;color:#cbd5e1;text-align:center;line-height:1.45}
+.rcv-well{position:relative;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#1e293b 0%,#0f172a 70%);border:2px solid #334155}
+.rcv-well:before,.rcv-well:after{content:'';position:absolute;background:#ffffff14}.rcv-well:before{left:50%;top:8px;bottom:8px;width:1px}.rcv-well:after{top:50%;left:8px;right:8px;height:1px}
+.rcv-well i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#38bdf8;box-shadow:0 0 10px #38bdf8aa;transition:transform 40ms linear}
+.rcv-mid{flex:1;text-align:center}.rcv-mt{font-size:11px;color:#64748b;margin-bottom:4px}#rcv-btns i{display:inline-block;min-width:22px;margin:2px;padding:2px 5px;border-radius:6px;background:#fbbf24;color:#111;font:800 12px Roboto,sans-serif;font-style:normal}
+.rcv-chk{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 10px;font-size:11.5px;color:#64748b}.rcv-chk .ok{color:#4ade80}
+.rcv-n{font-size:11px;color:#64748b;margin-top:6px;line-height:1.5}
+#uxtip{position:fixed;z-index:2147480000;display:none;max-width:280px;padding:6px 10px;border-radius:9px;background:#0b1220f5;border:1px solid #38bdf866;color:#f1f5f9;font:600 13px/1.45 Heebo,sans-serif;direction:rtl;text-align:right;pointer-events:none;box-shadow:0 6px 18px #0008}
+body.ui-basic :is(#btn-beacon,#btn-spot,#btn-stealth,#btn-tele,#btn-aux,#btn-rng,#btn-track,#btn-pal){display:none!important}
+body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"],[data-tip^="Brightness"],[title^="Defog"],[data-tip^="Defog"],[title^="Waypoint"],[data-tip^="Waypoint"],[title^="Missions"],[data-tip^="Missions"]){display:none!important}
+</style>
+<script>
+// Hebrew hover help for the flight-screen buttons: quick, in Hebrew first, keys shown as keys
+(function(){
+  var tip=document.createElement('div');tip.id='uxtip';document.body.appendChild(tip);
+  var EX={'WIDE':'עדשה רחבה [5]','ZOOM':'עדשת זום [6]','IR':'מצלמה תרמית [7]','NIGHT':'מצב לילה','+':'זום פנימה [Z]','−':'זום החוצה [X]','AUTO':'זום אוטומטי','1מצלמת מעקב':'מצלמת מעקב מאחורי הרחפן [1]','2מצלמת גימבל':'מצלמת הגימבל [2]','3מצלמת FPV':'מצלמת FPV קדמית [3]','4עין המטיס':'מבט מעיני המטיס על הקרקע [4]'};
+  var cur=null,tm=0;
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function txt(el){var a=el.getAttribute('title');if(a){el.setAttribute('data-tip',a);el.removeAttribute('title');}
+    var t=el.getAttribute('data-tip');if(t===null){var k=(el.textContent||'').replace(/\s+/g,'').trim();t=EX[k]||(/^\d+×$/.test(k)?'זום '+k:'');el.setAttribute('data-tip',t);}return t;}
+  function fmt(t){var m=t.match(/^([A-Za-z][A-Za-z0-9 .&\/()+-]*?)\s*[—:]\s*(.+)$/);if(m&&/[\u0590-\u05FF]/.test(m[2])&&!/[\u0590-\u05FF]/.test(m[1]))t=m[2]+' · '+m[1];
+    return esc(t).replace(/\[([^\]]+)\]/g,function(s,k){return '<kbd>'+k+'</kbd>'});}
+  function hide(){clearTimeout(tm);cur=null;tip.style.display='none';}
+  function show(el,t){if(!el.isConnected)return;tip.innerHTML=fmt(t);tip.style.display='block';var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x,y;
+    if(r.left<170){x=r.right+10;y=r.top+r.height/2-h/2;}else if(r.right>innerWidth-170){x=r.left-w-10;y=r.top+r.height/2-h/2;}else{x=r.left+r.width/2-w/2;y=r.top-h-8;if(y<4)y=r.bottom+8;}
+    tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';tip.style.top=Math.max(4,Math.min(innerHeight-h-4,y))+'px';}
+  document.addEventListener('mouseover',function(e){var el=e.target.closest&&e.target.closest('#hud button,#hud [title],#hud [data-tip]');if(el===cur)return;hide();if(!el)return;var t=txt(el);if(!t)return;cur=el;tm=setTimeout(function(){show(el,t)},280);});
+  document.addEventListener('mousedown',hide,true);document.addEventListener('keydown',hide,true);
+})();
+</script>
 </body>
 </html>

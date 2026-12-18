@@ -13,7 +13,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state;\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0;\n'];
 const root = path.dirname(FILE), entry = path.basename(FILE);
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
@@ -69,6 +69,19 @@ async function suiteFlight(b) {
     await p.evaluate(() => document.querySelector('[data-launch="m400"]').click()); await p.waitForTimeout(8000);
     const li = await p.evaluate(() => { const e = document.getElementById('lidar-info'); return { rows: e.children.length, dir: getComputedStyle(e).direction, t: e.innerText.replace(/\s+/g, ' ') }; });
     check('flight m400: LiDAR rows read right to left', li.rows === 4 && li.dir === 'rtl' && /מכשול קרוב/.test(li.t), JSON.stringify(li));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
+  }
+  { // guided first flight is offered, the controller window has a live check, mission end shows one unified card
+    check('flight: guided first flight in the mission list', await p.evaluate(() => !!document.querySelector('#hub-mission option[value="tut"]')));
+    check('flight: controller window has the live stick check', await p.evaluate(() => !!document.querySelector('#modal-rc #rcv .rcv-st, #modal-rc #rcv')));
+    await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
+    await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
+    const card = await p.evaluate(async () => { const S = window.__state, R = window.__REC; if (!window.__fin) return { err: 'no hook' };
+      S.mission = 'rings'; S.missionTimer = 60; for (let i = 0; i < 20; i++) R.s.push([i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); window.__fin();
+      await new Promise(r => setTimeout(r, 1500)); const el = document.getElementById('score-card'), u = el && el.querySelector('.scu');
+      const r = { shown: !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position === 'fixed', scu: !!u, btns: u ? [...u.querySelectorAll('.scu-b [data-a]')].map(b => b.dataset.a).join() : '', offer: (document.getElementById('db-offer') || { style: {} }).style.display || '' };
+      if (u) u.querySelector('[data-a="close"]').click(); await new Promise(r => setTimeout(r, 400)); r.closed = !el || getComputedStyle(el).display === 'none' || el.classList.contains('hidden'); return r; });
+    check('flight: mission end shows one card (score, retry, debrief, close) and no second offer', card.shown && card.scu && card.btns === 'again,db,close' && card.offer !== 'block' && card.closed, JSON.stringify(card));
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
   noErrors('flight', errors); await ctx.close();
