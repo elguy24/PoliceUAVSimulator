@@ -14613,8 +14613,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     // ---------- Battery model & hot-swap on the helipad ----------
+    // ---- flight time follows the payload (Guy, Dec 18): total mass from the spec, the gimbal, the drop kit and the capsules still on board ----
+    const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 } };
+    const PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
+    function payloadKg(id) {
+      const P = PFT[id]; if (!P) return 0; let kg = P.gim;
+      if (DRONE_SPECS[id].dropper && kitOn(id)) { kg += PFT_KIT; const sl = state.slots, n = state.dropLeft ?? DROP_N; for (let i = 0; i < n; i++) kg += (sl ? sl[DROP_N - n + i] : state.payload) === 'smoke' ? PFT_SMOKE : PFT_CAP; }
+      return kg;
+    }
+    function payloadFt(spec) {
+      const P = PFT[state.droneId]; if (!P) return; const kg = payloadKg(state.droneId), m = P.base + kg;
+      state.payloadKg = kg; spec.flightMin = P.t0 * Math.pow(P.m0 / m, P.n);
+    }
     function stepBattery(dt) {
-      const spec = DRONE_SPECS[state.droneId];
+      const spec = DRONE_SPECS[state.droneId]; payloadFt(spec);
       if (state.armed && !state.crashed) {
         const hs = Math.hypot(craft.vel.x, craft.vel.z), cold = state.temp < 10 ? 1 + (10 - state.temp) * 0.03 : state.temp > 40 ? 1.1 : 1;
         const asN = Math.min(1.3, Math.hypot(craft.vel.x - curWind.x, craft.vel.z - curWind.z) / spec.maxSpeed.N);
@@ -20090,6 +20102,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         ['GPS: ' + (state.gpsLost ? 'אין קליטה' : 'קליטה תקינה (P-GPS)'), state.gpsLost ? -1 : 1],
         ['קישור לשלט: ' + (state.linkDrop ? 'מנותק' : 'תקין'), state.linkDrop ? -1 : 1],
         ['נקודת בית נרשמה', 1],
+        ...(PFT[state.droneId] ? (payloadFt(spec), [['זמן טיסה משוער ' + Math.round(spec.flightMin) + ' דק׳ (מטען ' + (state.payloadKg || 0).toFixed(1) + ' ק״ג)', 1]]) : []),
         ['גובה RTH ' + L.rthAlt + ' מ׳', L.rthAlt >= 30 ? 1 : 0],
         ['רוח ' + Math.round(wk) + ' קשר (מגבלה ' + Math.round(lim) + ')', wk <= lim * 0.75 ? 1 : wk <= lim ? 0 : -1],
       ].concat(state.night ? [['לילה: מגדלור ותאורה דולקים', state.beacon ? 1 : 0]] : []);
