@@ -1,15 +1,15 @@
 {
- "version": "1.9.179",
+ "version": "1.9.180",
  "html": "UAV_Simulator.html",
- "sha256": "1c382a37a162ca42f834d3c5e522eaf7387a6a850ab9cad7f5d024b23af89071",
- "size": 73161341,
- "notes": "שלט DJI RC Pro Enterprise: הסימולטור יכול לרוץ על מסך השלט עצמו באפליקציית אנדרואיד, ומקבל ממנה את המקלות והכפתורים",
+ "sha256": "e2e6e626271e7d5f5b64b23db7925b430a2bcc27c61b7debfeb2c6faedf1dd72",
+ "size": 73161775,
+ "notes": "תיקוני לילה: קרן הזרקור נראית גם במצלמת הגימבל, ב-FPV ובחלון הקטן; דיסקות המדחפים כבר לא זוהרות כמו צלחות לבנות בלילה בתצוגת מעקב ומלמעלה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "15a6ad3f90b7f896d5cc8e37d44b08ca722ccfc612894a354a8582d1142959f6",
+    "sha256": "ee2246454c78cfe850e082baf1fc3f6175797b82044b15ff96dbff2aa53a8952",
     "size": 178693
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.6047ca4f4f.js",
-    "sha256": "6047ca4f4fc9892c52d42c5dc6e51961ebae4aa9b215eac7aba3cc102fdcfa3d",
-    "size": 2623083
+    "p": "f/app.c9226cee81.js",
+    "sha256": "c9226cee81e29bd60687dd08a64e89d3ce95c2ab340c617977b29764bbb62ef1",
+    "size": 2623517
    },
    {
     "p": "f/cars.a5b9f11d66.js",

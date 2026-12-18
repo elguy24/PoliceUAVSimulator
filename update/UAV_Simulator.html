@@ -16216,7 +16216,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // Hiding the whole droneGroup dropped its 2 lights → a different light set between the main view and the PiP → every lit material re-resolved its shader program twice a frame (CPU + garbage),
       // and the drone's spotlight stopped lighting the ground in the FPV / gimbal views.
       droneGroup.visible = true;
-      if (hide) { for (const c of droneGroup.children) if (c.visible && !c.isLight && c !== spotTarget && c !== auxTarget) { c.visible = false; DHID.push(c); } }
+      if (hide) { for (const c of droneGroup.children) { if (!c.visible || c.isLight || c === spotTarget || c === auxTarget) continue;
+        if (c === spotRoot) { c.traverse(o => { if (o !== c && o.visible && !o.isLight && o !== spotTarget && (o.isMesh || o.isSprite || o.isPoints || o.isLine)) { o.visible = false; DHID.push(o); } }); continue; }   /* NIGHTFIX1: the spotlight sits in spotRoot's head, keep it lit */
+        c.visible = false; DHID.push(c); } }
       else { for (const c of DHID) c.visible = true; DHID.length = 0; }
     }
     // ==================== FRAME GENERATION (experimental, gfx.fgen) ====================
@@ -16476,12 +16478,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!droneGroup) return; if (!(NV.f++ % 30) || !NV.key) nvCollect();
       const nk = 1 - THREE.MathUtils.smoothstep(sunElev, -0.12, 0.1), los = !state.inHub && state.view === 'los' && !REP.on;
       const d = camera.position.distanceTo(craft.pos), fade = los ? nk * THREE.MathUtils.smoothstep(d, 10, 70) : 0;
-      const cK = los ? (1 - 0.65 * nk) * (1 - 0.92 * fade) : 1, q = Math.round(cK * 60) * 1000 + Math.round(fade * 60);
+      const cK = los ? (1 - 0.65 * nk) * (1 - 0.92 * fade) : 1, q = Math.round(nk * 60) * 1e6 + Math.round(cK * 60) * 1000 + Math.round(fade * 60);   /* NIGHTFIX2 */
       if (q === NV.q) return; NV.q = q;
       const sky = scene.fog && scene.fog.color;
       NV.mats.forEach(m => { const o = m.userData.nv0; m.color.copy(o.c).multiplyScalar(cK); m.envMapIntensity = o.ei * cK;
         if (m.emissive) { if (fade > 0 && sky) m.emissive.copy(sky).multiplyScalar(0.8 * fade); else m.emissive.setRGB(0, 0, 0); } });   // the outline melts into the sky colour with range
-      const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1; NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
+      const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1 - 0.8 * nk;   /* NIGHTFIX2: unlit prop discs dim in the dark in every outside view */ NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
     }
     function renderFrame() {
       try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
