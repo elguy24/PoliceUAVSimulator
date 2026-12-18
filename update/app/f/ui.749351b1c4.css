@@ -69,7 +69,7 @@
     #scr-brief { position: fixed; left: 50%; top: calc(50% + 40px); transform: translate(-50%, -42%); z-index: 34; width: min(720px, 92vw); background: rgba(8, 13, 22, .9); border: 2px solid #38bdf8; border-radius: 20px; padding: 26px 30px; text-align: center; color: #f1f5f9; font-family: 'Heebo', sans-serif; pointer-events: none; box-shadow: 0 20px 60px #000b; }
     #scr-brief .sb-n { font-size: 15px; color: #7dd3fc; font-weight: 800; letter-spacing: .5px; } #scr-brief .sb-t { font-family: 'Rubik', 'Heebo'; font-size: 34px; font-weight: 900; margin: 4px 0 12px; }
     #scr-brief p { font-size: 21px; line-height: 1.5; margin: 6px 0; } #scr-brief .sb-m { margin-top: 14px; font-size: 16px; color: #fbbf24; font-weight: 800; } #scr-brief .sb-go { margin-top: 12px; font-size: 17px; color: #4ade80; font-weight: 800; }
-    #mission-brief { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 33; width: min(640px, 90vw); background: rgba(8, 13, 22, .82); border: 1px solid #38bdf8aa; border-radius: 14px; padding: 12px 20px; text-align: center; color: #f1f5f9; font-family: 'Heebo', sans-serif; pointer-events: none; box-shadow: 0 8px 30px #0008; direction: rtl; }
+    #mission-brief { position: fixed; left: 50%; bottom: 214px; transform: translateX(-50%); z-index: 33; width: min(640px, 90vw); background: rgba(8, 13, 22, .82); border: 1px solid #38bdf8aa; border-radius: 14px; padding: 12px 20px; text-align: center; color: #f1f5f9; font-family: 'Heebo', sans-serif; pointer-events: none; box-shadow: 0 8px 30px #0008; direction: rtl; }
     #mission-brief .mb-t { font-family: 'Rubik', 'Heebo'; font-size: 17px; font-weight: 800; color: #7dd3fc; margin-bottom: 4px; } #mission-brief .mb-d { font-size: 16px; line-height: 1.5; } #mission-brief .mb-g { margin-top: 6px; font-size: 13px; color: #4ade80; font-weight: 700; }
     #scr-msg { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 34; background: rgba(8, 13, 22, .88); border: 2px solid #fbbf24; border-radius: 18px; padding: 18px 34px; text-align: center; color: #fff; font-family: 'Heebo'; pointer-events: none; }
     #scr-msg .sm-t { font-family: 'Rubik', 'Heebo'; font-size: 40px; font-weight: 900; color: #fbbf24; } #scr-msg .sm-s { font-size: 20px; margin-top: 4px; }
@@ -369,7 +369,9 @@
     #lidar-panel .lp-sw i { position: absolute; inset: 0; border-radius: 9px; background: #374151; transition: .15s; } #lidar-panel .lp-sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: .15s; }
     #lidar-panel .lp-sw input:checked + i { background: #14b8a6; } #lidar-panel .lp-sw input:checked + i::after { left: 16px; }
     #lidar-panel canvas { display: block; width: 230px; height: 150px; cursor: pointer; }
-    #lidar-panel .lp-info { padding: 3px 8px 5px; font-size: 11px; line-height: 1.35; color: #99f6e4; border-top: 1px solid #ffffff1a; }
+    #lidar-panel .lp-info { padding: 4px 9px 6px; font: 500 11.5px/1.45 'Heebo', sans-serif; color: #99f6e4; border-top: 1px solid #ffffff1a; direction: rtl; text-align: right; }
+    .lp-info > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .lp-info span { color: #5eead4b3; white-space: nowrap; }
+    .lp-info b { font-weight: 700; color: #ccfbf1; white-space: nowrap; } .lp-info bdi { font-family: 'Roboto Condensed', 'Heebo', sans-serif; } .lp-info b.warn { color: #fbbf24; } .lp-info b.crit { color: #f87171; }
     @media (max-width: 900px) { #lidar-panel { right: 218px; } }
     .vlost { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; color: #ff6b6b; font: 700 26px 'Heebo'; }
     /* Goggles 3 OSD (Avata 2) */

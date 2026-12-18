@@ -44,6 +44,9 @@ async function suiteLoad(b) {
   const { p, ctx, errors } = await page(b);
   check('load: hub is shown', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
   check('load: three.js ready', await p.evaluate(() => !!window.THREE));
+  check('load: loading screen reached 100% and closed', await p.evaluate(() => !document.getElementById('boot') && typeof window.bootStep === 'function'));
+  { const n = await p.evaluate(() => ({ menu: document.querySelectorAll('#hub-overlay .mb[data-a="go"]').length, fly: document.querySelectorAll('#hub-overlay .ax-go').length }));
+    check('load: one fly button on the hub screen (none in the menu)', n.menu === 0 && n.fly === 1, JSON.stringify(n)); }
   const dl = p.waitForEvent('download', { timeout: 10000 }).catch(() => null);
   await p.evaluate(() => window.uavSettingsExport && window.uavSettingsExport()); const d = await dl;
   if (d) { const keys = Object.keys(JSON.parse(fs.readFileSync(await d.path(), 'utf8')).items || {}); check('load: settings export has no pilot data', !keys.some(k => /^dji_sim_(users|recs|cur|courses|assign)|dji_pin/.test(k)), keys.join(',')); }
@@ -60,6 +63,13 @@ async function suiteFlight(b) {
     await p.waitForTimeout(12000); await p.keyboard.press('KeyT'); await p.waitForTimeout(6000);
     await p.keyboard.down('KeyW'); await p.keyboard.down('ArrowUp'); await p.waitForTimeout(3000); await p.keyboard.up('ArrowUp'); await p.keyboard.up('KeyW');
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(4000);
+  }
+  { // Matrice 400: the LiDAR read-outs are right-to-left label/value rows
+    await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
+    await p.evaluate(() => document.querySelector('[data-launch="m400"]').click()); await p.waitForTimeout(8000);
+    const li = await p.evaluate(() => { const e = document.getElementById('lidar-info'); return { rows: e.children.length, dir: getComputedStyle(e).direction, t: e.innerText.replace(/\s+/g, ' ') }; });
+    check('flight m400: LiDAR rows read right to left', li.rows === 4 && li.dir === 'rtl' && /מכשול קרוב/.test(li.t), JSON.stringify(li));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
   noErrors('flight', errors); await ctx.close();
 }
