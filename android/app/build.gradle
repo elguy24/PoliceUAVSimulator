@@ -1,10 +1,25 @@
 plugins { id 'com.android.application' }
+def dji = new Properties(); def df = rootProject.file('dji.properties'); if (df.exists()) df.withInputStream { dji.load(it) }
 android {
   namespace 'il.police.uavsim'
-  compileSdk 34
-  defaultConfig { applicationId 'il.police.uavsim.rc'; minSdk 24; targetSdk 34; versionCode 4; versionName '1.9.179-d3' }
+  compileSdk 35
+  defaultConfig {
+    applicationId 'il.police.uavsim.rc'; minSdk 24; targetSdk 34; versionCode 5; versionName '1.9.179-sdk1'
+    manifestPlaceholders['DJI_API_KEY'] = dji.getProperty('DJI_API_KEY', '')
+    ndk { abiFilters 'arm64-v8a' }
+    multiDexEnabled true
+  }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-  androidResources { noCompress += ['js', 'css', 'html'] }
+  packagingOptions {
+    pickFirst 'lib/arm64-v8a/libc++_shared.so'
+    pickFirst 'lib/armeabi-v7a/libc++_shared.so'
+    jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/*.so'] }   // DJI's native libraries must not be stripped
+  }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies {
+  implementation 'androidx.webkit:webkit:1.12.1'
+  compileOnly 'com.dji:dji-sdk-v5-aircraft-provided:5.21.0'
+  implementation 'com.dji:dji-sdk-v5-aircraft:5.21.0'
+  runtimeOnly 'com.dji:dji-sdk-v5-networkImp:5.21.0'
+}

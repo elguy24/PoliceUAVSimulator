@@ -27,6 +27,7 @@ import java.util.Locale;
 /** Runs the simulator on the controller's own screen and feeds it every stick and button Android reports. */
 public class MainActivity extends Activity {
   private WebView web;
+  private final DjiRc dji = new DjiRc();
   private TextView diag;
   private final Handler h = new Handler(Looper.getMainLooper());
   private final List<Integer> keyOrder = new ArrayList<>();   // keycode -> button index, in the order first seen
@@ -47,7 +48,8 @@ public class MainActivity extends Activity {
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false); s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true);
-    final WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+    final SimStore store = new SimStore(getFilesDir());
+    final WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/sim/", new WebViewAssetLoader.InternalStoragePathHandler(this, store.dir)).build();
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
     });
@@ -61,13 +63,30 @@ public class MainActivity extends Activity {
     root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
     setContentView(root);
     web.requestFocus();
-    web.loadUrl("https://appassets.androidplatform.net/assets/sim/index.html");
+    final TextView boot = new TextView(this); boot.setTextColor(Color.WHITE); boot.setTextSize(18); boot.setGravity(Gravity.CENTER); boot.setBackgroundColor(0xFF0B1220);
+    root.addView(boot, 1, new FrameLayout.LayoutParams(-1, -1));
+    boot.setText("בודק עדכונים לסימולטור…");
+    new Thread(() -> {
+      String err = null;
+      try { store.update(m -> runOnUiThread(() -> boot.setText(m))); } catch (Exception e) { err = e.getMessage(); }
+      final String fe = err;
+      runOnUiThread(() -> {
+        if (store.ready()) { root.removeView(boot); web.loadUrl("https://appassets.androidplatform.net/sim/index.html"); }
+        else boot.setText("לא ניתן להוריד את הסימולטור (" + fe + ").\nחבר את השלט לאינטרנט (Wi-Fi) ופתח את האפליקציה שוב.");
+      });
+    }).start();
     h.post(tick);
+    dji.start(getApplicationContext());
   }
 
   private final Runnable tick = new Runnable() { @Override public void run() {
     long now = System.currentTimeMillis();
-    if (axes.length > 0 || keyOrder.size() > 0) {
+    if (dji.ok) {   // DJI Mobile SDK: sticks, dials and buttons of the controller itself
+      StringBuilder a = new StringBuilder("[");
+      for (int i = 0; i < 8; i++) { if (i > 0) a.append(','); a.append(String.format(Locale.US, "%.4f", dji.axes[i])); }
+      a.append(']');
+      web.evaluateJavascript("window.__androidRc&&window.__androidRc({c:'rcax',via:'app',a:" + a + ",b:" + (dji.bits & 0xffffffffL) + ",nb:17,id:'DJI RC Pro Enterprise',model:'RC Pro'})", null);
+    } else if (axes.length > 0 || keyOrder.size() > 0) {
       StringBuilder a = new StringBuilder("[");
       for (int i = 0; i < Math.min(8, axes.length); i++) { if (i > 0) a.append(','); a.append(String.format(Locale.US, "%.4f", axes[i])); }
       a.append(']');
@@ -83,6 +102,12 @@ public class MainActivity extends Activity {
 
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
+    t.append("DJI SDK: ").append(dji.status).append('\n');
+    if (dji.ok) {
+      t.append(String.format(Locale.US, "  מקל שמאל %+.2f %+.2f · מקל ימין %+.2f %+.2f\n  גלגלות %+.2f %+.2f · גלגל %+.2f · מתג %s\n  כפתורים:", dji.axes[0], dji.axes[1], dji.axes[2], dji.axes[3], dji.axes[4], dji.axes[5], dji.axes[6], dji.mode));
+      for (int i = 0; i < DjiRc.BUTTON_NAMES.length; i++) if (((dji.bits >>> i) & 1) == 1) t.append(' ').append(DjiRc.BUTTON_NAMES[i]);
+      t.append("\n\n");
+    }
     for (int id : InputDevice.getDeviceIds()) {
       InputDevice d = InputDevice.getDevice(id); if (d == null) continue;
       t.append(String.format(Locale.US, "• %s  [%04x:%04x] src=0x%08x axes=%d\n", d.getName(), d.getVendorId(), d.getProductId(), d.getSources(), d.getMotionRanges().size()));

@@ -1,0 +1,28 @@
+name: rc-apk
+# Publishes the Android app for DJI smart controllers (android/) as a GitHub Release asset.
+# The APK is larger than GitHub's 100 MB file limit, so it is pushed in parts to an apk-upload/* branch;
+# this job joins the parts, checks the SHA-256, uploads the APK to the "rc-app" release and deletes the branch.
+on:
+  push:
+    branches: ['apk-upload/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: join parts and verify
+        run: |
+          cat apk/PoliceUAVSimulator-RC.apk.part* > PoliceUAVSimulator-RC.apk
+          echo "$(cat apk/sha256)  PoliceUAVSimulator-RC.apk" | sha256sum -c -
+      - name: upload to the rc-app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view rc-app >/dev/null 2>&1 || gh release create rc-app --title "אפליקציית סימולטור לשלט DJI RC Pro Enterprise" --notes "להתקנה על השלט (אנדרואיד). הסימולטור עצמו מורד ומתעדכן באפליקציה." --target main
+          gh release upload rc-app PoliceUAVSimulator-RC.apk --clobber
+          gh release edit rc-app --notes "$(cat apk/notes.txt)"
+      - name: delete the upload branch
+        if: always()
+        run: git push origin --delete "${GITHUB_REF_NAME}"
