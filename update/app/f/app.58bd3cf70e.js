@@ -6069,7 +6069,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       { // the real LED windows of the CAD airframe light up (front = ledR, rear = ledG) and blink with the nav-light logic; the glow sprites only help at range (Guy: no "pom-poms" up close)
         const mk = () => new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.25, metalness: 0, emissive: 0x000000, emissiveIntensity: 1.5 });
         const cl = { R: mk(), G: mk() }; let hit = false;
-        body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const n = o.material.name; if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
+        body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; let n = o.material.name; if (n === 'navW' && /^nav[FR][LR]$/.test(o.name)) { n = o.name[3] === 'F' ? 'ledR' : 'ledG'; cl[n[3]].color.setHex(0x9a9a9a); }   /* EVO Max 4N: the light-grey nav-light windows on the legs are its real LEDs */
+          if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
         if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
       }
       if (!CADM[C.f].userData.wound) {   // every CAD airframe: re-wind triangles that disagree with their (outward) normals — drawn double-sided they were lit from inside and showed as glossy / dark patches (Guy: M30T, Mavic 3 and the rest); plastic stays matte

@@ -1,15 +1,15 @@
 {
- "version": "1.9.184",
+ "version": "1.9.185",
  "html": "UAV_Simulator.html",
- "sha256": "58d91688c4f5559e5292259750e0b5c7c8ea32bee5a011917b67fce868a5f002",
- "size": 73210505,
- "notes": "מבחן יום מיון: אין הצעה לתחקיר טיסה בסוף המבחן, ותחקיר הטיסה לא נפתח עבור טיסת המבחן",
+ "sha256": "df52e2ec96c5a9a16ef81c0e65cc3de9b3512cdad1cca77abc7f4f7e09e86490",
+ "size": 73217728,
+ "notes": "EVO Max 4N: נוריות הרגליים הן חלונות LED אמיתיים (לא כדורי אור מרחפים); LP12: הרמקול מחובר לבסיס בלי רווח, ורק מודול האור מתכוונן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4e9bd04a1f7b1d029b34bc5c455caa770d9bb2c2c93a657ed29c3c6efc8bdd3a",
+    "sha256": "9fdc5e51b12ead872b229fc6b8d95fa850dd1721134a7c08b3bf6303529f16aa",
     "size": 187029
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2a71b192fa.js",
-    "sha256": "2a71b192fa6c77c2e5c16d0b0e44f018039d2f4650314830cb0ee1764edf837a",
-    "size": 2663911
+    "p": "f/app.58bd3cf70e.js",
+    "sha256": "58bd3cf70e3d7c7228e62466ddab1e210f4a3942101667f1d355060667eacb39",
+    "size": 2664130
    },
    {
     "p": "f/cars.a5b9f11d66.js",
@@ -28,9 +28,9 @@
     "size": 3078975
    },
    {
-    "p": "f/fc100.ade3ce485a.js",
-    "sha256": "ade3ce485a6f215744438eaef937fd459848b8fb8ad451a4dbf6523bca1d7ec0",
-    "size": 22687234
+    "p": "f/fc100.51eed39f00.js",
+    "sha256": "51eed39f00aec9fe87743b66bf5177cb44318b17aa9bae6af4f5bd8808569669",
+    "size": 22694238
    },
    {
     "p": "f/fonts.76a2445492.css",
