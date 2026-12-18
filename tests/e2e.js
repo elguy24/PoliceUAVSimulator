@@ -1,0 +1,175 @@
+// End-to-end checks for the simulator page (single file or the split update/app/index.html).
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight pin hub server (default: all)
+// The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
+// Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+
+const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'pin', 'hub', 'server'];
+const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()), NOW = Date.now(), D = 864e5;
+const results = []; let failed = 0;
+const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
+
+// test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state;\n'];
+const root = path.dirname(FILE), entry = path.basename(FILE);
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
+  const f = path.normalize(path.join(root, p)); if (!f.startsWith(root) || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
+  const ext = path.extname(f), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' }[ext] || 'application/octet-stream';
+  let body = fs.readFileSync(f); if (ext === '.html' || ext === '.js') { const t = body.toString('utf8'); if (t.includes(HOOK[0])) body = Buffer.from(t.replace(HOOK[0], HOOK[1])); }
+  s.writeHead(200, { 'content-type': type }); s.end(body);
+});
+
+const pbkdfChain = (code, salt, iter, rounds) => { let x = Buffer.from(code); for (let i = 0; i < rounds; i++) x = Buffer.from(crypto.pbkdf2Sync(x, salt, iter, 32, 'sha256').toString('hex')); return x.toString(); };
+const J = (r, o, st = 200) => r.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+
+async function page(browser, { seed = {}, mock = null } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+  const p = await ctx.newPage(), errors = [];
+  p.on('pageerror', e => errors.push((e.message || '') + ' ' + String(e.stack || '').split('\n')[1]));
+  await p.route(/^https?:/, r => { const u = new URL(r.request().url());
+    if (u.host === 'localhost:' + PORT) return r.continue();
+    if (mock && u.host.includes('police-uav-sim')) return mock(r, u);
+    return r.abort(); });
+  await p.addInitScript(sd => { if (sessionStorage.getItem('e2e-seeded')) return; sessionStorage.setItem('e2e-seeded', '1'); for (const k in sd) localStorage.setItem(k, JSON.stringify(sd[k])); }, seed);
+  await p.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p.waitForTimeout(LOAD_MS);
+  return { p, ctx, errors };
+}
+const noErrors = (name, errors) => check(name + ': no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+
+async function suiteLoad(b) {
+  const { p, ctx, errors } = await page(b);
+  check('load: hub is shown', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
+  check('load: three.js ready', await p.evaluate(() => !!window.THREE));
+  const dl = p.waitForEvent('download', { timeout: 10000 }).catch(() => null);
+  await p.evaluate(() => window.uavSettingsExport && window.uavSettingsExport()); const d = await dl;
+  if (d) { const keys = Object.keys(JSON.parse(fs.readFileSync(await d.path(), 'utf8')).items || {}); check('load: settings export has no pilot data', !keys.some(k => /^dji_sim_(users|recs|cur|courses|assign)|dji_pin/.test(k)), keys.join(',')); }
+  noErrors('load', errors); await ctx.close();
+}
+
+async function suiteFlight(b) {
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] } });
+  for (const [map, mis, drone] of [['airfield', 'free', 'm300'], ['range', 'dr6', 'fc100']]) {
+    await p.evaluate(([map, mis]) => { const mb = document.querySelector(`.map-btn[data-map="${map}"]`); if (mb) mb.click(); const s = document.getElementById('hub-mission'); if (s) { s.value = mis; s.dispatchEvent(new Event('change')); } }, [map, mis]);
+    await p.waitForTimeout(3000);
+    const launched = await p.evaluate(d => { const c = document.querySelector(`[data-launch="${d}"]`); if (!c) return false; c.click(); return true; }, drone);
+    check(`flight ${map}/${mis}/${drone}: launched`, launched);
+    await p.waitForTimeout(12000); await p.keyboard.press('KeyT'); await p.waitForTimeout(6000);
+    await p.keyboard.down('KeyW'); await p.keyboard.down('ArrowUp'); await p.waitForTimeout(3000); await p.keyboard.up('ArrowUp'); await p.keyboard.up('KeyW');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(4000);
+  }
+  noErrors('flight', errors); await ctx.close();
+}
+
+async function suitePin(b) {
+  const salt = crypto.randomBytes(16), seedDay = { date: DAY, salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) };
+  let online = true;
+  const mock = (r, u) => { if (!online) return r.abort();
+    if (u.pathname === '/api/daily-code/verify') { const c = JSON.parse(r.request().postData() || '{}').code; return J(r, { ok: c === 'AB2CD', date: DAY }); }
+    if (u.pathname === '/api/health') return J(r, {}, 503); return r.abort(); };
+  const { p, ctx, errors } = await page(b, { seed: { dji_pin_days: [seedDay], dji_net_off: true }, mock });
+  const tryCode = async c => { await p.evaluate(() => { document.getElementById('admin').classList.add('hidden'); const b = document.querySelector('[data-act="admin"]'); if (b) b.click(); }); await p.waitForTimeout(400);
+    await p.fill('#pin-input', c); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
+    const r = await p.evaluate(() => ({ admin: !document.getElementById('admin').classList.contains('hidden'), err: document.getElementById('pin-err').textContent }));
+    if (r.admin) await p.evaluate(() => document.getElementById('adm-close').click()); else await p.evaluate(() => document.getElementById('modal-pin').classList.add('hidden'));
+    return r; };
+  check('pin: 4-digit code refused by format', /5 תווים/.test((await tryCode('1234')).err));
+  check('pin: wrong code refused (server)', !(await tryCode('QQQQQ')).admin);
+  check('pin: right code accepted, any case (server)', (await tryCode('ab2cd')).admin);
+  check('pin: instructor mode off after closing the dashboard', !(await p.evaluate(() => document.getElementById('ac-instr').checked)));
+  online = false;
+  check('pin: right code accepted offline (chained hash)', (await tryCode('zx9qw')).admin);
+  let last; for (let i = 0; i < 5; i++) last = await tryCode('ZX9Q' + i);
+  check('pin: 5 wrong codes lock the entry', /נעולה/.test(last.err), last.err);
+  const locked = await tryCode('ZX9QW'); check('pin: right code refused while locked', !locked.admin && /נסה שוב בעוד/.test(locked.err));
+  await p.evaluate(() => { localStorage.removeItem('dji_pin_lock'); localStorage.removeItem('dji_pin_days'); });
+  check('pin: no cache offline gives a clear message', /אין קוד שמור/.test((await tryCode('ZX9QW')).err));
+  noErrors('pin', errors); await ctx.close();
+}
+
+function hubSeed() {
+  const users = [['u1', 'רועי כהן', 'יס"מ מרכז'], ['u2', 'מיכל לוי', 'יס"מ מרכז'], ['u3', 'אבי פרץ', 'מג"ב צפון'], ['u5', 'דני אזולאי', 'תחנת עפולה'], ['u6', 'שירה גולן', 'תחנת עפולה']].map(([id, name, unit], i) => ({ id, name, unit, num: String(1234560 + i), created: NOW - 40 * D }));
+  const recs = [{ m: 'buoy', u: 'u1', ts: NOW - D, d: 'DJI Matrice 30T', t: 200, s: 90, pass: true }, { m: 'night', u: 'u1', ts: NOW - D, d: 'DJI Matrice 30T', t: 200, s: 80, pass: true },
+    { m: 'buoy', u: 'u2', ts: NOW - 2 * D, d: 'DJI Matrice 30T', t: 200, s: 40, pass: false }, { m: 'flight', u: 'u1', ts: NOW - D, d: 'DJI Matrice 30T', t: 900, alt: 60, emg: [], crash: false, mission: 'buoy' }];
+  const courses = [{ id: 'c1', name: 'קורס מטיסים 12', members: ['u1', 'u2'], start: new Date(NOW - 20 * D).toISOString().slice(0, 10), end: new Date(NOW + 30 * D).toISOString().slice(0, 10), req: ['buoy', 'night'] }];
+  const salt = crypto.randomBytes(16);
+  return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [{ date: DAY, salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) }] };
+}
+async function suiteHub(b) {
+  const { p, ctx, errors } = await page(b, { seed: hubSeed() });
+  await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
+  await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
+  await p.click('text=מרכז קורסים ומטיסים'); await p.waitForTimeout(1000);
+  check('hub: instructor centre opens', await p.evaluate(() => document.getElementById('ihub').classList.contains('on')));
+  for (const t of ['pl', 'cr', 'rs', 'ov']) { await p.click(`[data-ih="${t}"]`); await p.waitForTimeout(500); }
+  await p.click('[data-ih="cr"]'); await p.click('[data-ihx="newc"]'); await p.fill('#ihc-name', 'קורס בדיקה'); await p.click('.ih-mis label:nth-child(1)'); await p.click('[data-ihx="savec"]'); await p.waitForTimeout(400);
+  await p.selectOption('#ihc-addunit', 'תחנת עפולה'); await p.waitForTimeout(400);
+  const cs = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')));
+  const nc = cs.find(c => c.name === 'קורס בדיקה'); check('hub: course created with a whole unit', !!nc && nc.members.length === 2 && nc.req.length === 1);
+  await p.click('[data-ihsel="c1"]'); await p.waitForTimeout(400);
+  check('hub: certificate button only for a pilot who finished', await p.evaluate(() => [...document.querySelectorAll('[data-ihcert]')].map(b => b.dataset.ihcert).join()) === 'u1');
+  await p.click('[data-ihx="rep"]'); await p.waitForTimeout(1200);
+  const rep = await p.evaluate(() => { const f = [...document.querySelectorAll('iframe')].pop(); const d = f && f.contentDocument; return d ? { h: d.querySelector('h1').textContent, rows: d.querySelectorAll('tr').length } : null; });
+  check('hub: course report printed', !!rep && /קורס מטיסים 12/.test(rep.h) && rep.rows === 3, JSON.stringify(rep));
+  await p.click('[data-ihx="certs"]'); await p.waitForTimeout(1200);
+  check('hub: certificates for graduates only', await p.evaluate(() => { const d = [...document.querySelectorAll('iframe')].pop().contentDocument; return d.querySelectorAll('.cert').length === 1 && d.querySelector('.n').textContent === 'רועי כהן'; }));
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click('[data-ihx="xls"]')]);
+  const buf = fs.readFileSync(await dl.path());
+  check('hub: Excel file is a zip with 3 sheets', buf.readUInt32LE(0) === 0x04034b50 && buf.includes('xl/worksheets/sheet3.xml') && buf.includes('rightToLeft="1"'));
+  await p.click('[data-ih="pl"]'); await p.fill('#ih-q', 'מיכל'); await p.waitForTimeout(300);
+  check('hub: pilot search', await p.evaluate(() => document.querySelectorAll('#ih-body .ih-tbl tr').length - 1) === 1);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  check('hub: Esc closes the centre, the dashboard stays', await p.evaluate(() => !document.getElementById('ihub').classList.contains('on') && !document.getElementById('admin').classList.contains('hidden')));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  check('hub: second Esc closes the dashboard and instructor mode', await p.evaluate(() => document.getElementById('admin').classList.contains('hidden') && !document.getElementById('ac-instr').checked));
+  // debrief offer after a mission: the pilot chooses
+  const off = await p.evaluate(async () => { const R = window.__REC, S = window.__state; if (!R || !window.__dbOffer) return 'no hooks';
+    R.s = Array.from({ length: 12 }, (_, i) => [i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); R.id = 99; S.inHub = false; window.__dbOffer();
+    const el = document.getElementById('db-offer'), a = el.style.display; el.querySelector('[data-a="n"]').click(); const b = el.style.display;
+    window.__dbOffer(); const c = el.style.display; S.inHub = true; await new Promise(r => setTimeout(r, 1200)); return [a, b, c, el.style.display].join('/'); });
+  check('hub: debrief offer shown, "not now" hides it, gone in the hub', off === 'block/none/block/none', off);
+  noErrors('hub', errors); await ctx.close();
+}
+
+async function suiteServer(b) {   // instructor logged in to the section server: shared courses
+  const SRV = { courses: new Map([['cS1', { id: 'cS1', data: { name: 'קורס שרת', req: ['buoy'], members: [2], created: 1 }, updated: 1000, deleted: 0 }], ['cDEL', { id: 'cDEL', data: { name: 'נמחק', members: [] }, updated: NOW, deleted: 1 }]]), posts: [], dels: [] };
+  const mock = (r, u) => { const P = u.pathname, M = r.request().method();
+    if (M === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (P === '/api/me') return J(r, { user: { id: 1, name: 'מדריך ראשי', unit: 'מדור', num: '111', role: 'admin', status: 'approved' } });
+    if (P === '/api/admin/users') return J(r, { users: [{ id: 1, name: 'מדריך ראשי', role: 'admin', status: 'approved' }, { id: 2, name: 'יוסי מזרחי', unit: 'יס"מ דרום', role: 'pilot', status: 'approved' }] });
+    if (P === '/api/admin/flights') return J(r, { flights: [{ id: 2, uid: 2, kind: 'mission', ts: NOW - 3000e3, drone: 'Matrice 30T', mission: 'buoy', dur: 300, score: 88, pass: 1, summary: {} }] });
+    if (P === '/api/admin/daily-code') return J(r, { code: 'AB2CD', date: DAY });
+    if (P === '/api/daily-code/offline') return J(r, { days: [{ date: DAY, salt: '00', iter: 1000, rounds: 25, h: 'x' }] });
+    if (P === '/api/courses/mine') return J(r, { courses: [{ id: 'cS1', name: 'קורס שרת', req: ['buoy'] }] });
+    if (P === '/api/admin/courses' && M === 'GET') return J(r, { courses: [...SRV.courses.values()] });
+    if (P === '/api/admin/courses' && M === 'POST') { const q = JSON.parse(r.request().postData()); SRV.posts.push(q); const row = { id: q.id, data: q.data, updated: q.updated, deleted: 0 }; SRV.courses.set(q.id, row); return J(r, { ok: true, course: row }); }
+    const dm = P.match(/^\/api\/admin\/courses\/([^/]+)\/delete$/); if (dm) { SRV.dels.push(dm[1]); return J(r, { ok: true }); }
+    return J(r, { ok: true, scenarios: [], live: [] }); };
+  const shD = { name: 'נמחק', start: '', end: '', desc: '', req: [], closed: false, created: 0, members: [] };
+  const { p, ctx, errors } = await page(b, { mock, seed: { dji_net_tok: 'x'.repeat(43), dji_sim_users: [{ id: 'u9', name: 'מטיס מקומי', unit: 'תחנה' }],
+    dji_sim_courses: [{ id: 'cL1', name: 'קורס מקומי', members: ['n2', 'u9'], req: ['buoy'], created: 5 }, { id: 'cDEL', name: 'נמחק', members: [] }], dji_sim_courses_sync: { cDEL: { h: JSON.stringify(shD), upd: 500 } } } });
+  check('server: logged in as instructor', await p.evaluate(() => document.getElementById('net-gate').classList.contains('hidden')));
+  check('server: pilot courses cached', /cS1/.test(await p.evaluate(() => localStorage.getItem('dji_sim_mycourses'))));
+  check('server: offline code cache keeps rounds', await p.evaluate(() => JSON.parse(localStorage.getItem('dji_pin_days') || '[]')[0].rounds) === 25);
+  await p.evaluate(() => window.ihubOpen('cr')); await p.waitForTimeout(4000);
+  const L = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).map(c => c.id + ':' + c.members.join('/')).join(' '));
+  check('server: local course shared, server course received, deleted course removed', L === 'cL1:n2/u9 cS1:n2', L);
+  check('server: only server pilots are sent', SRV.posts.length === 1 && JSON.stringify(SRV.posts[0].data.members) === '[2]', JSON.stringify(SRV.posts.map(q => q.data.members)));
+  await p.click('[data-ihsel="cL1"]'); await p.waitForTimeout(400); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(200); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(2500);
+  check('server: deleting a course here deletes it on the server', SRV.dels.join() === 'cL1', SRV.dels.join());
+  noErrors('server', errors); await ctx.close();
+}
+
+let PORT;
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const S = { load: suiteLoad, flight: suiteFlight, pin: suitePin, hub: suiteHub, server: suiteServer };
+  for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
+  await browser.close(); server.close();
+  console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
+  process.exit(failed ? 1 : 0);
+})();

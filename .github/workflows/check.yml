@@ -1,0 +1,37 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  release-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: latest.json matches the files it names
+        run: python3 tools/check_release.py
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: install Playwright
+        working-directory: tests
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: simulator (single file)
+        working-directory: tests
+        env:
+          LANG: C.UTF-8
+          E2E_LOAD_MS: "40000"
+        run: node e2e.js ../update/UAV_Simulator.html
+      - name: simulator (split files, as the desktop app 1.10+ runs it)
+        working-directory: tests
+        env:
+          LANG: C.UTF-8
+          E2E_LOAD_MS: "40000"
+        run: node e2e.js ../update/app/index.html load pin hub

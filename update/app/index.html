@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script id="ideas-errlog">
+(function(){
+  var KEY='dji_sim_errs',MAX=40;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];}}
+  function add(m,src){
+    try{var l=load(),last=l[l.length-1],s=String(m).slice(0,300);
+      if(last&&last.m===s){last.n=(last.n||1)+1;}else{l.push({t:new Date().toISOString(),m:s,s:String(src||'').slice(0,200),n:1});}
+      if(l.length>MAX)l=l.slice(-MAX);localStorage.setItem(KEY,JSON.stringify(l));}catch(e){}
+  }
+  window.addEventListener('error',function(e){if(e.message)add(e.message,(e.filename||'')+':'+e.lineno+':'+e.colno);});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;add('promise: '+(r&&r.message||r),r&&r.stack&&r.stack.split('\n')[1]);});
+  function gpu(){try{var c=document.createElement('canvas'),g=c.getContext('webgl'),x=g.getExtension('WEBGL_debug_renderer_info');return x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'?';}catch(e){return '?';}}
+  function report(){
+    var d={app:'PoliceUAVSimulator',kind:'error-report',date:new Date().toISOString(),ua:navigator.userAgent,gpu:gpu(),
+      screen:screen.width+'x'+screen.height+'@'+devicePixelRatio,mem:navigator.deviceMemory||null,cores:navigator.hardwareConcurrency||null,
+      gfx:(function(){try{return JSON.parse(localStorage.getItem('dji_sim_gfx')||'null');}catch(e){return null;}})(),errors:load()};
+    var b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='uav-sim-error-report.json';document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+  }
+  window.uavErrReport=report;
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="errrep"]');if(!b)return;
+    e.stopPropagation();var m=document.getElementById('menu');if(m)m.classList.add('hidden');report();
+  },true);
+
+  // search box in the graphics modal: filters the <label> rows by their text
+  function addSearch(){
+    var m=document.getElementById('modal-gfx');if(!m||m.querySelector('#gfx-find'))return;
+    var grid=m.querySelector('.grid');if(!grid)return;
+    var inp=document.createElement('input');inp.id='gfx-find';inp.className='fld w-full';inp.type='search';
+    inp.placeholder='🔎 חיפוש הגדרה…';inp.setAttribute('aria-label','חיפוש הגדרה');
+    grid.parentNode.insertBefore(inp,grid);
+    inp.addEventListener('input',function(){
+      var q=inp.value.trim().toLowerCase();
+      m.querySelectorAll('label').forEach(function(l){l.style.display=(!q||l.textContent.toLowerCase().indexOf(q)>=0)?'':'none';});
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSearch);else addSearch();
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>סימולטור מדור כטב"מ</title>
+  <meta name="claude:search" content="A 3D drone flight simulator for police UAV pilot training, with a Hebrew interface. The trainee picks a map, a mission and a DJI-style enterprise drone, then flies it with keyboard, gamepad or remote controller through a realistic camera HUD. Includes weather, wind, thermal camera, emergencies, people, vehicles, animals and an instructor dashboard.">
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.visible{visibility:visible}.invisible{visibility:hidden}.collapse{visibility:collapse}.static{position:static}.\!fixed{position:fixed!important}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-2{bottom:.5rem}.left-2{left:.5rem}.right-2{right:.5rem}.top-2{top:.5rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[200\]{z-index:200}.z-\[65\]{z-index:65}.z-\[70\]{z-index:70}.z-\[72\]{z-index:72}.col-span-2{grid-column:span 2/span 2}.col-span-full{grid-column:1/-1}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.-mt-1{margin-top:-.25rem}.mb-1{margin-bottom:.25rem}.mb-3{margin-bottom:.75rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-2{height:.5rem}.h-28{height:7rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-28{max-height:7rem}.max-h-56{max-height:14rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.max-h-96{max-height:24rem}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0}.min-h-4{min-height:1rem}.min-h-\[300px\]{min-height:300px}.w-1\/2{width:50%}.w-14{width:3.5rem}.w-16{width:4rem}.w-24{width:6rem}.w-36{width:9rem}.w-5{width:1.25rem}.w-72{width:18rem}.w-\[110px\]{width:110px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[200px\]{min-width:200px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-none{flex:none}.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.border-collapse{border-collapse:collapse}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\[1fr_110px\]{grid-template-columns:1fr 110px}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252/var(--tw-border-opacity,1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.border-slate-700\/70{border-color:rgba(51,65,85,.7)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-fuchsia-400{--tw-bg-opacity:1;background-color:rgb(232 121 249/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-800\/70{background-color:rgba(30,41,59,.7)}.bg-slate-800\/80{background-color:rgba(30,41,59,.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pl-1{padding-left:.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-3{line-height:.75rem}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-\[0\.5em\]{letter-spacing:.5em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.grayscale{--tw-grayscale:grayscale(100%)}.grayscale,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.\[out\:json\]{out:json}.\[timeout\:120\]{timeout:120}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/50:hover{background-color:rgba(30,41,59,.5)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
+  <script src="f/three.9274bbcec8.js" charset="utf-8"></script>
+  <script src="f/cars.a5b9f11d66.js" charset="utf-8"></script>
+<script src="f/gltf.e4b001d0f3.js" charset="utf-8"></script>
+  <link rel="stylesheet" href="f/fonts.76a2445492.css">
+  <link rel="stylesheet" href="f/ui.8cc3233c7d.css">
+</head>
+<body>
+<div id='boot' style='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 40%,#13243b 0%,#070b12 70%);color:#f8fafc;font-family:Rubik,Heebo,sans-serif;direction:rtl;text-align:center;transition:opacity .6s'>
+<div style='font-size:14px;color:#7dd3fc;font-weight:700;letter-spacing:.04em'>משטרת ישראל · מדור כטב&quot;מ</div>
+<div style='font-size:clamp(28px,5vw,48px);font-weight:800'>סימולטור מדור כטב&quot;מ</div>
+<div style='width:min(320px,70vw);height:6px;border-radius:99px;background:#1e293b;overflow:hidden;margin-top:6px'><i style='display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#7dd3fc);animation:bootbar 1.3s ease-in-out infinite'></i></div>
+<div id='boot-msg' style='font-size:19px;font-weight:600;color:#e2e8f0'>טוען את הסימולטור…</div>
+<div style='font-size:13px;color:#64748b'>בונה את העולם, מרנדר רחפנים ומכין טקסטורות. זה לוקח כמה שניות</div>
+</div>
+<style>@keyframes bootbar{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}</style>
+<script>
+(function(){var t0=Date.now(),msgs=['בונה את העולם…','מרנדר את הרחפנים…','מכין טקסטורות…','כמעט מוכן…'],i=0;
+var iv=setInterval(function(){var el=document.getElementById('boot-msg');if(el&&i<msgs.length)el.textContent=msgs[i++];},1800);
+window.hideBoot=function(){clearInterval(iv);var b=document.getElementById('boot');if(!b)return;var d=Math.max(0,700-(Date.now()-t0));setTimeout(function(){b.style.opacity='0';setTimeout(function(){b.remove()},650)},d)};
+setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
+})();
+</script>
+
+  <canvas id="sim-canvas"></canvas>
+
+  <!-- ================= IN-FLIGHT HUD ================= -->
+  <div id="hud" class="hidden" dir="ltr">
+    <div id="crs-hud" class="hidden"></div>
+    <div id="scr-brief" class="hidden"></div>
+    <div id="scr-msg" class="hidden"></div>
+    <div id="mission-brief" class="hidden"></div>
+    <!-- DJI Pilot 2 (Matrice 300 / Matrice 30T / Mavic 3T) -->
+    <div id="p2">
+      <div id="au">
+        <div class="au-top osd">
+          <button class="au-back" id="au-back" title="מסך פתיחה">‹</button>
+          <button class="au-mode" id="au-mode" title="מצב מהירות (Standard / Ludicrous)">Standard</button>
+          <span class="au-st" id="au-st">GNSS Mode</span>
+          <div class="au-r">
+            <span class="au-ic bad hidden" id="au-rclost" title="RC disconnected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9V6M16 9V6M3 3l18 18"/></svg></span>
+            <span class="au-ic g" id="au-ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="11" height="15" rx="1.5"/><path d="M7 2.5h5M7 9h5M7 12.5h5M7 16h5"/><path d="M17 13l2-2 2 2M19 11v8" stroke-width="1.5"/></svg><span id="au-abp">100%</span></span>
+            <span class="au-ic" id="au-rcs"><small class="sup">RC</small><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="16" width="3" height="5" rx="0.6"/><rect x="8" y="13" width="3" height="8" rx="0.6" id="au-b2"/><rect x="13" y="10" width="3" height="11" rx="0.6" id="au-b3"/><rect x="18" y="6" width="3" height="15" rx="0.6" id="au-b4"/></svg></span>
+            <span class="au-ic g" id="au-gnss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM9 12l3 3M4 17a4 4 0 0 0 3 3M3 13a8 8 0 0 0 8 8"/></svg><small id="au-gnsst">Strong<br>27</small></span>
+            <span class="au-ic g" id="au-rcb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="10" rx="2"/><path d="M7 9V5M17 9V5"/><circle cx="8" cy="14" r="1.6"/><circle cx="16" cy="14" r="1.6"/></svg><span id="au-rcbp">85%</span></span>
+            <span class="au-ic" id="au-link" title="SkyLink 3.0" style="color:#ff8a3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 9c5-4 11-4 16 0M7 12.5c3-2.4 7-2.4 10 0M10 16c1.3-1 2.7-1 4 0"/><circle cx="12" cy="19.2" r="1.3" fill="currentColor"/></svg></span>
+            <button id="au-adm" title="כניסת מנהל" style="color:#fca5a5;font-size:15px">🔒</button>
+            <button id="au-sim" title="תפריט סימולטור" style="font-size:20px">☰</button>
+            <button id="au-set" title="הגדרות"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.6.9 2.9 2.8 1.2-.9 2.9 1.9 2.4-2.5 1.7.1 3-3 .3-1.4 2.7-2.6-1.4-2.7 1.4-1.4-2.7-3-.3.1-3L2.3 15l1.9-2.4-.9-2.9 2.8-1.2.9-2.9 3 .6z"/></svg></button>
+          </div>
+        </div>
+        <div class="au-bar osd" id="au-bar">
+          <button data-aut="laser" title="Laser — מד טווח [K]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg><span>Laser</span></button>
+          <button data-aut="recog" title="RECOG — זיהוי ומעקב AI [Y]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 16l3-8h2l3 8M9.3 13h5.4"/></svg><span>RECOG</span></button>
+          <button data-aut="wp" title="Waypoint — מפה גדולה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2.5"/><path d="M6 8.5V12c0 2 1 3 3 3h3"/><path d="M17 21s-4-4.2-4-7a4 4 0 0 1 8 0c0 2.8-4 7-4 7z"/><circle cx="17" cy="14" r="1.3"/></svg><span>Waypoint</span></button>
+          <button data-aut="mis" title="Missions — משימות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="15" height="18" rx="1.5"/><path d="M7 8h6M7 12h8M8 16c2-2 4 1 7-1.5"/></svg><span>Missions</span></button>
+          <button data-aut="aux" title="Aux Light — אורות עזר [U]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h18c-1 4-5 6-9 6S4 12 3 8z" fill="currentColor"/></svg><span>Aux Light</span></button>
+          <i class="sp"></i>
+          <button data-aut="shot" title="Screenshot — צילום תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3v14h14M3 7h14v14"/><rect x="9" y="9" width="6" height="6"/></svg><span>Screenshot</span></button>
+          <button data-aut="rec" class="rec" title="הקלטה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" fill="currentColor"/></svg><span id="au-rect2">00:00</span></button>
+          <button data-aut="bri" title="Brightness — בהירות מסך"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3 3h4v4l3 3-3 3v4h-4l-3 3-3-3H5v-4l-3-3 3-3V5h4z"/><path d="M12 8a4 4 0 0 1 0 8z" fill="currentColor"/></svg><span>Brightness</span></button>
+          <button data-aut="defog" title="Defog — הסרת ערפל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.3 3.3 0 0 1-.5 6.5z"/><path d="M7 18h1M11 18h1M15 18h1M9 21h1M13 21h1" stroke-width="2.2"/></svg><span>Defog</span></button>
+          <button data-aut="night" title="Night Mode — מצלמת Starlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5a4.5 4.5 0 0 0 0 9z" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg><span>Night Mode</span></button>
+          <button data-aut="more" title="More — הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><circle cx="7.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16.5" cy="12" r="1.2" fill="currentColor"/></svg><span>More</span></button>
+        </div>
+        <div class="au-lens" id="au-lens"></div>
+        <div class="au-gc" id="au-gc" title="זווית גימבל"><span id="au-gp">0°</span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#ffffff55" stroke-width="3"/><path id="au-garc" d="M20 7a13 13 0 0 1 0 26" fill="none" stroke="#2fd27a" stroke-width="3"/><rect x="12" y="15.5" width="10" height="9" rx="1.5" fill="#fff"/><path d="M22 17l6-3v12l-6-3z" fill="#2fd27a"/></svg></div>
+        <div class="au-split" id="au-split"><button title="מסך מפוצל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16"/></svg></button><button title="תמונה בתוך תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16M12 12h9"/></svg></button></div>
+        <div class="au-ir hidden" id="au-ir">
+          <button id="au-irpal" title="פלטה תרמית"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5l9-2 5 15-9 3z"/><path d="M9 4.3l5 14.9" /></svg></button>
+          <div class="au-irbar"><canvas id="au-irc" width="120" height="8"></canvas><div><span id="au-irlo">10</span><span id="au-irhi">40</span></div></div>
+          <div class="au-irr"><b id="au-irrange">-20~150</b><small id="au-irgain">High Gain</small></div>
+          <i class="dv"></i><button id="au-ffc" title="FFC — כיול תרמי">FFC</button>
+        </div>
+        <div class="au-spot hidden" id="au-spot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span id="au-spott">--</span></div>
+        <div class="au-zs hidden" id="au-zs"><div class="tr" id="au-zstr"></div></div>
+        <div class="au-lz hidden" id="au-lz"><svg viewBox="0 0 60 60"><path d="M30 8v16M30 36v16M8 30h16M36 30h16" stroke="#ffd43b" stroke-width="2.4"/></svg><div class="t" id="au-lzt"></div></div>
+        <div class="au-ll hidden" id="au-ll"></div>
+        <div class="au-nv hidden" id="au-nv">STARLIGHT · ISO <span id="au-nviso">100</span></div>
+        <div class="au-rc">
+          <div class="au-cam" id="au-photo" title="צילום תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></div>
+          <div class="au-zl" id="au-zl"><b id="au-zv">1.0X</b><span id="au-zn">Zoom</span></div>
+          <div class="au-recb" id="au-recb" title="הקלטת וידאו"><i></i></div>
+          <div class="au-rect" id="au-rect">00:00</div>
+          <div class="au-gal" id="au-gal" title="אלבום [G]"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 5h18v14H3z" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M5 17l5-5 3 3 2.5-2.5L19 17z"/></svg></div>
+        </div>
+        <div class="au-bl" id="au-bl"><div class="b"><svg viewBox="0 0 28 24" width="30" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="13" height="11" rx="1.5"/><path d="M6 6.5h7M6 10h7"/><path d="M15 16l3 3h7M3 19h9l2 2" /><circle cx="20" cy="15" r="1.5" fill="currentColor"/></svg><span id="au-bp">100%</span></div><div class="t" id="au-bt">42′00″</div><div class="m">MSL <b id="au-msl">0.0</b> m</div></div>
+        <canvas class="au-ball" id="au-ball" width="520" height="520"></canvas>
+      </div>
+
+      <div class="p2-top osd">
+        <button class="p2-ic" id="p2-back" title="מסך פתיחה">‹</button>
+        <span class="p2-warnnum" id="p2-warnnum">0</span>
+        <span class="p2-warntxt ok" id="p2-warntxt">Ready to go</span>
+        <span class="p2-status ok" id="p2-status">N mode - Ready to Go (GPS)</span>
+        <div class="p2-right">
+          <span class="p2-rtk" id="p2-rtk">RTK</span>
+          <span class="p2-sat"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 3l4 4-2 2-4-4zm8 8l4 4-2 2-4-4zM9.5 9.5l5 5-3 3-5-5zM4 15a5 5 0 005 5v-2a3 3 0 01-3-3z"/></svg><b id="p2-sat">24</b></span>
+          <span class="p2-rc" id="p2-rc">RC<br><span id="p2-rcbars">▮▮▮</span></span>
+          <span class="p2-batt" id="p2-batt"></span>
+          <button class="p2-ic" id="p2-adm" title="כניסת מנהל (גם בזמן טיסה)" style="color:#fca5a5">🔒</button>
+          <button class="p2-ic" id="p2-sim" title="תפריט סימולטור">☰</button>
+          <button class="p2-ic" id="p2-more" title="הגדרות רחפן (DJI)">•••</button>
+        </div>
+      </div>
+      <div class="p2-line"><div class="bar"><div class="fill" id="p2-fill" style="width:90%"></div><div class="rth" id="p2-rthmk" style="left:20%">H</div></div><span class="time" id="p2-time">00:00</span></div>
+
+      <div class="p2-left">
+        <button class="p2-lbtn" id="btn-tol" title="המראה / נחיתה אוטומטית [T]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v12M6 9l6-6 6 6M4 21h16"/></svg><span style="font-size:9px">T/O</span></button>
+        <button class="p2-lbtn" id="btn-rth" title="חזרה הביתה [H]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/><text x="12" y="18" font-size="8" fill="#fff" stroke="none" text-anchor="middle">H</text></svg></button>
+        <button class="p2-lbtn" id="btn-aux" title="אורות עזר תחתונים [U]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M6 21l3-8M18 21l-3-8M12 21v-8"/></svg><span id="aux-lbl" style="font-size:9px">AUTO</span></button>
+        <button class="p2-lbtn" id="btn-beacon" title="נורת אזהרה (Beacon)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 20h8v-8a4 4 0 00-8 0z"/><path d="M12 2v3M4 8l2 1M20 8l-2 1" stroke="#fff" stroke-width="2"/></svg></button>
+        <button class="p2-lbtn" id="btn-spot" title="זרקור [L]">SPOT</button>
+        <button class="p2-lbtn on" id="btn-oa" title="חיישני מניעת התנגשות [O]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a10 10 0 0116 0M7 18a6 6 0 0110 0"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg><span style="font-size:9px" id="oa-lbl">OA ON</span></button>
+        <button class="p2-lbtn hidden" id="btn-mreset" title="איפוס המשימה — התחלה מחדש"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span style="font-size:8px">איפוס</span></button>
+        <button class="p2-lbtn" id="btn-stealth" title="Stealth Mode — כיבוי כל הנורות [N]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-0.4 1-1.3 2.4-2.6 3.7M6.3 6.6C4.2 8 2.6 10 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.6-1.3M9.9 9.9a3 3 0 004.2 4.2"/></svg><span style="font-size:8px">STEALTH</span></button>
+        <button class="p2-lbtn" id="btn-tele" title="הסתרת נתוני טיסה וטלמטריה במסך [0]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg><span style="font-size:8px">DATA</span></button>
+      </div>
+      <div class="p2-views" id="p2-views">
+        <button data-view="chase"><i class="vk">1</i><span>מצלמת מעקב</span></button>
+        <button data-view="gimbal"><i class="vk">2</i><span>מצלמת גימבל</span></button>
+        <button data-view="fpv"><i class="vk">3</i><span>מצלמת FPV</span></button>
+        <button data-view="los"><i class="vk">4</i><span>עין המטיס</span></button>
+      </div>
+      <div id="p2-camui">
+        <div class="p2-lens osd" id="p2-lens">WIDE 1.0X</div>
+        <div class="p2-expo osd"><div><small>ISO</small><span id="ex-iso">100</span></div><div><small>Shutter</small><span id="ex-sh">1/1000</span></div><div><small>EV</small>0</div><div><small>AE</small>🔓</div><div style="align-self:center;font-size:18px">AF</div><div><small>Storage</small><span id="ex-st">2944</span></div></div>
+        <svg class="p2-grid hidden" id="p2-grid" viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" stroke="#ffffff66" stroke-width="1"><path vector-effect="non-scaling-stroke" d="M100 0V300M200 0V300M0 100H300M0 200H300"/><path id="p2-diag" vector-effect="non-scaling-stroke" d="M0 0L300 300M300 0L0 300"/></svg>
+        <div class="p2-reticle"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+          <svg class="x" viewBox="0 0 34 34" stroke="#fff" stroke-width="2"><path d="M4 4l9 9M30 4l-9 9M4 30l9-9M30 30l-9-9"/></svg></div>
+        <div class="p2-ztxt osd" id="p2-ztxt">1.0X</div>
+        <div class="p2-lrf hidden" id="p2-lrf"></div>
+        <div class="p2-zoom" id="p2-zoom"><button id="btn-zin">+</button><div class="scale"><div class="pill" id="zoom-pill" style="top:100%">Zoom<br>1.0X</div></div><button id="btn-zout">−</button></div>
+      </div>
+      <div class="p2-rightcol">
+        <div class="p2-shutter" id="btn-shutter"><i></i></div>
+        <button class="p2-lbtn" id="btn-pv" title="תמונה / וידאו" data-ico="camera"></button>
+        <button class="p2-lbtn" id="btn-rng" title="מד טווח לייזר [K]">RNG</button>
+        <button class="p2-lbtn hidden" id="drop-chip" title="מצלמת הטלה [A / C] · הטלה [RT / F]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v10M8 9l4 4 4-4M5 17h14M8 21h8"/></svg><span id="drop-chip-n" style="font-size:9px">6/6</span></button>
+        <button class="p2-lbtn" id="btn-track" title="Smart Track — מעקב אחר אובייקט [Y]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="p2-lbtn" id="btn-pal" title="פלטה תרמית">IR</button>
+        <button class="p2-lbtn" id="btn-gal" title="גלריה [G]">▶</button>
+      </div>
+      <div class="p2-lenstabs" id="p2-lenstabs"></div>
+      <div id="th-ui" class="hidden">
+        <div class="th-bar osd"><span class="th-pal" id="th-pal">White Hot</span><span id="th-hi">⁦40.0°C⁩</span><canvas id="th-barc" width="14" height="200"></canvas><span id="th-lo">⁦10.0°C⁩</span></div>
+        <div class="th-spot osd" id="th-spot">--</div>
+        <div class="th-mk max" id="th-max"><i>⊕</i><b></b></div>
+        <div class="th-mk min" id="th-min"><i>⊕</i><b></b></div>
+        <div class="th-ffc osd hidden" id="th-ffc">FFC</div>
+      </div>
+      <div id="rain-drops" class="hidden"></div>
+      <div id="los-zoom" class="hidden pe"><b dir="rtl">זום עין</b><button data-lz="auto">AUTO</button><button data-lz="1">1×</button><button data-lz="2">2×</button><button data-lz="4">4×</button><button data-lz="8">8×</button><button data-lz="16">16×</button><span id="los-zv">AUTO</span></div>
+      <div id="drop-ui" class="hidden">
+        <svg class="drop-x" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M44 44L36 36M56 44L64 36M44 56L36 64M56 56L64 64" stroke="#fff" stroke-width="0.9" vector-effect="non-scaling-stroke"/><path d="M47 50h-9M53 50h9M50 47v-9M50 53v9" stroke="#4ade80" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>
+        <div id="drop-pred"><i></i></div>
+        <div class="drop-tl">מצלמת הטלה · <b id="drop-alt">0 m</b></div>
+        <div class="drop-tr">קפסולות <b id="drop-left">6/6</b></div>
+        <div class="drop-wind"><svg id="drop-warrow" viewBox="0 0 24 24"><path d="M12 2l5 9h-3.2v11h-3.6V11H7z" fill="#38bdf8"/></svg><span>רוח <b id="drop-wind">0</b></span></div>
+        <div class="drop-bl" id="drop-drift"></div>
+        <button class="drop-btn pe" id="drop-fire">הטל ⬇</button>
+      </div>
+      <canvas id="m4-cv" class="hidden"></canvas>
+      <div id="m4-bar" class="hidden pe"><button data-m4="ai" title="זיהוי AI: אנשים, רכבים, כלי שיט"><i>◫</i>AI<small></small></button><i class="sep"></i><button data-m4="night" title="Night Scene: הגברת אור והפחתת רעש בחושך (לחיצות: נמוך/בינוני/גבוה)"><i>☾</i>Night<small></small></button><button data-m4="bw" title="ראיית לילה שחור-לבן (מסנן IR-Cut מושבת)"><i>◐</i>B&amp;W<small></small></button><button data-m4="nir" title="תאורת NIR עזר (במצב שחור-לבן)"><i>✺</i>NIR<small></small></button><button data-m4="haze" title="הסרת אובך אלקטרונית"><i>≋</i>Dehaze<small></small></button><i class="sep"></i><button data-m4="flyto" title="FlyTo: טיסה לנקודה שנבחרה בתמונה"><i>➤</i>FlyTo<small></small></button><button data-m4="poi" title="POI: הקפת נקודה"><i>⟳</i>POI<small></small></button><button data-m4="look" title="Look At: נעילת כיוון על נקודה"><i>◎</i>Look At<small></small></button><button data-m4="cruise" title="Cruise: שמירת מהירות וכיוון"><i>⇉</i>Cruise<small></small></button><i class="sep"></i><button data-m4="meas" title="מדידה על התמונה: קו ושטח"><i>📏</i>Measure<small></small></button><button data-m4="spk" title="רמקול AS1"><i>📢</i>AS1<small></small></button><button data-m4="grid" title="High-Res Grid Photo 3×3"><i>▦</i>Grid<small></small></button></div>
+      <div id="m4-mode" class="hidden"></div>
+      <div id="m4-cnt" class="hidden pe"></div>
+      <div id="m4-mpanel" class="hidden pe"><button data-m4="mline">קו</button><button data-m4="marea">שטח</button><span id="m4-mres"></span><button data-m4="mundo">↶ בטל נקודה</button><button data-m4="mclr">נקה</button><button data-m4="meas">סיום</button></div>
+      <div id="m4-alarm" class="hidden"></div>
+      <div id="m4-spk" class="hidden pe"><div class="hd"><span>📢 רמקול AS1</span><button data-sp="x">✕</button></div><textarea placeholder="הקלד הודעה להשמעה דרך הרמקול"></textarea><div class="row"><button data-sp="say" class="go">▶ השמע</button><button data-sp="rep">🔁 חזרה</button><button data-sp="siren">🚨 סירנה</button><button data-sp="stop">⏹ עצור</button></div><div class="row"><button data-sp="pre">משטרה! עצור במקום!</button><button data-sp="pre">התרחקו מהאזור</button><button data-sp="pre">הישארו במקום, עזרה בדרך</button><button data-sp="pre">הרימו ידיים</button></div><div class="row"><span>עוצמה</span><input type="range" min="0.1" max="1" step="0.05" value="0.8" style="flex:1"><span id="m4-spk-st"></span></div></div>
+      <div id="pal-pick" class="hidden pe"><div class="hd"><span>פלטת צבעים תרמית</span><button data-palx>✕</button></div><div class="palg"></div></div>
+      <canvas id="ks-osd" class="hidden"></canvas>
+      <div id="ks-ctl" class="hidden pe"><b>KFIR</b><button data-ks="eo">EO</button><button data-ks="ir">IR</button><button data-ks="pol">WH/BH</button><button data-ks="zin">ZOOM +</button><button data-ks="zout">ZOOM −</button><button data-ks="trk">TRACK</button><button data-ks="geo">GEO</button><button data-ks="snap">SNAP</button><button data-ks="rec">REC</button><button data-ks="nadir">NADIR</button><button data-ks="fwd">FWD</button></div>
+      <div id="trk-box" class="hidden"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span id="trk-lbl"></span></div>
+      <div id="trk-panel" class="hidden osd pe"><span id="trk-state">בחר מטרה...</span><button data-tm="gimbal">גימבל בלבד</button><button data-tm="follow">מעקב</button><button data-tm="orbit">הקפה ↻</button><button data-tz>Auto Zoom</button><button id="trk-stop">✕</button></div>
+      <div class="p2-map pe" id="p2-map" title="גלגלת: זום · לחיצה כפולה: איפוס · ⤢: גודל המפה"><canvas id="minimap-canvas" width="600" height="380"></canvas><div class="mapbtns"><button id="map-style" title="מפה / לוויין">🛰</button><button id="map-trail" class="on" title="הצג / הסתר שובל">〰</button><button id="map-clear" title="מחק שובל">🗑</button><button id="map-size" title="גודל המפה">⤢</button><button id="map-zin" title="זום פנימה (גם גלגלת העכבר)">+</button><button id="map-zout" title="זום החוצה">−</button></div></div>
+      <div class="p2-pfd osd">
+        <div style="text-align:right">
+          <div class="p2-sm">WS <span id="pf-ws">00.0</span><small style="font-size:12px" id="pf-wsu"> kn</small> <span style="color:#f6b73c;margin-left:10px" id="pf-gim">⁦0°⁩</span></div>
+          <div style="display:flex;align-items:flex-end;gap:6px;justify-content:flex-end"><span class="p2-unit">SPD<br><span id="pf-spdu">km/h</span></span><span class="p2-num" id="pf-spd">00.0</span></div>
+          <div class="p2-sm" style="color:#cbd5e1">D <span id="pf-dist">0</span> m</div>
+        </div>
+        <canvas id="pfd-canvas" width="400" height="400"></canvas>
+        <div>
+          <div class="p2-sm"><span id="pf-vs">0.0</span> VS <small style="font-size:12px" id="pf-vsu">km/h</small></div>
+          <div style="display:flex;align-items:flex-end;gap:6px"><span class="p2-num" id="pf-alt">000.0</span><span class="p2-unit">ALT<br>m</span></div>
+          <div class="p2-sm"><span id="pf-asl">0.0</span> ASL</div>
+        </div>
+      </div>
+      <div class="p2-pip pe" id="p2-pip"><span id="pip-lbl" class="osd">FPV</span><b class="sw osd">⇄</b></div>
+      <div id="lidar-panel" class="hidden pe">
+        <div class="lp-head"><label class="lp-sw" title="הפעלה / כיבוי LiDAR"><input type="checkbox" id="lidar-sw" checked><i></i></label><b>LiDAR</b><span id="lidar-st">ON</span><button id="lidar-hide" title="הסתר / הצג">▾</button></div>
+        <div class="lp-body"><canvas id="lidar-cv" width="460" height="300" title="לחיצה: שינוי טווח תצוגה"></canvas><div class="lp-info" id="lidar-info"></div></div>
+      </div>
+    </div>
+
+    <!-- DJI Goggles 3 OSD (Avata 2) - FPV screen -->
+    <div id='gg' class='hidden osd'>
+      <div class='gg-rec'><span id='gg-rec' class='gg-recdot'></span><span id='gg-time'>00:00</span></div>
+      <div class='gg-mode' id='gg-mode'>N</div>
+      <div class='gg-warn' id='gg-warn'></div>
+      <canvas class='gg-compass' id='gg-compass' width='720' height='52'></canvas>
+      <svg class='gg-cross' width='260' height='260' viewBox='-130 -130 260 260'><g id='gg-hz' stroke='#fff' stroke-width='2'><line x1='-110' y1='0' x2='-40' y2='0'/><line x1='40' y1='0' x2='110' y2='0'/></g><circle r='4' fill='none' stroke='#fff' stroke-width='2'/><path d='M-14 0h-8M14 0h8' stroke='#fff' stroke-width='2'/></svg>
+      <div class='gg-home' id='gg-home'>H</div>
+      <div class='gg-side gg-l'><div><small>H.S</small><span id='gg-hs'>0.0</span> <span id='gg-hsu'>km/h</span></div><div><small>V.S</small><span id='gg-vs'>0.0</span> <span id='gg-vsu'>km/h</span></div></div>
+      <div class='gg-side gg-r'><div><small>H</small><span id='gg-alt'>0</span> <span id='gg-altu'>m</span></div><div><small>D</small><span id='gg-dist'>0</span> <span id='gg-distu'>m</span></div></div>
+      <div class='gg-bar'><span>🔋 <b id='gg-batt'>100%</b> <span id='gg-volt' style='opacity:.8'>14.8V</span></span><span>⏱ <b id='gg-rem'>00:00</b></span><span>RC <b id='gg-sig'>▮▮▮▮</b></span><span>HD <b id='gg-hd'>▮▮▮▮</b> <b id='gg-bit'>46</b> Mbps</span><span>🛰 <b id='gg-sat'>24</b></span><span>🥽 <b id='gg-gb'>83%</b></span></div>
+      <div class='p2-views pe' id='gg-views' style='top:auto;bottom:70px;left:14px'>
+        <button data-view='fpv'>FPV [3]</button><button data-view='chase'>מעקב [1]</button><button data-view='los'>עין המטיס [4]</button>
+      </div>
+      <button class='p2-ic pe' id='gg-more' style='position:absolute;left:10px;top:8px'>•••</button><button class='p2-ic pe' id='gg-sim' style='position:absolute;left:52px;top:8px'>☰</button><button class='p2-ic pe' id='gg-adm' style='position:absolute;left:94px;top:8px;color:#fca5a5' title='כניסת מנהל'>🔒</button>
+    </div>
+
+    <div class="msgc">
+      <div id="arm-banner" class="banner" style="background:#f39222;color:#111">מנועים כבויים · CSC / Space להנעה</div>
+      <div id="crash-banner" class="banner hidden" style="background:#dc2626;color:#fff;font-size:16px">התרסקות</div>
+      <div id="sys-banner" class="banner hidden" style="background:#7c2d12;color:#fed7aa"></div>
+      <button id="btn-swap" class="banner hidden pe" style="background:#0e7490;color:#ecfeff;border:0;cursor:pointer">🔋 החלפת סוללה [B]</button>
+      <button id="btn-load" class="banner hidden pe" style="background:#c2410c;color:#fff7ed;border:0;cursor:pointer">🟠 טעינת קפסולות למתקן ההטלה [8]</button>
+      <div id="load-prog" class="banner hidden" style="background:#0f172a;color:#fed7aa;width:300px"><div>טוען קפסולות...</div><div style="height:6px;background:#1e293b;border-radius:4px;margin-top:5px"><div id="load-bar" style="height:6px;width:0;background:#f97316;border-radius:4px"></div></div></div>
+      <div id="swap-prog" class="banner hidden" style="background:#0f172a;color:#a5f3fc;width:280px"><div>מחליף סוללות...</div><div style="height:6px;background:#1e293b;border-radius:4px;margin-top:5px"><div id="swap-bar" style="height:6px;width:0;background:#22d3ee;border-radius:4px"></div></div></div>
+    </div>
+    <div class="dmg dji-card hidden" id="dmg-panel" style="border-radius:14px;padding:12px"></div>
+    <div class="vlost hidden" id="vlost">⚠ אובדן שידור וידאו</div>
+  </div>
+
+  <div id="djim" class="hidden"><div class="djim-head"><b id="djim-title"></b><button id="djim-x">✕</button></div><div class="djim-body"><div id="djim-tabs"></div><div id="djim-content"></div></div></div>
+  <div id="menu" class="menu dji-card hidden" style="border-radius:14px;padding:6px">
+    <button data-act="hub">🏠 מסך פתיחה</button>
+    <button data-act="dji">⚙ הגדרות רחפן (DJI Pilot 2)</button>
+    <button data-act="reset">↺ איפוס ותיקון רחפן [R]</button>
+    <button data-act="home">📍 הזזת נקודת ההמראה</button>
+    <button data-act="env">🌦 מזג אוויר, זמן ורוח</button>
+    <button data-act="gfx">🖥 גרפיקה ואיכות</button>
+    <button data-act="cfgexp">💾 ייצוא הגדרות לקובץ</button>
+    <button data-act="cfgimp">📂 ייבוא הגדרות מקובץ</button>
+    <button data-act="errrep">🐞 דוח תקלות (הורדת קובץ)</button>
+    <button data-act="rc">🎮 שלט RC-N3 / גיימפד</button>
+    <button data-act="sound">🔊 קול: פעיל</button>
+    <button data-act="photo">📸 צילום תמונה [P]</button>
+    <button data-act="oa">🛡 חיישני התנגשות: פעילים</button>
+    <button data-act="full">⛶ מסך מלא</button>
+    <button data-act="help">❔ מקרא מקשים [Home]</button>
+    <button data-act="debrief">📊 תחקיר טיסה וצפייה חוזרת</button>
+    <button data-act="photomode">📷 מצב צילום [F2]</button>
+    <button data-act="pfc">📋 צ׳ק־ליסט לפני המראה</button>
+    <button data-act="admin" style="color:#fca5a5">🔒 אזור מנהל</button>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="fps" class="fps hidden">-- FPS</div>
+
+  <!-- ================= LAUNCH HUB ================= -->
+  <div id="hub-overlay" class="fixed inset-0 z-40 overflow-y-auto flex items-start justify-center p-4 sm:p-6">
+    <div id="hub-more" class="gone" title="גלול למטה"><span>עוד כטב״מים למטה</span><svg viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l7 7 7-7" opacity=".55"/><path d="M5 12l7 7 7-7"/></svg></div>
+    <div class="max-w-6xl w-full space-y-5 my-auto">
+      <div class="hub-head">
+        <div class="hub-title-wrap">
+          <div class="hub-fly"><span class="streak" style="top:40px;width:550px;left:359px;height:10px;opacity:0.55"></span><span class="streak" style="top:62px;width:660px;left:319px;height:14px;opacity:0.50"></span><span class="streak" style="top:88px;width:490px;left:409px;height:8px;opacity:0.40"></span><span class="streak" style="top:108px;width:620px;left:339px;height:16px;opacity:0.55"></span><span class="streak" style="top:132px;width:570px;left:369px;height:10px;opacity:0.45"></span><span class="streak" style="top:150px;width:510px;left:399px;height:12px;opacity:0.40"></span><img class="g" src="m300.png" style="transform:translateX(88px);opacity:0.11;filter:brightness(2.2) saturate(1.2) blur(6.8px) drop-shadow(0 0 10px #0ea5e9)"><img class="g" src="m300.png" style="transform:translateX(66px);opacity:0.14;filter:brightness(2.2) saturate(1.2) blur(5.6px) drop-shadow(0 0 10px #0ea5e9)"><img class="g" src="m300.png" style="transform:translateX(44px);opacity:0.19;filter:brightness(2.2) saturate(1.2) blur(4.4px) drop-shadow(0 0 10px #0ea5e9)"><img class="g" src="m300.png" style="transform:translateX(22px);opacity:0.31;filter:brightness(2.2) saturate(1.2) blur(3.2px) drop-shadow(0 0 10px #0ea5e9)"><img class="sharp" src="m300.png"><img class="soft" src="m300.png"></div>
+          <div class="hub-kicker">משטרת ישראל · מדור כטב"מ</div>
+          <h1 class="hub-title">סימולטור מדור כטב"מ</h1>
+          <div class="hub-sub">אימון הטסה, צילום ותרגול מצבי חירום</div>
+        </div>
+        <div class="hub-tools">
+          <button id="hub-user" class="hub-tool" style="background:#0c4a6e;border-color:#0ea5e9;color:#e0f2fe" data-ico="user">התחברות / הרשמה</button>
+          <button id="hub-sound" class="hub-tool" data-ico="vol">קול: פעיל</button>
+          <button id="hub-pad" class="hub-tool" data-ico="pad">שלט: פעיל</button>
+          <button id="hub-env" class="hub-tool" data-ico="env">סביבה</button>
+          <button id="hub-gfx" class="hub-tool" data-ico="gfx">גרפיקה</button>
+          <button id="hub-admin" class="hub-tool adm" data-ico="lock">כניסת מנהל</button>
+          <button id="hub-exit" class="hub-tool" style="background:#3f0d12;color:#fecaca;border-color:#7f1d1d" data-ico="power">יציאה</button>
+        </div>
+      </div>
+      <div class="hub-panel">
+        <div class="hub-step"><span class="hub-num">1</span><div class="flex-1 min-w-0"><div class="hub-label">בחר אזור טיסה</div>
+          <div class="flex flex-wrap gap-2">
+            <button data-map="airfield" class="map-btn" data-ico="airfield">עמק, מסלול ובסיס</button>
+            <button data-map="urban" class="map-btn" data-ico="urban">קומפלקס עירוני</button>
+            <button data-map="desert" class="map-btn" data-ico="desert">מדבר ודיונות</button>
+            <button data-map="israel" class="map-btn" data-ico="israel">מפת ישראל</button>
+            <button data-map="range" class="map-btn" data-ico="range">מגרש מבחנים — בטון</button>
+          </div>
+          <div id="isr-panel" class="hidden flex flex-wrap items-center gap-2 pt-3">
+            <span class="font-bold text-sky-300 text-sm">מיקום בישראל:</span>
+            <select id="isr-city" class="fld"></select>
+            <span class="text-slate-400 text-sm">או נ"צ:</span>
+            <input id="isr-lat" class="fld w-24 font-mono" dir="ltr" placeholder="31.7683">
+            <input id="isr-lon" class="fld w-24 font-mono" dir="ltr" placeholder="35.2137">
+            <button id="isr-go" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">טען מיקום</button>
+            <button id="isr-pick" class="px-3 py-1.5 rounded-xl font-extrabold text-sm" style="background:#facc15;color:#111">🗺 בחר אזור על מפת ישראל</button>
+            <span id="isr-info" class="text-slate-300 font-mono text-xs" dir="ltr"></span>
+            <div id="rm-row" class="w-full flex flex-wrap items-center gap-2 mt-1 p-2 rounded-xl" style="background:#0b1220;border:1px solid #ffffff1a">
+              <label class="flex items-center gap-1.5 font-bold text-amber-300 text-sm cursor-pointer"><input type="checkbox" id="rm-on"> 🌍 מפה אמיתית — תבליט, צילום אוויר ובניינים אמיתיים (חינמי)</label>
+              <select id="rm-src" class="fld text-sm"><option value="esri">צילום אוויר חד (Esri)</option><option value="s2">Sentinel-2 (10 מ׳ לפיקסל)</option></select>
+              <span id="rm-st" class="text-xs font-bold"></span>
+            </div>
+          </div></div>
+        </div>
+        <div class="hub-step"><span class="hub-num">2</span><div class="flex-1 min-w-0"><div class="hub-label">בחר משימה</div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div id="hub-mbtns" class="flex flex-wrap gap-2 w-full"></div>
+            <select id="hub-mission" class="fld hub-select" style="display:none">
+              <option value="free">טיסה חופשית וסיור</option>
+              <option value="scn">📋 תרחישים מהמדריך</option>
+              <optgroup label="משימות משטרה — תצפית ותיעוד"><option value="shooters">איתור חמושים יורים</option><option value="cache">מעקב אחר הטמנת נשק</option></optgroup>
+              <option value="screen">🎖 מבחן מיון — 3 משימות (מגרש בטון)</option>
+              <option value="orient">🧭 מבחן תצ"א — תצלום אלכסוני ומפת לוויין</option>
+              <optgroup label="מסלולי חישוקים — המראה מהקרקע">
+                <option value="course1">חישוקים · רמה 1 · מתחילים</option>
+                <option value="course2">חישוקים · רמה 2 · בינוני</option>
+                <option value="course3">חישוקים · רמה 3 · מתקדם</option>
+                <option value="course4">חישוקים · רמה 4 · מומחה</option>
+              </optgroup>
+              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
+              <optgroup label="משימות">
+                
+                <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
+                <option value="buoy">גלגל הצלה לטובע</option>
+              <option value="night">חילוץ לילי בתרמית</option>
+              <option value="rescue">🛟 הטלת ערכות חילוץ (Matrice 400 / Sentinel G3)</option>
+              </optgroup>
+            </select>
+
+            <span id="hub-mdesc" class="hub-mdesc"></span>
+            <div id="hub-scn" class="hidden w-full flex flex-wrap items-center gap-2 p-2 rounded-xl" style="background:#0b1220;border:1px solid #38bdf855">
+              <span class="font-bold text-sky-300 text-sm">תרחיש:</span><select id="hub-scn-sel" class="fld hub-select"></select>
+              <span id="hub-scn-d" class="text-slate-300 text-xs flex-1 min-w-[200px]"></span>
+            </div>
+          </div></div>
+        </div>
+      </div>
+      <div class="hub-step bare"><span class="hub-num">3</span><div class="hub-label" style="margin:0">בחר רחפן והמרא</div></div>
+      <div id="hub-cards"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="modal-env" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">מזג אוויר, זמן ורוח</h3><button data-close="modal-env" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="space-y-1"><span class="text-slate-400">מזג אוויר</span><select id="env-weather" class="fld w-full">
+          <option value="clear">בהיר</option><option value="partly">מעונן חלקית</option><option value="overcast">מעונן</option><option value="fog">ערפל</option><option value="rain">גשם</option><option value="storm">סופת רעמים</option><option value="dust">שרב / אובך אבק</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">טמפרטורה: ⁦<b id="env-temp-v" class="text-sky-300">24</b>°C⁩</span><input id="env-temp" type="range" min="-5" max="48" value="24" class="w-full"></label>
+      </div>
+      <label class="block space-y-1"><span class="text-slate-400">שעה ביום: <b id="env-hour-v" class="text-sky-300">13:00</b></span><input id="env-hour" type="range" min="0" max="24" step="0.25" value="13" class="w-full"></label>
+      <label class="block space-y-1"><span class="text-slate-400">זרימת הזמן בטיסה</span><select id="env-flow" class="fld w-full"><option value="0">שעה קבועה</option><option value="1">זמן אמת</option><option value="10">פי 10</option><option value="60">פי 60 (שעה בדקה)</option><option value="360">פי 360 (יממה ב-4 דקות)</option></select></label>
+      <div class="border-t border-slate-700/60 pt-3 text-slate-400">💨 הרוח נקבעת על ידי המנהל (כניסת מנהל ← רוח).</div>
+      <div class="flex justify-end"><button data-close="modal-env" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
+    </div>
+  </div>
+
+  <div id="modal-gfx" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">גרפיקה ואיכות</h3><button data-close="modal-gfx" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="flex gap-2" id="gfx-presets"><button data-p="low" class="adm-btn flex-1 text-center">נמוכה</button><button data-p="laptop" class="adm-btn flex-1 text-center" title="מחשב נייד עם כרטיס מסך משולב">נייד</button><button data-p="med" class="adm-btn flex-1 text-center">בינונית</button><button data-p="high" class="adm-btn flex-1 text-center">גבוהה</button><button data-p="ultra" class="adm-btn flex-1 text-center">אולטרה</button></div>
+      <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">צפיפות צמחייה</span><select id="gfx-veg" class="fld w-full"><option value="0.25">מעטה</option><option value="0.4">דלילה</option><option value="0.6">בינונית</option><option value="1">מלאה</option><option value="1.25">צפופה</option><option value="1.5">עשירה</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">טווח ראייה</span><select id="gfx-view" class="fld w-full"><option value="0.6">קצר</option><option value="0.75">קצר-בינוני</option><option value="1">רגיל</option><option value="1.25">רחוק-בינוני</option><option value="1.5">רחוק</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">חלון PiP (מצלמה שנייה)</span><select id="gfx-pip" class="fld w-full"><option value="1">פעיל</option><option value="0">כבוי</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">סנכרון אנכי (V-SYNC)</span><select id="gfx-vsync" class="fld w-full"><option value="1">פעיל (מסונכרן למסך)</option><option value="0">כבוי (ללא הגבלת FPS)</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">מנוע גרפי (OpenGL)</span><select id="gfx-api" class="fld w-full"><option value="auto">אוטומטי (ברירת מחדל)</option><option value="gl">OpenGL מקורי של כרטיס המסך</option><option value="d3d11">Direct3D 11</option><option value="d3d9">Direct3D 9 (מחשבים ישנים)</option></select><span id="gfx-api-now" class="block text-[12px] text-emerald-400"></span><span id="gfx-api-info" class="block text-[11px] text-slate-500 leading-snug" dir="ltr"></span></label>
+        <div id="upd-box" class="hidden space-y-1 col-span-full"><span class="text-slate-400">עדכוני תוכנה</span><div class="flex items-center gap-2 flex-wrap"><span id="upd-ver" class="text-[12px] text-slate-300"></span><label class="flex items-center gap-1 text-[12px]"><input type="checkbox" id="upd-auto"> עדכון אוטומטי</label><button id="upd-check" type="button" class="adm-btn text-[12px] px-2">בדוק עכשיו</button></div><span id="upd-msg" class="block text-[12px] text-emerald-400"></span></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center justify-between fld"><span>דשא מונפש</span><input id="gfx-grass" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>השתקפויות סביבה</span><input id="gfx-env" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>עננים</span><input id="gfx-clouds" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>צל מגע והצללת בסיס</span><input id="gfx-ao" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>חלקיקים (עשן/גשם)</span><input id="gfx-fx" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>SSAO (הצללה במגע בין עצמים)</span><input id="gfx-pssao" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>Bloom (זוהר אורות)</span><input id="gfx-pbloom" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>עומק שדה (טשטוש רחוק)</span><input id="gfx-pdof" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>קרני אור שמש</span><input id="gfx-prays" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>אובך אווירי</span><input id="gfx-phaze" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>אפקטי עדשה (גרעין, הצללת שוליים)</span><input id="gfx-plens" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>רזולוציה דינמית (מוריד פיקסלים כשיש לאגים)</span><input id="gfx-dyn" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>מחולל פריימים (ניסיוני): כמעט מכפיל FPS, תזוזת עצמים מהירה פחות חלקה</span><input id="gfx-fgen" type="checkbox"></label>
+        <label class="flex items-center justify-between fld"><span>מונה FPS</span><input id="gfx-fps" type="checkbox"></label>
+      </div>
+      <p class="text-slate-400">שינוי צפיפות צמחייה בונה את העולם מחדש. החלקת קצוות (Antialiasing) פעילה תמיד.</p>
+      <div class="flex justify-end gap-2"><button id="gfx-apply" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">החל ושמור</button></div>
+    </div>
+  </div>
+
+  <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">כיול שלט DJI RC-N3 (vgamepad / USB)</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">הפעל את סקריפט ה-vgamepad של RC-N3 או חבר גיימפאד והזז סטיק לזיהוי.</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-slate-400 block mb-1">מצערת (Throttle)</label><select id="ax-thr" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-thr"> הפוך ציר</label></div>
+        <div><label class="text-slate-400 block mb-1">סבסוב (Yaw)</label><select id="ax-yaw" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-yaw"> הפוך ציר</label></div>
+        <div><label class="text-slate-400 block mb-1">עלרוד (Pitch)</label><select id="ax-pit" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-pit"> הפוך ציר</label></div>
+        <div><label class="text-slate-400 block mb-1">גלגול (Roll)</label><select id="ax-rol" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-rol"> הפוך ציר</label></div>
+      </div>
+      <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
+        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">THR</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-thr" class="h-full bg-amber-400 w-1/2"></div></div></div>
+        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">YAW</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-yaw" class="h-full bg-sky-400 w-1/2"></div></div></div>
+        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">PIT</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-pit" class="h-full bg-emerald-400 w-1/2"></div></div></div>
+        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">ROL</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-rol" class="h-full bg-fuchsia-400 w-1/2"></div></div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-700/60">
+        <div><label class="text-slate-400 block mb-1">בורר מצבים (כפתור)</label><select id="btn-mode-sw" class="fld w-full"></select></div>
+        <div><label class="text-slate-400 block mb-1">או ציר בורר 3 מצבים</label><select id="ax-mode-sw" class="fld w-full"></select></div>
+      </div>
+      <div id="rc-live-btn" class="text-[11px] font-mono text-emerald-300">כפתורים לחוצים: ---</div>
+      <div id="rcb-panel" style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;color:#fcd34d">🕹 כפתורים וחוגות של שלט DJI</div><button id="rcb-learn" style="background:#334155;color:#fff;font-weight:700;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">+ למד כפתור</button></div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">בחר פעולה לכל כפתור. השורה נדלקת כשהכפתור לחוץ — כך מזהים איזה כפתור פיזי הוא איזה. כפתור שלא מופיע: לחץ "למד כפתור" ואז לחץ עליו בשלט.</div>
+        <div id="rcb-rows" style="display:grid;gap:4px"></div>
+        <div id="rcb-raw" dir="ltr" style="font:10px monospace;color:#64748b;margin-top:6px;word-break:break-all"></div>
+      </div>
+      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
+        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">🎮 שלט DJI (RC-N1 / RC-N2 / RC Pro) בחיבור USB</div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.5">חבר את השלט למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק אותו וסגור את DJI Assistant. אפשרות 1 — חיבור ישיר מכאן (Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן). אפשרות 2 — הסקריפט <b>dji_rc_bridge.py</b> שהופך את השלט לשלט Xbox וירטואלי, ואז לחץ "פריסט שלט Xbox".</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB (RC-N1 / RC-N3)</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
+      </div>
+      <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל RC-N3</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
+    </div>
+  </div>
+
+  <button id="emg-fab" title="מצבי חירום [`]" style="position:fixed;bottom:192px;right:12px;top:auto;z-index:45;display:none;align-items:center;gap:6px;background:#b91c1c;color:#fff;border:1px solid #fecaca;border-radius:12px;padding:4px 10px;font:800 12px Heebo,sans-serif;cursor:pointer;box-shadow:0 2px 10px #0008">🚨 חירום</button>
+  <div id="modal-emg" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl max-w-xl w-full p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">🚨 מצבי חירום — הפעלה וכיבוי מיידיים</h3><button data-close="modal-emg" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="grid grid-cols-2 gap-1.5" id="emg-list" style="max-height:60vh;overflow-y:auto"></div>
+      <div class="flex justify-between"><button id="emg-clear" class="adm-btn">בטל את כל החירומים</button><button data-close="modal-emg" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
+    </div>
+  </div>
+  <div id="modal-help" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl max-w-2xl w-full p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">מקרא מקשים ושליטה <span id="help-drone" class="text-sky-300"></span></h3><button data-close="modal-help" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div id="help-grid" class="grid grid-cols-3 gap-2.5 text-slate-200 leading-relaxed"></div>
+      <div class="flex justify-end"><button data-close="modal-help" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
+    </div>
+  </div>
+
+  <!-- ============ NETWORK GATE (desktop app / server mode): only instructor-approved pilots get in ============ -->
+  <div id="net-gate" class="fixed inset-0 z-[200] hidden items-center justify-center p-4" style="z-index:200;background:radial-gradient(ellipse at 50% 20%,#14243f 0%,#070c16 70%)">
+    <div class="dji-card rounded-2xl w-full max-w-md p-6 space-y-3" style="box-shadow:0 30px 80px #000a;padding:24px">
+      <div class="flex items-center gap-3">
+        <span style="width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#38bdf81c;border:1px solid #38bdf855;color:#38bdf8"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/></svg></span>
+        <div><div class="text-lg font-extrabold">סימולטור מדור כטב"מ</div><div class="text-[11px] text-slate-400">כניסה למטיסים מאושרים בלבד · חיבור מוצפן</div></div>
+      </div>
+      <div class="flex gap-2"><button id="ng-tab-in" class="au-tab on">כניסה</button><button id="ng-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
+      <div id="ng-in" class="space-y-2">
+        <label class="au-l">מספר אישי או מייל<input id="ng-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">סיסמה<input id="ng-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label>
+        <label class="flex items-center gap-2 text-xs text-slate-400"><input id="ng-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
+      </div>
+      <div id="ng-reg" class="space-y-2 hidden">
+        <label class="au-l">שם מלא<input id="ng-name" class="fld w-full" autocomplete="name"></label>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">יחידה<input id="ng-unit" class="fld w-full"></label><label class="au-l">מספר אישי<input id="ng-num" class="fld w-full" dir="ltr" inputmode="numeric"></label></div>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">מייל<input id="ng-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label><label class="au-l">טלפון (רשות)<input id="ng-phone" class="fld w-full" dir="ltr" inputmode="tel"></label></div>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה (8+ תווים, אות וספרה)<input id="ng-pw1" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="ng-pw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
+      </div>
+      <div id="ng-msg" class="text-xs min-h-4 text-rose-400"></div>
+      <button id="ng-ok" class="adm-btn go w-full text-center" style="padding:10px">כניסה</button>
+      <details class="text-[11px] text-slate-500"><summary class="cursor-pointer">הגדרות חיבור</summary>
+        <div class="flex gap-2 mt-2"><input id="ng-url" class="fld flex-1" dir="ltr" placeholder="https://police-uav-sim.lovable.app"><button id="ng-url-save" class="adm-btn">שמור</button></div>
+        <div id="ng-url-st" class="mt-1"></div>
+      </details>
+    </div>
+  </div>
+  <div id="modal-auth" class="fixed inset-0 z-[72] bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl w-full max-w-md p-5 space-y-3">
+      <div id="au-note" class="hidden text-xs rounded-lg p-2" style="background:#78350f55;border:1px solid #f59e0b88;color:#fde68a"></div><div class="flex gap-2"><button id="au-tab-in" class="au-tab on">התחברות</button><button id="au-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
+      <div id="au-in" class="space-y-2">
+        <label class="au-l">מספר אישי או מייל<input id="au-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">סיסמה<input id="au-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label><label class="flex items-center gap-2 text-xs text-slate-400" id="au-rem-l"><input id="au-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
+      </div>
+      <div id="au-reg" class="space-y-2 hidden">
+        <label class="au-l">שם מלא<input id="rg-name" class="fld w-full" autocomplete="name"></label>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">יחידה<input id="rg-unit" class="fld w-full"></label><label class="au-l">מספר אישי<input id="rg-num" class="fld w-full" dir="ltr" inputmode="numeric"></label></div>
+        <label class="au-l">מייל אזרחי<input id="rg-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה (6 תווים לפחות)<input id="rg-pw" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="rg-pw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
+      </div>
+      <div id="au-err" class="text-rose-400 text-xs min-h-4"></div>
+      <div class="flex gap-2"><button data-close="modal-auth" class="flex-1 adm-btn text-center">ביטול</button><button id="au-ok" class="flex-1 adm-btn go text-center">כניסה</button></div>
+    </div>
+  </div>
+  <div id="modal-pilot" class="fixed inset-0 z-[72] bg-slate-950/90 hidden items-start justify-center p-3 sm:p-6 overflow-y-auto">
+    <div id="pl-sheet" class="pl-sheet w-full max-w-4xl my-auto"></div>
+  </div>
+  <div id="modal-scn" class="fixed inset-0 bg-slate-950/95 hidden items-stretch justify-center p-2 sm:p-4" dir="rtl" style="z-index:68;background:rgba(2,6,23,.96)">
+    <div class="w-full max-w-7xl flex flex-col gap-2 text-sm" style="width:100%;max-width:1400px;display:flex;flex-direction:column">
+      <div class="flex flex-wrap items-center gap-2"><b class="text-lg text-white">📋 עורך תרחיש</b><input id="se-name" class="fld flex-1 min-w-[200px] font-bold" placeholder="שם התרחיש"><label class="flex items-center gap-1 text-slate-300"><input type="checkbox" id="se-pub"> מפורסם למטיסים</label><button id="se-undo" class="adm-btn" title="ביטול (Ctrl+Z)">↶</button><button id="se-redo" class="adm-btn" title="חזרה (Ctrl+Y)">↷</button><button id="se-try" class="adm-btn">▶ נסה עכשיו</button><button id="se-save" class="adm-btn go">שמור</button><button data-close="modal-scn" class="adm-btn">סגור</button></div>
+      <div class="flex-1 min-h-0 grid gap-2" style="grid-template-columns:minmax(0,1fr) 380px;width:100%">
+        <div class="flex flex-col gap-2 min-h-0" style="display:flex;flex-direction:column">
+          <div id="se-tools" class="flex flex-wrap gap-1"></div>
+          <div class="relative flex-1 min-h-[300px] rounded-xl overflow-hidden border border-slate-700"><canvas id="se-map-c" width="1100" height="760" class="w-full h-full block" style="cursor:crosshair"></canvas><div class="absolute top-2 left-2 flex gap-1" style="z-index:2"><button id="se-top" class="se-tool" title="תצלום מבט על חי של המפה עם כל העצמים, או מפה סכמטית">🛰 מבט על</button><button id="se-obl" class="se-tool" title="תצלומים אלכסוניים של האזור מארבעת כיווני השמיים">🧭 מבט אלכסוני</button></div></div>
+        </div>
+        <div class="flex flex-col gap-2 min-h-0 overflow-y-auto pl-1" style="display:flex;flex-direction:column">
+          <div class="flex gap-1 items-center text-xs"><select id="se-tpl" class="fld flex-1"></select><button id="se-tpl-go" class="adm-btn go">טען תבנית</button></div>
+          <textarea id="se-brief" class="fld w-full text-xs" rows="2" placeholder="תדריך למטיס (יוצג בתחילת התרחיש)"></textarea>
+          <div class="grid grid-cols-2 gap-1 text-xs">
+            <label>מפה<select id="se-map" class="fld w-full"></select></label>
+            <label>רחפן<select id="se-drone" class="fld w-full"></select></label>
+            <div id="se-isr" class="col-span-2 hidden"><label>מיקום בישראל<select id="se-city" class="fld w-full"></select></label></div>
+            <label>מזג אוויר<select id="se-wx" class="fld w-full"></select></label>
+            <label>שעה <input id="se-hour" type="number" min="0" max="23" class="fld w-full" dir="ltr"></label>
+            <label>כיוון רוח° <input id="se-wdir" type="number" min="0" max="359" class="fld w-full" dir="ltr"></label>
+            <label>רוח (kn) <input id="se-wkn" type="number" min="0" max="40" class="fld w-full" dir="ltr"></label>
+            <label>משבים (kn) <input id="se-wg" type="number" min="0" max="30" class="fld w-full" dir="ltr"></label>
+            <label>מגבלת זמן (דק׳, 0=ללא) <input id="se-tl" type="number" min="0" max="60" class="fld w-full" dir="ltr"></label>
+            <label class="col-span-2">גובה מרבי מותר (מ׳) <input id="se-alt" type="number" min="10" max="500" class="fld w-full" dir="ltr"></label>
+          </div>
+          <div id="se-info" class="se-info"></div>
+          <div class="font-bold text-slate-200">שלבי המשימה <span class="text-[10px] text-slate-500 font-normal">· Delete = מחיקה · Ctrl+D = שכפול · חצים = הזזה עדינה</span></div>
+          <div id="se-steps" class="space-y-1"></div>
+          <div class="font-bold text-slate-200">תקלות מתוכננות</div>
+          <div class="flex flex-wrap gap-1 text-xs"><select id="se-ev-emg" class="fld"></select><select id="se-ev-at" class="fld"><option value="step">בתחילת</option><option value="time">אחרי זמן</option></select><select id="se-ev-step" class="fld"></select><input id="se-ev-sec" type="number" value="60" min="5" max="900" class="fld w-16 hidden" dir="ltr"><button id="se-ev-add" class="adm-btn go">הוסף</button></div>
+          <div id="se-evs" class="space-y-1"></div>
+          <div class="text-xs text-slate-400">אזורים אסורים לטיסה: <b id="se-nfz-n">0</b> · בחר את הכלי ⛔ ולחץ על המפה (לחיצה על אזור קיים מוחקת אותו)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="modal-pin" class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="dji-card rounded-2xl w-72 p-5 space-y-3 text-center">
+      <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold">כניסה לאזור מנהל</h3>
+      <input id="pin-input" type="password" inputmode="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" class="fld w-full text-center text-xl tracking-[0.5em] font-mono uppercase" dir="ltr" placeholder="•••••">
+      <div id="pin-err" class="text-rose-400 text-xs h-4"></div>
+      <div class="flex gap-2"><button data-close="modal-pin" class="flex-1 adm-btn text-center">ביטול</button><button id="pin-ok" class="flex-1 adm-btn go text-center">כניסה</button></div>
+      <p class="text-[10px] text-slate-500">קוד מנהל יומי (5 תווים) · מתחלף בחצות · מוצג למדריך באפליקציית המדריך ובשרת המדור</p>
+    </div>
+  </div>
+
+  <div id="admin" class="fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-sm hidden overflow-y-auto p-3 sm:p-6 text-sm">
+    <div class="adm-wrap mx-auto">
+      <div class="adm-head"><span class="adm-ico" style="--ic:#38bdf8"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/></svg></span><div class="flex-1 min-w-0"><h2 class="text-lg font-extrabold leading-6">דשבורד מנהל</h2><div class="text-[11px] text-slate-400">בקרת מדריך · לחיצה על כותרת פותחת או סוגרת</div></div><span id="adm-live" class="px-3 py-1.5 rounded-xl bg-slate-800 font-mono text-xs" dir="ltr"></span><button id="adm-close" class="adm-btn go">חזרה לסימולטור (Esc)</button></div>
+      <div class="adm-tools"><button type="button" class="adm-btn" data-secall="1">פתח הכל</button><button type="button" class="adm-btn" data-secall="0">סגור הכל</button></div>
+      <details class="adm-sec" data-sec="emg" open>
+        <summary><span class="adm-ico" style="--ic:#fb7185"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="adm-st"><b>מצבי חירום</b><small>הפעלה מיידית לחניך · מנוע לכשל · השהיה</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <div class="flex justify-end -mt-1"><button id="adm-clear" class="adm-btn">נקה הכל</button></div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-2" id="adm-emg"></div>
+          <div class="flex items-center gap-2 text-xs text-slate-400"><span>מנוע לכשל:</span><select id="adm-motor" class="fld"><option value="0">1 (קדמי שמאלי)</option><option value="1">2 (קדמי ימני)</option><option value="2">3 (אחורי שמאלי)</option><option value="3">4 (אחורי ימני)</option></select><span>השהיה:</span><select id="adm-delay" class="fld"><option value="0">מיידי</option><option value="5">5 שניות</option><option value="15">15 שניות</option><option value="30">30 שניות</option><option value="rnd">אקראי (5–60 שניות)</option></select></div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="tel">
+        <summary><span class="adm-ico" style="--ic:#38bdf8"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="adm-st"><b>מצב רחפן חי</b><small>טלמטריה בזמן אמת</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <div id="adm-telemetry" class="font-mono text-xs leading-6" dir="ltr"></div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="wind">
+        <summary><span class="adm-ico" style="--ic:#7dd3fc"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg></span><span class="adm-st"><b>רוח</b><small>כיוון, עוצמה, משבים · רוח קבועה במבחן המיון</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <span class="text-[11px] text-slate-500">משפיע מיד, גם באמצע טיסה · הערכים הם רוח מטאורולוגית בגובה 10 מ׳ (כמו בתחזית)</span>
+          <div class="flex flex-wrap gap-1.5" id="wind-presets">
+            <button type="button" data-wp="calm" class="wp-btn">שקט</button><button type="button" data-wp="light" class="wp-btn">קלה</button><button type="button" data-wp="mod" class="wp-btn">בינונית</button><button type="button" data-wp="fresh" class="wp-btn">חזקה</button><button type="button" data-wp="strong" class="wp-btn">סוערת</button><button type="button" data-wp="limit" class="wp-btn" title="מהירות הרוח המרבית שהרחפן הנבחר עומד בה לפי היצרן">בגבול הרחפן</button><button type="button" data-wp="over" class="wp-btn" title="מעל מגבלת היצרן: הרחפן לא יצליח להחזיק מקום">מעל הגבול</button>
+          </div>
+          <div id="wind-live" class="text-xs rounded-lg bg-slate-900/70 border border-slate-700/60 px-2 py-1.5 leading-5" dir="rtl"></div>
+        <div class="grid grid-cols-[1fr_110px] gap-4 items-center">
+        <div class="space-y-3">
+          <label class="block"><span class="text-slate-400">כיוון רוח (מאיפה נושבת): <b id="wind-dir-v" class="text-sky-300">⁦270°⁩</b></span><input id="wind-dir" type="range" min="0" max="359" value="270" class="w-full"></label>
+          <label class="block"><span class="text-slate-400">מהירות רוח ממוצעת: <b id="wind-spd-v" class="text-sky-300">8</b> kn</span><input id="wind-spd" type="range" min="0" max="40" step="1" value="8" class="w-full"></label>
+          <label class="block"><span class="text-slate-400">משבים (תוספת עד): <b id="wind-gust-v" class="text-sky-300">6</b> kn</span><input id="wind-gust" type="range" min="0" max="30" step="1" value="6" class="w-full"></label>
+          <label class="block"><span class="text-slate-400">שונות כיוון: ⁦<b id="wind-var-v" class="text-sky-300">20</b>°⁩</span><input id="wind-var" type="range" min="0" max="90" value="20" class="w-full"></label>
+          <label class="flex items-center justify-between"><span>רוח משתנה לאורך זמן (סחיפת כיוון ועוצמה)</span><input id="wind-drift" type="checkbox" checked></label>
+          <label class="flex items-center justify-between"><span>גרדיאנט רוח לפי גובה (חלשה ליד הקרקע, חזקה למעלה)</span><input id="wind-shear" type="checkbox" checked></label>
+          <label class="flex items-center justify-between gap-2"><span>מערבולות (טורבולנציה)</span><select id="wind-turb" class="fld"><option value="auto">לפי השטח (מומלץ)</option><option value="low">נמוכה</option><option value="high">גבוהה</option><option value="off">ללא</option></select></label>
+          <label class="flex items-center justify-between"><span>זרמים עולים ויורדים (תרמיקה ביום חם, מדרונות)</span><input id="wind-therm" type="checkbox" checked></label>
+          <label class="flex items-center justify-between"><span>טורבולנציה בצד המוגן של מבנים</span><input id="wind-wake" type="checkbox" checked></label>
+          <label class="flex items-center justify-between"><span>נדנוד הכלי במשבים</span><input id="wind-sway" type="checkbox" checked></label>
+        </div>
+        <div class="text-center"><svg id="wind-dial" viewBox="-55 -55 110 110" class="w-[110px] cursor-pointer" style="touch-action:none"><circle r="50" fill="#0f172a" stroke="#334155"/><text y="-38" text-anchor="middle" fill="#94a3b8" font-size="11">N</text><text y="46" text-anchor="middle" fill="#94a3b8" font-size="11">S</text><text x="42" y="4" text-anchor="middle" fill="#94a3b8" font-size="11">E</text><text x="-42" y="4" text-anchor="middle" fill="#94a3b8" font-size="11">W</text><g id="wind-arrow"><path d="M0 -34 L0 30 M-8 18 L0 30 L8 18" stroke="#38bdf8" stroke-width="4" fill="none"/><circle cy="-36" r="5" fill="#f59e0b"/></g></svg><div class="text-[10px] text-slate-500 leading-3 mt-1">לחץ או גרור:<br>מאיפה הרוח נושבת</div></div>
+      </div>
+        <div class="border-t border-slate-700/60 pt-2">            <label id="hub-scrwind-wrap"  style="display:flex;align-items:center;gap:8px;font-family:Heebo;font-weight:700;color:#e2e8f0;font-size:14px">💨 רוח קבועה במבחן המיון:
+              <input id="hub-scrwind" type="range" min="0" max="25" step="1" value="5" dir="ltr" style="width:140px;accent-color:#0ea5e9">
+              <b id="hub-scrwind-v" dir="ltr" style="min-width:52px;color:#7dd3fc">10 kn</b></label><div class="text-[11px] text-slate-500 mt-1">במבחן המיון הרוח קבועה לפי הערך הזה (במקום ההגדרות שלמעלה) ומוחזרת בסיום המבחן. במשימה 2 (ייצוב ב-ATTI) עוצמת הרוח נבחרת בסליידר שעל מסך הטיסה.</div></div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="mgmt">
+        <summary><span class="adm-ico" style="--ic:#fbbf24"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5z"/></svg></span><span class="adm-st"><b>ניהול רחפן וסביבה</b><small>סוללה, תיקון, החזרה, החלפת רחפן, מצב כפוי</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <label class="block">סוללה: <b id="adm-batt-v">100</b>%<input id="adm-batt" type="range" min="0" max="100" value="100" class="w-full"></label>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="adm-btn" data-adm="repair">🔧 תיקון מלא</button><button class="adm-btn" data-adm="home">🏠 החזר למנחת</button>
+            <button class="adm-btn" data-adm="land">🛬 כפה נחיתה</button><button class="adm-btn" data-adm="rth">↩ כפה RTH</button>
+            <button class="adm-btn" data-adm="kill">⛔ עצירת מנועים</button><button class="adm-btn" data-adm="env">🌦 מזג אוויר ורוח</button>
+          </div>
+          <label class="block">החלף רחפן<select id="adm-drone" class="fld w-full"><option value="m300">Matrice 300 RTK</option><option value="m400">Matrice 400</option><option value="m30">Matrice 30T</option><option value="g3">Sentinel G3</option><option value="m4t">Matrice 4T</option><option value="evo4n">Autel EVO Max 4N</option><option value="mavic3t">Mavic 3T</option><option value="avata2">Avata 2</option><option value="fc100">FlyCart 100</option></select></label>
+          <label class="block">גרסת Avata 2 (מרענן את הדף)<select id="adm-avata-var" class="fld w-full" onchange="localStorage.setItem('avataVariant', this.value); location.reload();"><option value="1">1 · מגינים עבים</option><option value="2">2 · דק ורחב</option><option value="3">3 · כלוב גבוה וכתפיים חזקות</option></select></label>
+          <label class="block">מצב טיסה כפוי<select id="adm-mode" class="fld w-full"><option value="">ללא</option><option value="ATTI">ATTI</option><option value="N">N</option><option value="S">S</option></select></label>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="lim">
+        <summary><span class="adm-ico" style="--ic:#34d399"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="adm-st"><b>הגבלות ואל-כשל</b><small>גובה, גדר, RTH, סוללה, חישת מכשולים, ניקוד</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <label class="flex justify-between items-center gap-2">גובה מרבי (m)<input id="adm-maxalt" type="number" class="fld w-24" value="120"></label>
+          <label class="flex justify-between items-center gap-2">רדיוס גדר (m)<input id="adm-fence" type="number" class="fld w-24" value="500"></label>
+          <label class="flex justify-between items-center gap-2">גובה RTH (m)<input id="adm-rthalt" type="number" class="fld w-24" value="40"></label>
+          <label class="flex justify-between items-center gap-2">פעולה באובדן קשר<select id="adm-fs" class="fld"><option value="rth">חזרה הביתה</option><option value="land">נחיתה</option><option value="hover">ריחוף</option></select></label>
+          <label class="flex justify-between items-center gap-2">אזהרת סוללה נמוכה (%)<input id="adm-lowb" type="number" class="fld w-24" value="30"></label>
+          <label class="flex justify-between items-center gap-2">RTH סוללה (%)<input id="adm-rthb" type="number" class="fld w-24" value="20"></label>
+          <label class="flex justify-between items-center gap-2">חישה ובלימת מכשולים<input id="adm-oa" type="checkbox" checked></label>
+          <label class="flex justify-between items-center gap-2">ניקוד והערכה במשימות<input id="adm-score" type="checkbox" checked></label>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="pil">
+        <summary><span class="adm-ico" style="--ic:#a78bfa"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.5c2 .7 3 2.8 3 5.5"/></svg></span><span class="adm-st"><b>מטיסים, קורסים והקצאות</b><small>קורסים, מטיסים רשומים, הקצאת חירומים</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <span class="text-[11px] text-slate-500">הנתונים נשמרים בדפדפן של מחשב זה</span>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div class="space-y-2">
+            <div class="font-bold text-slate-300">קורסים</div>
+            <div class="flex gap-2"><input id="cr-name" class="fld flex-1" placeholder="שם הקורס, למשל: קורס מטיסים 12"><button id="cr-add" class="adm-btn go">פתח קורס</button></div>
+            <div id="cr-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="font-bold text-slate-300">מטיסים רשומים</div>
+            <input id="pl-q" class="fld w-full" placeholder="חיפוש לפי שם, יחידה או מספר">
+            <div id="pl-list" class="space-y-1 max-h-80 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="font-bold text-slate-300">הקצאת חירום למטיס או לקורס</div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="as-emg" class="fld col-span-2"></select>
+              <select id="as-scope" class="fld"><option value="user">למטיס יחיד</option><option value="course">לכל הקורס</option></select>
+              <select id="as-target" class="fld"></select>
+              <select id="as-delay" class="fld"><option value="10">10 שנ׳ אחרי ההמראה</option><option value="30" selected>30 שנ׳ אחרי ההמראה</option><option value="60">דקה אחרי ההמראה</option><option value="120">2 דק׳ אחרי ההמראה</option><option value="rnd">זמן אקראי (10–60 שנ׳)</option></select>
+              <select id="as-rep" class="fld"><option value="once">פעם אחת לכל מטיס</option><option value="every">בכל טיסה</option></select>
+            </div>
+            <button id="as-add" class="adm-btn go w-full text-center">הקצה חירום</button>
+            <div id="as-list" class="space-y-1 max-h-56 overflow-y-auto"></div>
+          </div>
+        </div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="acc">
+        <summary><span class="adm-ico" style="--ic:#f472b6"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>הרשאות — מפות, משימות ותרחישים</summary>
+        <div class="adm-body space-y-2">
+          <div class="text-[11px] text-slate-400">כל המפות, המשימות והתרחישים נעולים למטיסים עד שתפתח אותם. בחר למי לפתוח (לכולם, לקורס או למטיס) וסמן מה פתוח לו. המטיס רואה בעמדה רק מה שפתוח לו או לקורס שלו.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="ac-scope" class="fld"><option value="course">לקורס</option><option value="user">למטיס יחיד</option><option value="all">לכל המטיסים</option></select><select id="ac-target" class="fld"></select></div>
+          <div id="ac-grid"></div>
+          <label class="flex items-center gap-2 text-xs" style="color:#fbbf24"><input type="checkbox" id="ac-instr"> מצב מנהל בעמדה זו — הכול פתוח עד סגירת דשבורד המנהל (נדלק אוטומטית בכניסת מנהל)</label>
+          <label class="flex items-center gap-2 text-xs" style="color:#f87171"><input type="checkbox" id="ac-perm"> עמדת מנהל קבועה — הכול פתוח תמיד במחשב הזה (לא לסמן במחשבי מטיסים)</label>
+          <div class="font-bold text-slate-300 text-xs">מה פתוח כרגע</div>
+          <div id="ac-list" class="space-y-1" style="max-height:240px;overflow-y:auto"></div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="scn">
+        <summary><span class="adm-ico" style="--ic:#22d3ee"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="adm-st"><b>עורך משימות ותרחישים</b><small>בניית תרחישים · יצירה אוטומטית · תוצאות המטיסים</small></span><svg class="adm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-3">
+          <div class="flex flex-wrap gap-2"><button id="scn-new" class="adm-btn go">+ תרחיש חדש</button><button id="scn-exp" class="adm-btn">⬇ ייצוא</button><label class="adm-btn cursor-pointer">⬆ ייבוא<input id="scn-imp" type="file" accept=".json" class="hidden"></label></div>
+          <div class="p-2 rounded-xl space-y-2" style="background:#0b1220;border:1px solid #1e293b">
+            <div class="font-bold text-slate-300">🎲 יצירת תרחישים אוטומטית</div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label>כמות <input id="sg-n" type="number" min="1" max="30" value="6" class="fld w-14 text-center" dir="ltr"></label>
+              <label>רמה <select id="sg-d" class="fld"><option value="1">1 · בסיסי</option><option value="2" selected>2 · בינוני</option><option value="3">3 · מתקדם (תקלות, מזג אוויר)</option></select></label>
+              <span>מפות:</span><span id="sg-maps" class="flex flex-wrap gap-1"></span>
+              <button id="sg-go" class="adm-btn go">צור</button>
+            </div>
+            <div class="text-[11px] text-slate-500">סוגים: סיור ותצפית · חיפוש והצלה בתרמית · מעקב ותיעוד עם אזור אסור · תרגול חירום · נחיתה מבצעית · הטלת ערכת חילוץ. כל תרחיש נשמר בספרייה וניתן לעריכה.</div>
+          </div>
+          <div class="font-bold text-slate-300">ספריית התרחישים <span class="text-[11px] text-slate-500 font-normal">· "מפורסם" = מופיע למטיסים תחת "📋 תרחישים"</span></div>
+          <div id="scn-list" class="space-y-1 max-h-80 overflow-y-auto"></div>
+          <div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-300">📊 תוצאות המטיסים</span><select id="scn-res-f" class="fld text-xs"></select><input id="scn-res-q" class="fld text-xs w-36" placeholder="חיפוש מטיס"></div>
+          <div id="scn-res" class="max-h-96 overflow-y-auto bg-slate-950/60 rounded-lg p-2"></div>
+          <div class="text-[11px] text-slate-500">לחיצה על שורה מציגה את פירוט השלבים. בחיבור לשרת המרכזי התרחישים המפורסמים מגיעים לכל המטיסים, והתוצאות שלהם מופיעות גם בפאנל הניהול המרכזי.</div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="app">
+        <summary><span class="adm-ico" style="--ic:#f472b6"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></span><span class="adm-st"><b>מראה הרחפנים</b><small>צבע G3 · נורות ניווט</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <span class="text-[11px] text-slate-500">חל על כל המטיסים במחשב הזה · התמונות בתפריט הראשי מתעדכנות</span>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block">צבע Sentinel G3<select id="ap-g3" class="fld w-full mt-1"></select></label>
+          <label class="block">מראה נורות הניווט<select id="ap-led" class="fld w-full mt-1"></select></label>
+        </div>
+        </div>
+      </details>
+      <details class="adm-sec" data-sec="log">
+        <summary><span class="adm-ico" style="--ic:#c4b5fd"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><span class="adm-st"><b>יומן ותוצאות</b><small>יומן אירועים, תוצאות מבחני מיון, קוד מנהל</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="adm-body space-y-2">
+          <div id="adm-events" class="text-xs h-40 overflow-y-auto space-y-1 bg-slate-950/60 rounded-lg p-2"></div>
+          <div id="adm-log" class="text-xs h-28 overflow-y-auto bg-slate-950/60 rounded-lg p-2"></div>
+          <h3 class="font-extrabold text-sky-300">🎖 תוצאות מבחני מיון</h3>
+          <div id="adm-screen" class="text-xs max-h-72 overflow-y-auto bg-slate-950/60 rounded-lg p-2"></div>
+          <div class="flex gap-2 items-center"><span class="text-[11px] text-slate-400">קוד המנהל מתחלף כל יום ומוצג רק למדריך (אפליקציית המדריך / שרת המדור)</span><button id="adm-clrlog" class="adm-btn">נקה יומן</button></div>
+        </div>
+      </details>
+    </div>
+  </div>
+  <script src="f/textures.0de8fa1b75.js" charset="utf-8"></script>
+<script src="f/models.0a78361407.js" charset="utf-8"></script>
+<script src="f/fc100.1a1705eaf2.js" charset="utf-8"></script>
+<script src="f/people.6dab62b129.js" charset="utf-8"></script>
+<script src="f/animals.68338b64b4.js" charset="utf-8"></script>
+<script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
+<script src="f/app.9c28e062c3.js" charset="utf-8"></script>
+<div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
+<style id="ui-polish">
+/* ===== UI polish (menus, HUD, graphics dialog) ===== */
+:root { --ui-ok: #22c55e; --ui-warn: #f59e0b; --ui-bad: #ef4444; --ui-txt2: #c3cedb; }
+@keyframes uiFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes uiPop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+
+/* 11: short transitions - menus, dialogs, panels (no layout cost) */
+.dji-card { animation: uiPop .18s ease; }
+#hub-overlay:not(.hidden) > div { animation: uiFade .25s ease; }
+.mg-grid.on, .gfx-pane.on { animation: uiFade .18s ease; }
+.hub-card, .map-btn, .hub-tool, .p2-lbtn, .p2-ic, .adm-btn { transition: transform .15s, background-color .15s, border-color .15s, box-shadow .15s, color .15s, opacity .15s; }
+@media (prefers-reduced-motion: reduce) { .dji-card, #hub-overlay > div, .mg-grid.on, .gfx-pane.on { animation: none; } }
+
+/* 12: readability - secondary text was too dark on dark */
+.text-slate-400, .text-slate-500 { color: var(--ui-txt2) !important; }
+.hub-cams { color: #b6c2d1; } .hub-desc { color: #e2e8f0; }
+#modal-gfx .text-xs, #modal-gfx .fld { font-size: 13px; }
+.hub-mdesc { color: #d3dce8 !important; }
+
+/* 4: hub background and title legibility */
+#hub-overlay::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 16, .45), rgba(5, 9, 16, .12) 40%, rgba(5, 9, 16, .35)); pointer-events: none; z-index: 0; }
+#hub-overlay > div { position: relative; z-index: 1; }
+.hub-title { text-shadow: 0 2px 22px #050910, 0 0 3px #050910; }
+.hub-fly { opacity: .82; }
+
+/* 1: mission groups as tabs + cards */
+.mg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mg-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 12px; font: 800 15px Rubik, Heebo, sans-serif; color: #dbe4ef; background: rgba(30, 41, 59, .7); border: 1px solid rgba(148, 163, 184, .25); cursor: pointer; }
+.mg-tab:hover { background: rgba(51, 65, 85, .85); }
+.mg-tab.on { background: #0ea5e9; color: #04111c; border-color: #38bdf8; box-shadow: 0 6px 18px -8px #0ea5e9; }
+.mg-tab small { font-weight: 700; opacity: .8; font-size: 12px; background: rgba(0, 0, 0, .22); border-radius: 999px; padding: 1px 8px; }
+.mg-tab.cur:not(.on) { border-color: #38bdf8; color: #7dd3fc; }
+.mg-grid { display: none; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: 100%; }
+.mg-grid.on { display: grid; }
+.mg-grid .map-btn { width: 100%; justify-content: flex-start; text-align: start; min-height: 56px; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.25; }
+.mg-grid .map-btn .ico { width: 22px; height: 22px; }
+.mg-grid .map-btn:hover:not([data-lock="1"]) { transform: translateY(-2px); box-shadow: 0 8px 20px -10px #0ea5e9; }
+
+/* 2: locked buttons - clearly "locked", not "broken" */
+[data-lock="1"] { opacity: 1 !important; filter: none !important; border: 1px dashed rgba(250, 204, 21, .6) !important; background: rgba(30, 41, 59, .55) !important; color: #d3dce8 !important; cursor: pointer; }
+[data-lock="1"]::after { content: '🔒'; margin-inline-start: auto; padding-inline-start: 8px; font-size: 15px; opacity: 1; filter: none; }
+[data-lock="1"] .ico { opacity: .6; }
+
+/* 3: drone cards - the last flown drone is highlighted */
+.hub-card { position: relative; }
+.hub-card.sel { border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 14px 34px -14px var(--c); }
+.hub-card.sel::after { content: 'הרחפן האחרון שלך'; position: absolute; top: 10px; left: 10px; background: var(--c); color: #04111c; font: 800 12px Heebo, sans-serif; padding: 3px 10px; border-radius: 999px; z-index: 2; }
+.hub-card:hover { box-shadow: 0 16px 36px -14px var(--c); }
+.hub-go { letter-spacing: .01em; }
+.hub-chips span { border: 1px solid rgba(148, 163, 184, .22); }
+
+/* 5: minimal HUD (toggle: the ◐ button in the top bar, or the ` key) */
+body.hud-min .p2-left, body.hud-min .p2-views, body.hud-min .p2-lenstabs, body.hud-min .p2-expo, body.hud-min .p2-rightcol .p2-lbtn:not(#btn-pv), body.hud-min #drop-chip { display: none !important; }
+body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
+#ui-min { display: inline-flex; align-items: center; opacity: .85; } #ui-min.on { color: #38bdf8; opacity: 1; }
+
+/* 7: UI scale (90-150%) and a larger minimum hit area for the HUD buttons */
+.p2-lbtn { min-width: 44px; min-height: 44px; }
+.p2-ic { min-width: 36px; min-height: 36px; }
+
+/* 8: one warning language: green = OK, amber = caution, red = alert */
+.p2-warnnum.zero { background: rgba(34, 197, 94, .25); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, .6); }
+.p2-warnnum.warn { background: var(--ui-warn); color: #111; }
+.p2-warnnum.err { background: var(--ui-bad); color: #fff; animation: uiBlink 1s steps(2) infinite; }
+@keyframes uiBlink { 50% { opacity: .55; } }
+.p2-warntxt.ok, .p2-status.ok { --c: var(--ui-ok); } .p2-warntxt.err { background: var(--ui-bad); }
+.p2-status { text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+
+/* 9: graphics dialog with tabs */
+.gfx-tabs { display: flex; gap: 6px; border-bottom: 1px solid rgba(148, 163, 184, .2); padding-bottom: 8px; }
+.gfx-tab { flex: 1; padding: 8px 6px; border-radius: 10px; font: 800 14px Rubik, Heebo, sans-serif; color: #cbd5e1; background: rgba(30, 41, 59, .6); border: 1px solid rgba(148, 163, 184, .2); cursor: pointer; }
+.gfx-tab.on { background: #0ea5e9; color: #04111c; border-color: #38bdf8; }
+.gfx-pane { display: none; }
+.gfx-pane + .gfx-pane.on { border-top: 1px dashed rgba(148, 163, 184, .25); padding-top: 10px; } .gfx-pane.on { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.gfx-pane .col-span-full { grid-column: 1 / -1; }
+#gfx-sum { background: rgba(14, 165, 233, .1); border: 1px solid rgba(14, 165, 233, .35); border-radius: 10px; padding: 8px 12px; color: #bae6fd; font-size: 13px; font-weight: 700; }
+</style>
+<script id="ui-polish-js">
+/* ===== UI polish: DOM-only helpers (no dependency on the simulator's internals) ===== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
+
+  // 1 + 2: mission buttons grouped into tabs, locked buttons explained
+  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['אימוני הטסה', ['dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
+  function buildMissionTabs() {
+    const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient') { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
+    const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
+    GROUPS.forEach(([title, ids], gi) => {
+      const g = document.createElement('div'); g.className = 'mg-grid'; ids.forEach(id => { const b = btns.find(x => x.dataset.mission === id); if (b) { g.appendChild(b); used.add(b); } });
+      btns.filter(b => !used.has(b) && gi === GROUPS.length - 1).forEach(b => { g.appendChild(b); used.add(b); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'mg-tab'; t.innerHTML = title + '<small>' + g.children.length + '</small>'; t.addEventListener('click', () => show(gi));
+      tabs.appendChild(t); tabEls.push(t); grids.push(g);
+    });
+    { const adm = document.createElement('button'); adm.type = 'button'; adm.className = 'mg-tab'; adm.style.cssText = 'margin-inline-start:auto;border-color:#f59e0b;color:#fcd34d'; adm.innerHTML = '🔐 כלי מדריך'; adm.addEventListener('click', () => window.admTools && window.admTools()); tabs.appendChild(adm); }
+    host.appendChild(tabs); grids.forEach(g => host.appendChild(g));
+    function curGroup() { const i = grids.findIndex(g => [...g.children].some(b => /bg-sky-500/.test(b.className))); return i < 0 ? 0 : i; }
+    function show(i) { grids.forEach((g, k) => { g.classList.toggle('on', k === i); tabEls[k].classList.toggle('on', k === i); }); mark(); }
+    function mark() { const c = curGroup(); tabEls.forEach((t, k) => t.classList.toggle('cur', k === c)); }
+    show(curGroup());
+    new MutationObserver(mark).observe(host, { attributes: true, attributeFilter: ['class'], subtree: true });
+  }
+  function lockTips() {
+    const hub = $('hub-overlay'); if (!hub) return;
+    const tip = () => hub.querySelectorAll('[data-lock="1"]').forEach(b => { if (!b.title) b.title = 'נעול — התחבר או הירשם כדי לפתוח'; });
+    new MutationObserver(tip).observe(hub, { attributes: true, attributeFilter: ['data-lock'], subtree: true }); tip();
+  }
+
+  // 3: highlight the drone flown last
+  function lastDrone() {
+    const cards = $('hub-cards'); if (!cards) return;
+    const mark = () => { const id = LS.get('ui_last_drone'); cards.querySelectorAll('.hub-card').forEach(c => c.classList.toggle('sel', !!id && !!c.querySelector('[data-launch="' + id + '"]'))); };
+    new MutationObserver(mark).observe(cards, { childList: true }); mark();
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-launch]'); if (b && b.dataset.lock !== '1') LS.set('ui_last_drone', b.dataset.launch); }, true);
+  }
+
+  // 5: minimal HUD
+  function minHud() {
+    const right = document.querySelector('.p2-right'); if (!right || $('ui-min')) return;
+    const b = document.createElement('button'); b.className = 'p2-ic'; b.id = 'ui-min'; b.type = 'button'; b.title = 'מצב מינימלי — מסתיר כפתורים צדדיים [Shift+`]'; b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v16" opacity=".6"/></svg>'; right.insertBefore(b, $('p2-adm') || right.firstChild);
+    const set = on => { document.body.classList.toggle('hud-min', on); b.classList.toggle('on', on); LS.set('ui_min', on ? '1' : '0'); };
+    b.addEventListener('click', () => set(!document.body.classList.contains('hud-min')));
+    document.addEventListener('keydown', e => { if (e.code === 'Backquote' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { set(!document.body.classList.contains('hud-min')); e.preventDefault(); } });
+    set(LS.get('ui_min') === '1');
+  }
+
+  // 7: interface scale
+  function uiScale() {
+    const apply = v => { v = +v || 1;
+      // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
+      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) ho.style.zoom = '';
+      [$('hud'), hc].forEach(e => { if (e) e.style.zoom = v === 1 ? '' : v; }); LS.set('ui_scale', v); };
+    apply(LS.get('ui_scale') || 1); return apply;
+  }
+
+  // 8: warning badge colour follows the state (0 = green, caution = amber, alert = red)
+  function warnBadge() {
+    const n = $('p2-warnnum'), t = $('p2-warntxt'); if (!n || !t) return;
+    const upd = () => { const v = parseInt(n.textContent, 10) || 0, err = t.classList.contains('err'); n.classList.toggle('zero', v === 0 && !err); n.classList.toggle('err', err); n.classList.toggle('warn', v > 0 && !err); };
+    new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true }); new MutationObserver(upd).observe(t, { attributes: true, attributeFilter: ['class'] }); upd();
+  }
+
+  // 9: graphics dialog in three tabs with a live summary
+  function gfxTabs(applyScale) {
+    const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
+    const L = id => { const e = $(id); return e && (e.closest('label') || e); };
+    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
+    const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
+    const els = panes.map(([title, ids], i) => {
+      const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'gfx-tab'; t.textContent = title; t.addEventListener('click', () => sel(i)); tabs.appendChild(t); return [t, p];
+    });
+    const lab = document.createElement('label'); lab.className = 'space-y-1'; lab.innerHTML = '<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>';
+    els[0][1].appendChild(lab); const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
+    // "הכל": every setting on one page
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'gfx-tab'; all.textContent = 'הכל'; all.addEventListener('click', () => sel(-1)); tabs.appendChild(all);
+    function sel(i) { els.forEach(([t, p], k) => { t.classList.toggle('on', i === -1 || k === i); p.classList.toggle('on', i === -1 || k === i); }); all.classList.toggle('on', i === -1); LS.set('ui_gfx_tab', i); }
+    const note = [...card.children].find(c => c.tagName === 'P'), anchor = note || card.lastElementChild;
+    card.insertBefore(sum, anchor); card.insertBefore(tabs, anchor); els.forEach(([, p]) => card.insertBefore(p, anchor)); sel(Math.max(-1, Math.min(2, parseInt(LS.get('ui_gfx_tab'), 10) || 0)));
+    [...card.querySelectorAll(':scope > .grid')].forEach(g => { if (!g.children.length) g.remove(); });
+    const txt = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent : ''; };
+    const upd = () => { sum.textContent = 'רזולוציה: ' + txt('gfx-res') + ' · צללים: ' + txt('gfx-shadow') + ' · טווח ראייה: ' + txt('gfx-view') + ' · דינמית: ' + ($('gfx-dyn') && $('gfx-dyn').checked ? 'פעילה' : 'כבויה'); };
+    card.addEventListener('change', upd); new MutationObserver(upd).observe(m, { attributes: true, attributeFilter: ['class'] }); upd();
+  }
+
+  function init() {
+    once(() => { const ap = uiScale(); once(minHud); once(warnBadge); once(() => gfxTabs(ap)); });
+    once(lockTips); once(lastDrone);
+    let n = 0; const iv = setInterval(() => { once(buildMissionTabs); if (($('hub-mbtns') && $('hub-mbtns').dataset.mg) || ++n > 60) clearInterval(iv); }, 150);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<style id="ideas-a11y-settings">
+:focus-visible{outline:2px solid #ffb02e!important;outline-offset:2px!important;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>
+(function(){
+  // ---- settings export / import (preferences only: no logbook, PIN, keys, server tokens)
+  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs)|dji_dbhist)/;
+  var KEEP=/^(dji_|ui_|avataVariant)/;
+  function collect(){var o={},i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(KEEP.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k);}return o;}
+  function toast(t){try{if(typeof logEvent==='function'){logEvent(t);return;}}catch(e){}alert(t);}
+  function exp(){
+    var data={app:'PoliceUAVSimulator',kind:'settings',v:1,date:new Date().toISOString(),items:collect()};
+    var b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='uav-sim-settings.json';document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+    toast('ההגדרות יוצאו ('+Object.keys(data.items).length+' פריטים)');
+  }
+  function imp(){
+    var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+    inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
+      r.onload=function(){try{var d=JSON.parse(r.result);
+        if(!d||d.kind!=='settings'||!d.items)throw 0;var n=0;
+        Object.keys(d.items).forEach(function(k){if(KEEP.test(k)&&!SKIP.test(k)&&typeof d.items[k]==='string'){localStorage.setItem(k,d.items[k]);n++;}});
+        toast('יובאו '+n+' הגדרות. טוען מחדש…');setTimeout(function(){location.reload();},900);
+      }catch(e){toast('קובץ הגדרות לא תקין');}};
+      r.readAsText(f);};
+    inp.click();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="cfgexp"],[data-act="cfgimp"]');if(!b)return;
+    e.stopPropagation();var m=document.getElementById('menu');if(m)m.classList.add('hidden');
+    b.getAttribute('data-act')==='cfgexp'?exp():imp();
+  },true);
+  window.uavSettingsExport=exp;window.uavSettingsImport=imp;
+
+  // ---- keyboard / screen-reader accessibility
+  var SEL='[data-act],[data-launch],[data-lock],.hub-card,.ax-vs,.card[onclick],div[onclick],span[onclick],li[onclick]';
+  function scan(root){
+    (root||document).querySelectorAll(SEL).forEach(function(el){
+      if(el.tagName==='BUTTON'||el.tagName==='A'||el.tagName==='INPUT'||el.tagName==='SELECT')return;
+      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+      if(!el.hasAttribute('role'))el.setAttribute('role','button');
+      el.setAttribute('data-a11y','1');
+    });
+    document.querySelectorAll('[id^="modal-"]').forEach(function(m){
+      if(!m.hasAttribute('role')){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');}
+      if(!m.hasAttribute('aria-label')){var t=m.querySelector('h1,h2,h3,b');if(t&&t.textContent)m.setAttribute('aria-label',t.textContent.trim().slice(0,60));}
+    });
+    document.querySelectorAll('button').forEach(function(b){
+      if(!b.hasAttribute('aria-label')&&!b.textContent.replace(/[\s\u200f]/g,'')&&b.title)b.setAttribute('aria-label',b.title);
+    });
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Tab'&&!window.__a11yScanned){window.__a11yScanned=1;scan();}
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('data-a11y')){e.preventDefault();t.click();}
+  },true);
+  setTimeout(scan,2500);
+  document.addEventListener('focusin',function(e){if(!window.__a11yScanned){window.__a11yScanned=1;scan();}},true);
+})();
+</script>
+<style id="ui-trial-a">
+/* ===== TRIAL A "זירה": game-style hub skin. CSS transform/opacity only, no blur / backdrop-filter ===== */
+#hub-overlay{--p:min(.0625vw,.1111vh);--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
+#hub-overlay:not(.hidden){display:block;padding:0;background:#07090e;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-behavior:auto}
+#hub-overlay::before,#hub-more,#hub-overlay .hub-head{display:none!important}
+#hub-overlay>.max-w-6xl{display:none!important}
+#hub-overlay:not(.hidden){overflow:hidden}
+#ax{position:fixed;inset:0;z-index:1;overflow:hidden;font-family:Heebo,sans-serif}
+#ax .ax-bg{position:absolute;inset:0;background:
+ linear-gradient(115deg,transparent 0 38%,rgba(255,138,31,.16) 38% 52%,transparent 52%),
+ linear-gradient(115deg,transparent 0 62%,rgba(34,200,255,.14) 62% 78%,transparent 78%),
+ repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 26px),
+ radial-gradient(ellipse at 50% 55%,#1b2740 0,#0b1018 55%,#05070b 100%)}
+#ax .ax-bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+#ax .ax-top{position:absolute;top:0;inset-inline:0;height:calc(var(--p)*64);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--p)*36);z-index:6;background:linear-gradient(#000a,transparent)}
+#ax .ax-logo{font:800 calc(var(--p)*22) Rubik,Heebo;white-space:nowrap}#ax .ax-logo b{color:var(--y)}
+#ax .hub-tools{gap:calc(var(--p)*8);flex-wrap:nowrap}
+#ax .hub-tool{border-radius:0;transform:skewX(-12deg);background:#0008!important;border:1px solid #fff3!important;font-size:calc(var(--p)*13);padding:calc(var(--p)*6) calc(var(--p)*11);white-space:nowrap}
+#ax .hub-tool>*{transform:skewX(12deg)}#ax .hub-tool:hover{background:var(--o)!important;color:#1a0d00!important}
+#ax .big{position:absolute;font:800 italic calc(var(--p)*330)/1 'Roboto Condensed';color:transparent;-webkit-text-stroke:3px rgba(255,255,255,.12);white-space:nowrap;direction:ltr;letter-spacing:-6px;text-transform:uppercase;pointer-events:none}
+#ax .big.a{left:calc(var(--p)*-20);top:calc(var(--p)*120)}#ax .big.b{left:calc(var(--p)*60);top:calc(var(--p)*380);-webkit-text-stroke-color:rgba(255,138,31,.18)}
+#ax .ax-hero{position:absolute;pointer-events:none;width:calc(var(--p)*1080);left:calc(var(--p)*0);top:calc(var(--p)*130)}
+#ax .ax-hero.t{width:calc(var(--p)*960);left:calc(var(--p)*60);top:calc(var(--p)*190)}
+#ax .ax-name{position:absolute;right:calc(var(--p)*60);top:calc(var(--p)*84);z-index:4;text-align:right}
+#ax .ax-name h1{font:800 italic calc(var(--p)*84)/1 'Roboto Condensed';direction:ltr;text-transform:uppercase}
+#ax .ax-name p{font:700 calc(var(--p)*20) Heebo;color:var(--y);letter-spacing:2px}
+#ax .ax-menu{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*204);display:flex;flex-direction:column;gap:calc(var(--p)*12);width:calc(var(--p)*430);z-index:4}
+#ax .mb{display:flex;align-items:center;height:calc(var(--p)*74);padding:0 calc(var(--p)*28);font:800 calc(var(--p)*30) Rubik,Heebo;color:#fff;background:linear-gradient(90deg,#10182a,#1a2640);border-right:calc(var(--p)*8) solid #3c4a68;transform:skewX(-12deg);transition:transform .1s,background .1s;cursor:pointer;text-align:right}
+#ax .mb>*{transform:skewX(12deg)}#ax .mb small{margin-inline-start:auto;font:500 calc(var(--p)*14) Heebo;color:#9fb0cc}
+#ax .mb:hover,#ax .mb.act{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-right-color:#fff;transform:skewX(-12deg) translateX(calc(var(--p)*-14))}
+#ax .mb:hover small,#ax .mb.act small{color:#4a2800}#ax .mb.ex{border-right-color:var(--r)}
+#ax .ax-vs{position:absolute;bottom:calc(var(--p)*34);right:calc(var(--p)*56);display:flex;width:calc(var(--p)*1050);height:calc(var(--p)*104);z-index:4}
+#ax .ax-vs>div{flex:1;min-width:0;background:#0c1220e6;border-top:3px solid var(--c);padding:0 calc(var(--p)*22);display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+#ax .ax-vs>div:nth-child(2){border-color:var(--o)}#ax .ax-vs>div:nth-child(3){border-color:var(--y)}
+#ax .ax-vs label{font:600 calc(var(--p)*13) Heebo;color:#8ea0c0;letter-spacing:1px}
+#ax .ax-vs b{font:800 calc(var(--p)*24) Rubik,Heebo;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ax .ax-go{position:absolute;left:calc(var(--p)*56);bottom:calc(var(--p)*34);width:calc(var(--p)*300);height:calc(var(--p)*104);z-index:5;background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*38) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer;transition:transform .1s}
+#ax .ax-go>span{display:inline-block;transform:skewX(12deg)}#ax .ax-go:hover{transform:skewX(-12deg) scale(1.04)}
+/* below the fold: mission + drone sections in the same language */
+.ax-back{display:inline-block;margin:0 0 14px;padding:8px 22px;background:#18233c;border-right:6px solid #5b6c8f;transform:skewX(-12deg);font:800 16px Rubik,Heebo;color:#fff;cursor:pointer}
+.ax-back:hover{background:var(--o);color:#1a0d00}
+#hub-overlay .hub-panel{background:#0b1220;border:0;border-top:3px solid var(--o);border-radius:0}
+#hub-overlay .hub-num{border-radius:0;background:var(--y);transform:skewX(-12deg)}
+#hub-overlay .hub-label{font-style:italic;font-weight:800;font-size:22px}
+#hub-overlay .map-btn{border-radius:0;border:0;background:#16213a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);padding:10px 22px}
+#hub-overlay .map-btn.bg-sky-500{background:var(--o)!important;color:#1a0d00!important}
+#hub-overlay .map-btn:hover:not([data-lock="1"]){transform:translateY(-2px);box-shadow:none;background:#2a3a5c}
+#hub-overlay .hub-card{border-radius:0;border:2px solid #2a3a5c;background:linear-gradient(160deg,#16213a,#0d1424);box-shadow:none;border-right:6px solid var(--c)}
+#hub-overlay .hub-card:hover{transform:translateY(-4px);box-shadow:none;border-color:var(--c)}
+#hub-overlay .hub-card.sel{box-shadow:none;border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}
+#hub-overlay .hub-img{background:linear-gradient(#27406a,#0f1829)}
+#hub-overlay .hub-go{border-radius:0;transform:skewX(-8deg);font-style:italic}
+#hub-overlay .hub-go:hover{filter:none;transform:skewX(-8deg) scale(1.03)}
+/* modals (graphics, environment, ...): no blur, same language */
+[id^=modal-]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(5,7,12,.88)!important}
+[id^=modal-]>div{border-radius:0!important;border:0!important;border-top:3px solid #ff8a1f!important;background:linear-gradient(160deg,#121b30,#0b1220)!important;box-shadow:none!important}
+[id^=modal-] h2,[id^=modal-] h3{font-family:Rubik,Heebo,sans-serif;font-style:italic;font-weight:800}
+[id^=modal-] .fld,[id^=modal-] .adm-btn,[id^=modal-] button{border-radius:0}
+[id^=modal-] .adm-btn{background:#16213a;border:1px solid #2a3a5c;transition:background .1s,transform .1s}
+[id^=modal-] .adm-btn:hover{background:#ff8a1f;color:#1a0d00;transform:translateY(-1px)}
+.gfx-tab{border-radius:0!important;transform:skewX(-10deg);background:#16213a!important;border:0!important}
+.gfx-tab.on{background:#ff8a1f!important;color:#1a0d00!important}
+
+/* ===== screens (hub / mission / drone / settings) ===== */
+#ax .axs{position:absolute;inset:0;opacity:0;transform:translateX(-24px);pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out;visibility:hidden}
+#ax .axs.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+#ax .h2{position:absolute;top:calc(var(--p)*84);right:calc(var(--p)*56);font:800 italic calc(var(--p)*54) 'Roboto Condensed';direction:ltr;z-index:3}
+#ax .h2 span{font:800 calc(var(--p)*44) Rubik,Heebo;color:var(--y);font-style:normal;margin-left:calc(var(--p)*14);direction:rtl}
+#ax .back{position:absolute;top:calc(var(--p)*92);left:calc(var(--p)*56);z-index:5;width:calc(var(--p)*200);height:calc(var(--p)*54);font:800 calc(var(--p)*20) Rubik,Heebo;color:#fff;background:#18233c;border-right:calc(var(--p)*8) solid #5b6c8f;transform:skewX(-12deg);cursor:pointer;transition:background .1s}
+#ax .back>span{display:inline-block;transform:skewX(12deg)}#ax .back:hover{background:var(--o);color:#1a0d00}
+/* mission screen: the original panel (all logic intact) */
+/* drone screen */
+#ax-d .ax-hero{left:calc(var(--p)*40);top:calc(var(--p)*150);width:calc(var(--p)*900)}
+#ax-d .stats{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*170);width:calc(var(--p)*480);z-index:4}
+#ax-d .stats h2{font:800 italic calc(var(--p)*64)/1 'Roboto Condensed';direction:ltr;text-align:right;text-transform:uppercase}
+#ax-d .tag{display:inline-block;background:var(--o);color:#1a0d00;font:800 calc(var(--p)*14) Heebo;padding:3px 12px;transform:skewX(-12deg);margin:calc(var(--p)*8) 0 calc(var(--p)*14)}
+#ax-d .desc{font:500 calc(var(--p)*17)/1.6 Heebo;color:#c9d6ee;margin-bottom:calc(var(--p)*12)}
+#ax-d .chips{display:flex;flex-wrap:wrap;gap:calc(var(--p)*8);margin-bottom:calc(var(--p)*10)}
+#ax-d .chips span{background:#16213a;border-right:3px solid var(--c);padding:calc(var(--p)*5) calc(var(--p)*12);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff}
+#ax-d .cams{font:500 calc(var(--p)*14) Heebo;color:#8ea0c0;margin-bottom:calc(var(--p)*16)}
+#ax-d .okb{width:100%;height:calc(var(--p)*84);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*30) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-d .okb>span{display:inline-block;transform:skewX(12deg)}#ax-d .okb:hover{transform:skewX(-12deg) scale(1.03)}
+#ax-d .tiles{position:absolute;left:calc(var(--p)*56);right:calc(var(--p)*56);bottom:calc(var(--p)*34);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(var(--p)*8);z-index:4}
+#ax-d .tile{position:relative;height:calc(var(--p)*118);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
+#ax-d .tile:hover{transform:skewX(-8deg) translateY(-4px)}
+#ax-d .tile.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}#ax-d .tile.lock{opacity:.6}
+#ax-d .tile img{position:absolute;left:4%;width:92%;top:4%;height:calc(92% - calc(var(--p)*26));object-fit:contain;transform:skewX(8deg)}
+#ax-d .tile span{position:absolute;bottom:0;inset-inline:0;font:800 calc(var(--p)*13) Rubik,Heebo;background:#000a;text-align:center;padding:calc(var(--p)*4) 0;transform:skewX(8deg);white-space:nowrap;overflow:hidden}
+/* settings screen */
+#ax-s .set{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*600);display:flex;flex-direction:column;gap:calc(var(--p)*12);z-index:3}
+#ax-s .srow{display:flex;align-items:center;justify-content:space-between;height:calc(var(--p)*66);padding:0 calc(var(--p)*26);background:#111b30;border-right:calc(var(--p)*6) solid #3c4a68;transform:skewX(-10deg);font:700 calc(var(--p)*22) Heebo;color:#fff;cursor:pointer;text-align:right;transition:background .1s}
+#ax-s .srow>*{transform:skewX(10deg)}#ax-s .srow:hover{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-color:#fff}
+#ax-s .srow b{font:800 calc(var(--p)*18) Heebo;color:var(--c)}#ax-s .srow:hover b{color:#4a2800}
+#ax-s .srow input{width:calc(var(--p)*220);accent-color:var(--c);cursor:pointer}
+#ax-s .pv{position:absolute;left:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*760);height:calc(var(--p)*480);background:linear-gradient(#27406a,#0f1829 70%);border-top:3px solid var(--c);overflow:hidden}
+#ax-s .pv img{position:absolute;width:calc(var(--p)*760);left:0;top:calc(var(--p)*30)}
+#ax-s .pv i{position:absolute;bottom:calc(var(--p)*14);right:calc(var(--p)*18);font:700 calc(var(--p)*15) Heebo;color:#9fb0cc;font-style:normal}
+#ax-m .okm{position:absolute;left:calc(var(--p)*56);bottom:calc(var(--p)*34);z-index:5;width:calc(var(--p)*280);height:calc(var(--p)*72);background:linear-gradient(135deg,var(--r),#ff7a2f);font:800 calc(var(--p)*28) Rubik,Heebo;color:#fff;transform:skewX(-12deg);cursor:pointer}
+#ax-m .okm>span{display:inline-block;transform:skewX(12deg)}#ax-m .okm:hover{transform:skewX(-12deg) scale(1.03)}
+#ax .back.bk2{top:auto;bottom:calc(var(--p)*34);left:auto;right:calc(var(--p)*56);width:calc(var(--p)*240);height:calc(var(--p)*64)}
+#ax-m .h2s{top:calc(var(--p)*500);font-size:calc(var(--p)*38)}#ax-m .h2s span{font-size:calc(var(--p)*32)}
+#ax-m .mgrid{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);display:grid;grid-template-columns:repeat(3,calc(var(--p)*230));gap:calc(var(--p)*14);z-index:3}
+#ax-m .mmap{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*580);display:grid;grid-template-columns:repeat(5,calc(var(--p)*138));gap:calc(var(--p)*10);z-index:3}
+#ax-m .mt{position:relative;height:calc(var(--p)*130);padding:calc(var(--p)*22);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
+#ax-m .mt>*{transform:skewX(8deg)}#ax-m .mt:hover{transform:skewX(-8deg) translateY(-4px)}
+#ax-m .mt.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}
+#ax-m .mt.sel:after{content:"";position:absolute;inset:6px;border:2px solid var(--y);opacity:.35}
+#ax-m .mt.lock{opacity:.55}
+#ax-m .mt h3{position:relative;font:800 calc(var(--p)*24) Rubik,Heebo}#ax-m .mt p{position:relative;font:500 calc(var(--p)*14) Heebo;color:#9fb0cc;margin-top:4px}
+#ax-m .mt i{position:absolute;top:calc(var(--p)*8);left:calc(var(--p)*12);font:800 italic calc(var(--p)*44) 'Roboto Condensed';color:#ffffff22}
+#ax-m .mt.mp{height:calc(var(--p)*150);padding:calc(var(--p)*16)}#ax-m .mt.mp h3{font-size:calc(var(--p)*18)}
+#ax-m .brief{position:absolute;left:calc(var(--p)*56);top:calc(var(--p)*190);width:calc(var(--p)*520);bottom:calc(var(--p)*150);background:#0b1220e6;border-top:3px solid var(--o);padding:calc(var(--p)*24);z-index:3;overflow-y:auto;scrollbar-width:thin}
+#ax-m .brief h4{font:800 calc(var(--p)*28) Rubik,Heebo;color:var(--y)}
+#ax-m .brief .bt{display:block;font:800 calc(var(--p)*22) Rubik,Heebo;margin-top:calc(var(--p)*8)}
+#ax-m .brief .bd{font:500 calc(var(--p)*16)/1.6 Heebo;color:#c9d6ee;margin:calc(var(--p)*6) 0 calc(var(--p)*12)}
+#ax-m .ml{padding:calc(var(--p)*9) calc(var(--p)*14);margin-bottom:calc(var(--p)*6);background:#16213a;border-right:4px solid #3c4a68;font:700 calc(var(--p)*16) Heebo;cursor:pointer;transition:background .08s}
+#ax-m .ml:hover{background:#22304e}#ax-m .ml.sel{background:linear-gradient(90deg,var(--o),#ffb347);color:#1a0d00;border-right-color:#fff}#ax-m .ml.lock{opacity:.55}
+#ax-m .bx>*{margin-top:calc(var(--p)*10)}#ax-m .bx .fld,#ax-m .bx select,#ax-m .bx input{color:#e2e8f0;background:#16213a;border:1px solid #2a3a5c;border-radius:0}
+#ax-d .kit:empty{display:none}#ax-d .kit{margin-bottom:calc(var(--p)*16)}
+#ax-d .kit .hub-kit{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--p)*12);height:calc(var(--p)*58);padding:0 calc(var(--p)*22);margin:0;background:#16213a;border-right:calc(var(--p)*6) solid var(--o);transform:skewX(-10deg);font:800 calc(var(--p)*19) Heebo;color:#fff}
+#ax-d .kit .hub-kit>*{transform:skewX(10deg)}#ax-d .kit .hub-kit span:last-child{order:-1}
+#ax-d .kit .hub-kit .sw{width:calc(var(--p)*52);height:calc(var(--p)*26);border-radius:0}#ax-d .kit .hub-kit .sw::after{border-radius:0;width:calc(var(--p)*20);height:calc(var(--p)*20);top:calc(var(--p)*3);right:calc(var(--p)*3)}
+#ax-d .kit .hub-kit input:checked+.sw::after{right:calc(var(--p)*29)}
+#ax-d .tile img{filter:drop-shadow(0 0 calc(var(--p)*2) #5ab4ffd0) drop-shadow(0 0 calc(var(--p)*7) #3a8cff70)}
+#ax-d .ax-live{position:absolute;pointer-events:none;left:calc(var(--p)*40);top:calc(var(--p)*150);width:calc(var(--p)*900);height:calc(var(--p)*555);opacity:0;transition:opacity .25s}#ax-d .ax-hero{transition:opacity .25s}
+.mb .ic{margin-inline-start:auto;display:flex;width:calc(var(--p)*30);height:calc(var(--p)*30);color:#9fb0cc}.mb .ic svg{width:100%;height:100%}.mb:hover .ic,#ax .mb.act .ic{color:#4a2800}
+
+/* ===== in-game menus (☰ menu + settings windows): same look as the main menu ===== */
+#menu.ig{width:290px;padding:0 0 8px;border-radius:0!important;border:0;border-top:3px solid #ff8a1f;background:linear-gradient(160deg,#121b30,#0b1220)!important;box-shadow:0 10px 30px #0008}
+#menu.ig .ig-t{font:800 italic 17px Rubik,Heebo;color:#fff;padding:12px 16px 6px;letter-spacing:.01em}
+#menu.ig .ig-s{padding:2px 0 4px;border-top:1px solid #ffffff10}
+#menu.ig .ig-h{font:700 11px Rubik,Heebo;color:#ff8a1f;padding:8px 16px 3px;letter-spacing:.06em}
+#menu.ig button{display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:0;border-right:3px solid transparent;font:600 14px Heebo;color:#e6ecf7;transition:background .08s}
+#menu.ig button:hover{background:linear-gradient(90deg,transparent,#ff8a1f2e);border-right-color:#ff8a1f}
+#menu.ig .ig-i{display:flex;width:18px;height:18px;flex:none;color:#9fb0cc}#menu.ig .ig-i svg{width:100%;height:100%}
+#menu.ig button:hover .ig-i{color:#ffb347}
+#menu.ig kbd{margin-inline-start:auto;font:600 10px 'Roboto Condensed',Heebo;color:#9fb0cc;border:1px solid #2a3a5c;background:#0d1526;padding:1px 6px}
+#menu.ig button[data-act=admin]{color:#fca5a5!important}
+[id^=modal-] h3{color:#fff!important;font-size:19px!important;letter-spacing:.01em}
+[id^=modal-]>div{padding:20px 22px!important}
+[id^=modal-] .fld,[id^=modal-] select{background:#0d1526!important;border:1px solid #2a3a5c!important;border-radius:0!important;color:#e6ecf7}
+[id^=modal-] .fld:focus,[id^=modal-] select:focus{outline:none;border-color:#ff8a1f!important}
+[id^=modal-] label>span.text-slate-400,[id^=modal-] label.text-slate-400,[id^=modal-] .text-slate-400{color:#8fa0bd!important}
+[id^=modal-] .text-sky-300{color:#ffb347!important}
+[id^=modal-] input[type=range],[id^=modal-] input[type=checkbox]{accent-color:#ff8a1f}
+[id^=modal-] .bg-sky-500,[id^=modal-] #btn-rc-dji{background:linear-gradient(90deg,#ff8a1f,#ffb347)!important;color:#1a0d00!important;border-radius:0!important;padding-left:22px!important;padding-right:22px!important}
+[id^=modal-] .rounded-xl,[id^=modal-] .rounded-lg,[id^=modal-] [style*="border-radius:12px"],[id^=modal-] [style*="border-radius:10px"]{border-radius:0!important}
+[id^=modal-] .bg-emerald-700,[id^=modal-] .bg-slate-700{background:#16213a!important;border:1px solid #2a3a5c;border-radius:0!important}
+[id^=modal-] .bg-emerald-700:hover,[id^=modal-] .bg-slate-700:hover{background:#1f2d4c!important}
+[id^=modal-] [data-close]{transition:color .1s}
+[id^=modal-] .ig-sec{font:700 11px Rubik,Heebo;color:#ff8a1f;letter-spacing:.06em;margin-bottom:-4px}
+#gfx-sum{background:#0d1526!important;border:1px solid #2a3a5c!important;border-radius:0!important;color:#9fb0cc!important}
+#gfx-diag{background:transparent!important;border:1px dashed #2a3a5c!important;color:#9fb0cc}
+/* selection marks on the main-menu screens */
+.mt.sel::before,#ax-d .tile.sel::before{content:"";position:absolute;top:calc(var(--p)*8);left:calc(var(--p)*10);width:calc(var(--p)*26);height:calc(var(--p)*26);background:var(--y) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a0d00' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/72% no-repeat;transform:skewX(8deg);z-index:5;box-shadow:0 0 0 2px #0008}
+.ml{position:relative}.ml.sel::after{content:"";position:absolute;left:calc(var(--p)*12);top:50%;width:calc(var(--p)*20);height:calc(var(--p)*20);margin-top:calc(var(--p)*-10);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a0d00' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/100% no-repeat}
+#ax-s .srow b.on::before{content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:.35em;vertical-align:-.1em;background:#3ddc84;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/100% no-repeat}
+#ax-s .srow b.on{color:#3ddc84}#ax-s .srow b.off{color:#8fa0bd}
+.mt.sel::before{top:auto;bottom:calc(var(--p)*10)}
+/* software update in the top bar */
+#ax-upd{position:relative}#ax-upd .ax-updb svg{width:17px;height:17px}
+#ax-upd .ax-updp{display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:300px;padding:14px 16px;background:linear-gradient(160deg,#121b30,#0b1220);border-top:3px solid #ff8a1f;box-shadow:0 10px 30px #0009;z-index:20;font:500 13px Heebo;color:#e6ecf7}
+#ax-upd.open .ax-updp{display:block}#ax-upd.open .ax-updb{border-color:#ff8a1f}
+#ax-upd #upd-box>span:first-child{display:block;font:700 11px Rubik,Heebo;color:#ff8a1f;letter-spacing:.06em;margin-bottom:6px}
+#ax-upd .adm-btn{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border:0;border-radius:0;font-weight:800;padding:4px 12px}
+#ax-upd input[type=checkbox]{accent-color:#ff8a1f}
+
+/* emergency menu: active emergencies stay red, as before the skin (Guy 2026-12-16) */
+#modal-emg .adm-btn.on{background:#7f1d1d;border-color:#ef4444;color:#fecaca}#modal-emg .adm-btn.on:hover{background:#991b1b;color:#fff}
+
+/* main-menu summary (אזור טיסה / משימה / רחפן): lift a little on hover (Guy 2026-12-16) */
+#ax .ax-vs>div{transition:transform .15s ease-out,background .15s}#ax .ax-vs>div:hover{transform:translateY(-6px);background:#121b30f0}
+/* FlyCart variant switch on the drone-select screen (winch / lifting system) */
+#ax-d .kit .hub-kit.fcvar{margin-top:calc(var(--p)*10)}
+#ax-d .kit .fcvar .seg{display:flex;gap:calc(var(--p)*6)}
+#ax-d .kit .fcvar .seg button{font:700 calc(var(--p)*15) Heebo;color:#c6d2ea;background:#0c1220;border:1px solid #2a3a5c;padding:calc(var(--p)*6) calc(var(--p)*12);cursor:pointer;border-radius:0;transition:background .12s}
+#ax-d .kit .fcvar .seg button:hover{background:#22304e;color:#fff}
+#ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border-color:#ffb347}
+</style>
+<script src="f/hubart.1f8b5ff15f.js" charset="utf-8" id="ui-trial-a-js"></script>
+</body>
+</html>

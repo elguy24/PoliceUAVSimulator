@@ -19219,19 +19219,25 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const d = Array.isArray(days) && days.find(x => x && x.date === ilDay());
       if (!d || !d.salt || !d.h) return { ok: false, msg: 'אין חיבור לשרת המדור ואין קוד שמור להיום. התחבר לרשת ונסה שוב.' };
       try {
-        const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
-        const h = pinHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: pinUnhex(d.salt), iterations: +d.iter || 100000 }, k, 256));
+        let x = new TextEncoder().encode(code), h = '';
+        for (let i = 0; i < Math.min(64, Math.max(1, +d.rounds || 1)); i++) {   // round 2+ takes the hex of the previous round as its password
+          const k = await crypto.subtle.importKey('raw', x, 'PBKDF2', false, ['deriveBits']);
+          h = pinHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: pinUnhex(d.salt), iterations: +d.iter || 100000 }, k, 256)); x = new TextEncoder().encode(h);
+        }
         return { ok: h === d.h };
       } catch (e) { return { ok: false, msg: 'בדיקת הקוד נכשלה' }; }
     }
-    window.dailyPinSync = async function () { try { const j = await NET.api('/api/daily-code/offline'); if (j && Array.isArray(j.days)) localStorage.setItem('dji_pin_days', JSON.stringify(j.days.slice(0, 14))); } catch (e) {} };
+    window.dailyPinSync = async function () { try { const j = await NET.api('/api/daily-code/offline'); if (j && Array.isArray(j.days)) { const t = ilDay(); localStorage.setItem('dji_pin_days', JSON.stringify(j.days.filter(x => x && x.date >= t).slice(0, 7))); } } catch (e) {} };
     function askPin(cb) { window._pinCb = typeof cb === 'function' ? cb : null; document.getElementById('pin-input').value = ''; document.getElementById('pin-err').textContent = ''; openModal('modal-pin'); setTimeout(() => document.getElementById('pin-input').focus(), 50); }
     let pinBusy = false;
     async function tryPin() {
       if (pinBusy) return; const code = document.getElementById('pin-input').value.trim().toUpperCase(), errEl = document.getElementById('pin-err');
       if (!/^[A-Z0-9]{5}$/.test(code)) { errEl.textContent = 'הקוד בן 5 תווים (אותיות באנגלית וספרות)'; playTone(220, 0.15); return; }
+      const lk = LS.get('dji_pin_lock', { n: 0, until: 0 }) || { n: 0, until: 0 };
+      if (lk.until > Date.now()) { errEl.textContent = `יותר מדי ניסיונות שגויים. נסה שוב בעוד ${Math.ceil((lk.until - Date.now()) / 60e3)} דק׳`; playTone(220, 0.15); return; }
       pinBusy = true; errEl.textContent = 'בודק…'; let r; try { r = await pinVerify(code); } finally { pinBusy = false; }
-      if (r.ok) { errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
+      if (!r.ok && !r.msg) { lk.n = (lk.n || 0) + 1; if (lk.n >= 5) { lk.n = 0; lk.until = Date.now() + 10 * 60e3; r.msg = 'קוד שגוי. בגלל 5 ניסיונות שגויים הכניסה נעולה ל-10 דקות'; logEvent('5 קודי מנהל שגויים — הכניסה ננעלה ל-10 דקות', 'warn'); } LS.set('dji_pin_lock', lk); }
+      if (r.ok) { LS.set('dji_pin_lock', { n: 0, until: 0 }); errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
       else { errEl.textContent = r.msg || 'קוד שגוי'; playTone(220, 0.15); }
     }
     document.getElementById('pin-ok').addEventListener('click', tryPin);
@@ -19312,6 +19318,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pUsers = () => LS.get('dji_sim_users', []), pCourses = () => LS.get('dji_sim_courses', []), pAssigns = () => LS.get('dji_sim_assign', []), pRecs = () => LS.get('dji_sim_recs', []);
+    const crsOf = uid => { const loc = pCourses().filter(c => (c.members || []).includes(uid)), m = LS.get('dji_sim_mycourses', null); if (m && m.uid === uid && Array.isArray(m.list)) m.list.forEach(c => { if (c && c.id && !loc.some(l => l.id === c.id)) loc.push({ ...c, members: [uid] }); }); return loc; };
     const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     let curUser = null; { let id = LS.get('dji_sim_cur', null); try { id = id || sessionStorage.getItem('dji_sim_cur'); } catch (e) {} curUser = pUsers().find(u => u.id === id) || null; }
     const pUid = () => curUser ? curUser.id : null;
@@ -19374,7 +19381,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function myAssigns(u = curUser) {
       if (!u) return [];
-      const myC = pCourses().filter(c => c.members.includes(u.id)).map(c => c.id);
+      const myC = crsOf(u.id).map(c => c.id);
       return pAssigns().filter(a => a.on !== false && (a.scope === 'user' ? a.target === u.id : myC.includes(a.target)) && !(a.rep === 'once' && (a.done || []).includes(u.id)));
     }
     function scheduleAssigned() {
@@ -19393,7 +19400,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const u = pUsers().find(x => x.id === id); if (!u) return;
       if (u.net && NET.isAdmin() && !openPilot._busy) { openPilot._busy = true; NET.loadRecs(id).finally(() => { openPilot(id, asAdmin); openPilot._busy = false; }); if (!NET.recsFor(id)) return; }
       const R = (u.net && NET.recsFor(id)) || pRecs().filter(r => r.u === id), F = R.filter(r => r.m === 'flight'), M = R.filter(r => r.m !== 'flight');
-      const crs = pCourses().filter(c => c.members.includes(id)).map(c => c.name);
+      const crs = crsOf(id).map(c => c.name);
       const totT = F.reduce((a, r) => a + (r.t || 0), 0), emgF = F.filter(r => r.emg && r.emg.length), emgOk = emgF.filter(r => !r.crash).length;
       const scored = M.filter(r => r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100);
       const avg = scored.length ? Math.round(scored.reduce((a, r) => a + r.s, 0) / scored.length) : null;
@@ -19510,7 +19517,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         us.push(lu); LS.set('dji_sim_users', us); setUser(lu);
         const ab = $('hub-net-admin'); if (ab) ab.classList.toggle('hidden', u.role !== 'admin');
         showToast(`שלום ${u.name} — מחובר לשרת המדור`);
-        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {}
+        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {}
       }
       function tab(m) {
         mode = m; $('ng-tab-in').classList.toggle('on', m === 'in'); $('ng-tab-reg').classList.toggle('on', m === 'reg');
@@ -19631,7 +19638,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function accOpen(k, i) {
       try {
         if (accAdmin()) return true;
-        const myC = curUser ? pCourses().filter(c => (c.members || []).includes(curUser.id)).map(c => c.id) : [];
+        const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
@@ -20429,10 +20436,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       q.strokeStyle = '#fff'; q.lineWidth = 1.5 * dpr; const xp = DB.t / T * GW; q.beginPath(); q.moveTo(xp, 0); q.lineTo(xp, GH); q.stroke();
     }
     window.flightDebrief = dbOpen;
-    function dbOffer() {   // after a mission: a button that opens the debrief, for 30 s
+    function dbOffer() {   // after a mission: ask the pilot whether to open the debrief; the choice stays on screen until he answers, flies again or returns to the hub
       if (REC.s.length < 8) return; let b = document.getElementById('db-offer');
-      if (!b) { b = document.createElement('button'); b.id = 'db-offer'; b.textContent = '📊 תחקיר טיסה וצפייה חוזרת'; b.style.cssText = 'position:fixed;left:18px;bottom:120px;z-index:57;padding:10px 16px;border-radius:12px;background:#0ea5e9;color:#04111c;border:0;font:800 15px Heebo,sans-serif;cursor:pointer;box-shadow:0 8px 24px #0008'; b.onclick = () => { b.style.display = 'none'; dbOpen(); }; document.body.appendChild(b); }
-      b.style.display = 'block'; clearTimeout(b._t); b._t = setTimeout(() => { b.style.display = 'none'; }, 30000);
+      if (!b) {
+        b = document.createElement('div'); b.id = 'db-offer'; b.setAttribute('role', 'dialog');
+        b.style.cssText = 'position:fixed;left:18px;bottom:120px;z-index:57;display:none;direction:rtl;width:min(330px,86vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 12px 32px #000a';
+        b.innerHTML = '<div style="font:800 16px Heebo,sans-serif;color:#7dd3fc">📊 לצפות בתחקיר הטיסה?</div><div style="font-size:13px;color:#94a3b8;margin:4px 0 12px;line-height:1.5">המסלול על המפה, האירועים בטיסה, גרפי גובה ומהירות, השוואה לטיסה הקודמת ולמוביל, וצפייה חוזרת בתלת־ממד.</div>'
+          + '<div style="display:flex;gap:8px"><button data-a="y" style="flex:1;padding:9px 12px;border-radius:11px;background:#0ea5e9;color:#04111c;border:0;font:800 14px Heebo,sans-serif;cursor:pointer">צפה בתחקיר</button><button data-a="n" style="padding:9px 14px;border-radius:11px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;font:700 14px Heebo,sans-serif;cursor:pointer">לא עכשיו</button></div>';
+        b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.style.display = 'none'; clearInterval(b._iv); if (t.dataset.a === 'y') dbOpen(); });
+        ['pointerdown', 'keydown'].forEach(k => b.addEventListener(k, e => e.stopPropagation()));
+        document.body.appendChild(b);
+      }
+      b.style.display = 'block'; b._rec = REC.id; clearInterval(b._iv);
+      b._iv = setInterval(() => { if (REC.id !== b._rec || REC.s.length < 8 || state.inHub || REP.on) { b.style.display = 'none'; clearInterval(b._iv); } }, 800);
     }
     document.addEventListener('keydown', e => { if (e.code === 'Escape' && REP.on) { e.stopImmediatePropagation(); e.preventDefault(); repStop(); } }, true);
     // ==================== photo mode (Guy's improvement list): the world pauses, the HUD hides, a free camera orbits the aircraft ====================
@@ -23520,10 +23536,11 @@ var qrcode = function() {
 
       // ---- data ----
       const isNetAdm = () => typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin();
-      const saveCourses = cs => { LS.set('dji_sim_courses', cs); try { refreshPilotsAdmin(); } catch (e) {} };
+      const saveCourses = cs => { LS.set('dji_sim_courses', cs); try { refreshPilotsAdmin(); } catch (e) {} CSYNC.soon(); };
       async function pullNet(force) {
         if (!isNetAdm() || (!force && Date.now() - netT < 30e3)) return false; netT = Date.now();
         try { await NET.syncUsers(true); } catch (e) {}
+        try { await CSYNC.sync(true); } catch (e) {}
         try {
           const fl = (await NET.api('/api/admin/flights?limit=500')).flights || [];
           netRecs = fl.map(f => { const sm = f.summary || {}, b = { u: 'n' + f.uid, un: f.name, ts: f.ts, d: f.drone, t: f.dur };
@@ -23551,6 +23568,152 @@ var qrcode = function() {
         return { cells, pct: Math.round(cells.filter(x => x === 'ok').length / req.length * 100) };
       }
       const hours = s => s >= 3600 ? (s / 3600).toFixed(1) + ' שע׳' : Math.round(s / 60) + ' דק׳';
+      // ---- shared courses: the server keeps one copy of every course, so every instructor sees it from any station and from the phone ----
+      // Server members are sim_users ids; on a station they are 'n'+id. Station-only pilots (no server account) stay on that station only.
+      // The station remembers what it last synced (dji_sim_courses_sync: id -> {h, upd}), so any local change, from any screen, is noticed by content.
+      const CSYNC = (() => {
+        const K = 'dji_sim_courses_sync', isN = m => /^n\d+$/.test(m);
+        let busy = false, last = 0, off = false, tmr = 0;
+        const shared = c => ({ name: String(c.name || '').slice(0, 80), start: c.start || '', end: c.end || '', desc: String(c.desc || '').slice(0, 500), req: (c.req || []).slice(0, 40), closed: !!c.closed, created: c.created || 0,
+          members: [...new Set((c.members || []).filter(isN).map(m => +m.slice(1)))].sort((a, b) => a - b) });
+        const hash = c => JSON.stringify(shared(c));
+        const fromSrv = (s, loc) => { const d = s.data || {}; return { id: s.id, name: d.name || '(ללא שם)', start: d.start || '', end: d.end || '', desc: d.desc || '', req: Array.isArray(d.req) ? d.req : [], closed: !!d.closed, created: d.created || s.updated,
+          members: [...(d.members || []).map(i => 'n' + i), ...((loc && loc.members) || []).filter(m => !isN(m))] }; };
+        async function sync(force) {
+          if (off || busy || !isNetAdm() || (!force && Date.now() - last < 20e3)) return false;
+          busy = true; last = Date.now(); let changed = false;
+          try {
+            let j; try { j = await NET.api('/api/admin/courses'); } catch (e) { if (e.status === 404) off = true; return false; }
+            const srv = new Map((j.courses || []).map(s => [s.id, s])), meta = LS.get(K, {}), loc = pCourses(), out = [];
+            for (const c of loc) {
+              const s = srv.get(c.id), m = meta[c.id], h = hash(c), mine = !m || m.h !== h;
+              if (s && s.deleted && (!mine || s.updated >= ((m && m.upd) || 0))) { delete meta[c.id]; changed = true; continue; }   // deleted by another instructor
+              if (s && !s.deleted && !mine && s.updated > m.upd) { const n = fromSrv(s, c); out.push(n); meta[c.id] = { h: hash(n), upd: s.updated }; changed = true; continue; }   // newer on the server
+              if (mine) {   // changed here (or never shared): send it
+                const upd = Math.max(Date.now(), s ? s.updated + 1 : 0);
+                try { const r = await NET.api('/api/admin/courses', { id: c.id, data: shared(c), updated: upd }); meta[c.id] = { h, upd: (r.course && r.course.updated) || upd }; }
+                catch (e) { if (e.status === 409 && e.info && e.info.course) { const n = fromSrv(e.info.course, c); out.push(n); meta[c.id] = { h: hash(n), upd: e.info.course.updated }; changed = true; continue; } }
+              }
+              out.push(c);
+            }
+            for (const s of srv.values()) {
+              if (s.deleted || loc.some(c => c.id === s.id)) continue;
+              if (meta[s.id]) { try { await NET.api(`/api/admin/courses/${encodeURIComponent(s.id)}/delete`, { updated: Date.now() }); } catch (e) {} delete meta[s.id]; }   // deleted on this station
+              else { const n = fromSrv(s, null); out.push(n); meta[s.id] = { h: hash(n), upd: s.updated }; changed = true; }   // new from another instructor
+            }
+            Object.keys(meta).forEach(id => { if (!out.some(c => c.id === id) && !srv.has(id)) delete meta[id]; });
+            LS.set(K, meta); if (changed) LS.set('dji_sim_courses', out);
+          } finally { busy = false; }
+          return changed;
+        }
+        const soon = () => { clearTimeout(tmr); tmr = setTimeout(() => sync(true).then(ch => { if (ch && root.classList.contains('on')) render(); }), 1200); };
+        return { sync, soon };
+      })();
+      // a pilot's own courses, from any station (read-only copy, never merged into the instructor's course list)
+      window.myCoursesSync = async function () {
+        try { if (!(NET.enabled && NET.user)) return; const j = await NET.api('/api/courses/mine'); if (j && Array.isArray(j.courses)) LS.set('dji_sim_mycourses', { uid: 'n' + NET.user.id, list: j.courses.slice(0, 50) }); } catch (e) {}
+      };
+
+      // ---- course report (print / PDF), Excel and certificates ----
+      const dStr = v => v ? new Date(v).toLocaleDateString('he-IL') : '';
+      function crsRows(c, R) {
+        const us = pUsers(), req = c.req || [];
+        return c.members.map(id => us.find(u => u.id === id)).filter(Boolean).map(u => {
+          const s = stats(u.id, R), p = progress(c, u.id, R), mine = R.filter(r => r.u === u.id && isMission(r));
+          const best = req.map(m => { const t = mine.filter(r => r.m === m && typeof r.s === 'number'); return t.length ? Math.max(...t.map(r => r.s)) : null; });
+          const done = p ? p.cells.filter(x => x === 'ok').length : 0;
+          const passDates = req.map(m => { const t = mine.filter(r => r.m === m && passed(r)); return t.length ? Math.min(...t.map(r => r.ts || 0)) : 0; });
+          return { u, s, p, best, done, grad: !!(req.length && done === req.length), gradAt: req.length && done === req.length ? Math.max(...passDates) : 0, attempts: mine.filter(r => req.includes(r.m)) };
+        });
+      }
+      const fontCss = () => { const st = [...document.querySelectorAll('style')].find(x => x.textContent.includes('@font-face') && x.textContent.includes('Heebo')); return st ? st.textContent : ''; };
+      function printHtml(title, body, landscape) {   // the station's print dialog: print, or "Save as PDF" / "Microsoft Print to PDF"
+        const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;top:0'; document.body.appendChild(f);
+        const d = f.contentDocument;
+        d.open(); d.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${fontCss()}
+          @page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+          body{font-family:Heebo,Arial,sans-serif;color:#0f172a;margin:0;font-size:12px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px}
+          .mut{color:#475569}.kp{display:flex;gap:10px;margin:12px 0}.kp div{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px}.kp b{display:block;font-size:20px}
+          table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:center}th{background:#e2e8f0;font-weight:700}td.l,th.l{text-align:right}
+          .ok{color:#047857;font-weight:800}.no{color:#b91c1c;font-weight:800}.na{color:#94a3b8}.g{background:#dcfce7}
+          .sig{display:flex;gap:40px;margin-top:36px}.sig div{flex:1;border-top:1px solid #0f172a;padding-top:4px;text-align:center}
+          .cert{page-break-after:always;height:180mm;border:3px double #1e3a5f;border-radius:6px;padding:16mm 18mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+          .cert:last-child{page-break-after:auto}.cert .t{font-size:34px;font-weight:800;color:#1e3a5f;margin-top:4mm}.cert .n{font-size:30px;font-weight:800;margin:6mm 0 2mm}
+          .cert .b{font-size:16px;line-height:1.7;max-width:210mm}.cert .ms{font-size:13px;color:#334155;margin-top:4mm}.cert .sig{width:100%;margin-top:auto}
+        </style></head><body>${body}</body></html>`); d.close();
+        const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { showToast('ההדפסה נכשלה: ' + e.message); } setTimeout(() => f.remove(), 60e3); };
+        (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 150));
+        return f;
+      }
+      const instrName = () => (NET.user && NET.user.role === 'admin' && NET.user.name) || '';
+      function crsReport(c) {
+        const R = recs(), rows = crsRows(c, R), req = c.req || [], st = cState(c)[1];
+        const grads = rows.filter(r => r.grad).length, avgP = rows.length && req.length ? Math.round(rows.reduce((a, r) => a + r.p.pct, 0) / rows.length) : null;
+        const body = `<h1>דוח קורס · ${esc(c.name)}</h1><div class="mut">${c.start ? 'מ-' + dStr(c.start) : ''}${c.end ? ' עד ' + dStr(c.end) : ''} · ${esc(st)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
+          <div class="mut">הופק ${new Date().toLocaleString('he-IL')}${instrName() ? ' · ע״י ' + esc(instrName()) : ''}</div>
+          <div class="kp"><div>מטיסים<b>${rows.length}</b></div><div>סיימו את הקורס<b>${req.length ? grads : '—'}</b></div><div>התקדמות ממוצעת<b>${avgP == null ? '—' : avgP + '%'}</b></div><div>שעות טיסה<b>${(rows.reduce((a, r) => a + r.s.secs, 0) / 3600).toFixed(1)}</b></div></div>
+          <h2>מצב המטיסים</h2><table><tr><th class="l">מטיס</th><th>יחידה</th>${req.map(m => `<th>${esc(MNAMES[m] || m)}</th>`).join('')}<th>התקדמות</th><th>טיסות</th><th>שעות</th><th>ציון ממוצע</th><th>סטטוס</th></tr>
+          ${rows.map(r => `<tr class="${r.grad ? 'g' : ''}"><td class="l"><b>${esc(r.u.name)}</b></td><td>${esc(r.u.unit || '')}</td>${req.map((m, i) => { const x = r.p.cells[i]; return `<td class="${x}">${x === 'ok' ? '✓' : x === 'no' ? '✗' : '·'}${r.best[i] != null ? ` <span class="mut">${r.best[i]}</span>` : ''}</td>`; }).join('')}
+            <td>${r.p ? r.p.pct + '%' : '—'}</td><td>${r.s.flights}</td><td>${(r.s.secs / 3600).toFixed(1)}</td><td>${r.s.avg == null ? '—' : r.s.avg}</td><td>${!req.length ? '—' : r.grad ? '<b class="ok">סיים</b>' : 'בתהליך'}</td></tr>`).join('') || `<tr><td colspan="${req.length + 7}">אין מטיסים בקורס</td></tr>`}</table>
+          <div class="mut" style="margin-top:6px">✓ עבר · ✗ ניסה וטרם עבר · · טרם ביצע. המספר ליד הסימן הוא הציון הגבוה במשימה.</div>
+          <div class="sig"><div>מדריך הקורס</div><div>מפקד היחידה</div></div>`;
+        printHtml('דוח קורס - ' + c.name, body, req.length > 4);
+      }
+      function crsCerts(c, uid) {
+        const rows = crsRows(c, recs()).filter(r => r.grad && (!uid || r.u.id === uid));
+        if (!rows.length) { showToast('אין מטיסים שסיימו את כל משימות החובה'); return; }
+        const req = c.req || [];
+        printHtml('תעודות - ' + c.name, rows.map(r => `<div class="cert"><div class="mut" style="font-size:14px">מדור כטב״ם · סימולטור הטסה</div><div class="t">תעודת סיום קורס</div>
+          <div class="b" style="margin-top:8mm">מוענקת ל</div><div class="n">${esc(r.u.name)}</div><div class="b">${r.u.unit ? 'מ' + esc(r.u.unit) + '<br>' : ''}על השלמה בהצלחה של <b>${esc(c.name)}</b>${c.start ? ', שהתקיים מ-' + dStr(c.start) + (c.end ? ' עד ' + dStr(c.end) : '') : ''}.</div>
+          <div class="ms">משימות החובה שהושלמו: ${req.map(m => esc(MNAMES[m] || m)).join(' · ')}</div><div class="ms">${r.s.flights} טיסות · ${(r.s.secs / 3600).toFixed(1)} שעות טיסה${r.s.avg != null ? ' · ציון ממוצע ' + r.s.avg : ''} · הסמכה ב-${dStr(r.gradAt || Date.now())}</div>
+          <div class="sig"><div>מדריך הקורס${instrName() ? '<br><b>' + esc(instrName()) + '</b>' : ''}</div><div>מפקד היחידה</div></div></div>`).join(''), true);
+      }
+      // a real .xlsx (Office Open XML in a stored zip): right-to-left sheets, bold header, column widths
+      const crc32 = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })();
+      function zipStore(files) {
+        const te = new TextEncoder(), parts = [], cen = []; let off = 0;
+        const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+        files.forEach(([name, text]) => {
+          const nm = te.encode(name), data = te.encode(text), crc = crc32(data);
+          const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0)];
+          const lh = new Uint8Array([...u32(0x04034b50), ...common]); parts.push(lh, nm, data);
+          cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+          off += lh.length + nm.length + data.length;
+        });
+        const cs = cen.reduce((a, b) => a + b.length, 0);
+        return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cs), ...u32(off), ...u16(0)])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      }
+      function xlsxBlob(sheets) {   // sheets: [{ name, cols: [width], rows: [[cell]] }], first row = header; numbers stay numbers
+        const x = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+        const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+        const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+          + `<cols>${sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`
+          + sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = col(ci) + (ri + 1), s = ri === 0 ? ' s="1"' : '';
+            return v == null || v === '' ? `<c r="${ref}"${s}/>` : typeof v === 'number' && isFinite(v) ? `<c r="${ref}"${s}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${x(v)}</t></is></c>`; }).join('')}</row>`).join('')
+          + `</sheetData>${sh.rows.length > 1 ? `<autoFilter ref="A1:${col(sh.rows[0].length - 1)}${sh.rows.length}"/>` : ''}</worksheet>`;
+        const safe = n => x(String(n).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+        return zipStore([
+          ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+          ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+          ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${safe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+          ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+          ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+          ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)])
+        ]);
+      }
+      function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      function crsXlsx(c) {
+        const R = recs(), rows = crsRows(c, R), req = c.req || [], mark = x => x === 'ok' ? 'עבר' : x === 'no' ? 'טרם עבר' : 'טרם ביצע';
+        const sum = { name: 'סיכום', cols: [24, 18, 12, ...req.map(() => 16), 12, 9, 9, 12, 12, 14],
+          rows: [['מטיס', 'יחידה', 'מספר אישי', ...req.map(m => MNAMES[m] || m), 'התקדמות %', 'טיסות', 'שעות', 'ציון ממוצע', 'סטטוס', 'תאריך סיום'],
+            ...rows.map(r => [r.u.name, r.u.unit || '', r.u.num || '', ...req.map((m, i) => mark(r.p.cells[i]) + (r.best[i] != null ? ` (${r.best[i]})` : '')), r.p ? r.p.pct : '', r.s.flights, +(r.s.secs / 3600).toFixed(2), r.s.avg == null ? '' : r.s.avg, !req.length ? '' : r.grad ? 'סיים' : 'בתהליך', r.gradAt ? dStr(r.gradAt) : ''])] };
+        const att = { name: 'ניסיונות במשימות החובה', cols: [18, 24, 22, 10, 10, 12],
+          rows: [['תאריך', 'מטיס', 'משימה', 'ציון', 'עבר', 'רחפן'], ...rows.flatMap(r => r.attempts.map(a => ({ a, r }))).sort((p, q) => (q.a.ts || 0) - (p.a.ts || 0)).map(({ a, r }) => [new Date(a.ts || 0).toLocaleString('he-IL'), r.u.name, MNAMES[a.m] || a.m, typeof a.s === 'number' ? a.s : '', passed(a) ? 'כן' : 'לא', a.d || ''])] };
+        const info = { name: 'פרטי הקורס', cols: [20, 50], rows: [['שדה', 'ערך'], ['שם הקורס', c.name], ['תאריך פתיחה', dStr(c.start)], ['תאריך סיום', dStr(c.end)], ['סטטוס', cState(c)[1]], ['תיאור', c.desc || ''], ['משימות חובה', req.map(m => MNAMES[m] || m).join(', ')], ['מטיסים', rows.length], ['סיימו', rows.filter(r => r.grad).length], ['הופק', new Date().toLocaleString('he-IL')]] };
+        saveBlob(xlsxBlob([sum, att, info]), `קורס ${String(c.name).replace(/[\\/:*?"<>|]/g, ' ')} ${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast('קובץ האקסל נשמר');
+      }
+      window.__crsTest = { xlsxBlob, crsRows: c => crsRows(c, recs()), sync: f => CSYNC.sync(f), printHtml };
       const ago = ts => { if (!ts) return '—'; const d = Date.now() - ts; return d < 36e5 ? Math.max(1, Math.round(d / 6e4)) + ' דק׳' : d < DAY ? Math.round(d / 36e5) + ' שע׳' : Math.round(d / DAY) + ' ימים'; };
       const AVC = ['#0284c7', '#7c3aed', '#059669', '#d97706', '#db2777', '#4f46e5', '#0d9488', '#dc2626'];
       const av = u => { const n = String(u.name || '?').trim().split(/\s+/), h = [...String(u.id)].reduce((a, c) => a + c.charCodeAt(0), 0); return `<span class="ih-av" style="background:${AVC[h % AVC.length]}">${esc((n[0] || '?')[0] + (n[1] ? n[1][0] : ''))}</span>`; };
@@ -23648,13 +23811,13 @@ var qrcode = function() {
           const mem = c.members.map(id => us.find(u => u.id === id)).filter(Boolean), req = c.req || [];
           detail = editing ? `<div class="ih-card"><h3>✎ עריכת קורס</h3>${courseForm(c)}</div>` : `<div class="ih-card"><div class="ih-row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div class="ih-row"><h3 style="margin:0;font-size:20px;color:#fff">${esc(c.name)}</h3><span class="ih-badge ${cState(c)[0]}">${cState(c)[1]}</span></div>
               <div class="ih-mut" style="margin-top:6px">${c.start ? 'נפתח ' + new Date(c.start).toLocaleDateString('he-IL') : 'ללא תאריך פתיחה'}${c.end ? ' · מסתיים ' + new Date(c.end).toLocaleDateString('he-IL') : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div></div>
-              <button class="ih-btn sm" data-ihx="edit">✎ עריכה</button><button class="ih-btn sm" data-ihx="close">${c.closed ? '↺ פתח מחדש' : '■ סגור קורס'}</button><button class="ih-btn sm bad" data-ihx="delc">🗑 מחק</button></div>
+              <button class="ih-btn sm" data-ihx="rep" data-tip="דוח הקורס להדפסה או לשמירה כ-PDF">🖨 דוח / PDF</button><button class="ih-btn sm" data-ihx="xls" data-tip="ייצוא הקורס לקובץ אקסל">📊 אקסל</button>${req.length ? '<button class="ih-btn sm" data-ihx="certs" data-tip="תעודות סיום לכל מי שהשלים את משימות החובה">🎓 תעודות</button>' : ''}<button class="ih-btn sm" data-ihx="edit">✎ עריכה</button><button class="ih-btn sm" data-ihx="close">${c.closed ? '↺ פתח מחדש' : '■ סגור קורס'}</button><button class="ih-btn sm bad" data-ihx="delc">🗑 מחק</button></div>
             <div class="ih-row" style="margin:16px 0 6px"><select class="ih-in" id="ihc-addu" style="flex:1"><option value="">＋ הוסף מטיס לקורס…</option>${us.filter(u => !c.members.includes(u.id) && (!u.net || u.status === 'approved')).map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.unit || '')}</option>`).join('')}</select>
               <select class="ih-in" id="ihc-addunit"><option value="">＋ הוסף יחידה שלמה…</option>${units.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
             ${mem.length ? `<table class="ih-tbl"><tr><th>מטיס</th>${req.map(m => `<th data-tip="${esc(MNAMES[m] || m)}" style="max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(MNAMES[m] || m)}</th>`).join('')}<th>התקדמות</th><th>טיסות</th><th></th></tr>${mem.map(u => { const p = progress(c, u.id, R), s = stats(u.id, R);
               return `<tr><td><div class="ih-who">${av(u)}<div><b>${esc(u.name)}</b><small>${esc(u.unit || '')}</small></div></div></td>${p ? p.cells.map((x, i) => `<td><span class="ih-mx ${x}" data-tip="${esc(MNAMES[req[i]] || req[i])}: ${x === 'ok' ? 'עבר' : x === 'no' ? 'ניסה, טרם עבר' : 'טרם ביצע'}">${x === 'ok' ? '✓' : x === 'no' ? '✗' : '·'}</span></td>`).join('') : ''}
                 <td style="min-width:120px">${p ? `<div class="ih-row" style="flex-wrap:nowrap"><div class="ih-bar" style="flex:1"><div style="width:${p.pct}%"></div></div><b style="font-size:12px">${p.pct}%</b></div>` : '<span class="ih-dim">—</span>'}</td><td>${s.flights} · ${hours(s.secs)}</td>
-                <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end"><button class="ih-btn sm" data-ihopen="${u.id}">📄</button><button class="ih-btn sm" data-ihrm="${u.id}" title="הסר מהקורס">✕</button></div></td></tr>`; }).join('')}</table>` : '<div class="ih-empty">אין עדיין מטיסים בקורס. הוסף מטיסים מהרשימה למעלה.</div>'}
+                <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${p && p.pct === 100 ? `<button class="ih-btn sm" data-ihcert="${u.id}" data-tip="תעודת סיום">🎓</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄</button><button class="ih-btn sm" data-ihrm="${u.id}" title="הסר מהקורס">✕</button></div></td></tr>`; }).join('')}</table>` : '<div class="ih-empty">אין עדיין מטיסים בקורס. הוסף מטיסים מהרשימה למעלה.</div>'}
             ${req.length ? '' : '<div class="ih-mut" style="margin-top:10px">טיפ: הגדר משימות חובה (✎ עריכה) כדי לעקוב אחרי ההתקדמות של כל מטיס.</div>'}</div>`;
         }
         return `<div class="ih-grid" style="grid-template-columns:300px minmax(0,1fr);align-items:start"><div class="ih-clist"><button class="ih-btn pri" data-ihx="newc" style="justify-content:center">＋ קורס חדש</button>${cs.map(card).join('') || '<div class="ih-empty">עוד לא נפתחו קורסים</div>'}</div><div>${detail || '<div class="ih-empty">בחר קורס או פתח קורס חדש</div>'}</div></div>`;
@@ -23697,6 +23860,7 @@ var qrcode = function() {
           LS.set('dji_sim_users', pUsers().filter(y => y.id !== id)); const cs = pCourses(); cs.forEach(c => { c.members = c.members.filter(m => m !== id); }); saveCourses(cs);
           LS.set('dji_sim_assign', pAssigns().filter(a => !(a.scope === 'user' && a.target === id))); if (curUser && curUser.id === id) setUser(null); render(); }));
         b.querySelectorAll('[data-ihsel]').forEach(x => x.onclick = () => { selC = x.dataset.ihsel; delete root.dataset.edit; render(); });
+        b.querySelectorAll('[data-ihcert]').forEach(x => x.onclick = () => { const c = pCourses().find(y => y.id === selC); if (c) crsCerts(c, x.dataset.ihcert); });
         b.querySelectorAll('[data-ihrm]').forEach(x => x.onclick = () => { const cs = pCourses(), c = cs.find(y => y.id === selC); if (c) { c.members = c.members.filter(m => m !== x.dataset.ihrm); saveCourses(cs); } render(); });
         const au = $i('ihc-addu'); if (au) au.onchange = () => { if (!au.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (c && !c.members.includes(au.value)) { c.members.push(au.value); saveCourses(cs); } render(); };
         const aun = $i('ihc-addunit'); if (aun) aun.onchange = () => { if (!aun.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const add = pUsers().filter(u => u.unit === aun.value && (!u.net || u.status === 'approved') && !c.members.includes(u.id)).map(u => u.id); c.members.push(...add); saveCourses(cs); showToast(`נוספו ${add.length} מטיסים מהיחידה ${aun.value}`); render(); };
@@ -23718,6 +23882,9 @@ var qrcode = function() {
           else if (c) Object.assign(c, fields);
           saveCourses(cs); delete root.dataset.edit; showToast('הקורס נשמר'); render();
         }
+        else if (a === 'rep' && c) crsReport(c);
+        else if (a === 'xls' && c) crsXlsx(c);
+        else if (a === 'certs' && c) crsCerts(c);
         else if (a === 'close' && c) { c.closed = !c.closed; saveCourses(cs); render(); }
         else if (a === 'delc' && c) confirmDo('c' + c.id, btn, () => { saveCourses(cs.filter(x => x.id !== c.id)); LS.set('dji_sim_assign', pAssigns().filter(x => !(x.scope === 'course' && x.target === c.id))); selC = null; render(); });
       }

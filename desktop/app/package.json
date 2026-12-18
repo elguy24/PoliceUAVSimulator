@@ -1,0 +1,9 @@
+{
+  "name": "police-uav-simulator",
+  "productName": "Police UAV Simulator",
+  "version": "1.9.133",
+  "description": "Police UAV Simulator",
+  "main": "main.js",
+  "author": "Police UAV Unit",
+  "license": "UNLICENSED"
+}

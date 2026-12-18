@@ -1,7 +1,82 @@
 {
- "version": "1.9.172",
+ "version": "1.9.173",
  "html": "UAV_Simulator.html",
- "sha256": "eaa60985d189382291b8bda44febdd6d5011abae777ad9d57611afc3f1cdbeff",
- "size": 69686658,
- "notes": "Avata 2 tilt gimbal holds the camera level in N/S when pitching; at night the drone body fades into the sky from the pilot's eye, only its lights stay visible"
+ "sha256": "307f084f7c46bb94ba91988e07829a53631bc22f45c0df93428e3cb9813b9301",
+ "size": 69710369,
+ "notes": "קורסים משותפים דרך השרת לכל המדריכים; דוח קורס להדפסה/PDF, ייצוא לאקסל ותעודות סיום; הצעה לצפות בתחקיר אחרי משימה (המטיס בוחר); קוד מנהל: נעילה אחרי 5 ניסיונות שגויים ובדיקה לא מקוונת חזקה יותר; עדכונים מהירים: הסימולטור מחולק לקבצים (תוכנת התקנה 1.10)",
+ "app": {
+  "base": "app/",
+  "files": [
+   {
+    "p": "index.html",
+    "sha256": "932ff0386e48504162e965b4cdf7410cfc93e026860b5092840b664545798a35",
+    "size": 158780
+   },
+   {
+    "p": "f/animals.68338b64b4.js",
+    "sha256": "68338b64b41afdaa5f83c0d5699ad35a3be8001d3f29222dce44c6137a0e0aa8",
+    "size": 1239521
+   },
+   {
+    "p": "f/app.9c28e062c3.js",
+    "sha256": "9c28e062c39aa2f31fae32a9d0a4729b709c5b96620d02d7250150b6817763d2",
+    "size": 2550214
+   },
+   {
+    "p": "f/cars.a5b9f11d66.js",
+    "sha256": "a5b9f11d6631e5c2c21b965201f17fc2c28e55be37c612625284c5440d93d3b6",
+    "size": 3078975
+   },
+   {
+    "p": "f/fc100.1a1705eaf2.js",
+    "sha256": "1a1705eaf2197719517da779b6265b1aae699d9da39534ffeabe273f95016dd3",
+    "size": 19330193
+   },
+   {
+    "p": "f/fonts.76a2445492.css",
+    "sha256": "76a24454929d299a7ed1719a9efaa8d64775e82a1ea09b9514af450462fd5b63",
+    "size": 426093
+   },
+   {
+    "p": "f/gltf.e4b001d0f3.js",
+    "sha256": "e4b001d0f356731cfede02202f7cf03e58f8288cbc8662528e6df3ac95a5a220",
+    "size": 130364
+   },
+   {
+    "p": "f/gunsfx.7be1f331a0.js",
+    "sha256": "7be1f331a0b82eaf81bb760ca75acfd55778945cad2fd34613a65332824ff5fb",
+    "size": 259324
+   },
+   {
+    "p": "f/hubart.1f8b5ff15f.js",
+    "sha256": "1f8b5ff15f7223165a244d312e45a118863f910d5916e41f0b97431dcca4c901",
+    "size": 2360617
+   },
+   {
+    "p": "f/models.0a78361407.js",
+    "sha256": "0a783614077c96dd0e85fb3f897d530a5cf0152db5f4912c36a47c1496663a99",
+    "size": 29148145
+   },
+   {
+    "p": "f/people.6dab62b129.js",
+    "sha256": "6dab62b1296ca18fd43b0e0a66a25a217cfad8623b7446b2a27b0809002a1a40",
+    "size": 7913714
+   },
+   {
+    "p": "f/textures.0de8fa1b75.js",
+    "sha256": "0de8fa1b750b8ebe0f3464287e396cc59cc45646dc6a1abedc63830971e7a703",
+    "size": 2448212
+   },
+   {
+    "p": "f/three.9274bbcec8.js",
+    "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2",
+    "size": 603445
+   },
+   {
+    "p": "f/ui.8cc3233c7d.css",
+    "sha256": "8cc3233c7d2e34397b031359f61559374413ba44d3a1df4a20d29bd2a11188d2",
+    "size": 63393
+   }
+  ]
+ }
 }

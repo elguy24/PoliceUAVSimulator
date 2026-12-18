@@ -1,0 +1,7 @@
+{
+  "name": "police-uav-simulator-tests",
+  "private": true,
+  "description": "End-to-end checks for the simulator page (node e2e.js <html>)",
+  "scripts": { "test": "node e2e.js ../update/UAV_Simulator.html" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}
