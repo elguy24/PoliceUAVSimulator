@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
   private String devName = "";
   private long lastInput = 0;
   private String lastKeys = "";
+  private int nMotion = 0, nKey = 0; private String lastRaw = "—", padsJs = "—";
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -59,6 +60,7 @@ public class MainActivity extends Activity {
     tg.setOnClickListener(v -> diag.setVisibility(diag.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
     setContentView(root);
+    root.setFocusable(true); root.setFocusableInTouchMode(true); root.requestFocus();
     web.loadUrl("https://appassets.androidplatform.net/assets/sim/index.html");
     h.post(tick);
   }
@@ -73,6 +75,7 @@ public class MainActivity extends Activity {
       web.evaluateJavascript(js, null);
     }
     if (diag.getVisibility() == View.VISIBLE && now % 200 < 40) diag.setText(diagText(now));
+    if (diag.getVisibility() == View.VISIBLE && now % 500 < 40) web.evaluateJavascript("(function(){try{return JSON.stringify(Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean).map(function(g){return [g.id,g.axes.map(function(v){return +v.toFixed(2)}),g.buttons.map(function(b,i){return b.pressed?i:-1}).filter(function(i){return i>=0})]}))}catch(e){return 'err '+e}})()", v -> padsJs = v);
     h.postDelayed(this, 33);
   }};
 
@@ -88,14 +91,19 @@ public class MainActivity extends Activity {
     for (int i = 0; i < axes.length; i++) t.append(String.format(Locale.US, "  %d %s = %+.2f\n", i, MotionEvent.axisToString(axisIds[i]).replace("AXIS_", ""), axes[i]));
     t.append("\nכפתורים:\n");
     for (int i = 0; i < keyOrder.size(); i++) t.append(String.format(Locale.US, "  %d %s %s\n", i, KeyEvent.keyCodeToString(keyOrder.get(i)).replace("KEYCODE_", ""), ((bits >>> i) & 1) == 1 ? "●" : "○"));
+    t.append("\nאירועי תנועה: ").append(nMotion).append(" · אירועי מקשים: ").append(nKey).append("\nאחרון: ").append(lastRaw);
+    t.append("\nGamepad בדפדפן: ").append(padsJs).append('\n');
     if (axes.length == 0 && keyOrder.isEmpty()) t.append("\nעדיין לא התקבל שום קלט מהשלט.");
     else t.append(now - lastInput < 1000 ? "\nמתקבל קלט ✓" : "");
     return t.toString();
   }
 
   @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-    InputDevice d = e.getDevice();
-    if (d != null && (e.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0 && e.getAction() == MotionEvent.ACTION_MOVE) {
+    InputDevice d = e.getDevice(); nMotion++;
+    { StringBuilder r = new StringBuilder(String.format(Locale.US, "motion %s src=0x%x act=%d:", d == null ? "?" : d.getName(), e.getSource(), e.getActionMasked()));
+      for (int ax = 0; ax < 48; ax++) { float v = e.getAxisValue(ax); if (Math.abs(v) > 0.01f) r.append(' ').append(MotionEvent.axisToString(ax).replace("AXIS_", "")).append('=').append(String.format(Locale.US, "%.2f", v)); }
+      lastRaw = r.toString(); }
+    if (d != null && ((e.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0 || d.getVendorId() == 0x2ca3) && !d.isVirtual()) {
       List<InputDevice.MotionRange> rs = d.getMotionRanges();
       if (axisIds.length != rs.size() || !devName.equals(d.getName())) { axisIds = new int[rs.size()]; axes = new float[rs.size()]; for (int i = 0; i < rs.size(); i++) axisIds[i] = rs.get(i).getAxis(); devName = d.getName(); }
       for (int i = 0; i < rs.size(); i++) { InputDevice.MotionRange r = rs.get(i); float v = e.getAxisValue(r.getAxis()); if (Math.abs(v) < r.getFlat()) v = 0; axes[i] = v; }
@@ -106,7 +114,8 @@ public class MainActivity extends Activity {
   }
 
   @Override public boolean dispatchKeyEvent(KeyEvent e) {
-    int src = e.getSource(); InputDevice d = e.getDevice();
+    int src = e.getSource(); InputDevice d = e.getDevice(); nKey++;
+    lastRaw = String.format(Locale.US, "key %s %s src=0x%x act=%d", d == null ? "?" : d.getName(), KeyEvent.keyCodeToString(e.getKeyCode()), src, e.getAction());
     boolean pad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
         || (d != null && !d.isVirtual() && e.getKeyCode() != KeyEvent.KEYCODE_BACK && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_UP && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_DOWN);
     if (!pad) return super.dispatchKeyEvent(e);
