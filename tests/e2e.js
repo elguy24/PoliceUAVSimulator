@@ -117,6 +117,14 @@ async function suiteFlight(b) {
     check('flight: mission end shows one card (score, retry, debrief, close) and no second offer', card.shown && card.scu && card.btns === 'again,db,close' && card.offer !== 'block' && card.closed, JSON.stringify(card));
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
+  { // English status texts stay, with a Hebrew explanation; the instructor can change wind/weather/hour live
+    const r = await p.evaluate(async () => { const st = document.getElementById('p2-status'); if (st) st.textContent = 'Ready to GO (GPS)';
+      if (window.__envRemote) { window.__envRemote({ wd: 90, wk: 20, wg: 8 }); window.__envRemote({ hr: 19 }); }
+      await new Promise(r => setTimeout(r, 2500));
+      const S = window.__state; return { tip: st && st.getAttribute('data-tip'), kn: S && S.wind ? Math.round(S.wind.speed * 1.943844) : null, h: S && S.hour }; });
+    check('flight: status keeps its English text with a Hebrew explanation', /Ready to GO/.test(r.tip || '') && /[\u0590-\u05FF]/.test(r.tip || ''), JSON.stringify(r));
+    check('flight: instructor sets wind and hour live', r.kn === 20 && r.h === 19, JSON.stringify(r));
+  }
   noErrors('flight', errors); await ctx.close();
 }
 
@@ -177,6 +185,15 @@ async function suiteHub(b) {
   check('hub: Excel file is a zip with 3 sheets', buf.readUInt32LE(0) === 0x04034b50 && buf.includes('xl/worksheets/sheet3.xml') && buf.includes('rightToLeft="1"'));
   await p.click('[data-ih="pl"]'); await p.fill('#ih-q', 'מיכל'); await p.waitForTimeout(300);
   check('hub: pilot search', await p.evaluate(() => document.querySelectorAll('#ih-body .ih-tbl tr').length - 1) === 1);
+  await p.click('[data-ih="sc"]'); await p.waitForTimeout(500);
+  check('hub: scenarios tab in the centre', await p.evaluate(() => !!document.getElementById('ih-n-sc') && /תרחיש/.test(document.getElementById('ih-body').textContent)));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  { // one place for pilots and courses: the dashboard links to the centre instead of repeating its lists
+    const r = await p.evaluate(async () => { const dup = [...document.querySelectorAll('#admin [data-dup]')].every(d => d.style.display === 'none');
+      document.querySelector('#admin [data-ihgo="cr"]').click(); await new Promise(r => setTimeout(r, 800));
+      return { dup, on: document.getElementById('ihub').classList.contains('on'), cr: !!document.querySelector('#ihub [data-ihx="newc"]') }; });
+    check('hub: dashboard has no second pilot/course list; its link opens the courses tab', r.dup && r.on && r.cr, JSON.stringify(r));
+  }
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   check('hub: Esc closes the centre, the dashboard stays', await p.evaluate(() => !document.getElementById('ihub').classList.contains('on') && !document.getElementById('admin').classList.contains('hidden')));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);

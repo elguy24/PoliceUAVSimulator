@@ -689,12 +689,16 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="adm-body space-y-2">
           <span class="text-[11px] text-slate-500">הנתונים נשמרים בדפדפן של מחשב זה</span>
         <div class="grid md:grid-cols-2 gap-3">
-          <div class="space-y-2">
+          <div class="md:col-span-2" id="adm-ihub-link" style="background:linear-gradient(135deg,rgba(2,132,199,.18),rgba(79,70,229,.18));border:1px solid rgba(99,102,241,.45);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px"><b>🎓 קורסים ומטיסים מנוהלים במקום אחד</b><div class="text-xs text-slate-300 mt-1">פתיחת קורס, הוספה והסרה של מטיסים, אישור מטיסים חדשים, דף מטיס ותוצאות — הכל במרכז הקורסים והמטיסים.</div></div>
+            <button class="adm-btn go" data-ihgo="pl">👤 מטיסים</button><button class="adm-btn go" data-ihgo="cr">🎓 קורסים</button>
+          </div>
+          <div class="space-y-2" style="display:none" data-dup="courses">
             <div class="font-bold text-slate-300">קורסים</div>
             <div class="flex gap-2"><input id="cr-name" class="fld flex-1" placeholder="שם הקורס, למשל: קורס מטיסים 12"><button id="cr-add" class="adm-btn go">פתח קורס</button></div>
             <div id="cr-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-2" style="display:none" data-dup="pilots">
             <div class="font-bold text-slate-300">מטיסים רשומים</div>
             <input id="pl-q" class="fld w-full" placeholder="חיפוש לפי שם, יחידה או מספר">
             <div id="pl-list" class="space-y-1 max-h-80 overflow-y-auto"></div>
@@ -782,7 +786,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
 <script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.5bbb0757f6.js" charset="utf-8"></script>
+<script src="f/app.1d558a212e.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1224,7 +1228,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #tut-coach kbd,#uxtip kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:5px;background:#1e293b;border:1px solid #475569;border-bottom-width:2px;font:700 12px Roboto,Heebo,sans-serif;color:#fff;text-align:center;direction:ltr}
 #tut-coach .tc-p{margin-top:8px;font:800 15px Rubik,Heebo,sans-serif;color:#fbbf24;direction:rtl}#tut-coach .tc-w{margin-top:8px;padding:6px 8px;border-radius:9px;background:#7f1d1d55;color:#fecaca;font-size:13px}
 #tut-coach button{margin-top:9px;background:none;border:0;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline;padding:0}
-#tut-offer,#rcv-offer{position:fixed;left:18px;bottom:120px;z-index:57;direction:rtl;width:min(340px,86vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 10px 30px #0009}
+#tut-offer,#rcv-offer{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:57;direction:rtl;width:min(340px,86vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 10px 30px #0009}
 #rcv-offer{bottom:auto;top:80px}
 .to-t{font:800 16px Heebo,sans-serif;color:#7dd3fc}.to-d{font-size:13px;color:#94a3b8;margin:4px 0 12px;line-height:1.5}.to-b{display:flex;gap:8px}
 .to-b button{flex:1;padding:9px 12px;border-radius:11px;border:0;font:800 14px Heebo,sans-serif;cursor:pointer;background:#1e293b;color:#e2e8f0}.to-b button[data-a="y"]{background:#0ea5e9;color:#04111c}
@@ -1260,6 +1264,86 @@ body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"]
     tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';tip.style.top=Math.max(4,Math.min(innerHeight-h-4,y))+'px';}
   document.addEventListener('mouseover',function(e){var el=e.target.closest&&e.target.closest('#hud button,#hud [title],#hud [data-tip]');if(el===cur)return;hide();if(!el)return;var t=txt(el);if(!t)return;cur=el;tm=setTimeout(function(){show(el,t)},280);});
   document.addEventListener('mousedown',hide,true);document.addEventListener('keydown',hide,true);
+})();
+</script>
+<style id="ux-more2">
+#mission-brief .mb-ok{pointer-events:auto;margin-top:8px;padding:6px 18px;border-radius:10px;border:0;background:#0ea5e9;color:#04111c;font:800 14px Heebo,sans-serif;cursor:pointer}
+#mission-brief .mb-ok:hover{filter:brightness(1.12)}
+#p2-warntxt,#p2-status,#p2-warnnum,#p2-rtk,#p2-sat,#p2-rc,#p2-batt{pointer-events:auto;cursor:help}
+#modal-pilot>#pl-sheet{background:#f8fafc!important;color:#0f172a}
+#rep-tm{white-space:nowrap;direction:ltr}
+#rep-mk{position:absolute;left:0;right:0;top:-9px;height:8px;pointer-events:none}
+#rep-mk i{position:absolute;top:0;width:4px;height:8px;margin-left:-2px;border-radius:2px;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 1px #0b1220}
+#rep-mk i:hover{transform:scaleY(1.6);transform-origin:bottom}
+.plp-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+@media (max-width:760px){.plp-grid{grid-template-columns:1fr}}
+.plp-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px}
+.plp-cap{font-size:11px;color:#64748b;margin-top:4px}
+.plp-empty{font-size:13px;color:#64748b;padding:14px 4px}
+.plp-pt:hover circle:last-of-type{r:6}
+.plp-crs+.plp-crs{margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9}
+.plp-ch{display:flex;justify-content:space-between;gap:8px;font-size:13px}.plp-ch span{color:#475569}
+.plp-bar{height:8px;border-radius:99px;background:#e2e8f0;margin:6px 0;overflow:hidden}.plp-bar i{display:block;height:100%;border-radius:99px;background:#2563eb}
+.plp-req{display:flex;flex-wrap:wrap;gap:4px}.plp-req span{font-size:12px;padding:1px 7px;border-radius:7px;background:#f1f5f9;color:#475569}
+.plp-req .ok{background:#dcfce7;color:#166534}.plp-req .no{background:#fee2e2;color:#991b1b}
+.plp-done{font-size:12px;font-weight:800;color:#166534;margin-top:6px}
+.plp-n{font-size:12px;color:#64748b;font-weight:700}
+.plp-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.plp-b{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px;opacity:.5;filter:grayscale(1)}
+.plp-b.on{opacity:1;filter:none;border-color:#93c5fd;background:#eff6ff}
+.plp-b i{font-style:normal;font-size:22px}.plp-b b{font-size:13px}.plp-b small{font-size:11px;color:#64748b;line-height:1.3}
+@media print{.plp-b{opacity:1;filter:none}.plp-b:not(.on){display:none}}
+</style>
+<script id="ux-stat-he">
+/* The top bar keeps DJI's English texts (as on the real controller); hovering shows what they mean in Hebrew. */
+(function(){
+  var HE=[
+    [/^Aircraft normal/,'הרחפן תקין. אין התרעות'],
+    [/^Ready to GO \(GPS\)/,'מוכן להמראה. קליטת GPS תקינה'],
+    [/^Ready to GO \(ATTI\)/,'מוכן להמראה בלי GPS (מצב ATTI): הרחפן לא יחזיק מקום ויסחף ברוח'],
+    [/^Aircraft crashed/,'הרחפן התרסק'],[/out of control/,'הרחפן איבד שליטה'],[/^Crash detected/,'זוהתה התרסקות. המנועים נעצרו'],
+    [/^RC signal lost/,'הקשר עם השלט אבד. הרחפן יבצע את הפעולה שהוגדרה לאובדן קשר (בדרך כלל חזרה הביתה)'],
+    [/^Weak RC/,'אות חלש מהשלט או בשידור הווידאו. כוון את האנטנות לכיוון הרחפן'],
+    [/^GNSS signal weak/,'קליטת לוויינים חלשה, מצב ATTI: הרחפן לא מחזיק מקום ונסחף ברוח'],
+    [/^GNSS positioning abnormal/,'מיקום הלוויינים לא תקין (ייתכן שיבוש). טוס בזהירות'],
+    [/^Compass error/,'שגיאת מצפן. צא ממצב P-GPS וטוס בשליטה ידנית'],
+    [/^IMU error/,'שגיאה בחיישן התנועה (IMU). נחת מוקדם ככל האפשר'],
+    [/^Battery cell voltage/,'מתח לא תקין באחד מתאי הסוללה. נחת בהקדם'],
+    [/^Critically low battery/,'סוללה במצב קריטי. הרחפן נוחת מעצמו'],
+    [/^Critical low battery/,'סוללה במצב קריטי. נחת מיד'],
+    [/[Ll]ow battery/,'סוללה נמוכה. חזור הביתה'],
+    [/^Vortex ring/,'מצב טבעת מערבולת: הרחפן שוקע באוויר של עצמו. צא בתנועה אופקית ולא בעלייה'],
+    [/^Video transmission lost/,'אבד שידור הווידאו'],
+    [/^Vision system error/,'שגיאה במערכת הראייה. חישת המכשולים כבויה'],
+    [/^Propeller damaged/,'מדחף פגוע. רעידות חריגות'],
+    [/^Gimbal disconnected/,'הג׳ימבל מנותק'],[/^Gimbal motor overload/,'עומס על מנוע הג׳ימבל'],
+    [/^Strong wind/,'רוח חזקה מדי. חזור הביתה מיד'],[/^High wind/,'רוח חזקה'],
+    [/^Max flight altitude/,'הגעת לגובה הטיסה המרבי שהוגדר'],[/^Max flight distance/,'הגעת למרחק הטיסה המרבי שהוגדר'],
+    [/^Obstacle detected/,'זוהה מכשול. הרחפן בולם'],
+    [/^Environment too dark/,'חשוך מדי. חישת המכשולים האופקית לא זמינה'],
+    [/^Obstacle within braking/,'מכשול בטווח הבלימה. הרחפן ייעצר'],
+    [/^Obstacle within warning/,'מכשול בטווח האזהרה. האט ושים לב לסביבה'],
+    [/^Temperature outside/,'הטמפרטורה מחוץ לטווח ההפעלה של הרחפן'],
+    [/^Low battery temperature/,'הסוללה קרה. חמם אותה לפני ההמראה'],
+    [/not rain-resistant/,'הרחפן לא עמיד לגשם. נחת עכשיו'],
+    [/^Wind exceeds takeoff/,'הרוח חזקה מהמגבלה להמראה ולנחיתה'],
+    [/^Service ceiling/,'הגעת לגובה המרבי מעל פני הים שהרחפן מסוגל לו'],
+    [/^Obstacle avoidance OFF/,'מניעת התנגשות כבויה'],
+    [/^Returning to Home/,'חוזר הביתה (RTH)'],[/^Landing/,'נוחת'],[/^Taking off/,'ממריא'],
+    [/^Hovering — RC lost/,'מרחף במקום. הקשר עם השלט אבד'],
+    [/Motors started/,'המנועים מונעים'],
+    [/mode - GPS/,'מצב טיסה רגיל עם GPS: הרחפן מחזיק מקום ונעצר כשעוזבים את המקלות'],
+    [/mode - Sport/,'מצב ספורט: מהירות גבוהה, מניעת ההתנגשות כבויה'],
+    [/mode - Attitude/,'מצב ATTI: בלי GPS, הרחפן לא מחזיק מקום ונסחף ברוח'],
+    [/mode - Manual/,'מצב ידני מלא (M): בלי ייצוב אוטומטי']
+  ];
+  var FIX={'p2-rtk':'RTK: מיקום מדויק בדיוק של סנטימטרים','p2-sat':'מספר הלוויינים שהרחפן קולט','p2-rc':'עוצמת הקשר עם השלט','p2-batt':'סוללת הרחפן וסוללת השלט (באחוזים)','p2-warnnum':'מספר ההתרעות הפעילות'};
+  function he(t){t=(t||'').trim();for(var i=0;i<HE.length;i++)if(HE[i][0].test(t))return HE[i][1];return '';}
+  setInterval(function(){
+    ['p2-warntxt','p2-status'].forEach(function(id){var el=document.getElementById(id);if(!el)return;var t=(el.textContent||'').trim(),h=he(t);var v=h?t+' — '+h:'';if(el.getAttribute('data-tip')!==v)el.setAttribute('data-tip',v);});
+    for(var id in FIX){var el=document.getElementById(id);if(el&&!el.getAttribute('data-tip'))el.setAttribute('data-tip',FIX[id]);}
+  },500);
+  window.__statHe=he;
 })();
 </script>
 </body>
