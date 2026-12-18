@@ -1,7 +1,7 @@
 {
- "version": "1.9.170",
+ "version": "1.9.171",
  "html": "UAV_Simulator.html",
- "sha256": "6a073859ff879c8003ff8e64025f092927b8859f2353559e80133ba01e97b1ea",
- "size": 69679289,
- "notes": "קוד מנהל יומי (5 תווים) שמוצג רק למדריכים באפליקציה ובשרת; מרכז קורסים ומטיסים חדש בדשבורד המנהל (קורסים, מטיסים, תוצאות וסטטיסטיקה, חי); 17 תיקוני באגים (דליפת נתונים בייצוא, XSS ביומן, תור טיסות לפי מטיס, דליפות זיכרון ועוד); מצב מדריך נכבה בסגירת הדשבורד"
+ "sha256": "48a29a5a1eeb9c8ba7e499683b17d19d66a42ff514070b1f33362aa97ca83ec2",
+ "size": 69682769,
+ "notes": "Key legend per drone (only its real systems; fixed wrong keys; Shift+backtick = minimal HUD) on top of 1.9.170 (daily admin code, instructor centre)"
 }
