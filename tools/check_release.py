@@ -2,7 +2,7 @@
 """Check update/latest.json against the files it names (run by tools/release.py and by CI).
 - html: sha256 and size of the single-file simulator (older desktop apps download this)
 - app.files: every split file exists with that sha256/size, and index.html only loads files from the list
-- version: higher than the previous commit's (when git history is available)"""
+- version: higher than the previous commit's, when the commit changes latest.json (and git history is available)"""
 import hashlib, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); U = os.path.join(ROOT, 'update')
 err = []
@@ -29,7 +29,8 @@ if 'index.html' in listed:
 try:
     prev = json.loads(subprocess.run(['git', 'show', 'HEAD~1:update/latest.json'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     head = json.loads(subprocess.run(['git', 'show', 'HEAD:update/latest.json'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
-    if head.get('version') == m.get('version') and vt(m['version']) <= vt(prev['version']): err.append('version %s is not above the previous %s' % (m['version'], prev['version']))
+    # only a commit that changes latest.json must raise the version
+    if head != prev and head.get('version') == m.get('version') and vt(m['version']) <= vt(prev['version']): err.append('version %s is not above the previous %s' % (m['version'], prev['version']))
 except Exception:
     pass   # shallow clone without the previous commit
 print('\n'.join(err) or 'latest.json OK: %s, %d split files' % (m.get('version'), len(app)))
