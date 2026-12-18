@@ -76,7 +76,13 @@ public class MainActivity extends Activity {
       });
     }).start();
     h.post(tick);
-    dji.start(getApplicationContext());
+    String crash = null; java.io.File cf = App.crashFile(this);
+    try { if (cf.exists()) { crash = new String(java.nio.file.Files.readAllBytes(cf.toPath()), "UTF-8"); cf.delete(); } } catch (Exception e) {}
+    if (crash != null) {   // the last run crashed: show why, and start without the DJI SDK this time so the simulator still opens
+      dji.status = "בהפעלה הקודמת האפליקציה קרסה. הפעם ערכת הפיתוח של DJI לא הופעלה. צלם את המסך ושלח. פתיחה נוספת תנסה שוב.\n" + crash;
+      diag.setVisibility(View.VISIBLE);
+    } else if (App.helperError != null) dji.status = "ערכת הפיתוח של DJI לא נטענה: " + App.helperError;
+    else dji.start(getApplicationContext());
   }
 
   private final Runnable tick = new Runnable() { @Override public void run() {
