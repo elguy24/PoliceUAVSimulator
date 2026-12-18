@@ -5048,7 +5048,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         [[1, 0], [0, 1]].forEach(([a, b]) => { const l = x.createLinearGradient(32 - a * 32, 32 - b * 32, 32 + a * 32, 32 + b * 32); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.5, 'rgba(255,255,255,0.95)'); l.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = l; if (a) x.fillRect(0, 30.5, 64, 3); else x.fillRect(30.5, 0, 3, 64); });
         disc(x, 8, 1, '255,255,255', 2); }), op: 1, px: 26, minK: 3 }
     };
-    let ledOcc = false, ledOccT = 0, cadLed = null; const _ledF = new THREE.Vector3(), _ledC = new THREE.Vector3();
+    let ledOcc = false, ledOccT = 0, cadLed = null, batLeds = []; const _ledF = new THREE.Vector3(), _ledC = new THREE.Vector3();
     const _sb = new THREE.Vector3();
     function sightBlocked(a, b) {
       const L = a.distanceTo(b); if (L < 3) return false;
@@ -6045,7 +6045,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); if (state.inHub) try { makeDroneThumbs(undefined, false); } catch (e2) {} });
     }
     function applyCad(spec) {
-      cadLed = null; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return;
+      cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
       // drop the procedural airframe (keep the lights, the rotor groups and the gimbal pivot)
       const keep = new Set([spotlight, spotTarget, auxLight, auxTarget, gimbalPivot, ...rotors, ...(state.droneId === 'fc100' && window.FCS && window.FCS.sw ? [window.FCS.sw] : [])]);
@@ -6073,6 +6073,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
         if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
       }
+      // battery level LEDs (materials batLed1..N in the GLB, one per LED window): lit from the current battery state, see updBatLeds
+      body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const m = /^batLed(\d)$/.exec(o.material.name); if (!m) return; const i = +m[1] - 1; if (!batLeds[i]) batLeds[i] = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.25, metalness: 0, emissive: 0x000000, emissiveIntensity: 1.1 }); o.material = batLeds[i]; o.castShadow = false; });
       if (!CADM[C.f].userData.wound) {   // every CAD airframe: re-wind triangles that disagree with their (outward) normals — drawn double-sided they were lit from inside and showed as glossy / dark patches (Guy: M30T, Mavic 3 and the rest); plastic stays matte
         CADM[C.f].userData.wound = 1; const wd = new Set();
         body.traverse(o => { if (!o.isMesh || !o.geometry.index || wd.has(o.geometry)) return; wd.add(o.geometry);
@@ -6204,6 +6206,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const fast = ((t * 3) % 1) < 0.45;
       const atti = state.flightMode === 'ATTI' || state.gpsLost;
       const lowB = state.battery < state.limits.lowB;
+      if (batLeds.length) {   // battery level LEDs: one LED per quarter of charge (like the real packs), green; below the low-battery limit the lit ones go red and blink
+        const nL = batLeds.length, lit = Math.ceil(Math.max(0, state.battery) / 100 * nL - 1e-6), blink = lowB ? fast : true;
+        batLeds.forEach((m, i) => { if (!m) return; const on = !state.stealth && i < lit && blink, hex = lowB ? 0xff2a1a : 0x2aff60; m.color.setHex(on ? hex : 0x0b0b0b); m.emissive.setHex(on ? hex : 0x000000); });
+      }
       const setL = (L, hex, on) => { on = on && !state.stealth; L.mat.color.setHex(on ? hex : 0x111111); if (L.cad) L.cad.emissive.setHex(on ? hex : 0x000000); L.glow.visible = on && !(ledOcc && !LST.add) && (L.glow.userData.dirF ?? 1) > 0.02; L.glow.material.color.setHex(hex); };
       ledFront.forEach(L => setL(L, spec.id === 'm400' && state.armed && !state.crashed && ((t * 1.0) % 1) >= 0.5 ? 0x22ff55 : state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));   /* M400 manual: front LEDs solid red with motors off, red / green alternating once the motors start */
       ledRear.forEach(L => {

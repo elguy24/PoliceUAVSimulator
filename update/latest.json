@@ -1,15 +1,15 @@
 {
- "version": "1.9.185",
+ "version": "1.9.186",
  "html": "UAV_Simulator.html",
- "sha256": "df52e2ec96c5a9a16ef81c0e65cc3de9b3512cdad1cca77abc7f4f7e09e86490",
- "size": 73217728,
- "notes": "EVO Max 4N: נוריות הרגליים הן חלונות LED אמיתיים (לא כדורי אור מרחפים); LP12: הרמקול מחובר לבסיס בלי רווח, ורק מודול האור מתכוונן",
+ "sha256": "76bf88c6b680e88a8ae4c6192b7144e917bdaf8d91fa3b1f9de9f82ef8c90764",
+ "size": 74142901,
+ "notes": "נוריות מצב הסוללה דולקות לפי הטעינה (נורית לכל רבע, אדום מהבהב בסוללה חלשה) ב-Avata 2, Mavic 3T, Matrice 4T, M30T, M300, M400 ו-EVO Max 4N; ל-Avata 2 בטן שחורה עם עדשות הראייה האחוריות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9fdc5e51b12ead872b229fc6b8d95fa850dd1721134a7c08b3bf6303529f16aa",
+    "sha256": "742c63611c92493a32a69bcc527d38e20657f3d8a92a96ded47538adb433307f",
     "size": 187029
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.58bd3cf70e.js",
-    "sha256": "58bd3cf70e3d7c7228e62466ddab1e210f4a3942101667f1d355060667eacb39",
-    "size": 2664130
+    "p": "f/app.99e10eab89.js",
+    "sha256": "99e10eab89695ab3e1f8b30211f5707b067e1e21ec3c19ce6514aca723130205",
+    "size": 2665199
    },
    {
     "p": "f/cars.a5b9f11d66.js",
@@ -28,9 +28,9 @@
     "size": 3078975
    },
    {
-    "p": "f/fc100.51eed39f00.js",
-    "sha256": "51eed39f00aec9fe87743b66bf5177cb44318b17aa9bae6af4f5bd8808569669",
-    "size": 22694238
+    "p": "f/fc100.3578fb43cc.js",
+    "sha256": "3578fb43cc2e602b0a17a650c9b85d37aafd06a61b7b144d846bdfa276187b4c",
+    "size": 22750654
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -53,9 +53,9 @@
     "size": 2361346
    },
    {
-    "p": "f/models.0a78361407.js",
-    "sha256": "0a783614077c96dd0e85fb3f897d530a5cf0152db5f4912c36a47c1496663a99",
-    "size": 29148145
+    "p": "f/models.783cc5abef.js",
+    "sha256": "783cc5abef5c0fcc0703007a68348ecb78dfe25e64c96bcd1acfa05b517aa1b8",
+    "size": 30015833
    },
    {
     "p": "f/people.6dab62b129.js",
