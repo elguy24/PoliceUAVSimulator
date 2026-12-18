@@ -15334,6 +15334,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.addEventListener('keydown', e => { if (e.code === 'Escape' && DB.el.style.display !== 'none') { e.stopImmediatePropagation(); e.preventDefault(); dbClose(); } }, true);
     }
     function dbOpen(t) {
+      if (REC.mission === 'screen') { showToast('במבחן המיון אין תחקיר טיסה'); return; }
       if (REC.s.length < 4) { showToast('אין עדיין הקלטת טיסה — המרא וטוס, ואז פתח את התחקיר'); return; }
       if (!DB.el) dbBuild(); try { closeAllOverlays(); } catch (e) {}
       const S = recStats(), $ = id => DB.el.querySelector('#' + id), spec = DRONE_SPECS[REC.drone] || {};
@@ -15383,7 +15384,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     window.flightDebrief = dbOpen;
     function dbOffer() {   // after a mission: ask the pilot whether to open the debrief; the choice stays on screen until he answers, flies again or returns to the hub
-      if (REC.s.length < 8 || (window.__scuRec && window.__scuRec === REC.id)) return; let b = document.getElementById('db-offer');
+      if (REC.s.length < 8 || (window.__scuRec && window.__scuRec === REC.id) || REC.mission === 'screen' || state.mission === 'screen') return; let b = document.getElementById('db-offer');   // no debrief in the screening test
       if (!b) {
         b = document.createElement('div'); b.id = 'db-offer'; b.setAttribute('role', 'dialog');
         b.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:57;display:none;direction:rtl;width:min(360px,90vw);padding:14px 16px;border-radius:16px;background:#0b1220f2;border:1px solid #38bdf888;color:#e2e8f0;font-family:Heebo,sans-serif;box-shadow:0 12px 32px #000a';

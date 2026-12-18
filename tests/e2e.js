@@ -204,6 +204,11 @@ async function suiteHub(b) {
     const el = document.getElementById('db-offer'), a = el.style.display; el.querySelector('[data-a="n"]').click(); const b = el.style.display;
     window.__dbOffer(); const c = el.style.display; S.inHub = true; await new Promise(r => setTimeout(r, 1200)); return [a, b, c, el.style.display].join('/'); });
   check('hub: debrief offer shown, "not now" hides it, gone in the hub', off === 'block/none/block/none', off);
+  const scr = await p.evaluate(async () => { const R = window.__REC, S = window.__state, el = document.getElementById('db-offer'); const m0 = R.mission, i0 = S.inHub;
+    R.mission = 'screen'; R.id = 100; S.inHub = false; el.style.display = 'none'; window.__dbOffer(); const shown = el.style.display;
+    window.flightDebrief(); await new Promise(r => setTimeout(r, 300)); const db = !!document.querySelector('#db-panel:not(.hidden), [id^="db-"][style*="display: block"]:not(#db-offer)');
+    R.mission = m0; S.inHub = i0; return { shown, db }; });
+  check('hub: no debrief offer or debrief in the screening test', scr.shown === 'none', JSON.stringify(scr));
   noErrors('hub', errors); await ctx.close();
 }
 
