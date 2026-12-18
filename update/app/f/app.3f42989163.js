@@ -5223,6 +5223,285 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       d: { n: 'D — קופסה ארוכה, גג שטוח (כמו M400 F)', w: 0.17, l: 0.5, h: 0.17, bat: 'top', prof: [[-0.25, -0.085], [-0.25, 0.065], [-0.23, 0.085], [0.22, 0.085], [0.25, 0.06], [0.25, -0.065], [0.22, -0.085]], armRz: 0.17, mountZ: -0.17 },
       e: { n: 'E — קופסה ארוכה, חרטום וגב משופעים', w: 0.17, l: 0.5, h: 0.17, bat: 'top', prof: [[-0.25, -0.07], [-0.25, 0.035], [-0.19, 0.085], [0.19, 0.085], [0.25, 0.045], [0.25, -0.06], [0.2, -0.085], [-0.21, -0.085]], armRz: 0.16, mountZ: -0.17 },
       f: { n: 'F — קופסה ארוכה וגבוהה, סוללות בצדדים', w: 0.18, l: 0.48, h: 0.2, bat: 'side', prof: [[-0.24, -0.1], [-0.24, 0.08], [-0.22, 0.1], [0.21, 0.1], [0.24, 0.075], [0.24, -0.08], [0.21, -0.1]], armRz: 0.15, mountZ: -0.16 } };
+    // ---------- Spotlight accessories (Guy, Dec 18): L works only with a real spotlight mounted on the ground ----------
+    // Real products (sources + photos in /mnt/project-files/drones/spotlights/study.md):
+    //  Zenmuse S1 (DJI, M300/M350/M400) 760 g, 125x152x171 mm, 120 W on M400 / 68 W on M300, 15° low beam / 4° high beam, 500 m, IP54
+    //  CZI GL60 Plus (M300/M350) 750 g, 126x131x167 mm, 120 W, 13,400 lm, 15°       CZI GL60 Mini (M30/M30T) 240 g, 65 W, 7,000 lm, 150 m
+    //  CZI LP12 (M30/M30T) light + 15 W speaker, 270 g, 162x111x75 mm, 40 W, 2,000 lm, 13°       CZI GL10 (Mavic 3E/3T) 130 g, 28 W, 1,800 lm, 12.5°, 150 m
+    //  DJI AL1 (Matrice 4 series) 99 g, 95x164x30 mm, 32 W, 23°, 100 m, always-on / strobe
+    // Where a fact is not published (mount point on top of the M30 / M3E / M4) it is marked "est" and fitted to the photos.
+    const SPOTS = {
+      s1: { n: 'DJI Zenmuse S1', kg: 0.76, W: { m300: 68, m400: 120 }, info: '15° / 4° · עד 500 מ׳ · IP54', drones: ['m300', 'm400'], beams: { low: 15, high: 4, both: 15 }, inten: 7, dist: 190, T: 16, belly: true },
+      gl60p: { n: 'CZI GL60 Plus', kg: 0.75, W: { m300: 120 }, info: '13,400 לומן · 15°', drones: ['m300'], beams: { both: 15 }, inten: 8, dist: 170, T: 16, belly: true },
+      gl60m: { n: 'CZI GL60 Mini', kg: 0.24, W: { m30: 65 }, info: '7,000 לומן · עד 150 מ׳', drones: ['m30'], beams: { both: 20 }, inten: 5.5, dist: 150, T: 12 },
+      lp12: { n: 'CZI LP12 (זרקור + רמקול)', kg: 0.27, W: { m30: 40 }, info: '2,000 לומן · 13° · רמקול 15 וואט', drones: ['m30'], beams: { both: 13 }, inten: 3.6, dist: 100, T: 12 },
+      gl10: { n: 'CZI GL10', kg: 0.13, W: { mavic3t: 28 }, info: '1,800 לומן · 12.5° · עד 150 מ׳', drones: ['mavic3t'], beams: { both: 12.5 }, inten: 3.2, dist: 150, T: 10 },
+      al1: { n: 'DJI AL1', kg: 0.099, W: { m4t: 32 }, info: '23° · עד 100 מ׳ · קבוע / סטרוב', drones: ['m4t'], beams: { both: 23 }, inten: 2.8, dist: 100, T: 8, strobe: true }
+    };
+    // mount geometry per aircraft, metres in the seated airframe frame. mavic3t / m4t: the origin is the midpoint of the two threaded points on the rear top shell (x +-0.030 m, measured from top-view renders of the CAD)
+    const SPOT_MNT = {
+      m300: { kind: 'belly', dx: 0.105, drop: 0.008, dgc: 'dgc300', pb: 0.0102 }, m400: { kind: 'belly', dx: 0.108, drop: 0.02, dgc: 'dgc400', pb: 0.0079 },   // DJI Dual Gimbal Connector: ports +-dx, payloads hang drop lower (store-photo estimates)
+      m30: { kind: 'top', p: [0, 0.082, -0.035] }, mavic3t: { kind: 'top', p: [0, 0.03, -0.0572] }, m4t: { kind: 'top', p: [0, 0.05, -0.0534] }
+    };
+    const SPOT_MASS = { m30: 3.77, mavic3t: 0.92, m4t: 1.219 };   // kg, take-off weight with batteries (DJI specs)
+    let spotRoot = null, spotHead = null, spotGlass = null, spotAnc = null, spotDgc = null;
+    function spotLoad() { if (!state.spotM) { try { state.spotM = JSON.parse(localStorage.getItem('dji_spotmount')) || {}; } catch (e) { state.spotM = {}; } } return state.spotM; }
+    function spotKey(id) { id = id || state.droneId; const k = spotLoad()[id]; return k && SPOTS[k] && SPOTS[k].drones.includes(id) ? k : null; }
+    function spotDef(id) { const k = spotKey(id); return k ? SPOTS[k] : null; }
+    function spotReady() { return !!spotKey() && !state.spotJob; }   // fully mounted
+    function spotKg(id) { const d = spotDef(id || state.droneId); return d && !(state.spotJob && (id || state.droneId) === state.droneId) ? d.kg : 0; }
+    function spotWatts(id) { const d = spotDef(id || state.droneId); return d ? (d.W[id || state.droneId] || 0) : 0; }
+    function spotOptions(id) { return Object.keys(SPOTS).filter(k => SPOTS[k].drones.includes(id || state.droneId)); }
+    function spotSave(id, k) { const m = spotLoad(); if (k) m[id] = k; else delete m[id]; try { localStorage.setItem('dji_spotmount', JSON.stringify(m)); } catch (e) {} }
+    function spotTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+    function spotMats(key) {
+      const mk = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+      const P = {   // finishes from the product photos: S1 / GL60 black anodised, GL60 Mini black front frame + brushed grey body, LP12 + GL10 slate grey, AL1 light grey (DJI Matrice 4 grey)
+        s1: { blk: 0x16171a, dk: 0x1f2124, mid: 0x3a3d42, sil: 0x9aa0a6 }, gl60p: { blk: 0x111214, dk: 0x191a1d, mid: 0x35373b, sil: 0x8f949a },
+        gl60m: { blk: 0x131416, dk: 0x5a5e63, mid: 0x44474c, sil: 0x9a9ea3 }, lp12: { blk: 0x1c1e21, dk: 0x32363b, mid: 0x30343a, sil: 0x8a8f95 },
+        gl10: { blk: 0x17181b, dk: 0x2d3035, mid: 0x30343a, sil: 0xa3a8ae }, al1: { blk: 0x72757a, dk: 0x7e8186, mid: 0x5d6064, sil: 0x9a9da1 }
+      }[key];
+      const glass = new THREE.MeshStandardMaterial({ color: 0x20262d, roughness: 0.06, metalness: 0.1, emissive: 0xffffff, emissiveIntensity: 0, transparent: true, opacity: 0.62 });
+      const fres = new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.2, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0, transparent: true, opacity: 0.35 });
+      const led = new THREE.MeshStandardMaterial({ color: 0x2b2a24, roughness: 0.4, metalness: 0, emissive: 0xfff4d0, emissiveIntensity: 0.0 });
+      return { blk: mk(P.blk, 0.6, 0.15), dk: mk(P.dk, 0.55, key === 'gl60m' ? 0.5 : key === 'gl10' ? 0.25 : 0.2), mid: mk(P.mid, 0.5, 0.35), sil: mk(P.sil, 0.35, 0.65), glass, fres, led, rim: mk(0x0b0c0e, 0.65, 0.2), glow: [glass, fres, led] };
+    }
+    // CAD models (CadQuery, sim/spot/cad/): GLBs 'sp_<key>' come from models2.js (models2_spot_add.js); nodes: sp_fix (static part), sp_head (pitch pivot at its origin); materials 'glass' and 'led' light up with L
+    function spotBuildGlb(key, G) {
+      const root = new THREE.Group(), sc = G.clone(true), head = sc.getObjectByName('sp_head'); let glass = null, led = null;
+      sc.children.slice().forEach(c => { if (c !== head) root.add(c); }); root.add(head); root.userData.head = head;
+      root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.userData.noMerge = true;
+        const n = o.material && o.material.name;
+        if (n === 'glass') { glass = glass || o.material.clone(); glass.emissive = new THREE.Color(0xffffff); glass.emissiveIntensity = 0; glass.depthWrite = false; o.material = glass; }
+        else if (n === 'led') { led = led || o.material.clone(); led.emissive = new THREE.Color(0xfff4d0); led.emissiveIntensity = 0; o.material = led; } });
+      root.userData.glow = [glass || { emissiveIntensity: 0 }, { emissiveIntensity: 0 }, led || { emissiveIntensity: 0 }];
+      root.userData.axis = [head.position.x, head.position.y, head.position.z]; return root;
+    }
+    function spotBuild(key) {
+      if (typeof CADM !== 'undefined' && CADM['sp_' + key]) return spotBuildGlb(key, CADM['sp_' + key]);
+      const def = SPOTS[key], M = spotMats(key), root = new THREE.Group(), head = new THREE.Group(); root.add(head); root.userData.head = head;
+      const bx = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || root).add(o); return o; };
+      // soft-edged box: rounded rectangle section (radius r) extruded with a bevel, so no hard "cube" edges
+      const rb = (w, h, d, r, m, x, y, z, p, bev) => { bev = bev == null ? Math.min(0.004, r * 0.6) : bev; const hw = w / 2 - bev, hh = h / 2 - bev, rr = Math.max(0.0006, r - bev), sh = new THREE.Shape();
+        sh.moveTo(-hw + rr, -hh); sh.lineTo(hw - rr, -hh); sh.quadraticCurveTo(hw, -hh, hw, -hh + rr); sh.lineTo(hw, hh - rr); sh.quadraticCurveTo(hw, hh, hw - rr, hh); sh.lineTo(-hw + rr, hh); sh.quadraticCurveTo(-hw, hh, -hw, hh - rr); sh.lineTo(-hw, -hh + rr); sh.quadraticCurveTo(-hw, -hh, -hw + rr, -hh);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, -(d - 2 * bev) / 2);
+        const o = new THREE.Mesh(g, m); o.position.set(x, y, z); (p || root).add(o); return o; };
+      const cy = (r1, r2, h, m, x, y, z, p, ax, seg) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 24), m); if (ax === 'z') o.rotation.x = Math.PI / 2; if (ax === 'x') o.rotation.z = Math.PI / 2; o.position.set(x, y, z); (p || root).add(o); return o; };
+      const tube = (pts, r, m, p) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], q[1], q[2]))), 28, r, 8, false), m); (p || root).add(o); return o; };
+      const label = (txt, w, h, x, y, z, p, ry, col, font) => { const t = spotTex(256, Math.round(256 * h / w), (c, W, H) => { c.fillStyle = col || '#c9ced4'; c.font = (font || 'bold ') + Math.round(H * 0.6) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, H / 2); });
+        const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); o.position.set(x, y, z); o.rotation.y = ry || 0; (p || root).add(o); return o; };
+      const screw = (x, y, z, p, r) => { cy(r || 0.0028, r || 0.0028, 0.0022, M.sil, x, y, z, p, 'z', 10); bx((r || 0.0028) * 1.5, 0.0004, 0.0004, M.rim, x, y, z - 0.0012, p).rotation.z = 0.8; };
+      const lens = (r, x, y, z, p) => { cy(r * 1.12, r * 1.12, 0.004, M.rim, x, y, z + 0.0005, p, 'z'); cy(r * 0.9, r * 0.9, 0.003, M.rim, x, y, z - 0.0015, p, 'z');
+        cy(r * 0.3, r * 0.3, 0.0015, M.led, x, y, z - 0.0022, p, 'z', 12); cy(r, r * 0.94, 0.006, M.glass, x, y, z - 0.003, p, 'z');
+        [0.78, 0.56, 0.34].forEach((k, i) => cy(r * k, r * k, 0.0016, M.fres, x, y, z - 0.0066 - i * 0.0003, p, 'z', 24)); };
+      const slots = (n, w, y, z, p) => { for (let i = 0; i < n; i++) bx(w / (n * 1.9), 0.0035, 0.012, M.rim, (i - (n - 1) / 2) * (w / n), y, z, p); };
+      const carbon = spotTex(128, 128, (c, W, H) => { c.fillStyle = '#17181a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#2b2d31'; c.lineWidth = 6; for (let i = -H; i < W + H; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.stroke(); } });
+      if (def.belly) {   // S1 / GL60 Plus: SkyPort cylinder, silver ring, curved yoke arm on one side, roll-motor caps both sides (U-yoke), soft 2x2 lens head with side cooling ribs
+        const s1 = key === 's1', hw = s1 ? 0.118 : 0.116, hh = s1 ? 0.112 : 0.11, hd = s1 ? 0.098 : 0.108;
+        cy(0.035, 0.035, 0.008, M.sil, 0, -0.004, 0); bx(0.014, 0.003, 0.01, M.sil, 0.03, -0.0075, 0.012); cy(0.032, 0.032, 0.05, M.blk, 0, -0.033, 0); cy(0.0335, 0.0335, 0.003, M.rim, 0, -0.026, 0); cy(0.0335, 0.0335, 0.003, M.rim, 0, -0.046, 0);
+        label(s1 ? 'DJI  ZENMUSE S1' : 'czi  GL60 Plus', 0.05, 0.009, 0, -0.037, 0.0325, root, 0, '#d5d9de'); label(s1 ? 'DJI  ZENMUSE S1' : 'czi  GL60 Plus', 0.05, 0.009, 0, -0.037, -0.0325, root, Math.PI, '#d5d9de');
+        tube([[-0.012, -0.05, 0], [-0.03, -0.062, 0], [-0.052, -0.085, 0], [-(hw / 2 + 0.004), -0.112, 0]], 0.0095, M.blk);   // curved arm
+        const yoke = rb(0.02, 0.05, 0.03, 0.01, M.blk, -(hw / 2 + 0.006), -0.118, 0, root, 0.004);
+        cy(0.022, 0.022, 0.03, M.mid, -(hw / 2 + 0.02), -0.118, 0, root, 'x'); cy(0.0185, 0.0185, 0.003, M.blk, -(hw / 2 + 0.0365), -0.118, 0, root, 'x');
+        cy(0.021, 0.021, 0.026, M.mid, hw / 2 + 0.013, -0.118, 0, root, 'x'); cy(0.017, 0.017, 0.003, M.blk, hw / 2 + 0.0275, -0.118, 0, root, 'x');
+        head.position.set(0, -0.118, 0);
+        rb(hw, hh, hd, 0.014, M.dk, 0, 0, 0, head, 0.005); const fz = -hd / 2;
+        rb(hw - 0.004, hh - 0.004, 0.005, 0.011, M.blk, 0, 0, fz + 0.001, head, 0.002);
+        const o = 0.0295; [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => lens(s1 ? 0.0235 : 0.0245, sx * o, sy * o, fz, head));
+        if (s1) { lens(0.0135, 0, 0, fz, head); slots(11, 0.1, hh / 2 - 0.0005, fz + 0.014, head); slots(11, 0.1, -hh / 2 + 0.0005, fz + 0.014, head); for (let i = 0; i < 9; i++) bx(0.0025, hh * 0.78, 0.007, M.rim, -hw / 2 - 0.0005, 0, fz + 0.022 + i * 0.0085, head); }
+        else { for (let i = 0; i < 16; i++) bx(hw * 0.84, 0.002, 0.0028, M.rim, 0, hh / 2 + 0.0004, fz + 0.012 + i * 0.0045, head); }
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => screw(sx * (hw / 2 - 0.0055), sy * (hh / 2 - 0.0055), fz - 0.0006, head));
+        root.userData.axis = [0, -0.118, 0];
+      } else if (key === 'gl60m') {   // flat driver plate with a carbon-pattern lid, logo and a black cable with connector; yaw drum; head with 3x2 lens grid, soft body, side pitch motor
+        const cm = new THREE.MeshStandardMaterial({ map: carbon, roughness: 0.45, metalness: 0.3 });
+        rb(0.108, 0.088, 0.014, 0.008, M.blk, 0, 0.007 + 0.006, 0, root, 0.003).rotation.x = Math.PI / 2; bx(0.1, 0.0012, 0.078, cm, 0, 0.0199, 0); label('czi', 0.016, 0.007, 0.03, 0.0207, 0.028, root, 0, '#d0d3d8').rotation.x = -Math.PI / 2;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => cy(0.005, 0.006, 0.008, M.rim, sx * 0.05, 0.004, sz * 0.04));
+        tube([[-0.052, 0.012, 0.03], [-0.075, 0.008, 0.05], [-0.07, 0.0, 0.09], [-0.045, -0.004, 0.12]], 0.0025, M.rim); cy(0.0045, 0.0045, 0.014, M.rim, -0.045, -0.004, 0.126, root, 'z', 10);
+        cy(0.027, 0.027, 0.034, M.blk, 0, 0.037, 0); cy(0.0275, 0.0275, 0.003, M.rim, 0, 0.03, 0); cy(0.0275, 0.0275, 0.003, M.rim, 0, 0.042, 0);
+        head.position.set(0, 0.078, 0); rb(0.092, 0.058, 0.058, 0.01, M.dk, 0, 0, 0, head, 0.004); rb(0.092, 0.058, 0.005, 0.009, M.blk, 0, 0, -0.0275, head, 0.0015); cy(0.017, 0.017, 0.018, M.blk, 0.055, 0, 0.0, head, 'x'); cy(0.011, 0.011, 0.002, M.mid, 0.065, 0, 0, head, 'x');
+        for (let i = 0; i < 9; i++) bx(0.082, 0.0016, 0.0024, M.rim, 0, 0.0292, -0.018 + i * 0.0045, head);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j += 2) lens(0.0135, i * 0.0285, j * 0.0145, -0.0295, head);
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => screw(sx * 0.0425, sy * 0.0255, -0.0302, head, 0.0022));
+        root.userData.axis = [0, 0.078, 0];
+      } else if (key === 'lp12') {   // round flange disc, big soft flared horn (wide oval mouth with a lip) above, brushed-grey light module in front with two stacked lenses + black cooling ribs
+        cy(0.046, 0.046, 0.012, M.dk, 0, 0.06, 0.055, root, 'z'); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => screw(a * 0.034, 0.06 + b * 0.034, 0.0485, root, 0.0025));
+        bx(0.085, 0.016, 0.085, M.blk, 0, 0.008, 0.03); cy(0.03, 0.03, 0.03, M.blk, 0, 0.031, 0.03); cy(0.0305, 0.0305, 0.003, M.rim, 0, 0.036, 0.03);
+        head.position.set(0, 0.075, 0.03);
+        const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(0.02 + 0.052 * Math.pow(t, 2.3) + (t > 0.94 ? 0.004 : 0), t * 0.105)); }
+        const hm = M.dk.clone(); hm.side = THREE.DoubleSide; const horn = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), hm); horn.rotation.x = -Math.PI / 2; horn.scale.set(1.25, 1, 0.72); horn.position.set(0, 0.012, 0.015); head.add(horn);
+        rb(0.052, 0.07, 0.085, 0.006, M.mid, 0, -0.031, -0.03, head, 0.003); rb(0.055, 0.073, 0.012, 0.005, M.sil, 0, -0.031, -0.0735, head, 0.002);   // light module + brushed front cover
+        lens(0.0165, 0, -0.0105, -0.0805, head); lens(0.0165, 0, -0.0505, -0.0805, head); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => screw(a * 0.0235, -0.031 + b * 0.031, -0.0805, head, 0.0018));
+        for (let i = 0; i < 7; i++) bx(0.006, 0.07, 0.003, M.rim, -0.0295, -0.031, -0.0 + i * 0.0045 - 0.045, head);   // cooling ribs on the left side of the module
+        label('czi', 0.014, 0.006, 0.0, -0.031 + 0.0, -0.0805, head, 0, '#cfd3d8');
+        root.userData.axis = [0, 0.075, 0.03];
+      } else if (key === 'gl10') {   // thumbscrew bracket (two long screws go down into the aircraft's two threaded points), translucent octagonal "czi" drum, two long soft lamp bodies angled outward
+        rb(0.092, 0.012, 0.05, 0.006, M.blk, 0, 0.012, 0, root, 0.003); rb(0.068, 0.016, 0.04, 0.008, M.blk, 0, 0.026, 0, root, 0.004);
+        [-1, 1].forEach(s => { cy(0.0042, 0.0042, 0.03, M.sil, s * 0.03, 0.0, 0.0); cy(0.0065, 0.0065, 0.007, M.sil, s * 0.03, 0.0185, 0.0); cy(0.0065, 0.0065, 0.004, M.rim, s * 0.03, 0.0225, 0.0); });
+        head.position.set(0, 0.052, 0); const dr = cy(0.024, 0.024, 0.052, M.mid, 0, 0, 0, head, 'x', 8); dr.rotation.y = Math.PI / 8; label('czi', 0.02, 0.008, 0, 0.0, -0.0255, head, 0, '#d5d9de');
+        [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.set(s * 0.056, 0, 0); g.rotation.y = -s * 0.3; head.add(g); rb(0.044, 0.04, 0.082, 0.012, M.dk, 0, 0, -0.01, g, 0.005); rb(0.04, 0.036, 0.022, 0.011, M.blk, 0, 0, 0.038, g, 0.004); rb(0.045, 0.041, 0.005, 0.012, M.blk, 0, 0, -0.05, g, 0.002); lens(0.0135, 0, 0, -0.0515, g); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => screw(a * 0.019, b * 0.0165, -0.0525, g, 0.0018)); });
+        root.userData.axis = [0, 0.052, 0];
+      } else {   // al1: DJI grey bracket with pill button, 2 dark pads, 2 knurled knobs (the two screws), "dji" logo, 2 rear tabs; two hinged lamp heads: round soft cap with curved cooling fins behind a ringed lens
+        rb(0.084, 0.016, 0.09, 0.012, M.blk, 0, 0.008, 0.02, root, 0.006); rb(0.046, 0.007, 0.07, 0.01, M.dk, 0, 0.0185, 0, root, 0.003);
+        rb(0.012, 0.0045, 0.03, 0.0022, M.mid, 0, 0.0235, 0.004, root, 0.0015); [-1, 1].forEach(s => rb(0.011, 0.003, 0.009, 0.002, M.rim, s * 0.014, 0.0225, 0.032, root, 0.001));
+        label('dji', 0.012, 0.006, 0, 0.0224, 0.043, root, 0, '#ffffff').rotation.x = -Math.PI / 2;
+        [-1, 1].forEach(s => { cy(0.0072, 0.0072, 0.0075, M.sil, s * 0.0296, 0.0245, 0.0, root, null, 20); cy(0.0058, 0.0058, 0.0012, M.blk, s * 0.0296, 0.0285, 0.0, root, null, 16); cy(0.0032, 0.0032, 0.016, M.sil, s * 0.0296, 0.012, 0.0, root, null, 10); rb(0.012, 0.004, 0.05, 0.003, M.blk, s * 0.03, 0.0, 0.06, root, 0.0015); });
+        head.position.set(0, 0.032, 0.0);
+        [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.set(s * 0.068, 0, 0.0); g.rotation.y = -s * 0.18; head.add(g);
+          cy(0.0105, 0.0105, 0.044, M.blk, -s * 0.033, 0, 0.004, g, 'x'); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0235, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), M.blk); cap.rotation.x = -Math.PI / 2; cap.position.set(0, 0, 0.0); cap.scale.set(1, 1, 1.15); g.add(cap);
+          cy(0.0235, 0.0235, 0.012, M.blk, 0, 0, -0.006, g, 'z'); for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.019 - i * 0.0006, 0.0017, 6, 22, Math.PI * 1.1), M.mid); f.position.set(0, 0, 0.012 + i * 0.0032); f.rotation.z = s * 0.2 + Math.PI * 0.45; g.add(f); }
+          cy(0.0215, 0.0215, 0.004, M.rim, 0, 0, -0.0125, g, 'z'); lens(0.0165, 0, 0, -0.0135, g); });
+        root.userData.axis = [0, 0.032, 0];
+      }
+      root.userData.glow = M.glow; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noMerge = true; } });
+      return root;
+    }
+    function spotBeam() {
+      const d = spotDef(); if (!d) { spotlight.intensity = 0; return; }
+      const mode = d.beams[state.spotMode] ? state.spotMode : 'both', deg = d.beams[mode];
+      spotlight.angle = THREE.MathUtils.degToRad(deg / 2 * 1.35); spotlight.penumbra = 0.5; spotlight.distance = d.dist; spotlight.decay = 1.1;
+      const on = !!state.spotlight && spotReady(), pulse = state.spotStrobe ? ((performance.now() / 1000 * 5) % 1 < 0.5 ? 1 : 0) : 1, bri = (state.spotBri == null ? 100 : state.spotBri) / 100;
+      spotlight.intensity = on ? d.inten * (mode === 'high' ? 1.8 : mode === 'both' && d.beams.high ? 1.35 : 1) * pulse * bri : 0;
+      if (spotGlass) { const gb = 0.3 + 0.7 * bri; spotGlass[0].emissiveIntensity = on ? 2.4 * pulse * gb : 0; spotGlass[1].emissiveIntensity = on ? 1.6 * pulse * gb : 0; spotGlass[2].emissiveIntensity = on ? 4 * pulse * gb : 0.0; }
+    }
+    function spotPlace() {   // (re)create the model from the stored anchor; called after every airframe build and when a mount job changes it
+      if (spotRoot) { spotRoot.parent && spotRoot.parent.remove(spotRoot); if (spotHead && spotlight.parent === spotHead) droneGroup.add(spotlight, spotTarget); spotRoot = spotHead = spotGlass = null; }
+      const k = state.spotJob ? (state.spotJob.phase === 'out' ? state.spotJob.from : state.spotJob.to) : spotKey();
+      if (!k || !spotAnc || state.inHub) { spotBeam(); return; }
+      const rk = DRONE_SPECS[state.droneId].realK || 1;
+      spotRoot = spotBuild(k); spotRoot.scale.setScalar(1 / rk); spotRoot.userData.k = k; spotHead = spotRoot.userData.head; spotGlass = spotRoot.userData.glow;
+      droneGroup.add(spotRoot); spotRoot.position.copy(spotAnc.pos); spotRoot.userData.p0 = spotRoot.position.clone();
+      spotHead.add(spotlight, spotTarget); spotlight.position.set(0, 0, -0.055 * 0); spotTarget.position.set(0, 0, -30);
+      spotlight.target = spotTarget; spotBeam();
+    }
+    function spotCamShift(on) {   // dual-port airframes: the camera slides to the left port while a spotlight hangs on the right one
+      const m = SPOT_MNT[state.droneId]; if (!m || m.kind !== 'belly' || !gimbalPivot) return; const rk = DRONE_SPECS[state.droneId].realK || 1;
+      const p0 = gimbalPivot.userData.p0x != null ? gimbalPivot.userData.p0x : (gimbalPivot.userData.p0x = gimbalPivot.position.x);
+      const p0y = gimbalPivot.userData.p0y != null ? gimbalPivot.userData.p0y : (gimbalPivot.userData.p0y = gimbalPivot.position.y);
+      gimbalPivot.position.x = p0 + (on ? -m.dx / rk : 0); gimbalPivot.position.y = p0y - (on ? (m.drop || 0) / rk : 0); gimbalPivot.userData.p0 = gimbalPivot.position.clone();
+      // the Dual Gimbal Connector frame itself: bolted under the nose in place of the single port, shown only while two payloads hang
+      const G = m.dgc && typeof CADM !== 'undefined' && CADM['sp_' + m.dgc];
+      if (on && G && !spotDgc) { spotDgc = G.clone(true); spotDgc.scale.setScalar(1 / rk); spotDgc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noMerge = true; } });
+        spotDgc.position.set(p0, gimbalPivot.position.y + (m.pb || 0) / rk, gimbalPivot.position.z); /* port faces sit on the payload connectors */ (gimbalPivot.parent || droneGroup).add(spotDgc); }
+      else if (!on && spotDgc) { spotDgc.parent && spotDgc.parent.remove(spotDgc); spotDgc = null; }
+    }
+    function spotRebuild(spec) {   // called from buildDroneMesh right after the airframe is seated (group at the origin, scale realK)
+      spotRoot = spotHead = spotGlass = null; spotAnc = null; if (spotDgc) { spotDgc.parent && spotDgc.parent.remove(spotDgc); spotDgc = null; } const m = SPOT_MNT[state.droneId]; if (!m) return;
+      const rk = spec.realK || 1; if (gimbalPivot) { delete gimbalPivot.userData.p0x; delete gimbalPivot.userData.p0y; }
+      if (m.kind === 'belly') { const g = gimbalPivot.position; spotAnc = { pos: new THREE.Vector3(m.dx / rk, g.y - (m.drop || 0) / rk, g.z) }; }
+      else spotAnc = { pos: new THREE.Vector3(m.p[0] / rk, m.p[1] / rk + (spec.groundClearance ? 0 : 0), m.p[2] / rk) };
+      if (m.kind === 'top') { /* top points are given in the seated frame already (ground at -groundClearance) */ }
+      spotCamShift(!!spotKey() && !state.spotJob || !!state.spotJob); spotPlace();
+    }
+    // ---- ground job: mount / remove, takes time like a battery swap ----
+    function spotPadOk() { const onPad = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 5.2 && state.agl < 0.3; return onPad && !state.armed && !state.crashed && !state.swapT && state.loadT == null && !state.spotJob && !state.inHub; }
+    function spotPick(open) {
+      const P = document.getElementById('spot-pick'); if (!P) return;
+      if (open === false || (open === undefined && !P.classList.contains('hidden'))) { P.classList.add('hidden'); return; }
+      const id = state.droneId, opts = spotOptions(id), cur = spotKey(), nm = DRONE_SPECS[id].name;
+      if (!opts.length) { showToast('לרחפן ' + nm + ' אין זרקור ייעודי להרכבה (הוא מצויד בנורות ניווט / עזר בלבד)'); return; }
+      if (!spotPadOk()) { showToast('הרכבת זרקור: נחת על המנחת וכבה מנועים'); return; }
+      P.innerHTML = `<div style="font-weight:800;font-size:15px;margin-bottom:8px">🔦 זרקור ל־${nm}</div>` + opts.map(k => { const d = SPOTS[k]; return `<button data-sp="${k}" ${cur === k ? 'disabled' : ''}><b>${d.n}</b>${cur === k ? ' ✓ מורכב' : ''}<br><small>${Math.round(d.kg * 1000)} ג׳ · ${d.W[id]} וואט · ${d.info}</small></button>`; }).join('') +
+        (cur ? `<button data-sp="none"><b>הסרת הזרקור</b><br><small>חוזר למשקל ולזמן הטיסה ללא זרקור</small></button>` : '') + `<button data-sp="x" style="background:#1e293b"><b>סגור</b></button>`;
+      P.classList.remove('hidden');
+    }
+    function spotJobStart(to) {
+      const id = state.droneId, from = spotKey(); if (to === from) return;
+      const def = to ? SPOTS[to] : null, rem = from ? 6 : 0, ins = def ? def.T : 0;
+      state.spotJob = { id, from, to, t: 0, rem, ins, phase: from ? 'out' : 'in' }; state.spotlight = false;
+      document.getElementById('spot-prog').classList.remove('hidden'); spotPlace(); playTone(420, 0.08);
+      const nm = to ? SPOTS[to].n : SPOTS[from].n;
+      document.querySelector('#spot-prog div').textContent = from && !to ? `מסיר את ${nm} ...` : from ? `מחליף זרקור: ${SPOTS[from].n} ← ${nm} ...` : `מרכיב ${nm} ...`;
+    }
+    function spotStep(dt) {
+      const btn = document.getElementById('btn-spotmount'), spotBtn = document.getElementById('btn-spot');
+      const hasOpts = spotOptions().length > 0, ok = hasOpts && spotPadOk();
+      if (btn) { btn.classList.toggle('hidden', !ok); if (ok) btn.textContent = spotKey() ? `🔦 זרקור: ${SPOTS[spotKey()].n} · החלפה / הסרה [9]` : '🔦 הרכבת זרקור [9]'; }
+      if (!ok) spotPick(false);
+      if (spotBtn) { spotBtn.classList.toggle('hidden', !spotReady()); const d = spotDef(); spotBtn.title = d ? `זרקור ${d.n} [L]` : 'זרקור [L]'; }
+      if (state.spotlight && !spotReady()) { state.spotlight = false; spotBeam(); }
+      if (!state.inHub && spotAnc && !spotRoot && (spotKey() || state.spotJob)) spotPlace();   // after a rebuild in the hub
+      const J = state.spotJob;
+      if (J) {
+        if (state.armed || state.crashed || state.droneId !== J.id) { state.spotJob = null; document.getElementById('spot-prog').classList.add('hidden'); spotPlace(); showToast('ההרכבה הופסקה'); return; }
+        J.t += dt; const tot = J.rem + J.ins, f = Math.min(1, J.t / tot);
+        document.getElementById('spot-bar').style.width = (f * 100) + '%';
+        if (J.phase === 'out' && J.t >= J.rem) { spotSave(J.id, null); J.phase = 'in'; spotCamShift(!!J.to); spotPlace(); }
+        if (J.phase === 'out') { if (spotRoot) { const u = (J.t / J.rem), m = SPOT_MNT[J.id]; spotRoot.position.y = spotRoot.userData.p0.y + (m.kind === 'belly' ? -1 : 1) * u * 0.12; spotCamShift(false); } }
+        else if (spotRoot && J.to) { const u = Math.min(1, (J.t - J.rem) / Math.max(0.1, J.ins)), m = SPOT_MNT[J.id], e = 1 - Math.pow(u, 0.7); spotRoot.position.y = spotRoot.userData.p0.y + (m.kind === 'belly' ? -1 : 1) * e * 0.12; if (u > 0.15) spotCamShift(true); }
+        if (J.t >= tot) {
+          state.spotJob = null; document.getElementById('spot-prog').classList.add('hidden');
+          if (J.to) spotSave(J.id, J.to); else spotSave(J.id, null);
+          spotCamShift(!!J.to); spotPlace(); djiBeep([[988, 0.07, 0], [1319, 0.1, 110]]);
+          showToast(J.to ? `זרקור ${SPOTS[J.to].n} הורכב · ${Math.round(SPOTS[J.to].kg * 1000)} ג׳ · לחץ L להדלקה` : 'הזרקור הוסר'); logEvent(J.to ? `הרכבת זרקור ${SPOTS[J.to].n}` : 'הסרת זרקור', 'ok');
+        }
+      }
+      if (spotHead) { const pt = THREE.MathUtils.degToRad(state.spotSync === false ? (state.spotPitch || 0) : (state.gimbalPitch || 0)); spotHead.rotation.x = pt; if (state.spotStrobe && state.spotlight) spotBeam(); }
+      const pb = document.getElementById('btn-psdk'); if (pb) pb.classList.toggle('hidden', !spotReady()); if (!spotReady()) spotPanelOpen(false); spotSpkStep();
+    }
+    // ---------- Spotlight panel, DJI Pilot 2 style (Guy, Dec 18): opened from the yellow PSDK button in the camera bar ----------
+    // Layout follows DJI's own S1 screenshots (title, light on/off, gimbal sync, strobe, brightness 0-100, beam mode list Low / High / Both).
+    // CZI lights get the same controls minus the beam list; the LP12 adds its 15 W speaker: siren, spoken message (Web Speech, he-IL) and volume.
+    const SPK = { on: false, nodes: null, vol: 70 };
+    function spotSpkStep() {   // siren wail through the drone's speaker; loudness falls off with the distance to the listener
+      const want = SPK.on && spotKey() === 'lp12' && !state.muted && audioCtx && !state.inHub;
+      if (want && !SPK.nodes) { try { const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = 900; lfo.frequency.value = 0.55; lg.gain.value = 380; lfo.connect(lg); lg.connect(o.frequency);
+        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.9; o.connect(bp); bp.connect(g); g.gain.value = 0; g.connect(AU.master || audioCtx.destination); o.start(); lfo.start(); SPK.nodes = { o, g, lfo }; } catch (e) {} }
+      if (!want && SPK.nodes) { try { SPK.nodes.o.stop(); SPK.nodes.lfo.stop(); } catch (e) {} SPK.nodes = null; }
+      if (SPK.nodes) { const L = sfxListener(), d = L ? L.distanceTo(craft.pos) : 30; SPK.nodes.g.gain.setTargetAtTime(0.28 * SPK.vol / 100 * Math.min(1, 25 / Math.max(5, d)), audioCtx.currentTime, 0.08); }
+    }
+    function spotSay(txt) {
+      if (spotKey() !== 'lp12') return; if (!txt) return; if (!('speechSynthesis' in window)) { showToast('הקראת הודעה לא נתמכת בדפדפן הזה'); return; }
+      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = /[\u0590-\u05FF]/.test(txt) ? 'he-IL' : 'en-US'; u.rate = 0.95; u.volume = SPK.vol / 100; speechSynthesis.speak(u); logEvent('רמקול LP12: ' + txt, 'ok'); } catch (e) {}
+    }
+    function spotPanelOpen(open) {
+      const P = document.getElementById('spot-panel'); if (!P) return;
+      if (open == null) open = P.classList.contains('hidden'); if (!spotReady()) open = false;
+      P.classList.toggle('hidden', !open); document.getElementById('btn-psdk').classList.toggle('on', open); if (open) spotPanelSync();
+    }
+    function spotPanelSync() {
+      const P = document.getElementById('spot-panel'); if (!P || P.classList.contains('hidden')) return; const d = spotDef(); if (!d) return;
+      P.querySelector('.spp-t').textContent = d.n.replace('DJI ', '').replace('Zenmuse ', '').replace(' (זרקור + רמקול)', '');
+      P.querySelector('[data-sp=light]').classList.toggle('y', !!state.spotlight);
+      P.querySelector('[data-sp=sync]').classList.toggle('y', state.spotSync !== false);
+      P.querySelector('[data-sp=strobe]').classList.toggle('y', !!state.spotStrobe);
+      P.querySelector('.spp-bri b').textContent = state.spotBri == null ? 100 : state.spotBri;
+      P.querySelector('#spp-bri').value = state.spotBri == null ? 100 : state.spotBri;
+      const multi = Object.keys(d.beams).length > 1, mode = d.beams[state.spotMode] ? state.spotMode : 'both';
+      P.querySelector('[data-sp=beam]').classList.toggle('hidden', !multi); P.querySelector('.spp-list').classList.toggle('hidden', !multi || !P.dataset.list);
+      P.querySelectorAll('.spp-list [data-mode]').forEach(b => b.classList.toggle('y', b.dataset.mode === mode));
+      P.querySelector('.spp-spk').classList.toggle('hidden', spotKey() !== 'lp12');
+      P.querySelector('[data-sp=siren]').classList.toggle('y', SPK.on); P.querySelector('#spp-vol').value = SPK.vol; P.querySelector('.spp-vol b').textContent = SPK.vol;
+    }
+    (function () {
+      const P = document.getElementById('spot-panel'), B = document.getElementById('btn-psdk'); if (!P || !B) return;
+      B.addEventListener('click', () => spotPanelOpen());
+      P.addEventListener('click', e => {
+        const b = e.target.closest('[data-sp],[data-mode]'); if (!b) return; const d = spotDef(); if (!d) return;
+        if (b.dataset.mode) { state.spotMode = b.dataset.mode; delete P.dataset.list; spotBeam(); }
+        else switch (b.dataset.sp) {
+          case 'light': toggleSpotlight(); break;
+          case 'sync': state.spotSync = state.spotSync === false; state.spotPitch = state.gimbalPitch || 0; showToast(state.spotSync ? 'הזרקור עוקב אחרי הגימבל' : 'הזרקור נעול בזווית הנוכחית'); break;
+          case 'strobe': state.spotStrobe = !state.spotStrobe; spotBeam(); break;
+          case 'beam': if (P.dataset.list) delete P.dataset.list; else P.dataset.list = '1'; break;
+          case 'siren': SPK.on = !SPK.on; initAudio(); logEvent(SPK.on ? 'סירנה LP12 הופעלה' : 'סירנה LP12 כובתה', 'ok'); break;
+          case 'say': initAudio(); spotSay(P.querySelector('#spp-msg').value.trim()); break;
+          case 'x': spotPanelOpen(false); break;
+        }
+        playTone(800, 0.03, 'square', 0.02); spotPanelSync();
+      });
+      P.querySelector('#spp-bri').addEventListener('input', e => { state.spotBri = +e.target.value; spotBeam(); spotPanelSync(); });
+      P.querySelector('#spp-vol').addEventListener('input', e => { SPK.vol = +e.target.value; spotPanelSync(); });
+      ['keydown', 'keyup', 'keypress'].forEach(t => P.querySelector('#spp-msg').addEventListener(t, e => e.stopPropagation()));
+    })();
+    function spotMode() {   // Shift+L: S1 beam mode (low 15° / high 4° / both), AL1 strobe on/off
+      const d = spotDef(); if (!d || !spotReady()) return;
+      if (d.strobe) { state.spotStrobe = !state.spotStrobe; showToast('AL1: ' + (state.spotStrobe ? 'מצב סטרוב (5 הרץ)' : 'תאורה קבועה')); spotBeam(); return; }
+      const ks = Object.keys(d.beams); if (ks.length < 2) { showToast(d.n + ': קרן אחת (' + d.beams.both + '°)'); return; }
+      const cur = d.beams[state.spotMode] ? state.spotMode : 'both'; state.spotMode = ks[(ks.indexOf(cur) + 1) % ks.length];
+      showToast({ low: 'S1: קרן נמוכה (15°)', high: 'S1: קרן גבוהה (4° ממוקדת)', both: 'S1: שתי הקרניים (15° + 4°)' }[state.spotMode]); spotBeam();
+    }
+    (function () { const P = document.getElementById('spot-pick'); if (P) P.addEventListener('click', e => { const b = e.target.closest('button[data-sp]'); if (!b || b.disabled) return; e.stopPropagation(); const k = b.dataset.sp; spotPick(false); if (k === 'x') return; if (spotPadOk()) spotJobStart(k === 'none' ? null : k); }); const B = document.getElementById('btn-spotmount'); if (B) B.addEventListener('click', e => { e.stopPropagation(); spotPick(); }); })();
     function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] !== false; }
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
@@ -5724,6 +6003,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       droneGroup.children.forEach(c => { if (c.isMesh || c.userData.cad) box.expandByObject(c); });
       const off = (-spec.groundClearance - box.min.y) / (spec.realK || 1);
       droneGroup.children.forEach(c => { c.position.y += off; });
+      spotRebuild(spec);
       droneGroup.position.copy(pos); droneGroup.quaternion.copy(quat);
       rotors.forEach(r => r.userData.base.copy(r.position));
       armParts.forEach(arr => arr.forEach(m => { m.userData.p0 = m.position.clone(); m.userData.r0 = m.rotation.clone(); }));
@@ -5749,12 +6029,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m'];
+      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400'];
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = 'models.js'; sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = 'models2.js'; sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
-      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
+      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|^sp_/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
         CADM[f] = g.scene; ok();
       }, no); })))).then(() => { try { let n = 0; for (const k in window.CAD_GLB) n += window.CAD_GLB[k].length; localStorage.setItem('thumb_mlen', String(n)); } catch (e) {} window.CAD_GLB = null;
@@ -7211,7 +7491,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (k === 'KeyR') resetCraft();
       if (k === 'Space') toggleMotors();
       if (k === 'KeyM') cycleFlightMode();
-      if (k === 'KeyL') toggleSpotlight();
+      if (k === 'KeyL') { if (e.shiftKey) spotMode(); else toggleSpotlight(); }
+      if (k === 'Digit9') spotPick();
       if ((k === 'KeyZ' || k === 'KeyX') && !DRONE_SPECS[state.droneId].hasZoom && !DRONE_SPECS[state.droneId].hasThermal) showToast('ל-' + DRONE_SPECS[state.droneId].short + ' אין זום');
       if (k === 'KeyZ') zoomStep(1);
       if (k === 'KeyX') zoomStep(-1);
@@ -9221,22 +9502,32 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 } };
     const PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
     function payloadKg(id) {
-      const P = PFT[id]; if (!P) return 0; let kg = P.gim;
+      const P = PFT[id]; if (!P) return spotKg(id); let kg = P.gim + spotKg(id);
       if (DRONE_SPECS[id].dropper && kitOn(id)) { kg += PFT_KIT; const sl = state.slots, n = state.dropLeft ?? DROP_N; for (let i = 0; i < n; i++) kg += (sl ? sl[DROP_N - n + i] : state.payload) === 'smoke' ? PFT_SMOKE : PFT_CAP; }
       return kg;
     }
     function payloadFt(spec) {
-      const P = PFT[state.droneId]; if (!P) return; const kg = payloadKg(state.droneId), m = P.base + kg;
+      const P = PFT[state.droneId]; if (!P) { spotFt(spec); return; } const kg = payloadKg(state.droneId), m = P.base + kg;
       state.payloadKg = kg; spec.flightMin = P.t0 * Math.pow(P.m0 / m, P.n);
     }
+    // flight time for aircraft without a payload table: DJI take-off weight + the spotlight, t = t0 * (m0 / m)^1.5 (same exponent family as the M300 / M400 tables)
+    function spotFt(spec) {
+      const id = state.droneId, m0 = SPOT_MASS[id]; if (!m0) return; if (!spec._ft0) spec._ft0 = spec.flightMin;
+      const kg = spotKg(id); state.payloadKg = kg; spec.flightMin = spec._ft0 * Math.pow(m0 / (m0 + kg), 1.5);
+    }
+    // a lit lamp draws its real power on top of the hover power (battery Wh / rated hover time)
+    function spotDrain(spec) {
+      if (!state.spotlight || !spotReady()) return 1; const W = spotWatts() * (state.spotBri == null ? 100 : state.spotBri) / 100; if (!W) return 1;
+      const t0 = spec._ft0 || spec.flightMin, hoverW = spec.volt * spec.mah * spec.batteries / 1000 / (t0 / 60); return 1 + W / Math.max(60, hoverW);
+    }
     function stepBattery(dt) {
-      const spec = DRONE_SPECS[state.droneId]; payloadFt(spec);
+      const spec = DRONE_SPECS[state.droneId]; payloadFt(spec); spotStep(dt);
       if (state.armed && !state.crashed) {
         const hs = Math.hypot(craft.vel.x, craft.vel.z), cold = state.temp < 10 ? 1 + (10 - state.temp) * 0.03 : state.temp > 40 ? 1.1 : 1;
         const asN = Math.min(1.3, Math.hypot(craft.vel.x - curWind.x, craft.vel.z - curWind.z) / spec.maxSpeed.N);
         // thrust demand: hover baseline + tilt against the air (airspeed, so holding position in a headwind costs like flying at that speed) + gust pulses
         const load = state.phase === 'air' ? 0.85 + 0.55 * asN + 0.9 * asN * asN + 0.012 * (state.windNow || 0) + 0.05 * (state.gustI || 0) + Math.max(0, craft.vel.y) * 0.05 : 0.25;
-        let drain = (100 / (spec.flightMin * 60)) * load * cold * dt;
+        let drain = (100 / (spec.flightMin * 60)) * load * cold * dt * spotDrain(spec);
         if (state.emg.cell) drain += 1.1 * dt;
         state.batt = state.batt.map((b, i) => Math.max(0, b - drain * (state.emg.cell && i === 0 && spec.batteries > 1 ? 1.6 : 1)));
       }
@@ -13079,7 +13370,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (dr) pay += box('text-violet-300', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה (או <b>P</b> כשמצלמת ההטלה פתוחה)') + L('8', 'טעינת קפסולות (על המנחת, מנועים כבויים)'));
       if (fc) pay += box('text-violet-300', 'מטען FlyCart', L('] / [', 'כננת: הורדה / הרמה של הכבל') + L('F', 'שחרור הוו') + L('Numpad 2 / 8 / 5', 'מפעיל מטען (מצב שני מפעילים): כבל למטה / למעלה / וו') +
         L('Numpad *', 'גודל מצלמת הבטן') + L('Numpad + / −', 'זום במצלמת הבטן') + L('Numpad 0', 'כיוון מצלמת הבטן (מטה / קדימה)') + '<span class="text-slate-400">מערכת ההרמה (כבל קבוע) וצוות — בתפריט •••.</span>');
-      let tools = L('L', 'זרקור') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
+      let tools = (spotKey() ? L('L', 'זרקור ' + spotDef().n + ' (Shift+L: ' + (spotDef().strobe ? 'סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'מצב קרן' : 'קרן אחת') + ')') : '') + (spotOptions(id).length ? L('9', 'הרכבה / החלפה / הסרת זרקור (על המנחת, מנועים כבויים)') : '') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
       if (s.hasOA !== false) tools += L('O', 'חיישני מניעת התנגשות On/Off' + (s.sensing === 'down' ? ' (חיישנים תחתונים בלבד)' : ''));
       tools += L('` / 🚨', 'מצבי חירום') + L('Shift + `', 'ממשק מינימלי') + L('•••', 'הגדרות הרחפן · <b>☰</b> תפריט הסימולטור') + L('Home', 'מקרא זה · <b>Esc</b> סגירת חלונות / חזרה לתפריט') +
         '<br><span class="text-slate-400">הגבלות ובקרה — באזור המנהל. מבחן מיון — דורש סיסמת מנהל.</span>';
@@ -13120,7 +13411,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       logEvent('מצב טיסה: ' + m);
     }
     function cycleFlightMode() { const md = DRONE_SPECS[state.droneId].modes; setFlightMode(md[(md.indexOf(state.flightMode) + 1) % md.length]); }
-    function toggleSpotlight() { state.spotlight = !state.spotlight; spotlight.intensity = state.spotlight ? 6 : 0; }
+    function toggleSpotlight() {
+      if (!spotReady()) { if (state.spotJob) showToast('הזרקור עדיין בהרכבה'); else if (!spotOptions().length) showToast('לרחפן ' + DRONE_SPECS[state.droneId].name + ' אין זרקור (נורות ניווט ועזר בלבד)'); else showToast('אין זרקור מורכב — על המנחת, מנועים כבויים, לחץ [9] להרכבת זרקור'); return; }
+      state.spotlight = !state.spotlight; spotBeam(); playTone(state.spotlight ? 900 : 600, 0.04, 'square', 0.03);
+    }
     function cycleAux() { const m = ['auto', 'on', 'off']; state.auxMode = m[(m.indexOf(state.auxMode) + 1) % 3]; showToast('אורות עזר תחתונים: ' + { auto: 'אוטומטי (באור חלש בהמראה/נחיתה)', on: 'דולקים', off: 'כבויים' }[state.auxMode]); }
     // free flight only: missions, the screening test and scenarios are laid out around the base pad
     function homeAllowed() { return state.mission === 'free'; }
@@ -15030,7 +15324,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         ['GPS: ' + (state.gpsLost ? 'אין קליטה' : 'קליטה תקינה (P-GPS)'), state.gpsLost ? -1 : 1],
         ['קישור לשלט: ' + (state.linkDrop ? 'מנותק' : 'תקין'), state.linkDrop ? -1 : 1],
         ['נקודת בית נרשמה', 1],
-        ...(PFT[state.droneId] ? (payloadFt(spec), [['זמן טיסה משוער ' + Math.round(spec.flightMin) + ' דק׳ (מטען ' + (state.payloadKg || 0).toFixed(1) + ' ק״ג)', 1]]) : []),
+        ...(PFT[state.droneId] || spotKg(state.droneId) ? (payloadFt(spec), [['זמן טיסה משוער ' + Math.round(spec.flightMin) + ' דק׳ (מטען ' + (state.payloadKg || 0).toFixed(1) + ' ק״ג)', 1]]) : []),
         ['גובה RTH ' + L.rthAlt + ' מ׳', L.rthAlt >= 30 ? 1 : 0],
         ['רוח ' + Math.round(wk) + ' קשר (מגבלה ' + Math.round(lim) + ')', wk <= lim * 0.75 ? 1 : wk <= lim ? 0 : -1],
       ].concat(state.night ? [['לילה: מגדלור ותאורה דולקים', state.beacon ? 1 : 0]] : []);
