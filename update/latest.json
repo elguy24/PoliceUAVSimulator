@@ -1,7 +1,7 @@
 {
- "version": "1.9.159",
+ "version": "1.9.160",
  "html": "UAV_Simulator.html",
- "sha256": "309964262a6f85c266fa5d1e7f6b8f924881f8e60318103b3639c8ae57a69e6d",
- "size": 63867517,
- "notes": "תיקון כתיב: גימבל."
+ "sha256": "ee24fbdf3b400fc3ca314fe661abd6cc39c46fb2f2611f07500dd01a4474c646",
+ "size": 66664853,
+ "notes": "רחפן חדש: Autel EVO Max 4N, עם מסך הטייס של Autel, מצלמות יום, תרמית ולילה (Starlight). גוף הרחפן מבוסס על המודל 'Autel Evo Max 4T' של Dima-Lozbin (Thingiverse, CC-BY-SA 4.0)."
 }
