@@ -1,7 +1,7 @@
 {
- "version": "1.9.171",
+ "version": "1.9.172",
  "html": "UAV_Simulator.html",
- "sha256": "48a29a5a1eeb9c8ba7e499683b17d19d66a42ff514070b1f33362aa97ca83ec2",
- "size": 69682769,
- "notes": "Key legend per drone (only its real systems; fixed wrong keys; Shift+backtick = minimal HUD) on top of 1.9.170 (daily admin code, instructor centre)"
+ "sha256": "eaa60985d189382291b8bda44febdd6d5011abae777ad9d57611afc3f1cdbeff",
+ "size": 69686658,
+ "notes": "Avata 2 tilt gimbal holds the camera level in N/S when pitching; at night the drone body fades into the sky from the pilot's eye, only its lights stay visible"
 }

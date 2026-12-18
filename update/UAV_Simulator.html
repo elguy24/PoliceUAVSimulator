@@ -14900,8 +14900,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // the horizon is levelled electronically (HorizonSteady) in Normal/Sport, and not at all in Manual (acro).
     function avataLook(cam) {
       cam.quaternion.copy(craft.quat).multiply(tq.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch), 0, 0)));
-      if (state.flightMode !== 'M') { const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ'); e.z = 0; cam.quaternion.setFromEuler(e); }
+      if (state.flightMode !== 'M') {   // N / S: the tilt gimbal holds the set pitch against the horizon (within its -95..+90 deg mechanical range), roll levelled
+        const b = new THREE.Euler().setFromQuaternion(craft.quat, 'YXZ'), gp = THREE.MathUtils.degToRad(state.gimbalPitch);
+        const rel = THREE.MathUtils.clamp(gp - b.x, THREE.MathUtils.degToRad(-95), THREE.MathUtils.degToRad(90));   // what the motor must turn relative to the frame
+        AVG.p = AVG.p === undefined ? b.x + rel : AVG.p + (b.x + rel - AVG.p) * Math.min(1, AVG.k);   // a tiny residual lag: the motor catches a sharp pitch within ~0.1 s
+        cam.quaternion.setFromEuler(new THREE.Euler(AVG.p, b.y, 0, 'YXZ'));
+      } else AVG.p = undefined;
     }
+    const AVG = { p: undefined, k: 0.35 };   // Avata 2 gimbal pitch (world), per-frame follow gain
     const SMG = { init: false, g: new THREE.Quaternion(), g1: new THREE.Quaternion(), f: new THREE.Quaternion(), p: new THREE.Vector3(), pi: false };   // low-passed camera attitudes (motion comfort)
     function updateCams(dt) {
       const spec = DRONE_SPECS[state.droneId];
@@ -15894,7 +15900,36 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (sunIn) { _glQ.copy(cam.position).addScaledVector(_glV, 900).project(cam); U.uN.value = 1; U.uOpt.value = 0; U.uS.value[0].set(_glQ.x * 0.5 + 0.5, _glQ.y * 0.5 + 0.5, 1.6, 0.06); U.uC.value[0].set(1, 1, 1); U.uAsp.value = cam.aspect; U.uVeil.value = 0.08; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(GLR.scene, GLR.cam); renderer.autoClear = ac; U.uOpt.value = 1; }
       if ((sunIn || shut) && now - GLR.irWarnT > 6) { GLR.irWarnT = now; showToast(shut ? 'Strong light detected. IR shutter closed to protect the sensor' : 'Do not point the IR camera at the sun: the sensor may be burned'); }
     }
+    // ==================== NIGHT LINE-OF-SIGHT VISIBILITY (Guy, Dec 18): at night the pilot sees the lights, not the drone ====================
+    // Real night VLOS: a dark-grey airframe against the night sky has almost no contrast; past a few tens of metres only the nav LEDs, the
+    // strobe and the aux light give its position and attitude away (this is why the FAA / EASA require anti-collision lights visible for
+    // 3 statute miles for night operations). The sim lights the night world up so it stays playable; for the pilot-eye view the airframe now
+    // gets the light it would really get: albedo down, its outline fading into the sky with range, prop discs (unlit sprites) dimmed. LEDs untouched.
+    const NV = { key: '', mats: [], discs: [], q: -1, f: 0 };
+    function nvCollect() {
+      let nm = 0; droneGroup.traverse(o => { if (o.material) nm++; }); const r0 = rotors[0] && rotors[0].userData.disc, key = state.droneId + ':' + droneGroup.children.length + ':' + nm + ':' + (r0 && r0.material ? r0.material.uuid : ''); if (NV.key === key) return; NV.key = key; NV.q = -1;
+      const seen = new Set(), glowSet = new Set(ledGlows); NV.mats = []; NV.discs = [];
+      beaconParts.forEach(b => b.mat && seen.add(b.mat)); auxParts.forEach(a => a.mat && seen.add(a.mat)); ledFront.concat(ledRear).forEach(l => { l.mat && seen.add(l.mat); l.cad && seen.add(l.cad); });
+      droneGroup.traverse(o => { if (!o.isMesh || o.isSprite || glowSet.has(o)) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if (!m || seen.has(m)) return; seen.add(m);
+        if (m.isMeshBasicMaterial) { if (m.transparent && m.blending === THREE.NormalBlending) { m.userData.nv0 = m.userData.nv0 || m.color.clone(); NV.discs.push(m); } return; }   // prop blur discs
+        if (!m.isMeshStandardMaterial) return;
+        if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.02) return;   // LED windows / lit parts keep their own light
+        m.userData.nv0 = m.userData.nv0 || { c: m.color.clone(), ei: m.envMapIntensity }; NV.mats.push(m); }); });
+    }
+    function nightVis() {
+      if (!droneGroup) return; if (!(NV.f++ % 30) || !NV.key) nvCollect();
+      const nk = 1 - THREE.MathUtils.smoothstep(sunElev, -0.12, 0.1), los = !state.inHub && state.view === 'los' && !REP.on;
+      const d = camera.position.distanceTo(craft.pos), fade = los ? nk * THREE.MathUtils.smoothstep(d, 10, 70) : 0;
+      const cK = los ? (1 - 0.65 * nk) * (1 - 0.92 * fade) : 1, q = Math.round(cK * 60) * 1000 + Math.round(fade * 60);
+      if (q === NV.q) return; NV.q = q;
+      const sky = scene.fog && scene.fog.color;
+      NV.mats.forEach(m => { const o = m.userData.nv0; m.color.copy(o.c).multiplyScalar(cK); m.envMapIntensity = o.ei * cK;
+        if (m.emissive) { if (fade > 0 && sky) m.emissive.copy(sky).multiplyScalar(0.8 * fade); else m.emissive.setRGB(0, 0, 0); } });   // the outline melts into the sky colour with range
+      const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1; NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
+    }
     function renderFrame() {
+      try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
       const fgG = fgDecide();   // frame generation: true = no scene render this frame
       if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); }
       g3Update(); if (!fgG) try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
