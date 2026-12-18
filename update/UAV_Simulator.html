@@ -13308,11 +13308,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       catch (e) {
         if (window.desktopApp && window.desktopApp.lastSerialPorts) {   // desktop app: explain exactly what Windows reports
           const ps = window.desktopApp.lastSerialPorts() || [];
-          st.innerHTML = ps.length ? 'לא נמצא שלט DJI. יציאות שנמצאו במחשב: <b>' + ps.map(p => esc(p.name || '?')).join(' · ') + '</b><br>ודא שהשלט דלוק ומחובר בשקע התחתון, ושב"מנהל ההתקנים" מופיע <b>DJI USB VCOM For Protocol</b>.'
-            : 'לא נמצאה אף יציאת USB של שלט. כנראה ש<b>מנהל ההתקן של DJI לא מותקן</b> (מותקן עם DJI Assistant 2), או שהשלט כבוי / הכבל מיועד לטעינה בלבד.';
+          st.innerHTML = ps.length ? 'לא נמצא שלט DJI. יציאות שנמצאו במחשב: <b>' + ps.map(p => esc(p.displayName || p.portName || p.name || '?')).join(' · ') + '</b><br>ודא שהשלט דלוק ומחובר בשקע התחתון, ושב"מנהל ההתקנים" מופיע <b>DJI USB VCOM For Protocol</b>.'
+            : 'לא נמצאה אף יציאת USB של שלט. כנראה ש<b>מנהל ההתקן של DJI לא מותקן</b> (מותקן עם DJI Assistant 2), או שהשלט כבוי / הכבל מיועד לטעינה בלבד.' + '<br><b>שלט חכם (RC Pro / RC Plus / RC Plus 2)?</b> ב-Windows הוא מופיע לרוב רק כמכשיר להעברת קבצים, בלי יציאת COM, ולכן הסימולטור לא יכול לקרוא ממנו את המקלות בכבל. השתמש בחיבור <b>Wi-Fi</b> למטה ("פתח חיבור לשלט חכם").';
+          showToast('לא נמצא שלט DJI בכבל — פרטים בחלון השלט');
           return;
         }
         st.textContent = e.name === 'SecurityError' ? 'החיבור חסום בתוך חלון הצ׳אט. פתח את קובץ הסימולטור ישירות ב-Chrome / Edge, או השתמש בסקריפט הגשר.' : 'לא נבחר שלט.'; return;
+      }
+      { let vid = 0; try { vid = port.getInfo().usbVendorId || 0; } catch (e) {}
+        if (vid !== 0x2ca3) {   // the desktop app hands over the first port when none is DJI: never open a foreign port silently
+          const ps = (window.desktopApp && window.desktopApp.lastSerialPorts && window.desktopApp.lastSerialPorts()) || [];
+          st.innerHTML = 'לא נמצא שלט DJI ביציאות ה-USB. ' + (ps.length ? 'יציאות שנמצאו במחשב: <b>' + ps.map(q => esc(q.displayName || q.portName || '?')).join(' · ') + '</b>' : 'לא נמצאה אף יציאת COM.') + '<br><b>שלט חכם (RC Pro / RC Plus / RC Plus 2)?</b> ב-Windows הוא מופיע לרוב רק כמכשיר להעברת קבצים, בלי יציאת COM, ולכן הסימולטור לא יכול לקרוא ממנו את המקלות בכבל. השתמש בחיבור <b>Wi-Fi</b> למטה ("פתח חיבור לשלט חכם").';
+          showToast('לא נמצא שלט DJI בכבל — פרטים בחלון השלט'); return; }
       }
       try { await port.open({ baudRate: 115200 }); } catch (e) { st.textContent = 'פתיחת הפורט נכשלה — סגור את DJI Assistant ונסה שוב (' + e.message + ')'; return; }
       st.textContent = 'מחובר — ממתין לנתוני סטיקים…';

@@ -56,6 +56,14 @@ async function suiteLoad(b) {
       const w = document.getElementById('rc-wifi-status').textContent; m.classList.add('hidden'); m.classList.remove('flex'); return { src, w }; });
     check('load: RC Plus 2 sticks over Wi-Fi reach the controller check', /RC Plus 2 \(Wi-Fi\)/.test(r.src) && /מחובר/.test(r.w), JSON.stringify(r));
   }
+  { // desktop app with no DJI port (smart controllers show only as a file-transfer device): another COM port is never opened
+    const r = await p.evaluate(async () => {
+      let opened = false; const X = { getInfo: () => ({ usbVendorId: 0x8087 }), open: async () => { opened = true; } };
+      Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => X, getPorts: async () => [], addEventListener() {} } });
+      const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); m.classList.add('flex'); document.getElementById('btn-rc-dji').click(); await new Promise(r => setTimeout(r, 600));
+      const st = document.getElementById('rc-dji-status').textContent; m.classList.add('hidden'); m.classList.remove('flex'); return { opened, st }; });
+    check('load: DJI RC by cable: a non-DJI port is not opened and Wi-Fi is suggested', !r.opened && /לא נמצא שלט DJI/.test(r.st) && /Wi-Fi/.test(r.st), JSON.stringify(r));
+  }
   { // DJI RC over USB (Web Serial, faked): a port that sends nothing is left for the next one; stick reports of another length (smart controllers) are read
     const r = await p.evaluate(async () => {
       const ch = v => { const x = Math.round(v * 660 + 1024); return [x & 255, x >> 8]; };
