@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
     });
-    web.setFocusable(false);   // keys go to the activity, which forwards them
+    web.setFocusable(true); web.setFocusableInTouchMode(true);   // text fields and the on-screen keyboard work; controller keys are still taken first in dispatchKeyEvent
     root.addView(web, new FrameLayout.LayoutParams(-1, -1));
     diag = new TextView(this);
     diag.setTextColor(Color.WHITE); diag.setBackgroundColor(0xCC000000); diag.setTextSize(11); diag.setPadding(16, 12, 16, 12);
@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     tg.setOnClickListener(v -> diag.setVisibility(diag.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
     setContentView(root);
-    root.setFocusable(true); root.setFocusableInTouchMode(true); root.requestFocus();
+    web.requestFocus();
     web.loadUrl("https://appassets.androidplatform.net/assets/sim/index.html");
     h.post(tick);
   }
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
     int src = e.getSource(); InputDevice d = e.getDevice(); nKey++;
     lastRaw = String.format(Locale.US, "key %s %s src=0x%x act=%d", d == null ? "?" : d.getName(), KeyEvent.keyCodeToString(e.getKeyCode()), src, e.getAction());
     boolean pad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
-        || (d != null && !d.isVirtual() && e.getKeyCode() != KeyEvent.KEYCODE_BACK && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_UP && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_DOWN);
+        || (d != null && !d.isVirtual() && d.getVendorId() == 0x2ca3);   // only the controller's own keys; keyboards and system keys go to the page
     if (!pad) return super.dispatchKeyEvent(e);
     int k = e.getKeyCode(); int i = keyOrder.indexOf(k);
     if (i < 0 && keyOrder.size() < 32) { keyOrder.add(k); i = keyOrder.size() - 1; }
