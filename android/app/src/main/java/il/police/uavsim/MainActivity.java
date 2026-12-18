@@ -1,0 +1,124 @@
+package il.police.uavsim;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.webkit.WebViewAssetLoader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Runs the simulator on the controller's own screen and feeds it every stick and button Android reports. */
+public class MainActivity extends Activity {
+  private WebView web;
+  private TextView diag;
+  private final Handler h = new Handler(Looper.getMainLooper());
+  private final List<Integer> keyOrder = new ArrayList<>();   // keycode -> button index, in the order first seen
+  private int bits = 0;
+  private float[] axes = new float[0];
+  private int[] axisIds = new int[0];
+  private String devName = "";
+  private long lastInput = 0;
+  private String lastKeys = "";
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    FrameLayout root = new FrameLayout(this);
+    web = new WebView(this);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false); s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true);
+    final WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+    web.setWebViewClient(new WebViewClient() {
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
+    });
+    web.setFocusable(false);   // keys go to the activity, which forwards them
+    root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+    diag = new TextView(this);
+    diag.setTextColor(Color.WHITE); diag.setBackgroundColor(0xCC000000); diag.setTextSize(11); diag.setPadding(16, 12, 16, 12);
+    root.addView(diag, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
+    Button tg = new Button(this); tg.setText("בדיקת שלט"); tg.setTextSize(11); tg.setAlpha(0.75f);
+    tg.setOnClickListener(v -> diag.setVisibility(diag.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+    root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+    setContentView(root);
+    web.loadUrl("https://appassets.androidplatform.net/assets/sim/index.html");
+    h.post(tick);
+  }
+
+  private final Runnable tick = new Runnable() { @Override public void run() {
+    long now = System.currentTimeMillis();
+    if (axes.length > 0 || keyOrder.size() > 0) {
+      StringBuilder a = new StringBuilder("[");
+      for (int i = 0; i < Math.min(8, axes.length); i++) { if (i > 0) a.append(','); a.append(String.format(Locale.US, "%.4f", axes[i])); }
+      a.append(']');
+      String js = "window.__androidRc&&window.__androidRc({c:'rcax',via:'app',a:" + a + ",b:" + (bits & 0xffffffffL) + ",nb:" + Math.max(17, keyOrder.size()) + ",id:" + jsStr(devName) + ",model:'RC Pro'})";
+      web.evaluateJavascript(js, null);
+    }
+    if (diag.getVisibility() == View.VISIBLE && now % 200 < 40) diag.setText(diagText(now));
+    h.postDelayed(this, 33);
+  }};
+
+  private static String jsStr(String s) { return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ") + "'"; }
+
+  private String diagText(long now) {
+    StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
+    for (int id : InputDevice.getDeviceIds()) {
+      InputDevice d = InputDevice.getDevice(id); if (d == null) continue;
+      t.append(String.format(Locale.US, "• %s  [%04x:%04x] src=0x%08x axes=%d\n", d.getName(), d.getVendorId(), d.getProductId(), d.getSources(), d.getMotionRanges().size()));
+    }
+    t.append("\nצירים (").append(devName).append("):\n");
+    for (int i = 0; i < axes.length; i++) t.append(String.format(Locale.US, "  %d %s = %+.2f\n", i, MotionEvent.axisToString(axisIds[i]).replace("AXIS_", ""), axes[i]));
+    t.append("\nכפתורים:\n");
+    for (int i = 0; i < keyOrder.size(); i++) t.append(String.format(Locale.US, "  %d %s %s\n", i, KeyEvent.keyCodeToString(keyOrder.get(i)).replace("KEYCODE_", ""), ((bits >>> i) & 1) == 1 ? "●" : "○"));
+    if (axes.length == 0 && keyOrder.isEmpty()) t.append("\nעדיין לא התקבל שום קלט מהשלט.");
+    else t.append(now - lastInput < 1000 ? "\nמתקבל קלט ✓" : "");
+    return t.toString();
+  }
+
+  @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+    InputDevice d = e.getDevice();
+    if (d != null && (e.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0 && e.getAction() == MotionEvent.ACTION_MOVE) {
+      List<InputDevice.MotionRange> rs = d.getMotionRanges();
+      if (axisIds.length != rs.size() || !devName.equals(d.getName())) { axisIds = new int[rs.size()]; axes = new float[rs.size()]; for (int i = 0; i < rs.size(); i++) axisIds[i] = rs.get(i).getAxis(); devName = d.getName(); }
+      for (int i = 0; i < rs.size(); i++) { InputDevice.MotionRange r = rs.get(i); float v = e.getAxisValue(r.getAxis()); if (Math.abs(v) < r.getFlat()) v = 0; axes[i] = v; }
+      lastInput = System.currentTimeMillis();
+      return true;
+    }
+    return super.dispatchGenericMotionEvent(e);
+  }
+
+  @Override public boolean dispatchKeyEvent(KeyEvent e) {
+    int src = e.getSource(); InputDevice d = e.getDevice();
+    boolean pad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+        || (d != null && !d.isVirtual() && e.getKeyCode() != KeyEvent.KEYCODE_BACK && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_UP && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_DOWN);
+    if (!pad) return super.dispatchKeyEvent(e);
+    int k = e.getKeyCode(); int i = keyOrder.indexOf(k);
+    if (i < 0 && keyOrder.size() < 32) { keyOrder.add(k); i = keyOrder.size() - 1; }
+    if (i >= 0) { if (e.getAction() == KeyEvent.ACTION_DOWN) bits |= (1 << i); else if (e.getAction() == KeyEvent.ACTION_UP) bits &= ~(1 << i); }
+    if (devName.isEmpty() && d != null) devName = d.getName();
+    lastInput = System.currentTimeMillis();
+    return true;
+  }
+
+  @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+  @Override protected void onPause() { super.onPause(); web.onPause(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); }
+}
