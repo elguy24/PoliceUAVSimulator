@@ -11924,7 +11924,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const u = r.userData; if (!u || !u.disc) return;
         const broken = state.dmg && state.dmg.props[i] <= 0.05, motorDead = state.dmg && state.dmg.motors[i] <= 0.05;
         const s = broken || motorDead ? 0 : spin;
-        u.disc.visible = s > 0.05 && !broken; u.disc.material.opacity = 0.14 + s * 0.45;
+        u.disc.visible = s > 0.05 && !broken; u.disc.material.opacity = (0.14 + s * 0.45) * (state._propNK == null ? 1 : state._propNK);   /* NIGHTFIX3 */
         u.blades.visible = !broken && s < 0.55;
         r.rotation.y += u.dir * (s > 0 ? (coast ? s * 76 : 6 + s * 70) : 0) * dt;
       });
@@ -15494,7 +15494,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const jit = AU.vib * 0.0004 * 0.02 * (Math.random() - 0.5);   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
       // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
       let gYaw = yaw;
-      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 || Math.abs(dY) > 0.25 ? 6 : 0.4; SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
+      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 || Math.abs(dY) > 0.01 ? 20 : 0.4;   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
       else SMG.yi = yaw;
       if (spec.id === 'avata2') avataLook(gimbalCam);
       else gimbalCam.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch) + jit + (state.gimbalMode === 'fpv' ? euler.x * 0.6 : 0), gYaw + THREE.MathUtils.degToRad(state.gimbalYaw), gRoll + jit + (state.gimbalMode === 'fpv' ? euler.z : 0), 'YXZ'));
@@ -15506,7 +15506,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
         const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
-        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-4 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-4 * dt)); }
+        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-14 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-14 * dt)); }
         else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
         if (two) {   // the camera's position: velocity-predicted follow, so turbulence bobbing is removed without lagging behind the drone
           if (!SMG.pi || SMG.p.distanceTo(gimbalCam.position) > 2) { SMG.p.copy(gimbalCam.position); SMG.pi = true; }
@@ -16503,7 +16503,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const sky = scene.fog && scene.fog.color;
       NV.mats.forEach(m => { const o = m.userData.nv0; m.color.copy(o.c).multiplyScalar(cK); m.envMapIntensity = o.ei * cK;
         if (m.emissive) { if (fade > 0 && sky) m.emissive.copy(sky).multiplyScalar(0.8 * fade); else m.emissive.setRGB(0, 0, 0); } });   // the outline melts into the sky colour with range
-      const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1 - 0.8 * nk;   /* NIGHTFIX2: unlit prop discs dim in the dark in every outside view */ NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
+      const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1 - 0.8 * nk; state._propNK = (1 - 0.88 * nk) * (1 - 0.8 * fade);   /* NIGHTFIX3: discs almost invisible at night */   /* NIGHTFIX2: unlit prop discs dim in the dark in every outside view */ NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
     }
     function renderFrame() {
       try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
