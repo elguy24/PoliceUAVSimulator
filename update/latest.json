@@ -1,7 +1,7 @@
 {
- "version": "1.9.168",
+ "version": "1.9.169",
  "html": "UAV_Simulator.html",
- "sha256": "18872d67210e7a2906a246cd4e86c4f5f80f4faed40fa9eeaf1c455ba87b72b3",
- "size": 69619852,
- "notes": "Matrice 400 נבנה מחדש מקובץ ה-STEP של DJI (גוף, עדשות חיישנים, כיפת הלידאר), תמונות תפריט חדשות"
+ "sha256": "be98517eabaa6a2529d683bcabfa3a52e85343616b3ecfacacb0248bbda2339e",
+ "size": 69632052,
+ "notes": "Real lens glare in the drone cameras: sun halo, aperture rays, ghosts, veiling glare and auto-exposure; night street lamps and headlights; IR sun blob and M4T IR burn-protection shutter"
 }

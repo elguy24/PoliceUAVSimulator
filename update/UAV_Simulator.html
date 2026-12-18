@@ -9020,6 +9020,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       U.tLut.value = LUTS[TH.pal]; U.uTime.value = (performance.now() * 0.001) % 100; U.uLo.value = TH.lo; U.uHi.value = TH.hi;
       U.uIso.value = TH.iso ? 1 : 0; U.uIsoLo.value = (TH.isoLo + 20) / 120; U.uIsoHi.value = (TH.isoHi + 20) / 120;
       renderer.setViewport(x, y, w, h); renderer.render(thScene, thCam);
+      if (!x && !y && typeof glareThermal === 'function' && state.view === 'gimbal') try { glareThermal(cam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare ir', e); } }
       renderer.shadowMap.autoUpdate = au; droneGroup.visible = dv;
     }
     function updateThermalAGC(dt) {
@@ -15769,6 +15770,118 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return true;
       } catch (e) { fgFail(e); return false; }
     }
+    // ==================== LENS GLARE (Guy, Dec 18): flare from strong light sources in the drone cameras ====================
+    // Physics (lens flare / veiling glare, e.g. Wikipedia "Lens flare", "Veiling glare"; MIT comp-photo notes): a strong source scatters inside the
+    // lens: a halo round it, star rays from the aperture blades, coloured ghosts mirrored through the optical centre, and a milky veil that lifts the
+    // shadows and kills contrast, even when the sun is just OUTSIDE the frame. Auto-exposure darkens the scene when the sun is in the picture.
+    // Makers: DJI (M4 manual 2025, M3E manual) warn never to point the IR camera at the sun / lasers; the M4 has IR sun-burn protection.
+    const GLR = { N: 12, src: [], lamps: null, lampKey: '', t: 0, irSun: 0, irShut: 0, irWarnT: 0 };
+    GLR.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false,
+      uniforms: { uS: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uC: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, uN: { value: 0 }, uOpt: { value: 1 }, uAsp: { value: 1 }, uVeil: { value: 0 }, uVeilC: { value: new THREE.Vector3(1, 0.95, 0.85) }, uRot: { value: 0.3 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform vec4 uS[12]; uniform vec3 uC[12]; uniform int uN; uniform float uOpt, uAsp, uVeil, uRot; uniform vec3 uVeilC; varying vec2 vUv;
+        float disc(vec2 p, vec2 c, float r, float soft){ float d = length((p - c) * vec2(uAsp, 1.0)); return smoothstep(r, r * (1.0 - soft), d); }
+        void main(){
+          vec2 p = vUv; vec3 col = uVeilC * uVeil * (0.75 + 0.25 * (1.0 - length(p - 0.5)));
+          for (int i = 0; i < 12; i++) { if (i >= uN) break;
+            vec4 s = uS[i]; vec3 c = uC[i]; vec2 sp = s.xy; float I = s.z, sz = s.w;   // screen pos (0..1), intensity, core size (in screen heights)
+            vec2 d = (p - sp) * vec2(uAsp, 1.0); float r = length(d) + 1e-4;
+            col += c * I * (exp(-r / (sz * 0.35)) * 1.6 + exp(-r / (sz * 2.2)) * 0.28);   // hot core + wide halo
+            float a = atan(d.y, d.x) + uRot;
+            float star = pow(abs(cos(a * 3.0)), 60.0) + 0.5 * pow(abs(cos(a * 3.0 + 1.5708)), 90.0);   // 6 aperture-blade rays + faint secondaries
+            col += c * I * star * exp(-r / (sz * 3.5)) * 0.30 * uOpt;   // uOpt 0 = thermal core: germanium optics, no iris -> no blade rays or coating ghosts
+            col += c * I * exp(-abs(d.y) / (sz * 0.08)) * exp(-abs(d.x) / (sz * 9.0)) * 0.10 * uOpt;   // anamorphic-free thin horizontal streak (coating reflection)
+            if (I > 0.25 && uOpt > 0.5) {   // ghosts: images of the iris mirrored through the optical centre, tinted by the AR coatings
+              vec2 v = vec2(0.5) - sp;
+              float gi = min(1.0, I) * 0.16;
+              col += vec3(0.35, 0.9, 0.55) * gi * disc(p, sp + v * 1.35, 0.028, 0.35);
+              col += vec3(0.9, 0.45, 0.85) * gi * 0.8 * disc(p, sp + v * 1.75, 0.06, 0.25);
+              col += vec3(0.55, 0.7, 1.0) * gi * 0.7 * disc(p, sp + v * 2.25, 0.11, 0.12);
+              col += vec3(1.0, 0.75, 0.35) * gi * 0.9 * disc(p, sp + v * 0.55, 0.018, 0.5);
+            }
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }` });
+    GLR.expo = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+      uniforms: { uE: { value: 1 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uE; void main(){ gl_FragColor = vec4(vec3(uE), 1.0); }' });
+    GLR.scene = new THREE.Scene(); GLR.cam = new THREE.Camera(); GLR.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), GLR.mat); GLR.q.frustumCulled = false; GLR.scene.add(GLR.q);
+    GLR.escene = new THREE.Scene(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), GLR.expo); m.frustumCulled = false; GLR.escene.add(m); }
+    const _glV = new THREE.Vector3(), _glF = new THREE.Vector3(), _glP = new THREE.Vector3(), _glM = new THREE.Matrix4(), _glQ = new THREE.Vector3();
+    function glrLamps() {   // street-lamp heads (instanced FM.lamp), cached per world build
+      const key = state.map + ':' + worldGroup.children.length; if (GLR.lamps && GLR.lampKey === key) return GLR.lamps;
+      const out = []; worldGroup.traverse(o => { if (o.isInstancedMesh && o.material === FM.lamp) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _glM); _glQ.setFromMatrixPosition(_glM).applyMatrix4(o.matrixWorld); out.push([_glQ.x, _glQ.y - 0.12, _glQ.z]); } });
+      GLR.lamps = out; GLR.lampKey = key; return out;
+    }
+    function glrBlocked(a, b) {   // terrain + solid colliders between the camera and a light
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz);
+      for (let t = 0.08; t < 0.97; t += Math.max(0.02, 6 / Math.max(L, 1))) { const x = a.x + dx * t, y = a.y + dy * t, z = a.z + dz * t; if (y < terrainHeight(x, z) - 0.2) return true; }
+      for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (c.type !== 'box' || c.mission) continue;
+        const tx0 = (c.x - c.hx - a.x) / (dx || 1e-9), tx1 = (c.x + c.hx - a.x) / (dx || 1e-9), tz0 = (c.z - c.hz - a.z) / (dz || 1e-9), tz1 = (c.z + c.hz - a.z) / (dz || 1e-9);
+        const t0 = Math.max(Math.min(tx0, tx1), Math.min(tz0, tz1), 0), t1 = Math.min(Math.max(tx0, tx1), Math.max(tz0, tz1), 0.98); if (t0 > t1) continue;
+        if (a.y + dy * t0 < c.topY - 0.1 || a.y + dy * t1 < c.topY - 0.1) return true; }
+      return false;
+    }
+    function glrGather(cam) {
+      const S = GLR.src; S.length = 0; cam.getWorldDirection(_glF); const vfov = THREE.MathUtils.degToRad(cam.fov), half = Math.atan(Math.tan(vfov / 2) * Math.hypot(1, cam.aspect));
+      const W = state.weather, clear = ({ clear: 1, partly: 0.8, dust: 0.45, overcast: 0.18, rain: 0.22, storm: 0.1, fog: 0.08 })[W] ?? 1;
+      const zoomK = state.view === 'gimbal' && state.lens === 'zoom' ? Math.max(1, curZoom()) : 1;
+      let veil = 0, expo = 1;
+      // the sun
+      const el = typeof sunElev === 'number' ? sunElev : 0.5;
+      if (el > -0.02) {
+        _glV.copy(curSunDir).normalize(); const ang = Math.acos(THREE.MathUtils.clamp(_glV.dot(_glF), -1, 1));
+        if (ang < half + 0.6) {
+          _glP.copy(cam.position).addScaledVector(_glV, 900);
+          const lowSun = THREE.MathUtils.clamp(el / 0.12 + 0.35, 0.35, 1), redden = THREE.MathUtils.clamp(1 - el / 0.35, 0, 1);
+          let I = clear * lowSun * (glrBlocked(cam.position, _glP) ? 0 : 1);
+          if (I > 0.01) {
+            const col = new THREE.Vector3(1, 0.96 - 0.25 * redden, 0.88 - 0.5 * redden);
+            veil += I * 0.32 * Math.pow(Math.max(0, 1 - ang / (half + 0.6)), 1.6);   // milky veil, also from just outside the frame
+            if (ang < half * 1.05) { _glQ.copy(_glP).project(cam); if (_glQ.z < 1) { S.push({ x: _glQ.x * 0.5 + 0.5, y: _glQ.y * 0.5 + 0.5, I: I * 1.1, sz: 0.05 / Math.sqrt(zoomK), c: col }); expo = Math.min(expo, 1 - 0.32 * I); } }
+          }
+        }
+      }
+      // night: street lamps and vehicle headlights (only when they are lit)
+      const lampsOn = FM.lamp && FM.lamp.emissiveIntensity > 0.5;
+      if (el < 0.12) {
+        const cand = [];
+        if (lampsOn) for (const q of glrLamps()) { const dx = q[0] - cam.position.x, dy = q[1] - cam.position.y, dz = q[2] - cam.position.z, d = Math.hypot(dx, dy, dz); if (d > 450 || d < 1) continue; cand.push({ p: q, d, k: 0.55 * Math.min(1, Math.pow(60 / d, 1.3)) * (dy < 0 ? 1 : 0.5), c: new THREE.Vector3(1, 0.82, 0.55) }); }
+        for (const mv of movers) { if (mv.foot || !mv.g || !mv.g.visible) continue; const g = mv.g, f = _glV.set(0, 0, -1).applyQuaternion(g.quaternion);
+          const toCam = _glP.copy(cam.position).sub(g.position); const d = toCam.length(); if (d > 350) continue; toCam.divideScalar(d); const face = Math.max(0, f.dot(toCam)); if (face < 0.15) continue;
+          const sx = new THREE.Vector3(f.z, 0, -f.x);
+          [-0.62, 0.62].forEach(o => cand.push({ p: [g.position.x + f.x * 2.15 + sx.x * o, g.position.y + 0.72, g.position.z + f.z * 2.15 + sx.z * o], d, k: 0.9 * Math.pow(face, 2.2) * Math.min(1, Math.pow(45 / d, 1.4)), c: new THREE.Vector3(0.92, 0.95, 1) })); }
+        cand.sort((a, b) => b.k - a.k);
+        for (const s of cand) { if (S.length >= GLR.N) break; if (s.k < 0.03) break; _glQ.set(s.p[0], s.p[1], s.p[2]);
+          const dir = _glP.copy(_glQ).sub(cam.position).normalize(); if (Math.acos(THREE.MathUtils.clamp(dir.dot(_glF), -1, 1)) > half) continue;
+          if (glrBlocked(cam.position, _glQ)) continue; const pr = _glQ.clone().project(cam); if (pr.z > 1) continue;
+          const I = s.k * (W === 'fog' ? 0.6 : 1); S.push({ x: pr.x * 0.5 + 0.5, y: pr.y * 0.5 + 0.5, I, sz: 0.012 * Math.max(0.6, Math.sqrt(zoomK)), c: s.c });
+          veil += I * 0.015 * (W === 'fog' || W === 'rain' ? 4 : 1); }
+      }
+      return { veil: Math.min(0.42, veil), expo };
+    }
+    function glareApply(cam) {
+      if (!gfx.pLens || state.inHub) return;
+      if (++GLR.t % 2 === 0 || !GLR.last) GLR.last = glrGather(cam);   // sources every 2nd frame (ray tests), drawn every frame
+      const g = GLR.last, S = GLR.src, U = GLR.mat.uniforms; if (!S.length && g.veil < 0.004 && g.expo > 0.995) return;
+      U.uN.value = S.length; S.forEach((s, i) => { U.uS.value[i].set(s.x, s.y, s.I, s.sz); U.uC.value[i].copy(s.c); });
+      U.uAsp.value = cam.aspect; U.uVeil.value = g.veil;
+      const ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(null);
+      if (g.expo < 0.995) { GLR.expo.uniforms.uE.value = g.expo; renderer.render(GLR.escene, GLR.cam); }
+      renderer.render(GLR.scene, GLR.cam); renderer.autoClear = ac;
+    }
+    // IR camera and the sun: the sun burns in as a saturated blob; the M4T closes its IR shutter (burn protection, DJI M4 manual)
+    const IR_BURN_GUARD = { m4t: 1 };
+    function glareThermal(cam) {
+      if (state.inHub) return; const el = typeof sunElev === 'number' ? sunElev : 0.5; cam.getWorldDirection(_glF); _glV.copy(curSunDir).normalize();
+      const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * Math.hypot(1, cam.aspect)), ang = Math.acos(THREE.MathUtils.clamp(_glV.dot(_glF), -1, 1));
+      const sunIn = el > 0 && ang < half && !['overcast', 'fog', 'storm'].includes(state.weather) && !glrBlocked(cam.position, _glP.copy(cam.position).addScaledVector(_glV, 900));
+      const now = performance.now() / 1000;
+      if (sunIn) { GLR.irSun += 1 / 60; if (IR_BURN_GUARD[state.droneId] && GLR.irSun > 0.4) GLR.irShut = now + 2.5; } else GLR.irSun = 0;
+      const shut = now < GLR.irShut, U = GLR.mat.uniforms;
+      if (shut) { U.uN.value = 0; U.uVeil.value = 0; GLR.expo.uniforms.uE.value = 0.0; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(GLR.escene, GLR.cam); U.uVeil.value = 0.42; U.uVeilC.value.set(0.55, 0.55, 0.55); renderer.render(GLR.scene, GLR.cam); U.uVeilC.value.set(1, 0.95, 0.85); renderer.autoClear = ac; }
+      else if (sunIn) { _glQ.copy(cam.position).addScaledVector(_glV, 900).project(cam); U.uN.value = 1; U.uOpt.value = 0; U.uS.value[0].set(_glQ.x * 0.5 + 0.5, _glQ.y * 0.5 + 0.5, 1.6, 0.06); U.uC.value[0].set(1, 1, 1); U.uAsp.value = cam.aspect; U.uVeil.value = 0.08; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(GLR.scene, GLR.cam); renderer.autoClear = ac; U.uOpt.value = 1; }
+      if ((sunIn || shut) && now - GLR.irWarnT > 6) { GLR.irWarnT = now; showToast(shut ? 'Strong light detected. IR shutter closed to protect the sensor' : 'Do not point the IR camera at the sun: the sensor may be burned'); }
+    }
     function renderFrame() {
       const fgG = fgDecide();   // frame generation: true = no scene render this frame
       if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); }
@@ -15788,7 +15901,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
-      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
+      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
       const showPip = !state.inHub && gfx.pip && spec.osd === 'p2';
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
