@@ -13085,20 +13085,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         let rel = Math.atan2(dx, -dz) + yaw; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const s = Math.floor(rel / (Math.PI / 6)) % 12;
         if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
-        if (dist > spec.oaRange) continue;
+        if (dist > oaR(spec)) continue;
         oaSectors[s] = Math.min(oaSectors[s], dist);
       }
       if (RM.on && state.map === 'israel') {
         for (const b of rmNear(craft.pos.x, craft.pos.z, 40)) {
           if (b.top < y0 - 0.2) continue;
-          const [d, , , px, pz] = rmEdge(b, craft.pos.x, craft.pos.z); if (d > Math.min(40, spec.oaRange)) continue;
+          const [d, , , px, pz] = rmEdge(b, craft.pos.x, craft.pos.z); if (d > Math.min(40, oaR(spec))) continue;
           let rel = Math.atan2(px - craft.pos.x, -(pz - craft.pos.z)) + yaw; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           const s = Math.floor(rel / (Math.PI / 6)) % 12; if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
           oaSectors[s] = Math.min(oaSectors[s], d);
         }
       }
       if (G3 && G3.on && G3.loaded) {   // real-world buildings / terrain from the Google 3D tiles
-        const R = Math.min(spec.oaRange, 40);
+        const R = Math.min(oaR(spec), 40); if (R < 0.5) return;
         for (let s = 0; s < 12; s++) {
           if (spec.sensing === 'down' || (spec.sensing === 'back' && (s < 5 || s > 7))) continue;
           const a = (s + 0.5) * Math.PI / 6 - yaw; _g3d.set(Math.sin(a), 0, -Math.cos(a));
@@ -13110,6 +13110,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.oaUp = 99; state.oaDown = Math.max(0, state.agl);
       for (const c of colliders) if (c.type === 'deck' && Math.abs(craft.pos.x - c.x) < c.hx + 1 && Math.abs(craft.pos.z - c.z) < c.hz + 1 && c.topY - 1.2 > craft.pos.y) state.oaUp = Math.min(state.oaUp, c.topY - 1.2 - craft.pos.y);
       if (G3 && G3.on && G3.loaded) { G3.ray.set(craft.pos, _g3d.set(0, 1, 0)); G3.ray.far = 30; const h = G3.ray.intersectObject(G3.tiles.group, true); if (h.length) state.oaUp = Math.min(state.oaUp, h[0].distance); }
+    }
+    // Low visibility (makers' manuals): vision sensors lose range in fog, dust, heavy rain and darkness. mmWave radar / LiDAR do not:
+    // M400 (rotating LiDAR + mmWave radar), EVO Max 4N (mmWave radar), FC100 (phased-array radar). M300/M30T carry ToF IR sensors that still see a few metres in the dark (sim estimate 8 m).
+    const OA_RADAR = { m400: 1, evo4n: 1, fc100: 1 }, OA_TOF = { m300: 8, m30: 8 };
+    function oaR(spec, id = state.droneId) {
+      if (OA_RADAR[id]) return spec.oaRange;
+      const w = state.weather; let r = Math.min(spec.oaRange, w === 'fog' ? 7 : w === 'dust' ? 14 : w === 'storm' ? 12 : w === 'rain' ? 25 : 99);
+      const se = typeof sunElev === 'number' ? sunElev : 0.5;
+      if (se < 0.05) r = id === 'm4t' ? r * 0.5 : Math.min(r, OA_TOF[id] || 0);   // M4T: low-light vision cameras (estimate: half range)
+      return r;
     }
     // DJI-style braking: the speed toward an obstacle is capped so the aircraft stops exactly at the braking distance (decel ≈ 4.5 m/s²)
     let oaDecel = 4.5, oaTau = 0.4;
@@ -13135,16 +13145,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const along = (ox * dir.x + oz * dir.z) / d;
         if (along < 0.55) continue;
         if (spec.sensing === 'back') { euler.setFromQuaternion(craft.quat, 'YXZ'); const bx = Math.sin(euler.y), bz = Math.cos(euler.y); if ((ox * bx + oz * bz) / d < 0.5) continue; }
-        if (d > spec.oaRange) continue;
+        if (d > oaR(spec)) continue;
         oaCap(vDes, ox / d, oz / d, d - spec.size * 0.5);
       }
       if (RM.on && state.map === 'israel') for (const b of rmNear(craft.pos.x, craft.pos.z, 30)) {
-        if (b.top < y0 - 0.3) continue; const [d, , , px, pz] = rmEdge(b, craft.pos.x, craft.pos.z); if (d > spec.oaRange || d < 0.01) continue;
+        if (b.top < y0 - 0.3) continue; const [d, , , px, pz] = rmEdge(b, craft.pos.x, craft.pos.z); if (d > oaR(spec) || d < 0.01) continue;
         const ox = px - craft.pos.x, oz = pz - craft.pos.z; if ((ox * dir.x + oz * dir.z) / d < 0.55) continue;
         oaCap(vDes, ox / d, oz / d, d - spec.size * 0.5);
       }
       if (G3 && G3.on && G3.loaded) {   // tiles straight ahead along the commanded direction
-        G3.ray.set(craft.pos, _g3d.set(dir.x, 0, dir.z)); G3.ray.far = Math.min(spec.oaRange, 40);
+        G3.ray.set(craft.pos, _g3d.set(dir.x, 0, dir.z)); G3.ray.far = Math.max(0.1, Math.min(oaR(spec), 40));
         const h = G3.ray.intersectObject(G3.tiles.group, true); if (h.length) oaCap(vDes, dir.x, dir.z, h[0].distance - spec.size * 0.5);
       }
       return vDes;
@@ -17966,6 +17976,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.altCap) w.push(['Max flight altitude reached', 'warn']);
       if (state.fenceHit) w.push(['Max flight distance reached', 'warn']);
       if (oaBraking) w.push(['Obstacle detected — braking', 'warn']);
+      if (spec.hasOA && spec.sensing !== 'down' && spec.oaRange > 0 && state.oaOn && state.phase === 'air' && !state.inHub) { const r = oaR(spec); if (r < 0.5) w.push(['Environment too dark. Horizontal obstacle sensing unavailable', 'warn']); else if (r < spec.oaRange * 0.7) w.push([`Low visibility. Obstacle sensing range ${Math.round(r)} m`, 'warn']); }
       { const spec2 = DRONE_SPECS[state.droneId], on = spec2.hasOA && state.oaOn && state.limits.oa && !state.emg.vision && state.phase === 'air' && !state.inHub;
         const dh = Math.min(...oaSectors), du = state.oaUp ?? 99, dd = state.oaDown ?? 99, now = performance.now();
         const br = on && (dh <= state.oaBrake || du <= state.oaUB || (dd <= state.oaDB && craft.vel.y < -0.3)), wr = on && !br && (dh <= state.oaWarn || du <= state.oaUW || (dd <= state.oaDW && craft.vel.y < -0.8 && state.agl > state.oaDB));
