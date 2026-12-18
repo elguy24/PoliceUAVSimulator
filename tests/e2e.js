@@ -50,6 +50,24 @@ async function suiteLoad(b) {
   const dl = p.waitForEvent('download', { timeout: 10000 }).catch(() => null);
   await p.evaluate(() => window.uavSettingsExport && window.uavSettingsExport()); const d = await dl;
   if (d) { const keys = Object.keys(JSON.parse(fs.readFileSync(await d.path(), 'utf8')).items || {}); check('load: settings export has no pilot data', !keys.some(k => /^dji_sim_(users|recs|cur|courses|assign)|dji_pin/.test(k)), keys.join(',')); }
+  { // DJI smart controller (RC Plus / RC Plus 2 / RC Pro) over Wi-Fi: the controller's browser streams its sticks; the controller check shows them
+    const r = await p.evaluate(async () => { const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); m.classList.add('flex'); let src = '';
+      for (let i = 0; i < 60 && !/Wi-Fi/.test(src); i++) { window.PHONE.cmd({ c: 'rcax', a: [0.6, -0.9, 0, 0.7, 0, 0], b: 5, nb: 12, id: 'DJI RC Plus 2', model: 'RC Plus 2' }); await new Promise(r => setTimeout(r, 100)); src = (document.getElementById('rcv-src') || {}).textContent || ''; }
+      const w = document.getElementById('rc-wifi-status').textContent; m.classList.add('hidden'); m.classList.remove('flex'); return { src, w }; });
+    check('load: RC Plus 2 sticks over Wi-Fi reach the controller check', /RC Plus 2 \(Wi-Fi\)/.test(r.src) && /מחובר/.test(r.w), JSON.stringify(r));
+  }
+  { // DJI RC over USB (Web Serial, faked): a port that sends nothing is left for the next one; stick reports of another length (smart controllers) are read
+    const r = await p.evaluate(async () => {
+      const ch = v => { const x = Math.round(v * 660 + 1024); return [x & 255, x >> 8]; };
+      const pk = () => { const b = new Uint8Array(44); b[0] = 0x55; b[1] = 44; b[2] = 4; b[9] = 6; b[10] = 1; [[13, 0.5], [16, 0.8], [19, -0.6], [22, 0.3], [25, 0]].forEach(([o, v]) => { const [lo, hi] = ch(v); b[o] = lo; b[o + 1] = hi; }); return b; };
+      const mk = good => ({ getInfo: () => ({ usbVendorId: 0x2ca3 }), open: async () => {}, close: async () => {}, writable: new WritableStream({ write() {} }),
+        readable: new ReadableStream({ start(c) { if (good) { const iv = setInterval(() => { try { c.enqueue(pk()); } catch (e) { clearInterval(iv); } }, 20); } } }) });
+      const A = mk(false), B = mk(true); Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => A, getPorts: async () => [A, B], addEventListener() {} } });
+      const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); m.classList.add('flex'); document.getElementById('btn-rc-dji').click();
+      let src = ''; for (let i = 0; i < 150 && src !== 'DJI RC (USB)'; i++) { await new Promise(r => setTimeout(r, 100)); src = document.getElementById('rcv-src').textContent; }
+      const st = document.getElementById('rc-dji-status').textContent; m.classList.add('hidden'); m.classList.remove('flex'); return { src, st, diag: JSON.stringify(window.__rcDiag) }; });
+    check('load: DJI RC by cable: tries the next port, reads smart-controller stick reports', r.src === 'DJI RC (USB)' && /מחובר בכבל/.test(r.st), JSON.stringify(r));
+  }
   noErrors('load', errors); await ctx.close();
 }
 

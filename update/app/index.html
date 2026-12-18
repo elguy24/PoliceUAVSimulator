@@ -457,7 +457,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 
   <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
-      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">כיול שלט DJI RC-N3 (vgamepad / USB)</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">כיול שלט DJI (RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus / RC Plus 2)</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
       <div id="rcv" dir="rtl">
         <div class="rcv-h"><b>🎮 בדיקה חיה של השלט</b><span id="rcv-src">מקלדת</span><span id="rcv-cnt">0/8</span></div>
         <div class="rcv-body" dir="ltr"><div class="rcv-st"><div class="rcv-well"><i id="rcv-l"></i></div><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div></div>
@@ -491,9 +491,14 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div id="rcb-raw" dir="ltr" style="font:10px monospace;color:#64748b;margin-top:6px;word-break:break-all"></div>
       </div>
       <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">🎮 שלט DJI (RC-N1 / RC-N2 / RC Pro) בחיבור USB</div>
+        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">🎮 שלט DJI בחיבור USB (RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus / RC Plus 2)</div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.5">חבר את השלט למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק אותו וסגור את DJI Assistant. אפשרות 1 — חיבור ישיר מכאן (Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן). אפשרות 2 — הסקריפט <b>dji_rc_bridge.py</b> שהופך את השלט לשלט Xbox וירטואלי, ואז לחץ "פריסט שלט Xbox".</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB (RC-N1 / RC-N3)</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
+      </div>
+      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
+        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">📶 שלט חכם דרך Wi-Fi (DJI RC Plus / RC Plus 2 / RC Pro)</div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.6">השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-wifi" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">פתח חיבור לשלט חכם</button><span id="rc-wifi-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
       </div>
       <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל RC-N3</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
     </div>
@@ -777,7 +782,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
 <script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.3f42989163.js" charset="utf-8"></script>
+<script src="f/app.7899ee9535.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
