@@ -20071,12 +20071,32 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (REP.play) { REP.t += dt * REP.spd; const T = REC.s[REC.s.length - 1][0]; if (REP.t >= T) { REP.t = T; REP.play = false; } }
       const o = recAt(REP.t); if (!o) return;
       craft.pos.set(o[1], o[2], o[3]); craft.quat.set(o[4], o[5], o[6], o[7]).normalize(); craft.vel.set(o[13], o[14], o[15]);
-      state.gimbalPitch = o[8]; state.gimbalYaw = o[9]; state.agl = o[10];
+      state.gimbalPitch = o[8]; state.gimbalYaw = o[9]; state.agl = o[10]; ghStep();
       droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
       updateMovers(dt); realPeopleStep(dt); updateCams(dt);
       try { updateHud(dt); } catch (e) {}
       updateRotorSound(null, camera.position, dt);
       repBarSync();
+    }
+
+    // ---- 3D ghost: during the replay a see-through marker flies the previous flight of the same mission, on the same clock ----
+
+    function ghBuild() {
+      const m = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.62, depthWrite: false }), g = new THREE.Group();
+      const arm = new THREE.BoxGeometry(0.9, 0.05, 0.06); [Math.PI / 4, -Math.PI / 4].forEach(r => { const a = new THREE.Mesh(arm, m); a.rotation.y = r; g.add(a); });
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.34), m));
+      const ring = new THREE.TorusGeometry(0.17, 0.018, 6, 20); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([x, z]) => { const r = new THREE.Mesh(ring, m); r.rotation.x = Math.PI / 2; r.position.set(x * 0.318, 0.04, z * 0.318); g.add(r); });
+      g.traverse(o => { o.castShadow = false; o.renderOrder = 5; }); g.visible = false; scene.add(g); GH.g = g;
+    }
+    function ghStep() {
+      if (REP.t < 0.05 || !GH.p) { GH.p = dbPrev(); if (GH.p && !(GH.p.pts && GH.p.pts[0] && GH.p.pts[0].length > 3)) GH.p = null; }
+      const P = GH.p; if (!P) { if (GH.g) GH.g.visible = false; return; }
+      if (!GH.g) ghBuild();
+      const A = P.pts; let i = 1; while (i < A.length - 1 && A[i][0] < REP.t) i++;
+      const a = A[i - 1], b = A[i], f = THREE.MathUtils.clamp((REP.t - a[0]) / Math.max(1e-3, b[0] - a[0]), 0, 1);
+      GH.g.position.set(a[1] + (b[1] - a[1]) * f, a[3] + (b[3] - a[3]) * f, a[2] + (b[2] - a[2]) * f);
+      const dx = b[1] - a[1], dz = b[2] - a[2]; if (dx * dx + dz * dz > 0.01) GH.g.rotation.y = Math.atan2(-dx, -dz);
+      GH.g.visible = REP.t <= A[A.length - 1][0] + 2;
     }
     function repStart(t0) {
       if (REC.s.length < 4) { showToast('אין עדיין הקלטת טיסה'); return; }
@@ -20087,7 +20107,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       logEvent('צפייה חוזרת בטיסה');
     }
     function repStop() {
-      if (!REP.on) return; const S = REP.snap; REP.on = false; repBar(false);
+      if (!REP.on) return; const S = REP.snap; REP.on = false; repBar(false); GH.p = null; if (GH.g) GH.g.visible = false;
       craft.pos.copy(S.pos); craft.quat.copy(S.quat); craft.vel.copy(S.vel); craft.angVel.copy(S.ang); Object.assign(state, { agl: S.agl, gimbalPitch: S.gp, gimbalYaw: S.gy, armed: S.armed, phase: S.phase, auto: S.auto });
       droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
     }
@@ -20113,7 +20133,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const d = DB.el = document.createElement('div'); d.id = 'modal-debrief';
       d.style.cssText = 'position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#020617cc;direction:rtl;font-family:Heebo,sans-serif;color:#e2e8f0';
       d.innerHTML = `<div style="width:min(1180px,96vw);max-height:94vh;overflow:auto;background:#0b1220;border:1px solid #38bdf866;border-radius:18px;padding:16px 18px;box-shadow:0 20px 60px #000a">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><b style="font-size:22px;color:#38bdf8">📊 תחקיר טיסה</b><span id="db-sub" style="color:#94a3b8;font-weight:600"></span><span style="flex:1"></span><button id="db-rep" class="db-b" style="background:#0ea5e9;color:#04111c;border-color:#38bdf8">▶ צפייה חוזרת בתלת־ממד</button><button id="db-x" class="db-b">✕ סגור</button></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><b style="font-size:22px;color:#38bdf8">📊 תחקיר טיסה</b><span id="db-sub" style="color:#94a3b8;font-weight:600"></span><span style="flex:1"></span><button id="db-lb" class="db-b">🏆 טבלת מובילים</button><button id="db-rep" class="db-b" style="background:#0ea5e9;color:#04111c;border-color:#38bdf8">▶ צפייה חוזרת בתלת־ממד</button><button id="db-x" class="db-b">✕ סגור</button></div>
         <div id="db-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:6px"></div><div id="db-cmp" style="font-size:13px;margin-bottom:10px;line-height:1.6"></div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px">
           <div><canvas id="db-map" style="width:100%;aspect-ratio:16/10;background:#0f172a;border-radius:12px;display:block"></canvas>
@@ -20125,7 +20145,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.body.appendChild(d);
       const st = document.createElement('style'); st.textContent = '#modal-debrief .db-b{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 12px;font:700 14px Heebo,sans-serif;cursor:pointer}#modal-debrief .db-b:hover{filter:brightness(1.2)}#db-ev .e{padding:5px 8px;border-radius:8px;background:#111a2c;cursor:pointer;font-size:13px;display:flex;gap:8px}#db-ev .e:hover{background:#1b2740}#db-ev .e b{font-family:monospace;color:#94a3b8}#db-stats>div{background:#111a2c;border-radius:10px;padding:7px 10px}#db-stats small{display:block;color:#94a3b8;font-size:12px}#db-stats b{font-size:19px}'; document.head.appendChild(st);
       const $ = id => d.querySelector('#' + id);
-      $('db-x').onclick = dbClose; $('db-rep').onclick = () => repStart(DB.t);
+      $('db-x').onclick = dbClose; $('db-rep').onclick = () => repStart(DB.t); $('db-lb').onclick = lbOpen;
       $('db-pp').onclick = () => { if (!DB.play && DB.t >= recStats().dur - 0.01) DB.t = 0; DB.play = !DB.play; DB.last = performance.now(); };
       $('db-sl').oninput = e => { DB.t = e.target.value / 1000 * recStats().dur; dbDraw(); };
       $('db-sp').onchange = e => { DB.spd = +e.target.value; };
@@ -20289,23 +20309,45 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     setInterval(() => { try { pfcTick(); } catch (e) {} }, 500);
     function pfcOn() { PFC.off = false; PFC.done = false; LS.set('dji_pfc_off', false); showToast('הצ׳ק־ליסט לפני המראה יוצג לפני כל המראה'); }
     // ---- flight history: each finished flight keeps its stats and a 1 Hz track; the debrief compares with the last flight of the same mission ----
+    const GH = { g: null, p: null, lead: null };
     function dbHistKey() { return (REC.map || '') + '|' + (REC.mission || ''); }
     function dbHistSave() {
       REC.saved = true; if (REC.s.length < 20) return;
       const st = recStats(), pts = [], S = REC.s, every = Math.max(1, Math.round(S.length / 600));
-      for (let i = 0; i < S.length; i += every) pts.push([+S[i][0].toFixed(1), Math.round(S[i][1]), Math.round(S[i][3])]);
+      for (let i = 0; i < S.length; i += every) pts.push([+S[i][0].toFixed(1), +S[i][1].toFixed(1), +S[i][3].toFixed(1), +S[i][2].toFixed(1)]);
       const H = LS.get('dji_dbhist', []); H.push({ ts: Date.now(), id: REC.id, key: dbHistKey(), drone: REC.drone, st: { dur: Math.round(st.dur), dist: Math.round(st.dist), maxA: Math.round(st.maxA), maxV: +st.maxV.toFixed(1), bat: Math.round(st.bat), crashes: st.crashes }, pts });
       LS.set('dji_dbhist', H.slice(-30));
     }
-    function dbPrev() { const k = dbHistKey(); return LS.get('dji_dbhist', []).filter(h => h.key === k && h.id !== REC.id).pop() || null; }
+    function dbPrev() { if (GH.lead && GH.lead.key === dbHistKey()) return GH.lead; const k = dbHistKey(); return LS.get('dji_dbhist', []).filter(h => h.key === k && h.id !== REC.id).pop() || null; }
     function dbCmp($) {
       const p = dbPrev(), el = $('db-cmp'); if (!el) return;
       if (!p) { el.innerHTML = '<span style="color:#64748b">אין טיסה קודמת באותה משימה ומפה להשוואה</span>'; return; }
       const S = recStats(), d = (a, b, f, better) => { const x = a - b; if (Math.abs(x) < 0.5) return '<span style="color:#94a3b8">ללא שינוי</span>'; const good = better === 0 ? null : (x < 0) === (better < 0); return `<b style="color:${good === null ? '#e2e8f0' : good ? '#22c55e' : '#f87171'}">${x > 0 ? '+' : '−'}${f(Math.abs(x))}</b>`; };
       const sp = DRONE_SPECS[p.drone] || {};
-      el.innerHTML = `<span style="color:#94a3b8">לעומת הטיסה הקודמת (${fmtDate(p.ts)}, ${(sp.name || p.drone || '').replace('DJI ', '')}): </span>`
+      el.innerHTML = `<span style="color:#94a3b8">${p.lead ? 'לעומת ' + esc(p.lead) + ' (מקום 1' : 'לעומת הטיסה הקודמת (' + fmtDate(p.ts)}, ${(sp.name || p.drone || '').replace('DJI ', '')}): </span>`
         + `משך ${d(S.dur, p.st.dur, fmtT, -1)} · מרחק ${d(S.dist, p.st.dist, v => Math.round(v) + ' מ׳', 0)} · גובה מרבי ${d(S.maxA, p.st.maxA, v => Math.round(v) + ' מ׳', 0)} · סוללה ${d(S.bat, p.st.bat, v => Math.round(v) + '%', -1)} · פגיעות ${d(S.crashes, p.st.crashes, v => v, -1)}`
-        + ' <span style="color:#94a3b8">· המסלול הקודם מסומן באפור מקווקו</span>';
+        + ' <span style="color:#94a3b8">· המסלול הקודם מסומן באפור מקווקו, ובצפייה החוזרת הוא טס כרחפן שקוף</span>';
+    }
+
+    // ---- leaderboard (server): best score per pilot for this mission; the #1 flight can fly as the ghost ----
+    async function lbOpen() {
+      const box = DB.el.querySelector('#db-cmp'); if (!box) return;
+      const ms = REC.mission || 'free', mn = (typeof MNAMES !== 'undefined' && MNAMES[ms]) || ms;
+      if (ms === 'free' || ['screen', 'orient', 'exam'].includes(ms)) { box.innerHTML = '<span style="color:#94a3b8">טבלת מובילים קיימת למשימות עם ציון (לא לטיסה חופשית ולא למבחנים)</span>'; return; }
+      if (!NET.enabled || !NET.user) { box.innerHTML = '<span style="color:#94a3b8">טבלת המובילים זמינה בתוכנה המותקנת, כשאתה מחובר לחשבון המדור</span>'; return; }
+      box.innerHTML = '<span style="color:#94a3b8">טוען את טבלת המובילים…</span>';
+      let j; try { j = await NET.api('/api/leaderboard?mission=' + encodeURIComponent(ms) + '&map=' + encodeURIComponent(REC.map || '')); } catch (e) { box.innerHTML = '<span style="color:#f87171">לא ניתן לטעון את טבלת המובילים: ' + esc(e.message || '') + '</span>'; return; }
+      const R = j.rows || [];
+      box.innerHTML = `<div style="font-weight:800;margin-bottom:4px">🏆 ${esc(mn)} · ${R.length ? 'המובילים' : 'עוד אין תוצאות'}</div>`
+        + (R.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + R.map(r => `<tr style="${r.me ? 'color:#facc15;font-weight:800' : ''}"><td style="width:28px">${r.rank}</td><td>${esc(r.name)}</td><td style="color:#94a3b8">${esc(r.unit || '')}</td><td>${esc((DRONE_SPECS[r.drone] || {}).name || r.drone || '')}</td><td><b>${r.score}</b></td><td>${fmtT(r.dur || 0)}</td></tr>`).join('') + '</table>' : '')
+        + (j.ghost && j.ghost.track && j.ghost.track.length > 1 ? `<button id="lb-gh" class="db-b" style="margin-top:6px">👻 השווה לרוח של ${esc(j.ghost.name)} (מקום 1)</button>` : '');
+      const b = box.querySelector('#lb-gh'); if (b) b.onclick = () => {
+        const tr = j.ghost.track;   // server track: [t, x, z, agl, speed] at 1 Hz
+        GH.lead = { key: dbHistKey(), ts: Date.now(), drone: j.ghost.drone, lead: j.ghost.name, st: { dur: j.ghost.dur || 0, dist: 0, maxA: 0, bat: 0, crashes: 0 }, pts: tr.map(p => [p[0], p[1], p[2], groundY(p[1], p[2]) + (p[3] || 0)]) };
+        for (let i = 1; i < tr.length; i++) GH.lead.st.dist += Math.hypot(tr[i][1] - tr[i - 1][1], tr[i][2] - tr[i - 1][2]);
+        GH.lead.st.maxA = Math.max(0, ...tr.map(p => p[3] || 0)); GH.p = null;
+        showToast('הרוח של ' + j.ghost.name + ' מוצגת על המפה ובצפייה החוזרת'); dbDraw();
+      };
     }
     function dbGhost(g, P, dpr) {
       const p = dbPrev(); if (!p || !p.pts || p.pts.length < 2) return;
@@ -20320,7 +20362,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
       updateWind(dt);
       if (state.inHub) {
-        if (!REC.saved && REC.s.length) dbHistSave(); REC.fresh = true; if (REP.on) repStop(); if (PH.on) phToggle(false);
+        if (!REC.saved && REC.s.length) dbHistSave(); GH.lead = null; REC.fresh = true; if (REP.on) repStop(); if (PH.on) phToggle(false);
         HUBF.n++; HUBF.dt += dt; if (HUBF.n % 3 === 0) { updateMovers(HUBF.dt); realPeopleStep(HUBF.dt); HUBF.dt = 0; }
         // cinematic menu orbit: slow eased drift around the aircraft on the pad, smoothed height and gaze (no terrain jitter)
         const H = hubCam; H.t += dt;
