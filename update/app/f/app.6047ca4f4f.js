@@ -7712,15 +7712,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function netRcIn(m) {
       if (!Array.isArray(m.a)) return; const a = m.a.slice(0, 8).map(v => Math.max(-1, Math.min(1, +v || 0)));
       const W = state.netRc, fresh = !W || performance.now() - W.t > 2000;
-      state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id) };
-      if (fresh) { showToast('🎮 שלט חכם מחובר דרך Wi-Fi: ' + state.netRc.model + '. אם הכיוונים לא נכונים, כוון אותם בחלון כיול השלט'); try { rcvOffer('wifi:' + state.netRc.id); } catch (e) {} }
+      state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id), via: m.via === 'app' ? 'app' : 'wifi' };
+      if (fresh) { showToast('🎮 שלט חכם מחובר ' + (state.netRc.via === 'app' ? '(הסימולטור רץ בשלט)' : 'דרך Wi-Fi') + ': ' + state.netRc.model + '. אם הכיוונים לא נכונים, כוון אותם בחלון כיול השלט'); try { rcvOffer(state.netRc.via + ':' + state.netRc.id); } catch (e) {} }
       const st = document.getElementById('rc-wifi-status'); if (st) { st.textContent = `מחובר ✓ ${state.netRc.model} · ${a.length} צירים`; st.style.color = '#4ade80'; }
     }
-    setInterval(() => { const W = state.netRc, st = document.getElementById('rc-wifi-status'); if (W && performance.now() - W.t > 2500) { state.netRc = null; showToast('🎮 השלט החכם התנתק (Wi-Fi)'); if (st) { st.textContent = 'לא מחובר'; st.style.color = '#fbbf24'; } } }, 1000);
+    setInterval(() => { const W = state.netRc, st = document.getElementById('rc-wifi-status'); if (W && performance.now() - W.t > 2500) { state.netRc = null; showToast(W.via === 'app' ? '🎮 לא מתקבל קלט מהשלט' : '🎮 השלט החכם התנתק (Wi-Fi)'); if (st) { st.textContent = 'לא מחובר'; st.style.color = '#fbbf24'; } } }, 1000);
+    window.__androidRc = m => { if (m && typeof m === 'object') netRcIn(Object.assign({}, m, { via: 'app' })); };   // the Android app on the controller (RC Pro) streams its sticks and buttons here
     function djiRcPad() {
       const W = state.netRc; if (!(state.djiRc && performance.now() - state.djiRc.t <= 600) && W && performance.now() - W.t <= 600) {   // smart controller over Wi-Fi: raw axes and buttons, mapped in the calibration window
         const bw = Array.from({ length: Math.max(17, W.nb || 0) }, (_, i) => { const on = !!((W.bits >>> i) & 1); return { pressed: on, value: on ? 1 : 0 }; });
-        return { id: 'DJI ' + (W.model || 'RC') + ' (Wi-Fi)', connected: true, axes: W.a.slice(), buttons: bw, dial: 0 };
+        return { id: 'DJI ' + (W.model || 'RC') + (W.via === 'app' ? ' (App)' : ' (Wi-Fi)'), connected: true, axes: W.a.slice(), buttons: bw, dial: 0 };
       }
       const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
       // presented like an Xbox pad (left stick = axes 0/1, right stick = axes 2/3, up = negative) so the default Mode-2 mapping applies

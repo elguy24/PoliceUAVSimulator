@@ -1,15 +1,15 @@
 {
- "version": "1.9.178",
+ "version": "1.9.179",
  "html": "UAV_Simulator.html",
- "sha256": "0264d461d6bf8a1f45382bea62a68323c5ddffdf5d96ad50b5c3ac70d644ed28",
- "size": 73160919,
- "notes": "חיבור שלט DJI בכבל: כשאין שלט DJI ביציאות ה-USB הסימולטור כבר לא מתחבר ליציאה אחרת בשקט, אלא מציג אילו יציאות נמצאו ומסביר ששלטים חכמים (RC Pro, ‏RC Plus, ‏RC Plus 2) מופיעים ב-Windows רק כמכשיר להעברת קבצים ויש לחבר אותם דרך Wi-Fi",
+ "sha256": "1c382a37a162ca42f834d3c5e522eaf7387a6a850ab9cad7f5d024b23af89071",
+ "size": 73161341,
+ "notes": "שלט DJI RC Pro Enterprise: הסימולטור יכול לרוץ על מסך השלט עצמו באפליקציית אנדרואיד, ומקבל ממנה את המקלות והכפתורים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f787767b8988d3bfb965bc8bdf3e1ea00e2b7798d669a33082dbf6f90bd3742b",
+    "sha256": "15a6ad3f90b7f896d5cc8e37d44b08ca722ccfc612894a354a8582d1142959f6",
     "size": 178693
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c974861e3e.js",
-    "sha256": "c974861e3e538e66e079964f96e1c0506f25792a9b00ec636e42b7fc2eea2fb1",
-    "size": 2622661
+    "p": "f/app.6047ca4f4f.js",
+    "sha256": "6047ca4f4fc9892c52d42c5dc6e51961ebae4aa9b215eac7aba3cc102fdcfa3d",
+    "size": 2623083
    },
    {
     "p": "f/cars.a5b9f11d66.js",

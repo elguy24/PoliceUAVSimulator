@@ -56,6 +56,13 @@ async function suiteLoad(b) {
       const w = document.getElementById('rc-wifi-status').textContent; m.classList.add('hidden'); m.classList.remove('flex'); return { src, w }; });
     check('load: RC Plus 2 sticks over Wi-Fi reach the controller check', /RC Plus 2 \(Wi-Fi\)/.test(r.src) && /מחובר/.test(r.w), JSON.stringify(r));
   }
+  { // the Android app on the controller (RC Pro) feeds sticks and buttons through window.__androidRc
+    const r = await p.evaluate(async () => {
+      const m = document.getElementById('modal-rc'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      let src = ''; for (let i = 0; i < 60 && !/App/.test(src); i++) { window.__androidRc({ c: 'rcax', a: [0.4, -0.5, 0, 0.2], b: 3, nb: 17, id: 'DJI RC Pro', model: 'RC Pro' }); await new Promise(r => setTimeout(r, 100)); src = (document.getElementById('rcv-src') || {}).textContent || ''; }
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } return { src }; });
+    check('load: RC Pro app input reaches the controller check', /RC Pro \(App\)/.test(r.src), JSON.stringify(r));
+  }
   { // desktop app with no DJI port (smart controllers show only as a file-transfer device): another COM port is never opened
     const r = await p.evaluate(async () => {
       let opened = false; const X = { getInfo: () => ({ usbVendorId: 0x8087 }), open: async () => { opened = true; } };
