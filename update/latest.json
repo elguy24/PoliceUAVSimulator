@@ -1,15 +1,15 @@
 {
- "version": "1.9.222",
+ "version": "1.9.223",
  "html": "UAV_Simulator.html",
- "sha256": "f1f97f02481d7cbb8512392a27e9fd2e10e75343993dc0f3f22a8532a907130b",
- "size": 75020406,
- "notes": "תמונות הרחפנים בתפריטים רונדרו מחדש מהדגמים העדכניים (M300, M400, M30T, M4T, Mavic 3T, Avata 2, FC100, EVO Max 4N)",
+ "sha256": "5b180ccd66f18759b26480d6bd8041fe350b21724fe1e50ad2201ded511bca2b",
+ "size": 75020955,
+ "notes": "זום ריאליסטי: שדה הראייה תלוי באורך המוקד, הגבלת 0.25° הוסרה (H30T עד 400x), שלבי זום נוספו, תווית HYBRID/DIGITAL מעבר לטווח האופטי, ו-DFOV של G3 תוקן ל-66.5°",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "873707d2cbe7676b9d14f39537489804700da257a3ffeca991b1007b3993dca5",
+    "sha256": "7e43b20ff2951ec547c880b9e60a06304abd038159eda71d14f2d72062da84f8",
     "size": 188812
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.6f8f4e1af3.js",
-    "sha256": "6f8f4e1af38dd708b9556aa0fd3c53abb6dccf35971657548f214df72d950eeb",
-    "size": 2929999
+    "p": "f/app.9771049670.js",
+    "sha256": "977104967091e1fecace1064640e4b88a456d093d3835190804aa872a90bd0fe",
+    "size": 2930548
    },
    {
     "p": "f/cars.a5b9f11d66.js",

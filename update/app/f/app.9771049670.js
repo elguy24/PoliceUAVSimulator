@@ -16,7 +16,7 @@
         tilt: { N: 30, S: 30, ATTI: 30 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 300,
         windRes: 12, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP45', flightMin: 55, volt: 52.8, mah: 5935, batteries: 2, batName: 'TB60', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 40, hasBeacon: true, acro: false, gimbal: 'H20T', gimbalRange: [-120, 30],
-        zoomLevels: [1, 2, 4, 8, 23, 50, 100, 200], wideDfov: 82.9, irDfov: 40.6, irZoom: [1, 2, 4, 8], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H20T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h20-series/specs)
+        zoomLevels: [1, 2, 4, 8, 16, 23, 50, 100, 200], wideDfov: 82.9, irDfov: 40.6, irZoom: [1, 2, 4, 8], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H20T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h20-series/specs)
         angResp: 6.5, accelGain: 1.5, brakeGain: 2.6, dragQuad: 0.014, dragLin: 0.06, scale: 1.35, groundClearance: 0.49, dirSpeed: [1, 1, 1],
         snd: { bpf: 92, blades: 2, tone: 0.55, noise: 0.9, whine: 0.05 }, propGuard: 0
       },
@@ -29,7 +29,7 @@
         tilt: { N: 30, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 80, S: 100, ATTI: 100 }, pitchRate: 260,
         windRes: 12, windTO: 12, ceiling: 7000, temp: [-20, 50], ip: 'IP55', flightMin: 59, volt: 48.23, mah: 20254, batteries: 1, batName: 'TB100', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 21, hasBeacon: true, acro: false, gimbal: 'H30T', gimbalRange: [-120, 60], gimbalYawRange: 320,
-        zoomLevels: [1, 2, 4, 8, 16, 34, 100, 400], wideDfov: 82.1, irDfov: 45.2, irZoom: [1, 2, 4, 8, 16, 32], lrf: [3, 3000], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H30T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h30-series/specs)
+        zoomLevels: [1, 2, 4, 8, 16, 34, 50, 100, 200, 400], wideDfov: 82.1, irDfov: 45.2, irZoom: [1, 2, 4, 8, 16, 32], lrf: [3, 3000], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H30T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h30-series/specs)
         angResp: 5.5, accelGain: 1.35, brakeGain: 2.4, dragQuad: 0.016, dragLin: 0.065, scale: 1.35, groundClearance: 0.53, dirSpeed: [1, 1, 1],
         snd: { bpf: 78, blades: 2, tone: 0.55, noise: 0.95, whine: 0.04 }, propGuard: 0, dropper: 6, lidar: { range: [0.5, 100], powerLine: 35, fov: [360, 58], pps: 520000, wl: 905, eye: 'Class 1', upper: { range: [0.5, 25], fov: [60, 60] }, down: { range: [0.3, 8], fov: [60, 60] }, mmw: { fov: 45, wire12: 36, wire216: 50 } }
       },
@@ -42,7 +42,7 @@
         tilt: { N: 35, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 150,
         windRes: 12, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP55', flightMin: 41, volt: 26.1, mah: 5880, batteries: 2, batName: 'TB30', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 38, hasBeacon: true, acro: false, gimbal: 'M30T', gimbalRange: [-120, 45],
-        zoomLevels: [1, 2, 5, 16, 50, 100, 200], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // enterprise.dji.com/matrice-30/specs: 10 palettes, no Red Hot
+        zoomLevels: [1, 2, 5, 8, 16, 32, 64, 100, 200], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // enterprise.dji.com/matrice-30/specs: 10 palettes, no Red Hot
         angResp: 7.5, accelGain: 1.9, brakeGain: 3.1, dragQuad: 0.015, dragLin: 0.07, scale: 1.05, groundClearance: 0.22, dirSpeed: [1, 1, 1],
         snd: { bpf: 128, blades: 2, tone: 0.6, noise: 0.85, whine: 0.08 }, propGuard: 0
       },
@@ -55,7 +55,7 @@
         tilt: { N: 30, S: 35, ATTI: 35 }, yawRate: { N: 90, S: 200, ATTI: 90 }, pitchRate: 200,
         windRes: 12, windTO: 12, ceiling: 6000, temp: [-10, 40], ip: null, flightMin: 45, volt: 15.4, mah: 5000, batteries: 1, batName: 'Mavic 3E', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: false, hasOA: true, sensing: 'omni', oaRange: 20, hasBeacon: true, acro: false, gimbal: 'M3T', gimbalRange: [-90, 35],
-        zoomLevels: [1, 2, 7, 14, 28, 56], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16, 28], lrf: null, irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
+        zoomLevels: [1, 2, 4, 7, 14, 28, 56], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16, 28], lrf: null, irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
         angResp: 10, accelGain: 2.6, brakeGain: 4.2, dragQuad: 0.016, dragLin: 0.1, scale: 0.72, groundClearance: 0.12, dirSpeed: [1, 20 / 21, 19 / 21],
         snd: { bpf: 205, blades: 2, tone: 0.5, noise: 0.7, whine: 0.12 }, propGuard: 0
       },
@@ -69,7 +69,7 @@
         tilt: { N: 30, S: 35, ATTI: 35 }, yawRate: { N: 90, S: 200, ATTI: 90 }, pitchRate: 200,
         windRes: 12, windTO: 12, ceiling: 6000, temp: [-10, 40], ip: null, flightMin: 49, volt: 14.76, mah: 6741, batteries: 1, batName: 'Matrice 4', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 22.5, hasBeacon: true, acro: false, gimbal: 'M4T', gimbalRange: [-90, 35],
-        zoomLevels: [1, 3, 7, 14, 28, 56, 112], wideDfov: 82, irDfov: 45, irZoom: [1, 2, 4, 8, 16, 28], lrf: [1, 1800], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
+        zoomLevels: [1, 2, 3, 5, 7, 14, 28, 56, 112], wideDfov: 82, irDfov: 45, irZoom: [1, 2, 4, 8, 16, 28], lrf: [1, 1800], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
         angResp: 9.5, accelGain: 2.4, brakeGain: 3.9, dragQuad: 0.016, dragLin: 0.1, scale: 0.72, groundClearance: 0.12, dirSpeed: [1, 19 / 21, 18 / 21],
         snd: { bpf: 182, blades: 2, tone: 0.5, noise: 0.72, whine: 0.11 }, propGuard: 0
       },
@@ -98,7 +98,7 @@
         tilt: { N: 25, S: 30, ATTI: 30 }, yawRate: { N: 60, S: 90, ATTI: 60 }, pitchRate: 140,
         windRes: 6.7, windTO: 6.7, ceiling: 3000, temp: [-20, 50], ip: 'IP54', flightMin: 90, volt: 25.2, mah: 44000, batteries: 1, batName: 'Li-Po 24V', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: false, hasOA: false, sensing: 'none', oaRange: 0, hasBeacon: false, acro: false, gimbal: 'Kfir EO-IR', gimbalRange: [-135, 45],
-        zoomLevels: [1, 2, 4, 8, 20, 40], wideDfov: 68, irDfov: 50, irZoom: [1, 2, 4, 8], lrf: null,
+        zoomLevels: [1, 2, 4, 8, 12, 20, 40], wideDfov: 66.5, irDfov: 50, irZoom: [1, 2, 4, 8], lrf: null,
         angResp: 4.5, accelGain: 1.1, brakeGain: 2.0, dragQuad: 0.02, dragLin: 0.07, scale: 1, groundClearance: 0.32, dirSpeed: [1, 1, 1],
         snd: { bpf: 46, blades: 2, tone: 0.35, noise: 0.5, whine: 0.015 }, propGuard: 0, irPalettes: ['whitehot', 'blackhot'], dropper: 6
       },
@@ -10233,10 +10233,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const gimbalCam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 2600);
     const fpvCam = new THREE.PerspectiveCamera(100, window.innerWidth / window.innerHeight, 0.05, 2600);
     const _gp = new THREE.Vector3(), _v3 = new THREE.Vector3();
+    // zoom ratio = focal-length ratio, so the field of view shrinks by tan(fov/2), not by the angle itself
+    function zoomFov(v, z) { return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(v) / 2) / z)); }
     function lensFov() {
       const spec = DRONE_SPECS[state.droneId];
-      if (state.lens === 'thermal') return irV(spec.irDfov) / spec.irZoom[Math.min(state.irZoomIdx, spec.irZoom.length - 1)];
-      if (state.lens === 'zoom') return Math.max(0.25, d2v(spec.wideDfov) / spec.zoomLevels[Math.max(1, state.zoomIdx)]);
+      if (state.lens === 'thermal') return zoomFov(irV(spec.irDfov), spec.irZoom[Math.min(state.irZoomIdx, spec.irZoom.length - 1)]);
+      if (state.lens === 'zoom') return Math.max(0.05, zoomFov(d2v(spec.wideDfov), spec.zoomLevels[Math.max(1, state.zoomIdx)]));
       return d2v(spec.wideDfov);
     }
     function curZoom() { const s = DRONE_SPECS[state.droneId]; return state.lens === 'thermal' ? s.irZoom[Math.min(state.irZoomIdx, s.irZoom.length - 1)] : state.lens === 'zoom' ? s.zoomLevels[Math.max(1, state.zoomIdx)] : 1; }
@@ -13805,7 +13807,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         $('p2-rthmk').style.left = rthPct + '%'; set('p2-time', mmss(remain));
         const z = curZoom(); set('p2-lens', `${lensName()} ${z.toFixed(1)}X`); set('p2-ztxt', `${z.toFixed(1)}X`);
         { const sb = sbsOn(); document.body.classList.toggle('sbs-on', sb); const l2 = document.getElementById('p2-lens2'); if (l2) { l2.classList.toggle('hidden', !sb); if (sb) { const sp2 = DRONE_SPECS[state.droneId], D2R = Math.PI / 180; l2.textContent = `ZOOM ${Math.max(1, Math.tan((sp2.wideDfov || 82) * D2R / 2) / Math.tan((sp2.irDfov || 45) * D2R / 2 / z)).toFixed(1)}X`; } } }
-        const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; $('zoom-pill').innerHTML = `Zoom<br>${z.toFixed(1)}X`;
+        const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; { const oz = spec.optZoom || 0, hyb = state.lens === 'thermal' ? z > 1.001 : state.lens === 'zoom' && z > oz + 0.01 && oz > 0; $('zoom-pill').innerHTML = `Zoom<br>${z.toFixed(1)}X` + (hyb ? `<br><span style="font-size:9px;color:#b45309">${state.lens === 'thermal' || spec.autel ? 'DIGITAL' : 'HYBRID'}</span>` : ''); }
         const dark = sunElev < 0.1; set('ex-iso', dark ? 3200 : state.weather === 'overcast' || state.weather === 'rain' ? 400 : 100); set('ex-sh', dark ? '1/60' : '1/1000'); set('ex-st', 2944 - (state.shots || []).length);
         $('btn-shutter').className = 'p2-shutter' + (state.videoMode ? ' video' : '') + (state.recActive ? ' rec' : '');
         $('btn-rng').classList.toggle('on', state.lrfOn); $('btn-rng').classList.toggle('hidden', !spec.hasLRF);
