@@ -11449,7 +11449,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnHubList() {
       const box = document.getElementById('hub-scn'); if (!box) return;
       box.classList.toggle('hidden', state.mission !== 'scn');
-      const lib = scnLib().filter(s => s.published && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
+      const lib = scnLib().filter(s => (s.published || /^mtn_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
       sel.innerHTML = lib.length ? lib.map(s => `<option value="${s.id}"${s.id === state.scnId ? ' selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">אין תרחישים מפורסמים — המדריך יוצר אותם בדשבורד המנהל</option>';
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
@@ -14875,14 +14875,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
     function accOpen(k, i) {
       try {
-        if (accAdmin() || (k === 'mis' && i === 'tut')) return true;   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'scn' && /^mtn_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
     const accMaps = () => [...document.querySelectorAll('.map-btn[data-map]')].map(b => [b.dataset.map, b.textContent.trim()]);
     const accMis = () => MBTN.filter(([v]) => v !== 'scn').map(([v, , t]) => [v, t]);
-    const accScn = () => scnLib().filter(s => s.published).map(s => [s.id, s.name]);
+    const accScn = () => scnLib().filter(s => s.published || /^mtn_/.test(s.id)).map(s => [s.id, s.name]);
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
     function accLaunchOk() {
       if (accAdmin() || window._scnTry) return true;   // the instructor (or the editor's ▶ / the dashboard's fly button, both behind the admin PIN) can always fly, also an unpublished draft — it used to bounce back to the menu
