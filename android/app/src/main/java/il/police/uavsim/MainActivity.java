@@ -1,10 +1,14 @@
 package il.police.uavsim;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -17,12 +21,16 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.webkit.WebViewAssetLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Runs the simulator on the controller's own screen and feeds it every stick and button Android reports. */
 public class MainActivity extends Activity {
@@ -38,6 +46,8 @@ public class MainActivity extends Activity {
   private long lastInput = 0;
   private String lastKeys = "";
   private int nMotion = 0, nKey = 0; private String lastRaw = "—", padsJs = "—";
+  private RelayClient relay;
+  private volatile String relayStatus = "לא מחובר למחשב";
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -61,6 +71,10 @@ public class MainActivity extends Activity {
     Button tg = new Button(this); tg.setText("בדיקת שלט"); tg.setTextSize(11); tg.setAlpha(0.75f);
     tg.setOnClickListener(v -> diag.setVisibility(diag.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+    relay = new RelayClient((status, connected) -> relayStatus = status);
+    Button cc = new Button(this); cc.setText("חיבור למחשב"); cc.setTextSize(11); cc.setAlpha(0.75f);
+    cc.setOnClickListener(v -> showConnectDialog());
+    root.addView(cc, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END));
     setContentView(root);
     web.requestFocus();
     final TextView boot = new TextView(this); boot.setTextColor(Color.WHITE); boot.setTextSize(18); boot.setGravity(Gravity.CENTER); boot.setBackgroundColor(0xFF0B1220);
@@ -85,29 +99,33 @@ public class MainActivity extends Activity {
     else dji.start(getApplicationContext());
   }
 
+  /** Same payload either way (the sim's phone-remote protocol): the controller's own screen gets it via a JS call into the
+   * loaded page, a computer elsewhere gets the identical object POSTed by RelayClient over the phone-remote protocol. */
+  private JSONObject rcaxPayload() throws Exception {
+    JSONObject o = new JSONObject(); o.put("c", "rcax"); o.put("via", "app"); o.put("model", "RC Pro");
+    JSONArray a = new JSONArray();
+    if (dji.ok) { for (int i = 0; i < 8; i++) a.put(dji.axes[i]); o.put("b", dji.bits & 0xffffffffL); o.put("nb", 17); o.put("id", "DJI RC Pro Enterprise"); }
+    else { for (int i = 0; i < Math.min(8, axes.length); i++) a.put(axes[i]); o.put("b", bits & 0xffffffffL); o.put("nb", Math.max(17, keyOrder.size())); o.put("id", devName); }
+    o.put("a", a); return o;
+  }
+
   private final Runnable tick = new Runnable() { @Override public void run() {
     long now = System.currentTimeMillis();
-    if (dji.ok) {   // DJI Mobile SDK: sticks, dials and buttons of the controller itself
-      StringBuilder a = new StringBuilder("[");
-      for (int i = 0; i < 8; i++) { if (i > 0) a.append(','); a.append(String.format(Locale.US, "%.4f", dji.axes[i])); }
-      a.append(']');
-      web.evaluateJavascript("window.__androidRc&&window.__androidRc({c:'rcax',via:'app',a:" + a + ",b:" + (dji.bits & 0xffffffffL) + ",nb:17,id:'DJI RC Pro Enterprise',model:'RC Pro'})", null);
-    } else if (axes.length > 0 || keyOrder.size() > 0) {
-      StringBuilder a = new StringBuilder("[");
-      for (int i = 0; i < Math.min(8, axes.length); i++) { if (i > 0) a.append(','); a.append(String.format(Locale.US, "%.4f", axes[i])); }
-      a.append(']');
-      String js = "window.__androidRc&&window.__androidRc({c:'rcax',via:'app',a:" + a + ",b:" + (bits & 0xffffffffL) + ",nb:" + Math.max(17, keyOrder.size()) + ",id:" + jsStr(devName) + ",model:'RC Pro'})";
-      web.evaluateJavascript(js, null);
+    if (dji.ok || axes.length > 0 || keyOrder.size() > 0) {
+      try {
+        JSONObject p = rcaxPayload();
+        web.evaluateJavascript("window.__androidRc&&window.__androidRc(" + p + ")", null);
+        if (relay.connected) relay.send(p);
+      } catch (Exception e) {}
     }
     if (diag.getVisibility() == View.VISIBLE && now % 200 < 40) diag.setText(diagText(now));
     if (diag.getVisibility() == View.VISIBLE && now % 500 < 40) web.evaluateJavascript("(function(){try{return JSON.stringify(Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean).map(function(g){return [g.id,g.axes.map(function(v){return +v.toFixed(2)}),g.buttons.map(function(b,i){return b.pressed?i:-1}).filter(function(i){return i>=0})]}))}catch(e){return 'err '+e}})()", v -> padsJs = v);
     h.postDelayed(this, 33);
   }};
 
-  private static String jsStr(String s) { return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ") + "'"; }
-
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
+    t.append("חיבור למחשב: ").append(relayStatus).append('\n');
     t.append("DJI SDK: ").append(dji.status).append('\n');
     if (dji.ok) {
       t.append(String.format(Locale.US, "  מקל שמאל %+.2f %+.2f · מקל ימין %+.2f %+.2f\n  גלגלות %+.2f %+.2f · גלגל %+.2f · מתג %s\n  כפתורים:", dji.axes[0], dji.axes[1], dji.axes[2], dji.axes[3], dji.axes[4], dji.axes[5], dji.axes[6], dji.mode));
@@ -156,6 +174,29 @@ public class MainActivity extends Activity {
     if (devName.isEmpty() && d != null) devName = d.getName();
     lastInput = System.currentTimeMillis();
     return true;
+  }
+
+  /** "חיבור למחשב": the same address + 6-digit code the computer's phone-remote panel shows for a phone, so the controller
+   * can drive the simulator running there instead of (or alongside) its own screen. Over Wi-Fi: the computer's LAN IP.
+   * Over USB: 127.0.0.1 after the computer runs "adb reverse tcp:<port> tcp:<port>". */
+  private void showConnectDialog() {
+    SharedPreferences pr = getSharedPreferences("relay", Context.MODE_PRIVATE);
+    LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); int pad = (int) (16 * getResources().getDisplayMetrics().density); box.setPadding(pad, pad, pad, pad);
+    final EditText addr = new EditText(this); addr.setHint("כתובת:פורט, למשל 192.168.1.23:8787 (USB: 127.0.0.1:8787)");
+    addr.setText(pr.getString("addr", "")); box.addView(addr);
+    final EditText code = new EditText(this); code.setHint("קוד בן 6 ספרות ממסך המחשב"); code.setInputType(InputType.TYPE_CLASS_NUMBER);
+    box.addView(code);
+    final TextView st = new TextView(this); st.setText(relayStatus); st.setPadding(0, pad / 2, 0, 0); box.addView(st);
+    AlertDialog dlg = new AlertDialog.Builder(this).setTitle("חיבור למחשב").setView(box)
+      .setPositiveButton("התחבר", null).setNegativeButton("סגור", null).setNeutralButton("התנתק", null).create();
+    dlg.show();
+    dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+      String a = addr.getText().toString().trim(), c = code.getText().toString().trim();
+      if (a.isEmpty() || c.length() != 6) { st.setText("הזן כתובת וקוד בן 6 ספרות"); return; }
+      pr.edit().putString("addr", a).apply(); st.setText("מתחבר…"); relay.connect(a, c);
+      h.postDelayed(() -> st.setText(relayStatus), 1500);
+    });
+    dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> { relay.disconnect(); st.setText(relayStatus); });
   }
 
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
