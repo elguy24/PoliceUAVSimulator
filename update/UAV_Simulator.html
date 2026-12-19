@@ -6416,6 +6416,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     setTimeout(() => { try { const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), rn = ex ? String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)) : ''; window.__gpuName = rn; if (/swiftshader|llvmpipe|software|basic render/i.test(rn)) showToast('הדפדפן מרנדר בתוכנה ללא כרטיס גרפי — הפעל "האצת חומרה" בהגדרות הדפדפן'); } catch (e) {} }, 6000);   // warn when WebGL runs on the CPU
     renderer.setPixelRatio(gfxPR());
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.info.autoReset = false;   // counted per frame over every pass (reset in the loop) for the FPS meter
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -7089,6 +7090,13 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const im = new THREE.InstancedMesh(geo, mat, mats.length);
       mats.forEach((m, i) => { im.setMatrixAt(i, m); if (colors) im.setColorAt(i, colors[i]); });
       im.frustumCulled = false; im.castShadow = castShadow; im.receiveShadow = true;
+      try {   // PERF: cull the whole group with one sphere around all its copies (they only ever shrink later, so the sphere stays valid)
+        if (!geo.boundingSphere) geo.computeBoundingSphere(); const gb = geo.boundingSphere; let cx = 0, cy = 0, cz = 0;
+        mats.forEach(m => { const e = m.elements; cx += e[12]; cy += e[13]; cz += e[14]; }); cx /= mats.length; cy /= mats.length; cz /= mats.length;
+        let R = 0; mats.forEach(m => { const e = m.elements, sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); R = Math.max(R, Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) + gb.radius * sc + Math.hypot(gb.center.x, gb.center.y, gb.center.z) * sc); });
+        if (isFinite(R) && R > 0) { const g2 = new THREE.BufferGeometry(); g2.userData.src = geo; g2.index = geo.index; for (const k in geo.attributes) g2.setAttribute(k, geo.attributes[k]); g2.groups = geo.groups; g2.drawRange = geo.drawRange;
+          g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + 0.5); g2.boundingBox = null; im.geometry = g2; im.frustumCulled = true; }
+      } catch (e) { im.frustumCulled = false; }
       group.add(im);
       if (heat !== null && group === worldGroup) thermalObjects.push({ mesh: im, origMat: mat, heat });
       return im;
@@ -8801,7 +8809,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
 
     const VT = { t: 0 };
-    const _focus = new THREE.Vector3();
+    const _focus = new THREE.Vector3(), _sfD = new THREE.Vector3(), _sfX = new THREE.Vector3(), _sfY = new THREE.Vector3(), _sfZ = new THREE.Vector3();
     function updateVisuals(dt) {
       const ws = Math.hypot(envWind.x, envWind.z);
       VT.t += dt; skyU.uTime.value += dt * (0.4 + ws * 0.18); grassU.value += dt * (0.6 + ws * 0.22);
@@ -8810,8 +8818,12 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1); WAMP.value = 0.04 + 0.012 * Math.min(14, Math.hypot(envWind.x, envWind.z));
       { const k = Math.min(1.1, 0.4 + 0.05 * Math.hypot(envWind.x, envWind.z)); FM.water.normalScale.set(k, k); FM.water.clearcoatNormalScale.set(k * 0.7, k * 0.7); }
       skyDome.position.copy(state.view === 'gimbal' ? gimbalCam.position : camera.position);
-      if (state.inHub) _focus.set(0, 0, -10); else _focus.copy(craft.pos);
-      sun.target.position.set(Math.round(_focus.x / 2) * 2, Math.round(_focus.y / 2) * 2, Math.round(_focus.z / 2) * 2);
+      if (state.inHub) _focus.set(0, 0, -10);
+      else { _focus.copy(craft.pos); (state.view === 'gimbal' ? gimbalCam : camera).getWorldDirection(_sfD); _sfD.y = 0; const l = _sfD.length(); if (l > 1e-3 && 0) _focus.addScaledVector(_sfD, 0); }   // more of the shadow map on what is in view
+      { const tx = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.width;   // texel snapping in the shadow camera's own axes: shadows stand still instead of shimmering
+        _sfZ.copy(curSunDir).normalize(); _sfX.set(0, 1, 0).cross(_sfZ); if (_sfX.lengthSq() < 1e-8) _sfX.set(1, 0, 0); _sfX.normalize(); _sfY.crossVectors(_sfZ, _sfX);
+        const a = Math.round(_focus.dot(_sfX) / tx) * tx, b = Math.round(_focus.dot(_sfY) / tx) * tx, c = _focus.dot(_sfZ);
+        sun.target.position.set(0, 0, 0).addScaledVector(_sfX, a).addScaledVector(_sfY, b).addScaledVector(_sfZ, c); }
       sun.position.copy(sun.target.position).addScaledVector(curSunDir, 320);
       if (windsocks.length) {
         if (ws > 0.12) { let d = Math.atan2(-envWind.z, envWind.x) - windsockAng; d = Math.atan2(Math.sin(d), Math.cos(d)); windsockAng += d * (1 - Math.exp(-4 * dt)); }
@@ -12350,6 +12362,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!a.normalized) return v;
       return ar instanceof Int16Array ? Math.max(v / 32767, -1) : ar instanceof Uint16Array ? v / 65535 : ar instanceof Int8Array ? Math.max(v / 127, -1) : ar instanceof Uint8Array ? v / 255 : v;
     }
+    function dsDecimate(a) {   // PERF: same silhouette on the ground, a fraction of the triangles (screws, text, fillets collapse at ~0.6% of the drone size)
+      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const q = Math.max(0.002, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 0.006), out = new Float32Array(a.length); let n = 0;
+      for (let i = 0; i + 8 < a.length; i += 9) {
+        const ax = Math.round(a[i] / q), ay = Math.round(a[i + 1] / q), az = Math.round(a[i + 2] / q), bx = Math.round(a[i + 3] / q), by = Math.round(a[i + 4] / q), bz = Math.round(a[i + 5] / q), cx = Math.round(a[i + 6] / q), cy = Math.round(a[i + 7] / q), cz = Math.round(a[i + 8] / q);
+        const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+        if (uy * vz - uz * vy === 0 && uz * vx - ux * vz === 0 && ux * vy - uy * vx === 0) continue;   // collapsed or collinear after snapping
+        out[n++] = ax * q; out[n++] = ay * q; out[n++] = az * q; out[n++] = bx * q; out[n++] = by * q; out[n++] = bz * q; out[n++] = cx * q; out[n++] = cy * q; out[n++] = cz * q;
+      }
+      return out.subarray(0, n);
+    }
     function rebuildDroneShadow() {
       dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0; dsStatic = null;
       droneGroup.updateMatrixWorld(true);
@@ -12368,8 +12392,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!vis) return;
         put(pos, o, inv);
       });
-      rot.forEach((e, r) => { if (!e.arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(e.arr, 3)); const m = new THREE.Mesh(g, dsMat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; droneShadow.add(m); dsRot.push([r, m]); });
-      if (pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dsStatic = new THREE.Mesh(g, dsMat); dsStatic.matrixAutoUpdate = false; dsStatic.frustumCulled = false; dsStatic.renderOrder = 4; droneShadow.add(dsStatic); }
+      rot.forEach((e, r) => { if (!e.arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dsDecimate(e.arr), 3)); const m = new THREE.Mesh(g, dsMat); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; droneShadow.add(m); dsRot.push([r, m]); });
+      if (pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dsDecimate(pos), 3)); dsStatic = new THREE.Mesh(g, dsMat); dsStatic.matrixAutoUpdate = false; dsStatic.frustumCulled = false; dsStatic.renderOrder = 4; droneShadow.add(dsStatic); }
     }
     function updateDroneShadow(spec, gy, agl) {
       if (dsDirty) rebuildDroneShadow();
@@ -14937,6 +14961,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (FCX.dual.lost) { FCX.dual.lost = null; state.emg.rc = false; } if (FCX.dual.cur !== 'A') fcxStation('A');
       const F = window.FCS; if (F && F.sw) { F.hook.visible = true; F.L = FCX.lift ? FCX_LIFT_L : 0; }
     }
+    const PHYS = { i: 0 };   // sub-step index inside a frame (the HUD / mission card update once per frame)
     function stepPhysics(dt) {
       fcStep(dt);
       if (state.inHub) return;
@@ -14952,7 +14977,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.track) inp.gimb = 0;
       state.gimbalPitch = THREE.MathUtils.clamp(state.gimbalPitch + inp.gimb * (spec.id === 'avata2' ? 100 : state.gimbalSpeed * zoomSens()) * dt, spec.gimbalRange[0], spec.gimbalRange[1]);
       if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
-      updMissionBrief();
+      if (!PHYS.i) updMissionBrief();
       if (state.armed && !state.crashed) state.flightTime += dt;
       const d = state.dmg;
       if (d.battery < 0.5 && Math.random() < dt * (d.battery < 0.3 ? 14 : 5)) emitSmoke(craft.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), d.battery < 0.3 ? 0.08 : 0.3);
@@ -20814,6 +20839,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     });
 
     // ==================== MAIN LOOP ====================
+    const FPM = { calls: 0, tris: 0, max: 0, t: 0 };   // FPS meter details
     let lastT = performance.now(), raf = null, fpsN = 0, fpsT = 0, admT = 0, lastFps = 60, fpsRN = 0, fpsR0 = performance.now();
     const hubCam = { t: Math.random() * 40, y: null, look: new THREE.Vector3(), first: true };
     // ==================== MATRICE 400 — ROTATING LiDAR PANEL (DJI figures: 360°x58°, 0.5-100 m, 520k pts/s, 905 nm, Class 1) ====================
@@ -21320,7 +21346,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         updateMovers(dt); realPeopleStep(dt);
         stepDrops(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
-        stepPhysics(dt);
+        { const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n; for (PHYS.i = 0; PHYS.i < n; PHYS.i++) stepPhysics(h); PHYS.i = 0; }   // same flight behaviour at 30, 60 or 144 fps
         stepBattery(dt); recStep(dt); tfStep(dt); wxStep(dt);
         updateTrack(dt);
         updateCams(dt);
@@ -21336,11 +21362,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       updateDroneLights(now, dt);
       stepWeatherFx(dt); stepFx(dt); stepWash(dt); stepSfx(dt); updateContactShadow();
       updateVisuals(dt);
-      if (!state.inHub || HUBF.n % (WEAK_GPU ? 3 : 2) === 0) renderFrame();   // PERF: the world behind the menu is blurred; integrated GPUs draw it every 3rd frame
+      renderer.info.reset();
+      if (!state.inHub || HUBF.n % (WEAK_GPU ? 3 : 2) === 0) renderFrame();
+      { const ri = renderer.info.render; if (ri.calls) { FPM.calls = ri.calls; FPM.tris = ri.triangles; } const fm = now - (FPM.t || now); FPM.t = now; if (fm > FPM.max) FPM.max = fm; }   // PERF: the world behind the menu is blurred; integrated GPUs draw it every 3rd frame
       if (window.__phoneFrame) window.__phoneFrame();
       if (state.snap) { state.snap = false; shoot(); }
       fpsN++; fpsT += dt; fpsRN++;
-      { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS' + (gfx.fgen && !state.inHub ? ' FG' : ''); } }
+      { const nr = performance.now(); if (nr - fpsR0 > 500) { lastFps = fpsRN * 1000 / (nr - fpsR0); fpsR0 = nr; fpsRN = 0; if (gfx.fps) document.getElementById('fps').textContent = Math.round(lastFps) + ' FPS' + (gfx.fgen && !state.inHub ? ' FG' : '') + ` · שיא ${Math.round(FPM.max)}ms · ${FPM.calls} draw · ${(FPM.tris / 1e6).toFixed(2)}M tri · ${Math.round(renderer.getPixelRatio() / (window.devicePixelRatio || 1) * 100)}%`; FPM.max = 0; } }
       if (fpsT > 0.5) {
         shEvery = fpsN / fpsT > 130 ? 3 : 2;
         fpsN = 0; fpsT = 0;
