@@ -20,3 +20,13 @@ Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.
 ## Still estimated
 
 - N-mode max speed and yaw rates for both aircraft (not published).
+
+## Round 2: Guy's M4T photos (gimbal close-up, side, back, bottom, Pilot 2 screenshots)
+
+| Item | Real | Sim before | Fix |
+|---|---|---|---|
+| Body, arms, legs colour | light grey (~#a9acb0) | dark grey / near black | shell, trim, battery repainted from the photos |
+| Gimbal head | mid grey (~#6c6f73) | near black | repainted |
+| Lens windows | thermal (germanium, silver), 3x zoom (upper-right window), 7x, wide, NIR light (frosted white), LRF (cream) | flat black discs; no 3x lens at all | lens faces with coatings and sky reflection; 3x lens added; NIR frosted; LRF cream |
+| Vision sensors | glass fisheye lenses | black discs | lens faces |
+| Pilot 2 side-by-side (SBS) | IR left + zoom right, "IR x.xX" / "ZOOM x.xX" boxes | not available | SBS button in the M4T toolbar |
