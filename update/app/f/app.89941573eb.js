@@ -8,15 +8,15 @@
     const DRONE_SPECS = {
       m300: {
         // DJI official (study: /mnt/project-files/sim/drones/m300/study.md): 810×670×430 mm, wheelbase 895 mm, 6.3 kg with 2× TB60, MTOW 9 kg,
-        // P 17 / S 23 m/s, ascent 6, descent 5 m/s, pitch 300°/s, yaw 100°/s, tilt 30° (25° with forward vision), wind 15 m/s (12 at take-off/landing),
+        // P 17 / S 23 m/s, ascent 6, descent 5 m/s, pitch 300°/s, yaw 100°/s, tilt 30° (25° with forward vision), wind 12 m/s (enterprise.dji.com/matrice-300/specs, Dec 2026; was 15),
         // IP45, −20…50 °C, 55 min, ceiling 5000 m (7000 m with high-altitude props), vision 0.7–40 m fwd/back, 0.6–30 m sides/up/down, ToF 0.1–8 m.
         // The RC flight-mode switch is P / S / T (DJI's "N" = P on this aircraft).
         id: 'm300', name: 'DJI Matrice 300 RTK', short: 'M300 RTK', mass: 6.3, mtow: 9, osd: 'p2', modes: ['N', 'S', 'ATTI'], modeLbl: { N: 'P' },
         maxSpeed: { N: 17, S: 23, ATTI: 23 }, ascent: { N: 5, S: 6, ATTI: 6 }, descent: { N: 4, S: 5, ATTI: 4 },
         tilt: { N: 30, S: 30, ATTI: 30 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 300,
-        windRes: 15, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP45', flightMin: 55, volt: 52.8, mah: 5935, batteries: 2, batName: 'TB60', hotSwap: true,
+        windRes: 12, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP45', flightMin: 55, volt: 52.8, mah: 5935, batteries: 2, batName: 'TB60', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 40, hasBeacon: true, acro: false, gimbal: 'H20T', gimbalRange: [-120, 30],
-        zoomLevels: [1, 2, 4, 8, 23, 50, 100, 200], wideDfov: 82.9, irDfov: 40.6, irZoom: [1, 2, 4, 8], lrf: [3, 1200],
+        zoomLevels: [1, 2, 4, 8, 23, 50, 100, 200], wideDfov: 82.9, irDfov: 40.6, irZoom: [1, 2, 4, 8], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H20T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h20-series/specs)
         angResp: 6.5, accelGain: 1.5, brakeGain: 2.6, dragQuad: 0.014, dragLin: 0.06, scale: 1.35, groundClearance: 0.49, dirSpeed: [1, 1, 1],
         snd: { bpf: 92, blades: 2, tone: 0.55, noise: 0.9, whine: 0.05 }, propGuard: 0
       },
@@ -29,7 +29,7 @@
         tilt: { N: 30, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 80, S: 100, ATTI: 100 }, pitchRate: 260,
         windRes: 12, windTO: 12, ceiling: 7000, temp: [-20, 50], ip: 'IP55', flightMin: 59, volt: 48.23, mah: 20254, batteries: 1, batName: 'TB100', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 21, hasBeacon: true, acro: false, gimbal: 'H30T', gimbalRange: [-120, 60], gimbalYawRange: 320,
-        zoomLevels: [1, 2, 4, 8, 16, 34, 100, 400], wideDfov: 82.1, irDfov: 45.2, irZoom: [1, 2, 4, 8, 16, 32], lrf: [3, 3000],
+        zoomLevels: [1, 2, 4, 8, 16, 34, 100, 400], wideDfov: 82.1, irDfov: 45.2, irZoom: [1, 2, 4, 8, 16, 32], lrf: [3, 3000], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // H30T: 10 palettes, no Red Hot (enterprise.dji.com/zenmuse-h30-series/specs)
         angResp: 5.5, accelGain: 1.35, brakeGain: 2.4, dragQuad: 0.016, dragLin: 0.065, scale: 1.35, groundClearance: 0.53, dirSpeed: [1, 1, 1],
         snd: { bpf: 78, blades: 2, tone: 0.55, noise: 0.95, whine: 0.04 }, propGuard: 0, dropper: 6, lidar: { range: [0.5, 100], powerLine: 35, fov: [360, 58], pps: 520000, wl: 905, eye: 'Class 1', upper: { range: [0.5, 25], fov: [60, 60] }, down: { range: [0.3, 8], fov: [60, 60] }, mmw: { fov: 45, wire12: 36, wire216: 50 } }
       },
@@ -139,8 +139,8 @@
     Object.assign(DRONE_SPECS.m300, { optZoom: 23, zoomPx: 5184, thermW: 640 }); Object.assign(DRONE_SPECS.m400, { optZoom: 34, zoomPx: 7296, thermW: 1280 });
     Object.assign(DRONE_SPECS.m30, { optZoom: 16, zoomPx: 8000, thermW: 640 }); Object.assign(DRONE_SPECS.mavic3t, { optZoom: 7, zoomPx: 4000, thermW: 640 }); Object.assign(DRONE_SPECS.m4t, { optZoom: 7, zoomPx: 8192, thermW: 640, gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { optZoom: 20, zoomPx: 4000, thermW: 640 });
     Object.assign(DRONE_SPECS.m300, { gimbalYawRange: 320 }); Object.assign(DRONE_SPECS.m30, { gimbalYawRange: 90 }); Object.assign(DRONE_SPECS.mavic3t, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.avata2, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { gimbalYawRange: 180 });
-    // IR temperature-measurement ranges, high / low gain (DJI specs): H20T -40~150 / -40~550, H30T -20~150 / 0~1600, M30T -20~150 / 0~500, Mavic 3T -20~150 / 0~500, M4T -20~150 / 0~550
-    Object.assign(DRONE_SPECS.m300, { irRange: { high: [-40, 150], low: [-40, 550] } }); Object.assign(DRONE_SPECS.m400, { irRange: { high: [-20, 150], low: [0, 1600] } }); Object.assign(DRONE_SPECS.m30, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.mavic3t, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.m4t, { irRange: { high: [-20, 150], low: [0, 550] } });
+    // IR temperature-measurement ranges, high / low gain (DJI specs): H20T -40~150 / -40~550, H30T -20~150 / 0~600 (450 / 1600 only with the IR density filter), M30T -20~150 / 0~500, Mavic 3T -20~150 / 0~500, M4T -20~150 / 0~550
+    Object.assign(DRONE_SPECS.m300, { irRange: { high: [-40, 150], low: [-40, 550] } }); Object.assign(DRONE_SPECS.m400, { irRange: { high: [-20, 150], low: [0, 600] } }); Object.assign(DRONE_SPECS.m30, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.mavic3t, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.m4t, { irRange: { high: [-20, 150], low: [0, 550] } });
     Object.assign(DRONE_SPECS.evo4n, { optZoom: 1, zoomPx: 1920, thermW: 640, gimbalYawRange: 0 });   // Fusion 4N: no optical zoom (starlight 1920×1200, 1–8× digital)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
