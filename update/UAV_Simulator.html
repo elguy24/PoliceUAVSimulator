@@ -15750,7 +15750,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const tf = document.getElementById('crs-hud').classList.contains('hidden') ? 0.12 : 0.31;   // a mission panel takes the upper third
         const top = Math.max(e, 0) + (tf > 0.2 ? 2.5 : 6) * D2R, bot = Math.min(gE, e) - 2.5 * D2R;
         let vf = state.losZoom === 'auto' ? THREE.MathUtils.clamp((top - bot) / (0.72 - tf) / D2R, 14, 80) : 62 / state.losZoom;
-        const half = vf / 2 * D2R, pitch = THREE.MathUtils.clamp(bot + 0.22 * vf * D2R, e - half + 3 * D2R, e + half - 3 * D2R);
+        const half = vf / 2 * D2R;
+        let pitch = THREE.MathUtils.clamp(bot + 0.22 * vf * D2R, e - half + 3 * D2R, e + half - 3 * D2R);
+        {   /* LOSFRAME1: the whole aircraft (its angular size grows when close) stays between the top bar and the telemetry band */
+          const dist = Math.max(0.5, hyp(hd, craft.pos.y - pilot.y)), ar = Math.atan(0.75 / dist), th = Math.tan(half);
+          const yA = y => Math.atan((0.5 - y) * 2 * th), hiA = yA(tf + 0.05), loA = yA(0.74);
+          const pMin = e + ar - hiA, pMax = e - ar - loA;
+          pitch = Math.min(80 * D2R, pMin > pMax ? pMin : THREE.MathUtils.clamp(pitch, pMin, pMax));
+        }
         state.losPitch = state.losPitch === undefined ? pitch : THREE.MathUtils.lerp(state.losPitch, pitch, 1 - Math.exp(-6 * dt));
         camera.position.copy(pilot);
         camera.lookAt(pilot.x + dx / hd * Math.cos(state.losPitch), pilot.y + Math.sin(state.losPitch), pilot.z + dz / hd * Math.cos(state.losPitch));
