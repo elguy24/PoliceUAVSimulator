@@ -6215,7 +6215,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // coordinates below are the CAD frame in metres (x right, y forward, z up, ground at z = 0); three.js = (x, z, -y)
     const CAD = {
       m300: { bea: [0, -0.05, 0.423], aux: [-0.05, 0.255, 0.035], leds: { f: [0.393, 0.3, 0.279], r: [0.344, -0.323, 0.277] }, f: 'm300', prop: 'm300', R: 0.2644, motors: [[-0.363, 0.285, 0.212], [0.363, 0.285, 0.212], [-0.316, -0.307, 0.212], [0.316, -0.307, 0.212]], h20t: [0, 0.126, 0.223] },
-      m400: { bea: [0, -0.0316, 0.4568], aux: [0.11, 0.2263, 0.1033], leds: { f: [0.4955, 0.322, 0.3164], r: [0.4105, -0.4091, 0.3018] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.1648], motors: [[-0.459, 0.3133, 0.2609], [0.459, 0.3133, 0.2609], [-0.374, -0.3725, 0.2589], [0.374, -0.3725, 0.2589]], h30t: [0, 0.1979, 0.3039] },
+      m400: { bea: [0, -0.0316, 0.4568], aux: [0.11, 0.2263, 0.1033], leds: { f: [0.4955, 0.322, 0.3164], r: [0.4105, -0.4091, 0.3018] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3133, 0.2609], [0.459, 0.3133, 0.2609], [-0.374, -0.3725, 0.2589], [0.374, -0.3725, 0.2589]], h30t: [0, 0.1979, 0.3039] },
       m30: { bea: [0, -0.05, 0.193], aux: [-0.05, 0.031, 0.03], leds: { f: [0.267, 0.171, 0.0865], r: [0.242, -0.287, 0.1305] }, f: 'm30t', prop: 'm30t', R: 0.2, motors: [[-0.267, 0.1495, 0.131], [0.267, 0.1495, 0.131], [-0.242, -0.2655, 0.117], [0.242, -0.2655, 0.117]], gim: [0, 0.2, 0.06] },
       avata2: { f: 'avata', prop: 'avata', R: 0.034, motors: [[-0.0572, 0.045, 0.029], [0.0603, 0.045, 0.029], [-0.0572, -0.045, 0.029], [0.0603, -0.045, 0.029]], gim: [0, 0.076, 0.043] },
       fc100: { bea: [0, 0.205, 0.275], aux: [0.28, 0.09, 0.1], leds: { f: [0.90, 0.80, -0.10], r: [0.894, -0.982, -0.10] }, f: 'fc100', prop: 'fc100', R: 0.8, coax: true, motors: [[0.834, -0.915, -0.133], [0.824, -0.903, 0.129], [0.834, 0.737, -0.135], [0.823, 0.727, 0.13], [-0.834, -0.915, -0.135], [-0.824, -0.903, 0.13], [-0.835, 0.738, -0.134], [-0.823, 0.727, 0.13]], gim: [0, 0.3, 0] },
@@ -6377,7 +6377,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const done = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (done.has(m) || !/^(shell|trim|gimbal|motor|batt)$/.test(m.name)) return; done.add(m);
           if ('clearcoat' in m) m.clearcoat = 0; m.roughness = Math.max(m.roughness, m.name === 'motor' ? 0.42 : 0.58); m.envMapIntensity = m.name === 'shell' || m.name === 'batt' ? 1.1 : 0.8; m.side = THREE.DoubleSide; m.needsUpdate = true; }); });
         // colours measured on Guy's M4T photos (Dec 2026): light grey body, arms and legs, mid-grey camera head, dark lens rings, cream laser-range-finder window
-        const M4C = { shell: 0xa9acb0, trim: 0x9da0a4, batt: 0xa3a6aa, gimbal: 0x6c6f73, ring: 0x2b2d30, nir: 0xe4e0c6 };
+        const M4C = { gimbal: 0x6c6f73, ring: 0x2b2d30, nir: 0xe4e0c6 };   /* M4TPAINT0: body/arm/leg/battery keep the GLB colours (Guy rejected the light-grey paint) */
         const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
       if (C.f === 'm4t' || C.f === 'm30t') try { m4tLenses(body, C); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
@@ -10104,7 +10104,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const half = vf / 2 * D2R;
         let pitch = THREE.MathUtils.clamp(bot + 0.22 * vf * D2R, e - half + 3 * D2R, e + half - 3 * D2R);
         {   /* LOSFRAME1: the whole aircraft (its angular size grows when close) stays between the top bar and the telemetry band */
-          const dist = Math.max(0.5, hyp(hd, craft.pos.y - pilot.y)), ar = Math.atan(0.75 / dist), th = Math.tan(half);
+          const dist = Math.max(0.5, hyp(hd, craft.pos.y - pilot.y)), ar = Math.atan(0.45 / dist), th = Math.tan(half);
           const yA = y => Math.atan((0.5 - y) * 2 * th), hiA = yA(tf + 0.05), loA = yA(0.74);
           const pMin = e + ar - hiA, pMax = e - ar - loA;
           pitch = Math.min(80 * D2R, pMin > pMax ? pMin : THREE.MathUtils.clamp(pitch, pMin, pMax));

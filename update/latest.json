@@ -1,15 +1,15 @@
 {
- "version": "1.9.200",
+ "version": "1.9.201",
  "html": "UAV_Simulator.html",
- "sha256": "26d51952794288e0b85e0491fda3c9978bd99cf3f62a663155dd0dca70a269ad",
- "size": 74246543,
- "notes": "מפות הרי יהודה והרי אילת ותרחישי איתור המטייל הנעדר פתוחים לכל הטייסים",
+ "sha256": "07e28bcd2c619647d9c830fb5aec3d6c9e55a2a8326dcfe6e42bb391c6f12202",
+ "size": 74246591,
+ "notes": "Matrice 4T: הוחזר הצבע הקודם של הגוף, הזרועות, הרגליים והסוללה (המצלמה והעדשות החדשות נשארו). Matrice 400: ערכת ההטלה צמודה שוב לגחון בנקודת העיגון",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3de9bd24cb5d270d9cda5fa0cd677db2d552dd7749ec0dcb61a9e52d8686ec50",
+    "sha256": "0b13610b9498d675c6d7c2e931fcc4a6589c7ec10116376df6606aa04c4f601b",
     "size": 188008
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.daa08ab787.js",
-    "sha256": "daa08ab787504343672a3e88fb8c141a18511c7e9c64272c2d5d4688001e1f47",
-    "size": 2709772
+    "p": "f/app.24b1da87f1.js",
+    "sha256": "24b1da87f1f3a8e7ee35004619e4019af4fb1cd5b7eea43321cabb26674b17bb",
+    "size": 2709820
    },
    {
     "p": "f/cars.a5b9f11d66.js",
