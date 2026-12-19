@@ -22309,7 +22309,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       function closeAdm() { const m = $o('o-adm'); if (m) m.style.display = 'none'; }
       window.admTools = function () {
-        if (!(window._admPinT && Date.now() - window._admPinT < 30 * 60e3)) { showToast('כלי המדריך דורשים קוד מנהל'); askPin(() => admToolsOpen()); return; }   /* ADMMENU1: the code itself, not the login role */
+        if (!(window._admPinT && Date.now() - window._admPinT < 120 * 60e3)) { showToast('כלי המדריך דורשים קוד מנהל'); askPin(() => admToolsOpen()); return; }   /* ADMMENU1: the code itself, not the login role */
         admToolsOpen();
       };
     })();
