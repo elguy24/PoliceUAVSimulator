@@ -8263,7 +8263,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (keys['ArrowLeft']) rol += 1; if (keys['ArrowRight']) rol -= 1;
       if (keys['KeyQ']) gimb += 1; if (keys['KeyE']) gimb -= 1;
       const gps = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads() : [];
-      rcbStep();
       const gp = djiRcPad() || (gpIdx !== null ? gps[gpIdx] : Array.from(gps || []).find(g => g && g.connected));
       if (gp && gp.dial !== undefined && Math.abs(gp.dial) > 0.08) gimb += gp.dial;
       if (gp && gp.buttons && gp.buttons[12] && gp.buttons[12].pressed) gimb += 1; if (gp && gp.buttons && gp.buttons[13] && gp.buttons[13].pressed) gimb -= 1;
@@ -9651,6 +9650,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const PHYS = { i: 0 };   // sub-step index inside a frame (the HUD / mission card update once per frame)
     function stepPhysics(dt) {
       fcStep(dt);
+      rcbStep();   // calibration display (switch indicator, raw bytes, "+ learn button") must keep updating from the hub too, before a flight starts; rcbStep() itself guards real drone actions with !state.inHub
       if (state.inHub) return;
       const spec = DRONE_SPECS[state.droneId];
       const inpRaw = readInputs(); state._yawStick = inpRaw.yaw;
