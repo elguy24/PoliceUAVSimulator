@@ -1,16 +1,16 @@
 {
- "version": "1.9.218",
+ "version": "1.9.219",
  "html": "UAV_Simulator.html",
- "sha256": "4588f49fafedef100a62585056fa19012f739887708ee5b265ccddbfa26eaea5",
- "size": 74974949,
- "notes": "שלט וג׳ויסטיק: כפתורי RC Pro / RC Plus מופיעים לבד עם פעולות ברירת מחדל (C1, C2, צילום, הקלטה, RTH, Pause, ג׳ויסטיק 5D), פעולות חדשות לכפתורים (Pause, הקלטה, Night Scene, Beacon, מבט מהקרקע ועוד), חלון השלט ותפריט 'שלט' מעודכנים לחיבור דרך אפליקציית השלט",
+ "sha256": "c3c274b14fef27f292c51928efa6505102ae2908bd8054d6b7cd8fe5008f1aad",
+ "size": 75039260,
+ "notes": "M300: פס נורות הסוללה נבנה מחדש מה-CAD של DJI (כפתור עגול + 4 חריצי נורית). M400: יחידות המנועים יושרו (היו נטויות 15°) והוסרה שארית גוש מאחורי המנועים האחוריים. התפריט ☰: 'הגדרות שלט'",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "eab78ad86098542edd6fddcbbdab6b8852683f8e2f2babb77f9c085c8a1d09b2",
-    "size": 188820
+    "sha256": "937584df6fdc64ec199f5db915107aa0ef88d4a1e22dba89889854cf663047b5",
+    "size": 188812
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.28ed9636d9.js",
-    "sha256": "28ed9636d982f22b4df6964e6e85965dbcf43372a6a39d86d5d750d9a3bf1141",
-    "size": 2922798
+    "p": "f/app.1200298247.js",
+    "sha256": "1200298247b5a48de1dd49e9b16d45b73746e3331ba8b0bda9e68c8105622d1b",
+    "size": 2922797
    },
    {
     "p": "f/cars.a5b9f11d66.js",
@@ -28,9 +28,9 @@
     "size": 3078975
    },
    {
-    "p": "f/fc100.4447a524e9.js",
-    "sha256": "4447a524e96d603630b9ab5ff3a9bd537ff42223cc1d9647a2c4c2c14984d30f",
-    "size": 22798594
+    "p": "f/fc100.fe7436dd22.js",
+    "sha256": "fe7436dd22ddfec238516e83d10c660402d8d2ee4b424d10f72e091af00f5133",
+    "size": 22777882
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -53,9 +53,9 @@
     "size": 2361346
    },
    {
-    "p": "f/models.6c3cc07a58.js",
-    "sha256": "6c3cc07a58daebc4f5b15c0cb78fb54fc42e3ea23d48ed75a14e6829e1694e94",
-    "size": 30539829
+    "p": "f/models.aafad90ba1.js",
+    "sha256": "aafad90ba12daa84c7433ee09fb0f37b234a1e5a036c80a1cda4998eabe9fc2d",
+    "size": 30624861
    },
    {
     "p": "f/people.6dab62b129.js",
