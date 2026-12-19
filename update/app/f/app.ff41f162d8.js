@@ -1491,6 +1491,11 @@
             transformed.x += tsw; transformed.z += tsw * 0.5;
             transformed += objectNormal * sin(uTime * 6.5 + position.x * 2.7 + position.z * 1.9 + tph) * 0.035 * uTW * thk;
           #endif`);
+        if (m.side === THREE.DoubleSide) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+          {   // leaf cards: keep the canopy-shaped normal on both faces and never let it point away from the camera (the flipped back-face normal gave white grazing-angle glare)
+            vec3 vv = normalize(vViewPosition); normal = normalize(vNormal); float nd = dot(normal, vv);
+            if (nd < 0.15) normal = normalize(normal + vv * (0.15 - nd)); geometryNormal = normal;
+          }`);
         sh.fragmentShader = 'uniform vec3 uSkS, uSkC; uniform float uSkN;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `{
             vec3 Lv = normalize((viewMatrix * vec4(uSkS, 0.0)).xyz);
             float bl = pow(max(dot(-normalize(vViewPosition), Lv), 0.0), 4.0);
@@ -1498,7 +1503,7 @@
           }
           #include <tonemapping_fragment>`);
       };
-      m.customProgramCacheKey = () => 'treefx' + (m.alphaTest ? 'c' : '');
+      m.customProgramCacheKey = () => 'treefx2' + (m.alphaTest ? 'c' : '');
       return m;
     }
     function plantTrees(kind, pts) {
