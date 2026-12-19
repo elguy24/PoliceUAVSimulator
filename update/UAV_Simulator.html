@@ -15471,7 +15471,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return THREE.MathUtils.clamp(Math.pow(lensFov() / d2v(DRONE_SPECS[state.droneId].wideDfov), 0.85), 0.05, 1);
     }
     function setView(v) {
-      const spec = DRONE_SPECS[state.droneId];
+      const spec = DRONE_SPECS[state.droneId]; state.chYaw = undefined;
       if (state.mission === 'screen' && typeof scr !== 'undefined' && scr && !state.inHub) v = 'chase';   // screening test: chase camera only
       if (typeof drl !== 'undefined' && drl && drl.viewLock && !state.inHub) v = drl.viewLock;   // camera-locked drills (FPV only / chase)
       if (spec.osd === 'gg' && v === 'gimbal') v = 'fpv';
@@ -15557,10 +15557,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const by = 0.45 + 1.2 * spec.size, bz = 1.2 + 4.2 * spec.size, r = hyp(by, bz) * OB.dist, el = THREE.MathUtils.clamp(Math.atan2(by, bz) + OB.pitch, -0.35, 1.5);
         // screening test, task 2 (hover + 180° yaw): the camera stays put behind the first heading, so after the yaw the trainee sees the nose
         const scrFix = state.mission === 'screen' && typeof scr !== 'undefined' && scr && scr.task === 1 && scr.yawOut !== undefined;
-        const back = _v3.set(0, r * Math.sin(el), r * Math.cos(el)).applyAxisAngle(UPV, (scrFix ? scr.yawOut : yaw) + OB.yaw);
+        // the camera swings around the drone on a turn (smoothed heading) instead of cutting across; position follows the drone faster
+        const wantY = (scrFix ? scr.yawOut : yaw) + OB.yaw;
+        if (state.chYaw === undefined || OB.on || dt > 0.25 || camera.position.distanceToSquared(craft.pos) > 9 * r * r) state.chYaw = wantY;   // snap after a reset / teleport
+        else { let dY = wantY - state.chYaw; dY = Math.atan2(Math.sin(dY), Math.cos(dY)); state.chYaw += dY * (1 - Math.exp(-6 * dt)); }
+        const back = _v3.set(0, r * Math.sin(el), r * Math.cos(el)).applyAxisAngle(UPV, state.chYaw);
         const tgtp = craft.pos.clone().add(back);
         tgtp.y = Math.max(tgtp.y, terrainHeight(tgtp.x, tgtp.z) + 0.6);
-        camera.position.lerp(tgtp, 1 - Math.exp(-(OB.on ? 18 : 7) * dt));
+        camera.position.lerp(tgtp, 1 - Math.exp(-(OB.on ? 18 : 10) * dt));
         camera.lookAt(craft.pos.x, craft.pos.y + 0.15 * spec.size, craft.pos.z);
         if (camera.fov !== 65) { camera.fov = 65; camera.updateProjectionMatrix(); }
       } else if (state.view === 'los') {
