@@ -7140,7 +7140,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
 
     // ---------- Vegetation ----------
-    const grassU = { value: 0 };
+    const grassU = { value: 0 }, TREEW = { value: 0.2 };   // tree sway amount (follows the wind)
     const grassMat = new THREE.MeshStandardMaterial({ map: TX.blades, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.92 });
     grassMat.onBeforeCompile = sh => {
       sh.uniforms.uTime = grassU;
@@ -7225,10 +7225,30 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       return m;
     })();
     const frondMat = new THREE.MeshStandardMaterial({ map: TX.frond, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 });
+    function treeLeafFx(m) {   // wind sway (stronger higher up the tree, per-tree phase) + light through the leaves when the sun is behind them
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uTime = grassU; sh.uniforms.uTW = TREEW; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight;
+        sh.vertexShader = 'uniform float uTime; uniform float uTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            float tph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17, thk = max(0.0, transformed.y - 1.2) * 0.12;
+            float tsw = (sin(uTime * 0.9 + tph) * 0.6 + sin(uTime * 2.1 + tph * 1.9) * 0.25) * uTW * thk * thk;
+            transformed.x += tsw; transformed.z += tsw * 0.5;
+            transformed += objectNormal * sin(uTime * 6.5 + position.x * 2.7 + position.z * 1.9 + tph) * 0.035 * uTW * thk;
+          #endif`);
+        sh.fragmentShader = 'uniform vec3 uSkS, uSkC; uniform float uSkN;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `{
+            vec3 Lv = normalize((viewMatrix * vec4(uSkS, 0.0)).xyz);
+            float bl = pow(max(dot(-normalize(vViewPosition), Lv), 0.0), 4.0);
+            gl_FragColor.rgb += diffuseColor.rgb * uSkC * bl * 0.9 * (1.0 - uSkN);
+          }
+          #include <tonemapping_fragment>`);
+      };
+      m.customProgramCacheKey = () => 'treefx' + (m.alphaTest ? 'c' : '');
+      return m;
+    }
     function plantTrees(kind, pts) {
       if (!pts.length) return;
       const T = treeType(kind); TREE_LO = true; const TL = treeType(kind); TREE_LO = false;
-      if (!leafMats[kind]) leafMats[kind] = new THREE.MeshStandardMaterial({ map: TX.leaf, color: lin(T.tint), vertexColors: true, roughness: 0.88 });
+      if (!leafMats[kind]) leafMats[kind] = treeLeafFx(new THREE.MeshStandardMaterial({ map: TX.leaf, color: lin(T.tint), vertexColors: true, roughness: 0.88 }));
       const mats = [], cols = [];
       pts.forEach(p => {
         const y = p.y !== undefined ? p.y : terrainHeight(p.x, p.z) - 0.15;
@@ -7239,7 +7259,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       instanced(T.trunk, FM.bark, mats, 0, true, worldGroup, undefined, TL.trunk);
       instanced(T.canopy, leafMats[kind], mats, 0, true, worldGroup, cols, TL.canopy);
       if (T.cards) {
-        if (!leafMats[kind + 'C']) leafMats[kind + 'C'] = new THREE.MeshStandardMaterial({ map: leafCardTex(), color: lin(T.tint), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
+        if (!leafMats[kind + 'C']) leafMats[kind + 'C'] = treeLeafFx(new THREE.MeshStandardMaterial({ map: leafCardTex(), color: lin(T.tint), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 }));
         instanced(T.cards, leafMats[kind + 'C'], mats, null, true, worldGroup, cols, TL.cards);
       }
       if (kind === 'palm') instanced(frondGeo, frondMat, mats, null, true, decoGroup);
@@ -7855,7 +7875,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       mat.onBeforeCompile = sh => {
         sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 };
         sh.vertexShader = 'attribute float aRock;\nattribute float aSand;\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = aRock;\nvSand = aSand;\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * normal);');
-        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
           `vec2 ruv = mat2(0.799, -0.602, 0.602, 0.799) * vUv * 0.31 + vec2(0.31, 0.17);
            vec4 texelColor = mix(texture2D(map, vUv), texture2D(map, ruv), 0.5);
            texelColor = mix(texelColor, mix(texture2D(sandMap, vUv), texture2D(sandMap, ruv), 0.5), vSand);
@@ -7867,13 +7887,17 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
              float gq1 = texture2D(sandMap, vWP.xz * 0.0031).r, gq2 = texture2D(rockMap, vWP.xz * 0.0057 + 0.37).g;
              texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * vec3(1.14, 1.02, 0.74), smoothstep(0.42, 0.68, gq1) * 0.65);
              texelColor.rgb = mix(texelColor.rgb, texture2D(sandMap, vUv * 1.7).rgb * vec3(0.78, 0.68, 0.55), smoothstep(0.66, 0.8, gq2) * 0.55 * (1.0 - vRock));
-             float gqL = dot(texelColor.rgb, vec3(0.3, 0.59, 0.11)); texelColor.rgb = mix(vec3(gqL), texelColor.rgb, 0.86);
+             float gm1 = gvn(vWP.xz / 46.0) * 0.65 + gvn(vWP.xz / 19.0 + 7.3) * 0.35, gm2 = gvn(vWP.xz / 23.0 + 3.1) * 0.7 + gvn(vWP.xz / 9.0) * 0.3, gm3 = gvn(vWP.xz / 4.5 + 11.7);
+             texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * vec3(0.62, 0.78, 0.52), smoothstep(0.5, 0.78, gm1) * 0.75 * (1.0 - vSand));   // lush, darker green patches (tens of metres)
+             texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * vec3(1.14, 1.07, 0.8), smoothstep(0.55, 0.8, gm2) * 0.6);                       // dry, lighter patches
+             texelColor.rgb *= 0.86 + 0.28 * gm3;                                                                                                  // clumps (a few metres)
+             float gqL = dot(texelColor.rgb, vec3(0.3, 0.59, 0.11)); texelColor.rgb = mix(vec3(gqL), texelColor.rgb, 0.82);
            }
            texelColor = mix(texelColor, rockC, vRock);
            texelColor = mapTexelToLinear(texelColor);
            diffuseColor *= texelColor;`);
       };
-      mat.customProgramCacheKey = () => 'terrain-' + map;
+      mat.customProgramCacheKey = () => 'terrain2-' + map;
       let gmat = mat;
       if (map === 'israel' && RM.on) {   // real aerial photo draped on the real terrain
         const E2 = RM.E; for (let i = 0; i < cnt; i++) uv.setXY(i, (p.getX(i) + E2) / (2 * E2), 1 - (p.getZ(i) + E2) / (2 * E2));
@@ -8835,7 +8859,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const _focus = new THREE.Vector3(), _sfD = new THREE.Vector3(), _sfX = new THREE.Vector3(), _sfY = new THREE.Vector3(), _sfZ = new THREE.Vector3();
     function updateVisuals(dt) {
       const ws = Math.hypot(envWind.x, envWind.z);
-      VT.t += dt; skyU.uTime.value += dt * (0.4 + ws * 0.18); grassU.value += dt * (0.6 + ws * 0.22);
+      VT.t += dt; skyU.uTime.value += dt * (0.4 + ws * 0.18); grassU.value += dt * (0.6 + ws * 0.22); TREEW.value = Math.min(0.9, 0.12 + ws * 0.045);
       TX.waterN.offset.set(VT.t * (0.008 + envWind.x * 0.002), VT.t * (0.005 + envWind.z * 0.002));
       TX.waterN2.offset.set(-VT.t * (0.006 + envWind.z * 0.0015), VT.t * (0.007 + envWind.x * 0.0015));
       WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1); WAMP.value = 0.04 + 0.012 * Math.min(14, Math.hypot(envWind.x, envWind.z));
