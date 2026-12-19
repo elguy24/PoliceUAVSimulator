@@ -6348,6 +6348,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; let n = o.material.name; if (n === 'navW' && /^nav[FR][LR]$/.test(o.name)) { n = o.name[3] === 'F' ? 'ledR' : 'ledG'; cl[n[3]].color.setHex(0x9a9a9a); }   /* EVO Max 4N: the light-grey nav-light windows on the legs are its real LEDs */
           if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
         if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
+        if (hit && C.f === 'm4t') {   /* M4TLED1: leg-tip ledR/ledG faces -> dark feet; lit LED windows on the motor pods (DJI M4 manual 4.2) */
+          const foot = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.7, metalness: 0 });
+          body.traverse(o => { if (o.isMesh && (o.material === cl.R || o.material === cl.G)) o.material = foot; });
+          const wg = new THREE.SphereGeometry(0.0055 * k, 12, 8); wg.scale(1, 0.62, 1);
+          navs.forEach(([l, q]) => { const me = droneGroup.children.find(c => c.material === l.mat); if (!me) return; const w = new THREE.Mesh(wg, q === LP.f ? cl.R : cl.G); w.position.copy(me.position); w.castShadow = false; droneGroup.add(w); });
+        }
       }
       // battery level LEDs (materials batLed1..N in the GLB, one per LED window): lit from the current battery state, see updBatLeds
       body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const m = /^batLed(\d)$/.exec(o.material.name); if (!m) return; const i = +m[1] - 1; if (!batLeds[i]) batLeds[i] = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.25, metalness: 0, emissive: 0x000000, emissiveIntensity: 1.1 }); o.material = batLeds[i]; o.castShadow = false; });
