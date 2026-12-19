@@ -13854,18 +13854,25 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['spot', 'זרקור (L)', () => rcKey('KeyL')], ['aux', 'אביזר נוסף (U)', () => rcKey('KeyU')], ['oa', 'חיישני מכשולים (O)', () => rcKey('KeyO')], ['motors', 'הנעת / כיבוי מנועים (Space)', () => rcKey('Space')]
     ];
     const RCB_NAMES = { b1: 'כפתור 1 (A)', b2: 'כפתור 2 (RT)', b3: 'כפתור 3 (X)', b4: 'כפתור 4 (RB)', dial2: 'חוגה ימנית (מצלמה)' };
+    // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
+    // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
+    // of a raw byte·bit label.
+    const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback' };
     const RCB_DEF = { swap1: 1, map: { b1: 'shutter', b2: 'rth', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
     let RCB = JSON.parse(JSON.stringify(RCB_DEF));
     try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) { if (!v.swap1 && v.map.b1 === 'rth' && v.map.b2 === 'shutter') { v.map.b1 = 'shutter'; v.map.b2 = 'rth'; } v.swap1 = 1; RCB = Object.assign(RCB, v); } } catch (e) {}
     const rcbSave = () => { try { localStorage.setItem('dji_rc_btnmap', JSON.stringify(RCB)); } catch (e) {} };
     const rcbPrev = {}; let rcbLearn = null, rcbDialT = 0, rcbPrevSw = null;
     function rcbSources(R) {
-      const o = { b1: R.btn[0], b2: R.btn[1], b3: R.btn[2], b4: R.btn[3] };
+      const o = R.btn ? { b1: R.btn[0], b2: R.btn[1], b3: R.btn[2], b4: R.btn[3] } : {};
       if (R.raw) for (const k in RCB.map) { const m = /^r(\d+)_(\d)$/.exec(k); if (m) o[k] = (R.raw[+m[1]] >> +m[2]) & 1; }
       return o;
     }
+    // Whichever DJI source is actually live right now: the raw USB-serial bridge (state.djiRc) or the RC Pro app /
+    // Wi-Fi relay (state.netRc, see netRcIn) - button-learning and mapping work the same either way.
+    function curRC() { const now = performance.now(), d = state.djiRc, n = state.netRc; if (d && now - d.t <= 600) return d; if (n && now - n.t <= 600) return n; return null; }
     function rcbStep() {
-      const R = state.djiRc; if (!R || performance.now() - R.t > 600) return;
+      const R = curRC(); if (!R) return;
       const modal = !document.getElementById('modal-rc').classList.contains('hidden');
       // learn mode: the first raw bit that flips after "learn" was pressed becomes a new button
       if (rcbLearn && R.raw) {
@@ -13898,7 +13905,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let h = '';
       for (const k in RCB.map) {
         if (k === 'dial2') continue;
-        const nm = RCB_NAMES[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
+        const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
         h += row(k, nm, `<select data-rcb="${k}" class="fld" style="flex:1">${opt(RCB.map[k], RCB_ACTIONS)}</select>` + (/^r/.test(k) ? `<button data-rcbdel="${k}" style="color:#f87171;background:none;border:0;cursor:pointer;font-weight:800">✕</button>` : ''));
       }
       h += row('dial', 'חוגה שמאלית', '<span style="color:#94a3b8">הטיית גימבל (קבוע)</span>');
@@ -13926,7 +13933,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function netRcIn(m) {
       if (!Array.isArray(m.a)) return; const a = m.a.slice(0, 8).map(v => Math.max(-1, Math.min(1, +v || 0)));
       const W = state.netRc, fresh = !W || performance.now() - W.t > 2000;
-      state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id), via: m.via === 'app' ? 'app' : 'wifi' };
+      state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id), via: m.via === 'app' ? 'app' : 'wifi',
+        raw: Array.isArray(m.raw) ? m.raw.slice(0, 8).map(x => (+x || 0) & 0xff) : null, dial: +a[4] || 0, dial2: +a[5] || 0 };
       if (fresh) { showToast('🎮 שלט חכם מחובר ' + (state.netRc.via === 'app' ? '(הסימולטור רץ בשלט)' : 'דרך Wi-Fi') + ': ' + state.netRc.model + '. אם הכיוונים לא נכונים, כוון אותם בחלון כיול השלט'); try { rcvOffer(state.netRc.via + ':' + state.netRc.id); } catch (e) {} }
       const st = document.getElementById('rc-wifi-status'); if (st) { st.textContent = `מחובר ✓ ${state.netRc.model} · ${a.length} צירים`; st.style.color = '#4ade80'; }
     }
@@ -13935,7 +13943,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function djiRcPad() {
       const W = state.netRc; if (!(state.djiRc && performance.now() - state.djiRc.t <= 600) && W && performance.now() - W.t <= 600) {   // smart controller over Wi-Fi: raw axes and buttons, mapped in the calibration window
         const bw = Array.from({ length: Math.max(17, W.nb || 0) }, (_, i) => { const on = !!((W.bits >>> i) & 1); return { pressed: on, value: on ? 1 : 0 }; });
-        return { id: 'DJI ' + (W.model || 'RC') + (W.via === 'app' ? ' (App)' : ' (Wi-Fi)'), connected: true, axes: W.a.slice(), buttons: bw, dial: 0 };
+        return { id: 'DJI ' + (W.model || 'RC') + (W.via === 'app' ? ' (App)' : ' (Wi-Fi)'), connected: true, axes: W.a.slice(), buttons: bw, dial: W.dial || 0 };
       }
       const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
       // presented like an Xbox pad (left stick = axes 0/1, right stick = axes 2/3, up = negative) so the default Mode-2 mapping applies
