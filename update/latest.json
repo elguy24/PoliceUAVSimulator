@@ -1,15 +1,15 @@
 {
- "version": "1.9.186",
+ "version": "1.9.187",
  "html": "UAV_Simulator.html",
- "sha256": "76bf88c6b680e88a8ae4c6192b7144e917bdaf8d91fa3b1f9de9f82ef8c90764",
- "size": 74142901,
- "notes": "נוריות מצב הסוללה דולקות לפי הטעינה (נורית לכל רבע, אדום מהבהב בסוללה חלשה) ב-Avata 2, Mavic 3T, Matrice 4T, M30T, M300, M400 ו-EVO Max 4N; ל-Avata 2 בטן שחורה עם עדשות הראייה האחוריות",
+ "sha256": "063be207607882c1c915f7c073aa7b32db9d015e3f8e6e5a7fda580b2b5e4773",
+ "size": 74152893,
+ "notes": "מצלמת ה-Matrice 30T זזה עכשיו: הגימבל מטה ומסובב את המצלמה (pitch ו-yaw) כמו ברחפן האמיתי",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "742c63611c92493a32a69bcc527d38e20657f3d8a92a96ded47538adb433307f",
+    "sha256": "958563e83db3ebc008f00cc9d913e3c0bce16c94437d8c399f2e141ab45fd398",
     "size": 187029
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.99e10eab89.js",
-    "sha256": "99e10eab89695ab3e1f8b30211f5707b067e1e21ec3c19ce6514aca723130205",
-    "size": 2665199
+    "p": "f/app.808ee4d516.js",
+    "sha256": "808ee4d5163163bdbf1553dee37355cd78f6ef7fe09005c2f41c53527021e46e",
+    "size": 2665771
    },
    {
     "p": "f/cars.a5b9f11d66.js",
@@ -53,9 +53,9 @@
     "size": 2361346
    },
    {
-    "p": "f/models.783cc5abef.js",
-    "sha256": "783cc5abef5c0fcc0703007a68348ecb78dfe25e64c96bcd1acfa05b517aa1b8",
-    "size": 30015833
+    "p": "f/models.2cad8175c5.js",
+    "sha256": "2cad8175c5dd7580c220d736bc2e4fd18b1821f253cb2058eff9f5516d9c6015",
+    "size": 30025253
    },
    {
     "p": "f/people.6dab62b129.js",
