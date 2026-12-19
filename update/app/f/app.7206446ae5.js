@@ -35,14 +35,14 @@
       },
       m30: {
         // DJI official (study: /mnt/project-files/sim/drones/m30t/study.md): 470×585×215 mm, wheelbase 668 mm, 3.77 kg, MTOW 4.069 kg, 23 m/s, ascent 6 / descent 5 m/s,
-        // pitch 150°/s, yaw 100°/s, tilt 35° (25° with forward vision), wind 12 m/s, IP55, 41 min, gimbal pan ±90° / tilt −120…+45°, zoom 5–16× optical / 200× hybrid,
+        // pitch 150°/s, yaw 100°/s, tilt 35° (25° with forward vision), wind 12 m/s, IP55, 41 min (hover 36), ceiling 5000 m with the standard 1671 props (7000 m only with 1676 high-altitude props), gimbal pan ±90° / tilt −120…+45°, zoom 5–16× optical / 200× hybrid,
         // IR 640×512 (1280×1024 SR) DFOV 61°, LRF 3–1200 m, FPV 1080p DFOV 161°, vision fwd 0.6–38 m / others 0.5–33 m, ToF 0.1–10 m, aux light effective 5 m
         id: 'm30', name: 'DJI Matrice 30T', short: 'M30T', mass: 3.77, mtow: 4.069, osd: 'p2', modes: ['N', 'S', 'ATTI'],
         maxSpeed: { N: 17, S: 23, ATTI: 23 }, ascent: { N: 6, S: 6, ATTI: 6 }, descent: { N: 5, S: 5, ATTI: 5 },
         tilt: { N: 35, S: 35, ATTI: 35 }, tiltOA: 25, yawRate: { N: 100, S: 100, ATTI: 100 }, pitchRate: 150,
-        windRes: 12, windTO: 12, ceiling: 7000, temp: [-20, 50], ip: 'IP55', flightMin: 41, volt: 26.1, mah: 5880, batteries: 2, batName: 'TB30', hotSwap: true,
+        windRes: 12, windTO: 12, ceiling: 5000, temp: [-20, 50], ip: 'IP55', flightMin: 41, volt: 26.1, mah: 5880, batteries: 2, batName: 'TB30', hotSwap: true,
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 38, hasBeacon: true, acro: false, gimbal: 'M30T', gimbalRange: [-120, 45],
-        zoomLevels: [1, 2, 5, 16, 50, 100, 200], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16], lrf: [3, 1200],
+        zoomLevels: [1, 2, 5, 16, 50, 100, 200], wideDfov: 84, irDfov: 61, irZoom: [1, 2, 4, 8, 16], lrf: [3, 1200], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],   // enterprise.dji.com/matrice-30/specs: 10 palettes, no Red Hot
         angResp: 7.5, accelGain: 1.9, brakeGain: 3.1, dragQuad: 0.015, dragLin: 0.07, scale: 1.05, groundClearance: 0.22, dirSpeed: [1, 1, 1],
         snd: { bpf: 128, blades: 2, tone: 0.6, noise: 0.85, whine: 0.08 }, propGuard: 0
       },
@@ -61,14 +61,14 @@
       },
       m4t: {
         // DJI official (study: /mnt/project-files/sim/drones/m4t/study.md, enterprise.dji.com/matrice-4-series/specs): 1219 g, MTOW 1420 g, 307×387.5×149.5 mm, diagonal 438.8 mm,
-        // 21 m/s fwd / 19 side / 18 back, ascent 10 / descent 8 m/s, pitch 35°, wind 12 m/s, 6000 m, -10…40 °C, 49 min, 6741 mAh 14.76 V; gimbal tilt -90…+70° (no pan);
+        // 21 m/s fwd / 19 side / 18 back, ascent 10 / descent 8 m/s, pitch 35°, wind 12 m/s, 6000 m, -10…40 °C, 49 min, 6741 mAh 14.76 V; gimbal tilt controllable -90…+35° (mechanical -140…+113°, tilt speed 120°/s, no pan control);
         // wide 48 MP 24 mm (82°), medium tele 48 MP 70 mm, tele 48 MP 168 mm (16× digital, 112× hybrid), IR 640×512 DFOV 45° (1280×1024 SR) 28× digital, LRF 1–1800 m,
         // NIR light, built-in beacon, omni binocular vision 0.4–22.5 m + 3D infrared below, 10.8" props, O4 Enterprise. Normal-mode speed / yaw rates: not published (estimates).
         id: 'm4t', name: 'DJI Matrice 4T', short: 'M4T', mass: 1.219, mtow: 1.42, osd: 'p2', modes: ['N', 'S', 'ATTI'],
         maxSpeed: { N: 15, S: 21, ATTI: 21 }, ascent: { N: 6, S: 10, ATTI: 6 }, descent: { N: 6, S: 8, ATTI: 6 },
         tilt: { N: 30, S: 35, ATTI: 35 }, yawRate: { N: 90, S: 200, ATTI: 90 }, pitchRate: 200,
         windRes: 12, windTO: 12, ceiling: 6000, temp: [-10, 40], ip: null, flightMin: 49, volt: 14.76, mah: 6741, batteries: 1, batName: 'Matrice 4', hotSwap: false,
-        hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 22.5, hasBeacon: true, acro: false, gimbal: 'M4T', gimbalRange: [-90, 70],
+        hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 22.5, hasBeacon: true, acro: false, gimbal: 'M4T', gimbalRange: [-90, 35],
         zoomLevels: [1, 3, 7, 14, 28, 56, 112], wideDfov: 82, irDfov: 45, irZoom: [1, 2, 4, 8, 16, 28], lrf: [1, 1800], irPalettes: ['whitehot', 'blackhot', 'tint', 'ironred', 'hotiron', 'arctic', 'medical', 'fulgurite', 'rainbow1', 'rainbow2'],
         angResp: 9.5, accelGain: 2.4, brakeGain: 3.9, dragQuad: 0.016, dragLin: 0.1, scale: 0.72, groundClearance: 0.12, dirSpeed: [1, 19 / 21, 18 / 21],
         snd: { bpf: 182, blades: 2, tone: 0.5, noise: 0.72, whine: 0.11 }, propGuard: 0
