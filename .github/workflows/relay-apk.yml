@@ -1,0 +1,29 @@
+name: relay-apk
+# Publishes the lightweight RC Pro connector app (android/relay/ - no simulator, just the USB/Wi-Fi relay to the
+# desktop app) as a GitHub Release asset. The APK is larger than GitHub's 100 MB file limit, so it is pushed in
+# parts to a relay-apk-upload/* branch; this job joins the parts, checks the SHA-256, uploads the APK to the
+# "relay-app" release and deletes the branch.
+on:
+  push:
+    branches: ['relay-apk-upload/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: join parts and verify
+        run: |
+          cat relay-apk/PoliceUAVSimulator-Relay.apk.part* > PoliceUAVSimulator-Relay.apk
+          echo "$(cat relay-apk/sha256)  PoliceUAVSimulator-Relay.apk" | sha256sum -c -
+      - name: upload to the relay-app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view relay-app >/dev/null 2>&1 || gh release create relay-app --title "חיבור שלט - סימולטור משטרה (RC Pro)" --notes "אפליקציה קטנה לשלט DJI RC Pro Enterprise: מחברת אותו לסימולטור שרץ על המחשב (USB אוטומטי, או Wi-Fi), בלי להוריד את הסימולטור עצמו לשלט." --target main
+          gh release upload relay-app PoliceUAVSimulator-Relay.apk --clobber
+          gh release edit relay-app --notes "$(cat relay-apk/notes.txt)"
+      - name: delete the upload branch
+        if: always()
+        run: git push origin --delete "${GITHUB_REF_NAME}"
