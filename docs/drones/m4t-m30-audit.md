@@ -59,3 +59,13 @@ Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.
 Confirmed: M300 P 17 / S 23 m/s, ascent 5/6, descent 4/5, tilt 30° (25° with vision), IP45, 55 min, 5000 m (7000 m with 2195 props), 6.3 kg / MTOW 9 kg; H20T gimbal −120…+30° / yaw ±320°, 23× / 200×, IR DFOV 40.6° 1–8×, LRF 3–1200 m, −40~150 / −40~550 °C.
 M400 25 m/s, ascent 10 / descent 8, tilt 35°, yaw 100°/s, 7000 m, 59 min, IP55, vision 0.4–21 m; H30T gimbal −120…+60° / ±320°, 34× / 400×, IR 1280×1024 DFOV 45.2° 32×, LRF 3–3000 m.
 Mavic 3T 920 g / 1050 g, N 15 / S 21-20-19 m/s, ascent 6/8, descent 6, tilt 30/35°, 200°/s, 12 m/s, 45 min, −10…40 °C, wide 84°, tele 162 mm 56× hybrid, IR DFOV 61° 28×, −20~150 / 0~500 °C, gimbal −90…+35°, 10 palettes.
+
+## Round 6: Mavic 3T camera head (1.9.211, Dec 2026)
+
+No public 3D model of the 3T head exists (only the plain Mavic 3), so the head is built in code (`m3tFace`, marker `M3THEAD1`) from Guy's photos; the 3E camera box is cut out of the CAD gimbal (triangle cut plus six clip planes) and the 3E yoke and motors are kept.
+- Box 35.7 × 34 × 34 mm, one seamless mesh from a distance function. Front corners R 5.6 mm at the top and 7.6 mm at the bottom, 2.8 mm round-over on the edges.
+- The top-left of the box (above "dji") is 2.6 mm lower, with a soft 3 mm edge and an S curve up to the zoom housing (Guy: "lower above the word DJI, like in the photos").
+- Positions measured on the straight-on photo (box 605 × 575 px): zoom window top-centre-right in a raised frame; wide lens bottom-left (thin silver ring, dark glass); thermal boss bottom-right (ribbed barrel, dark germanium).
+- Also: "dji" decal, 16 cooling fins under the front edge, warning sticker on top.
+- Lens textures are the head's own (the shared `m4LensTex` used by the M4T / M30T is unchanged). Every material tagged `m4lens` must use the same skyRefl F0, because they share one compiled program.
+- The clip region (48 mm back, 40 mm down) removes the old box's rear fins, the jagged teeth Guy marked.
