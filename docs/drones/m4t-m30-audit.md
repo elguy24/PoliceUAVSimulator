@@ -46,3 +46,16 @@ Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.
 
 - Mavic 3T: gimbal window had no visible lenses → tele (top) + wide (bottom) lens faces; vision sensors as lenses. Open gap: the CAD is the Mavic 3E (2 lenses); the real 3T also has a thermal lens. Needs a front photo of the 3T gimbal.
 - M300 / M400: vision-sensor windows as lenses. Payload cameras (H20T / H30T) unchanged.
+
+## Round 5: M300 RTK (H20T), M400 (H30T), Mavic 3T specs vs enterprise.dji.com (Dec 2026)
+
+| Item | Official | Sim before | Fix |
+|---|---|---|---|
+| M300 max wind resistance | 12 m/s (matrice-300/specs) | 15 m/s | 12 |
+| H20T palettes | 10 (no Red Hot) | 11 incl. Red Hot | official 10 |
+| H30T palettes | 10 (no Red Hot) | 11 incl. Red Hot | official 10 |
+| H30T low-gain range | 0–600 °C (1600 only with the IR density filter) | 0–1600 | 0–600 |
+
+Confirmed: M300 P 17 / S 23 m/s, ascent 5/6, descent 4/5, tilt 30° (25° with vision), IP45, 55 min, 5000 m (7000 m with 2195 props), 6.3 kg / MTOW 9 kg; H20T gimbal −120…+30° / yaw ±320°, 23× / 200×, IR DFOV 40.6° 1–8×, LRF 3–1200 m, −40~150 / −40~550 °C.
+M400 25 m/s, ascent 10 / descent 8, tilt 35°, yaw 100°/s, 7000 m, 59 min, IP55, vision 0.4–21 m; H30T gimbal −120…+60° / ±320°, 34× / 400×, IR 1280×1024 DFOV 45.2° 32×, LRF 3–3000 m.
+Mavic 3T 920 g / 1050 g, N 15 / S 21-20-19 m/s, ascent 6/8, descent 6, tilt 30/35°, 200°/s, 12 m/s, 45 min, −10…40 °C, wide 84°, tele 162 mm 56× hybrid, IR DFOV 61° 28×, −20~150 / 0~500 °C, gimbal −90…+35°, 10 palettes.
