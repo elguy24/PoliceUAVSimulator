@@ -106,7 +106,17 @@ public class MainActivity extends Activity {
     JSONArray a = new JSONArray();
     if (dji.ok) { for (int i = 0; i < 8; i++) a.put(dji.axes[i]); o.put("b", dji.bits & 0xffffffffL); o.put("nb", 17); o.put("id", "DJI RC Pro Enterprise"); }
     else { for (int i = 0; i < Math.min(8, axes.length); i++) a.put(axes[i]); o.put("b", bits & 0xffffffffL); o.put("nb", Math.max(17, keyOrder.size())); o.put("id", devName); }
-    o.put("a", a); return o;
+    o.put("a", a);
+    // Every individual button this app can see, on both channels, so the simulator's button-learning ("+ למד כפתור" in
+    // כיול שלט) can assign an action to any physical button - even one the DJI SDK does not name, or whose own SDK key
+    // never fires on this particular controller/firmware. Packed as bytes for per-bit addressing (byte*8+bit):
+    // bytes 0-1 = the 11 DJI SDK-named buttons (same bits as "b" above, kept even when the SDK is driving "a"/"b" too);
+    // bytes 2-5 = every raw Android keycode this activity has seen from the controller (dispatchKeyEvent, up to 32).
+    JSONArray raw = new JSONArray();
+    raw.put(dji.bits & 0xff); raw.put((dji.bits >>> 8) & 0xff);
+    raw.put(bits & 0xff); raw.put((bits >>> 8) & 0xff); raw.put((bits >>> 16) & 0xff); raw.put((bits >>> 24) & 0xff);
+    o.put("raw", raw);
+    return o;
   }
 
   private final Runnable tick = new Runnable() { @Override public void run() {
