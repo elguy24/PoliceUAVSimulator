@@ -43,20 +43,31 @@ const ADB_PATH = [path.join(process.resourcesPath || '', 'vendor', 'platform-too
 let adbReversedPort = 0;
 function startUsbReverseWatcher(getPhoneApi) {
   if (process.platform !== 'win32' || !ADB_PATH) return;
-  setInterval(() => {
-    const api = getPhoneApi(); if (!api) return;
-    const port = api.info().port; if (!port) return;
-    execFile(ADB_PATH, ['devices'], { timeout: 4000 }, (err, stdout) => {
-      if (err) return;
+  let usbLogged = false;
+  // A fixed setInterval can fire again before the previous "adb devices" call returns (the very first one, which has
+  // to spin up adb's own background server, is the slowest) - two adb clients racing to start that server at once
+  // leaves it half-initialized and refusing every connection after ("protocol fault: connection reset") until the
+  // app is restarted. A self-rescheduling setTimeout guarantees only one adb command ever runs at a time.
+  let tick; tick = () => {
+    const api = getPhoneApi();
+    const port = api && api.info().port;
+    if (!port) { h_setTimeout(); return; }
+    execFile(ADB_PATH, ['devices'], { timeout: 8000 }, (err, stdout) => {
+      if (err) { if (!usbLogged) { log('usb-reverse: "adb devices" failed -', err.message); usbLogged = true; } h_setTimeout(); return; }
       const hasDevice = /\tdevice\b/.test(stdout || '');
-      if (!hasDevice) { adbReversedPort = 0; return; }
-      if (adbReversedPort === port) return;   // already reversed for the current port
-      execFile(ADB_PATH, ['reverse', 'tcp:' + port, 'tcp:' + port], { timeout: 4000 }, (err2) => {
-        if (err2) { log('usb-reverse: failed', err2.message); return; }
-        adbReversedPort = port; log('usb-reverse: tcp:' + port + ' -> tcp:' + port);
+      if (!hasDevice) { adbReversedPort = 0; h_setTimeout(); return; }
+      if (adbReversedPort === port) { h_setTimeout(); return; }   // already reversed for the current port
+      execFile(ADB_PATH, ['reverse', 'tcp:' + port, 'tcp:' + port], { timeout: 8000 }, (err2) => {
+        if (err2) { log('usb-reverse: failed', err2.message); } else { adbReversedPort = port; log('usb-reverse: tcp:' + port + ' -> tcp:' + port); }
+        h_setTimeout();
       });
     });
-  }, 4000);
+  };
+  function h_setTimeout() { setTimeout(tick, 4000); }
+  // A broken adb daemon from an earlier run (e.g. two adb.exe processes once raced to spawn it, got it half-started,
+  // and it now resets every new connection) keeps failing forever once it exists, since nothing normally restarts
+  // it - kill whatever's there once at launch, so each run of the app starts from a clean daemon.
+  execFile(ADB_PATH, ['kill-server'], { timeout: 4000 }, () => tick());
 }
 let win, lastPorts = [];
 function create() {

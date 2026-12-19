@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RelayClient talks plain HTTP (no TLS) to 127.0.0.1 over USB, or to a computer's LAN address over Wi-Fi -
+     both self-chosen local destinations, never a public server, so cleartext is fine here. Android blocks
+     cleartext for every app by default from API 28 (targetSdk 34 here); without this, every RelayClient request
+     fails silently with a cleartext-not-permitted exception, with no visible symptom beyond "never connects". -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true">
+    <trust-anchors><certificates src="system"/></trust-anchors>
+  </base-config>
+</network-security-config>
