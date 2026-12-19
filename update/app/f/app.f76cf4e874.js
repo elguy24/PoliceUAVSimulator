@@ -6222,7 +6222,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       g3: { aux: [0.085, 0.203, 0.04], leds: { f: [0.419, 0.419, 0.318], r: [0.419, -0.419, 0.318] }, f: 'g3', prop: 'g3', R: 0.368, skin: true, motors: [[-0.4, 0.4, 0.37], [0.4, 0.4, 0.37], [-0.4, -0.4, 0.37], [0.4, -0.4, 0.37]], gim: [0, 0.160, 0.216], kit: [0, -0.021, 0.2036] },   // G3 v6 CAD from Guy's photos (drones/g3/cad_v6): motors on the measured 0.8 m square, NextVision Raptor under the nose
       mavic3t: { aux: [0.045, 0.0295, 0], leds: { f: [0.1605, 0.1095, 0.0325], r: [0.1275, -0.1555, 0.0265] }, f: 'm3e', prop: 'm3e', R: 0.12, motors: [[-0.1605, 0.098, 0.0635], [0.1605, 0.098, 0.0635], [-0.1275, -0.144, 0.0585], [0.1275, -0.144, 0.0585]], gim: [0, 0.12, 0.056] },
       evo4n: { bea: [0, 0.050, 0.1315], aux: [-0.0554, 0.022, 0.0062], leds: { f: [0.1868, 0.1057, 0.0525], r: [0.1837, -0.1814, 0.0205] }, f: 'evo4n', prop: 'evo4n', R: 0.1397, motors: [[-0.186, 0.105, 0.0965], [0.186, 0.105, 0.0965], [-0.179, -0.178, 0.0625], [0.179, -0.178, 0.0625]], gim: [0, 0.092, 0.056], evg: [0, 0.092, 0.056] },   // Autel EVO Max 4N v4: body = Thingiverse thing:7360352 by Dima-Lozbin (CC-BY-SA 4.0) at 1:1; battery, arms, legs, motors, props, Fusion 4N gimbal added from Autel photos (drones/evomax4n)
-      m4t: { aux: [-0.0346, 0.0335, 0], leds: { f: [0.1886, 0.1238, 0.048], r: [0.1666, -0.1737, 0.046] }, f: 'm4t', prop: 'm4t', R: 0.137, motors: [[-0.1797, 0.115, 0.077], [0.1797, 0.115, 0.077], [-0.1572, -0.1643, 0.0684], [0.1572, -0.1643, 0.0684]], gim: [0, 0.12, 0.053] },   // DJI M4T STEP (M4T_v2.stp) via cad/m4t; points measured in Blender
+      m4t: { aux: [-0.0346, 0.0335, 0], auxMe: 0.3, leds: { f: [0.1886, 0.1238, 0.048], r: [0.1666, -0.1737, 0.046] }, f: 'm4t', prop: 'm4t', R: 0.137, motors: [[-0.1797, 0.115, 0.077], [0.1797, 0.115, 0.077], [-0.1572, -0.1643, 0.0684], [0.1572, -0.1643, 0.0684]], gim: [0, 0.12, 0.053] },   // DJI M4T STEP (M4T_v2.stp) via cad/m4t; points measured in Blender
     };
     const CADM = {}; let cadState = 0;   // 0 idle, 1 loading, 2 ready, 3 failed
     function cadLoad() {
@@ -6411,7 +6411,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         lamps.forEach(([L, dir, me]) => {
           const q = dir > 0 ? C.bea : C.aux; if (!q) { droneGroup.remove(me); droneGroup.remove(L.glow); return; }
           const at = dir > 0 ? P(q) : P([(sx.a++ % 2 ? 1 : -1) * q[2], q[0], q[1]]);
-          me.position.copy(at).y += dir * 0.002; L.glow.position.copy(at).y += dir * 0.03 * k;
+          me.position.copy(at).y += dir * 0.002; if (C.auxMe && dir < 0) { me.scale.set(C.auxMe, 0.25, C.auxMe); me.position.y = at.y - 0.0013 * k; }  /* M4TLED2: the live aux LED chip is the small centre of the belly lamp */ L.glow.position.copy(at).y += dir * 0.03 * k;
           if (dir < 0 && C.R) { const auxGlowR = Math.max(0.06, 0.55 * C.R) * k; L.glow.scale.setScalar(auxGlowR); L.glow.userData.base = auxGlowR; }
           (dir > 0 ? kept.b : kept.a).push(L);
         });
@@ -6519,7 +6519,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const dark = sunElev < 0.12 || state.weather === 'storm' || state.weather === 'fog';
       const auxOn = !state.crashed && !state.stealth && (state.auxMode === 'on' || (state.auxMode === 'auto' && (dark || sunElev < 0.12 || state.weather === 'fog' || state.weather === 'storm') && state.armed && agl < 5));
       state.auxActive = auxOn;
-      auxParts.forEach(a => { a.mat.color.setHex(auxOn ? 0xffffff : 0x333333); a.glow.visible = auxOn; });
+      auxParts.forEach(a => { a.mat.color.setHex(auxOn ? 0xffffff : (state.droneId === 'm4t' ? 0x9a937a : 0x333333)); a.glow.visible = auxOn; });
       auxLight.intensity = auxOn ? 3.2 : 0;
       document.getElementById('aux-lbl') && (document.getElementById('aux-lbl').textContent = state.auxMode.toUpperCase() + (auxOn ? ' •' : ''));
     }
