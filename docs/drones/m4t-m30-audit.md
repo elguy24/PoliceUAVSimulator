@@ -39,3 +39,8 @@ Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.
 | M30T vision sensors | glass lenses | black discs | lens faces |
 | SBS (side-by-side) | Pilot 2: M300 H20T, M400 H30T, M30T, Mavic 3T, M4T | M4T only | "SBS" button under the lens tabs (WIDE / ZOOM / IR) |
 | IR camera-settings box | palette bar with min/max, hottest/coldest point, Mode (gain range), FFC, storage | ISO / Shutter / EV (visible-camera values) + a vertical bar | Pilot 2 IR box; ranges per payload from DJI specs (H20T −40~150 / −40~550, H30T −20~150 / 0~1600, M30T and Mavic 3T −20~150 / 0~500, M4T −20~150 / 0~550) |
+
+## Round 4: lens faces on Mavic 3T, M300, M400 (approved by Guy from a before/after sheet)
+
+- Mavic 3T: gimbal window had no visible lenses → tele (top) + wide (bottom) lens faces; vision sensors as lenses. Open gap: the CAD is the Mavic 3E (2 lenses); the real 3T also has a thermal lens. Needs a front photo of the 3T gimbal.
+- M300 / M400: vision-sensor windows as lenses. Payload cameras (H20T / H30T) unchanged.
