@@ -194,6 +194,8 @@
     .p2-views button.on .vk { border-color: #05220f55; color: #052; }
     .p2-views button.on { background: #2fd27a; color: #052; }
     .p2-lens { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); border: 2px solid #2fd27a; color: #2fd27a; font-weight: 700; font-size: 20px; padding: 2px 16px; background: #0006; letter-spacing: .5px; }
+    body.sbs-on #p2-lens { left: calc(50% - 95px); } body.sbs-on #p2-lens2 { left: calc(50% + 105px); }
+    body.sbs-on #p2::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #000; pointer-events: none; }
     .p2-expo { position: absolute; right: 74px; top: 66px; background: #000a; border-radius: 10px; display: flex; gap: 16px; padding: 6px 14px; font-size: 15px; font-weight: 700; text-align: center; }
     .p2-expo small { display: block; color: #d1d5db; font-size: 13px; font-weight: 600; }
     .p2-rightcol { position: absolute; right: 12px; top: 120px; display: flex; flex-direction: column; align-items: center; gap: 18px; }

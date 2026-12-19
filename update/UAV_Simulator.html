@@ -4711,6 +4711,8 @@ else
     .p2-views button.on .vk { border-color: #05220f55; color: #052; }
     .p2-views button.on { background: #2fd27a; color: #052; }
     .p2-lens { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); border: 2px solid #2fd27a; color: #2fd27a; font-weight: 700; font-size: 20px; padding: 2px 16px; background: #0006; letter-spacing: .5px; }
+    body.sbs-on #p2-lens { left: calc(50% - 95px); } body.sbs-on #p2-lens2 { left: calc(50% + 105px); }
+    body.sbs-on #p2::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #000; pointer-events: none; }
     .p2-expo { position: absolute; right: 74px; top: 66px; background: #000a; border-radius: 10px; display: flex; gap: 16px; padding: 6px 14px; font-size: 15px; font-weight: 700; text-align: center; }
     .p2-expo small { display: block; color: #d1d5db; font-size: 13px; font-weight: 600; }
     .p2-rightcol { position: absolute; right: 12px; top: 120px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -5113,7 +5115,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <button data-view="los"><i class="vk">4</i><span>עין המטיס</span></button>
       </div>
       <div id="p2-camui">
-        <div class="p2-lens osd" id="p2-lens">WIDE 1.0X</div>
+        <div class="p2-lens osd" id="p2-lens">WIDE 1.0X</div><div class="p2-lens osd hidden" id="p2-lens2">ZOOM 1.0X</div>
         <div class="p2-expo osd"><div><small>ISO</small><span id="ex-iso">100</span></div><div><small>Shutter</small><span id="ex-sh">1/1000</span></div><div><small>EV</small>0</div><div><small>AE</small>🔓</div><div style="align-self:center;font-size:18px">AF</div><div><small>Storage</small><span id="ex-st">2944</span></div></div>
         <svg class="p2-grid hidden" id="p2-grid" viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" stroke="#ffffff66" stroke-width="1"><path vector-effect="non-scaling-stroke" d="M100 0V300M200 0V300M0 100H300M0 200H300"/><path id="p2-diag" vector-effect="non-scaling-stroke" d="M0 0L300 300M300 0L0 300"/></svg>
         <div class="p2-reticle"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
@@ -5152,7 +5154,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <button class="drop-btn pe" id="drop-fire">הטל ⬇</button>
       </div>
       <canvas id="m4-cv" class="hidden"></canvas>
-      <div id="m4-bar" class="hidden pe"><button data-m4="ai" title="זיהוי AI: אנשים, רכבים, כלי שיט"><i>◫</i>AI<small></small></button><i class="sep"></i><button data-m4="night" title="Night Scene: הגברת אור והפחתת רעש בחושך (לחיצות: נמוך/בינוני/גבוה)"><i>☾</i>Night<small></small></button><button data-m4="bw" title="ראיית לילה שחור-לבן (מסנן IR-Cut מושבת)"><i>◐</i>B&amp;W<small></small></button><button data-m4="nir" title="תאורת NIR עזר (במצב שחור-לבן)"><i>✺</i>NIR<small></small></button><button data-m4="haze" title="הסרת אובך אלקטרונית"><i>≋</i>Dehaze<small></small></button><i class="sep"></i><button data-m4="flyto" title="FlyTo: טיסה לנקודה שנבחרה בתמונה"><i>➤</i>FlyTo<small></small></button><button data-m4="poi" title="POI: הקפת נקודה"><i>⟳</i>POI<small></small></button><button data-m4="look" title="Look At: נעילת כיוון על נקודה"><i>◎</i>Look At<small></small></button><button data-m4="cruise" title="Cruise: שמירת מהירות וכיוון"><i>⇉</i>Cruise<small></small></button><i class="sep"></i><button data-m4="meas" title="מדידה על התמונה: קו ושטח"><i>📏</i>Measure<small></small></button><button data-m4="spk" title="רמקול AS1"><i>📢</i>AS1<small></small></button><button data-m4="grid" title="High-Res Grid Photo 3×3"><i>▦</i>Grid<small></small></button></div>
+      <div id="m4-bar" class="hidden pe"><button data-m4="ai" title="זיהוי AI: אנשים, רכבים, כלי שיט"><i>◫</i>AI<small></small></button><i class="sep"></i><button data-m4="night" title="Night Scene: הגברת אור והפחתת רעש בחושך (לחיצות: נמוך/בינוני/גבוה)"><i>☾</i>Night<small></small></button><button data-m4="bw" title="ראיית לילה שחור-לבן (מסנן IR-Cut מושבת)"><i>◐</i>B&amp;W<small></small></button><button data-m4="nir" title="תאורת NIR עזר (במצב שחור-לבן)"><i>✺</i>NIR<small></small></button><button data-m4="haze" title="הסרת אובך אלקטרונית"><i>≋</i>Dehaze<small></small></button><button data-m4="sbs" title="SBS: תרמי וזום זה לצד זה (כמו ב-Pilot 2)"><i>◧</i>SBS<small></small></button><i class="sep"></i><button data-m4="flyto" title="FlyTo: טיסה לנקודה שנבחרה בתמונה"><i>➤</i>FlyTo<small></small></button><button data-m4="poi" title="POI: הקפת נקודה"><i>⟳</i>POI<small></small></button><button data-m4="look" title="Look At: נעילת כיוון על נקודה"><i>◎</i>Look At<small></small></button><button data-m4="cruise" title="Cruise: שמירת מהירות וכיוון"><i>⇉</i>Cruise<small></small></button><i class="sep"></i><button data-m4="meas" title="מדידה על התמונה: קו ושטח"><i>📏</i>Measure<small></small></button><button data-m4="spk" title="רמקול AS1"><i>📢</i>AS1<small></small></button><button data-m4="grid" title="High-Res Grid Photo 3×3"><i>▦</i>Grid<small></small></button></div>
       <div id="m4-mode" class="hidden"></div>
       <div id="m4-cnt" class="hidden pe"></div>
       <div id="m4-mpanel" class="hidden pe"><button data-m4="mline">קו</button><button data-m4="marea">שטח</button><span id="m4-mres"></span><button data-m4="mundo">↶ בטל נקודה</button><button data-m4="mclr">נקה</button><button data-m4="meas">סיום</button></div>
@@ -9145,6 +9147,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       const span = TH.gain === 'high' ? 8 / 120 : 25 / 120;
       TH.tLo = p1 / 255; TH.tHi = Math.max(p99 / 255, TH.tLo + span);
     }
+    function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && (DRONE_SPECS[state.droneId] || {}).m4x); }
     function renderThermal(cam, x, y, w, h) {
       const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1)));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
@@ -9165,7 +9168,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
       U.tLut.value = LUTS[TH.pal]; U.uTime.value = (performance.now() * 0.001) % 100; U.uLo.value = TH.lo; U.uHi.value = TH.hi;
       U.uIso.value = TH.iso ? 1 : 0; U.uIsoLo.value = (TH.isoLo + 20) / 120; U.uIsoHi.value = (TH.isoHi + 20) / 120;
       renderer.setViewport(x, y, w, h); renderer.render(thScene, thCam);
-      if (!x && !y && typeof glareThermal === 'function' && state.view === 'gimbal') try { glareThermal(cam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare ir', e); } }
+      if (!x && !y && w === renderer.domElement.width / renderer.getPixelRatio() && typeof glareThermal === 'function' && state.view === 'gimbal') try { glareThermal(cam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare ir', e); } }
       renderer.shadowMap.autoUpdate = au; droneGroup.visible = dv;
     }
     function updateThermalAGC(dt) {
@@ -10363,6 +10366,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function mx4Act(a) {
       const spec = DRONE_SPECS[state.droneId], air = state.phase === 'air' && state.agl > 0.5;
       if (a === 'ai') { MX4.ai = !MX4.ai; MX4.aiSeen.clear(); showToast(MX4.ai ? 'זיהוי AI פעיל: אנשים · רכבים · כלי שיט · לחיצה על ריבוע = Smart Track' : 'זיהוי AI כבוי'); }
+      else if (a === 'sbs') {   // Pilot 2 side-by-side: IR on the left, the visible camera at the same framing on the right
+        if (!spec.hasThermal) return; MX4.sbs = !MX4.sbs; if (MX4.sbs && state.lens !== 'thermal') setLens('thermal'); if (MX4.sbs && state.view !== 'gimbal') setView('gimbal');
+        showToast(MX4.sbs ? 'SBS: תרמי משמאל, זום מימין באותו שדה ראייה' : 'SBS כבוי');
+      }
       else if (a === 'aialert') { MX4.aiAlert = !MX4.aiAlert; showToast('התראת AI על זיהוי חדש: ' + (MX4.aiAlert ? 'פעילה' : 'כבויה')); }
       else if (a === 'night') {
         if (!mx4Dark()) { MX4.night = 0; showToast('מצב לילה (Night Scene) זמין רק בתאורה חלשה'); }
@@ -10478,7 +10485,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function mx4Ui() {
       const bar = document.getElementById('m4-bar'); if (!bar) return;
       const S = (k, on, lbl) => { const b = bar.querySelector(`[data-m4="${k}"]`); if (b) { b.classList.toggle('on', !!on); if (lbl !== undefined) b.querySelector('small').textContent = lbl; } };
-      S('ai', MX4.ai); S('night', MX4.night > 0, MX4.night ? ['', 'L', 'M', 'H'][MX4.night] : ''); S('bw', MX4.bw); S('nir', MX4.nir); S('haze', MX4.dehaze > 0, MX4.dehaze ? ['', 'L', 'M', 'H'][MX4.dehaze] : '');
+      S('sbs', MX4.sbs && state.lens === 'thermal'); S('ai', MX4.ai); S('night', MX4.night > 0, MX4.night ? ['', 'L', 'M', 'H'][MX4.night] : ''); S('bw', MX4.bw); S('nir', MX4.nir); S('haze', MX4.dehaze > 0, MX4.dehaze ? ['', 'L', 'M', 'H'][MX4.dehaze] : '');
       S('flyto', state.auto === 'flyto' || MX4.tool === 'flyto'); S('poi', state.auto === 'poi' || MX4.tool === 'poi'); S('look', !!MX4.look || MX4.tool === 'look'); S('cruise', !!MX4.cruise); S('meas', MX4.tool === 'meas' || MX4.meas.pts.length > 0);
       S('spk', MX4.spk.on || !!MX4.spk.siren || !document.getElementById('m4-spk').classList.contains('hidden'));
       const mp = document.getElementById('m4-mpanel'); mp.classList.toggle('hidden', !(MX4.tool === 'meas' || MX4.meas.pts.length));
@@ -11891,6 +11898,78 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else buildDroneMesh();
       }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); if (state.inHub) try { makeDroneThumbs(undefined, false); } catch (e2) {} });
     }
+    // Matrice 4T lenses (Guy's annotated gimbal photo): thermal = germanium (grey mirror), 7x / wide / vision = coated dark glass, NIR = frosted white,
+    // 3x zoom = a lens in the upper-right window, which the CAD leaves empty. Islands of the CAD 'glass' / 'lensG' meshes are found once and cached.
+    const M4L = { tex: {} };
+    function m4LensTex(kind) {
+      if (M4L.tex[kind]) return M4L.tex[kind];
+      const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2;
+      const circ = (r, f) => { g.beginPath(); g.arc(h, h, r * h, 0, Math.PI * 2); g.fillStyle = f; g.fill(); };
+      if (kind === 'nir') { circ(1, '#3a3c3f'); const gr = g.createRadialGradient(h * 0.85, h * 0.8, 4, h, h, h * 0.9); gr.addColorStop(0, '#fbfaf2'); gr.addColorStop(1, '#cfccc0'); circ(0.9, gr); }
+      else {
+        circ(1, '#141517'); circ(0.93, '#45484d'); circ(0.89, '#0b0c0e');
+        const gr = g.createRadialGradient(h * 0.8, h * 0.75, 2, h, h, h * 0.88);
+        if (kind === 'ir') { gr.addColorStop(0, '#f2f4f7'); gr.addColorStop(0.3, '#b9bec6'); gr.addColorStop(0.7, '#6c727b'); gr.addColorStop(1, '#3a3e44'); }
+        else { gr.addColorStop(0, '#2d3a48'); gr.addColorStop(0.5, '#10161d'); gr.addColorStop(1, '#06080b'); }
+        circ(0.86, gr);
+        if (kind !== 'ir') { g.lineWidth = h * 0.05; [['rgba(70,210,150,0.45)', 0.62, 3.6, 4.6], ['rgba(190,90,210,0.35)', 0.72, 0.4, 1.5], ['rgba(90,150,230,0.3)', 0.5, 2.2, 3.0]].forEach(([col, r, a0, a1]) => { g.strokeStyle = col; g.beginPath(); g.arc(h, h, r * h, a0, a1); g.stroke(); });
+          circ(0.42, '#0d1116'); circ(0.26, '#020203'); g.strokeStyle = 'rgba(120,130,140,0.5)'; g.lineWidth = 2; g.beginPath(); g.arc(h, h, 0.42 * h, 0, Math.PI * 2); g.stroke(); }
+        else { g.strokeStyle = 'rgba(20,22,26,0.7)'; g.lineWidth = 3; g.beginPath(); g.arc(h, h, 0.55 * h, 0, Math.PI * 2); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(h * 0.68, h * 0.62, h * 0.16, h * 0.08, -0.6, 0, Math.PI * 2); g.fill();
+      }
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (M4L.tex[kind] = t);
+    }
+    function m4tLenses(body) {
+      body.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), isl = [];
+      const bb = new THREE.Box3(); body.traverse(o => { if (o.isMesh && o.material && /^(shell)$/.test([].concat(o.material)[0].name)) { if (!o.geometry.boundingBox) return; bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
+      const BC = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3());
+      body.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || !/^(glass|lensG)$/.test(o.material.name) || !o.geometry.index) return;
+        const G = o.geometry, Pp = G.attributes.position, Nn = G.attributes.normal, I = G.index; if (!Nn) return;
+        let L = G.userData.m4isl;
+        if (!L) {   // weld by position, union-find the triangles into islands
+          const key = new Map(), id = new Int32Array(Pp.count), par = [];
+          const qs = Pp.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[Pp.array.constructor.name] || 1) : 1;   // meshopt-quantized positions: three r128 returns the raw integers on the CPU
+          for (let i = 0; i < Pp.count; i++) { const kk = Math.round(Pp.getX(i) * 1e5) + ',' + Math.round(Pp.getY(i) * 1e5) + ',' + Math.round(Pp.getZ(i) * 1e5); let v = key.get(kk); if (v === undefined) { v = par.length; par.push(v); key.set(kk, v); } id[i] = v; }
+          const f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+          for (let t = 0; t < I.count; t += 3) { const a = f(id[I.getX(t)]), b = f(id[I.getX(t + 1)]), c = f(id[I.getX(t + 2)]); par[b] = a; par[f(c)] = a; }
+          const acc = new Map(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+          for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2), r = f(id[i0]);
+            va.fromBufferAttribute(Pp, i0); vb.fromBufferAttribute(Pp, i1); vc.fromBufferAttribute(Pp, i2); const ar = vb.clone().sub(va).cross(vc.clone().sub(va)).length() / 2;
+            let e = acc.get(r); if (!e) acc.set(r, e = { c: new THREE.Vector3(), n: new THREE.Vector3(), a: 0, v: [] });
+            e.c.addScaledVector(va.clone().add(vb).add(vc), ar / 3); e.a += ar; [i0, i1, i2].forEach(i => { e.n.x += Nn.getX(i); e.n.y += Nn.getY(i); e.n.z += Nn.getZ(i); e.v.push(i); }); }
+          L = []; acc.forEach(e => { if (e.a <= 0) return; e.c.divideScalar(e.a);
+            // plane fit (the lens parts are double-faced, so their vertex normals cancel): covariance → two largest axes by power iteration, normal = their cross product
+            const Cv = [0, 0, 0, 0, 0, 0, 0, 0, 0], q0 = new THREE.Vector3(); e.v.forEach(i => { q0.fromBufferAttribute(Pp, i).sub(e.c); const a = q0.toArray(); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) Cv[r * 3 + c] += a[r] * a[c]; });
+            const mul = (v, D) => { const a = v.toArray(), o = [0, 1, 2].map(r => Cv[r * 3] * a[0] + Cv[r * 3 + 1] * a[1] + Cv[r * 3 + 2] * a[2]); const x = new THREE.Vector3().fromArray(o); if (D) x.addScaledVector(D, -D.dot(x)); return x.normalize(); };
+            let u = new THREE.Vector3(0.6, 0.5, 0.62).normalize(); for (let k = 0; k < 40; k++) u = mul(u);
+            let w = new THREE.Vector3(-0.5, 0.7, 0.3); w.addScaledVector(u, -u.dot(w)).normalize(); for (let k = 0; k < 40; k++) w = mul(w, u);
+            e.n.copy(u).cross(w).normalize(); if (!(e.n.lengthSq() > 0.5)) return;
+            let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9, d0 = 1e9, d1 = -1e9; const q = new THREE.Vector3();
+            e.v.forEach(i => { q.fromBufferAttribute(Pp, i).sub(e.c); const a = q.dot(u), b = q.dot(w), d = q.dot(e.n); u0 = Math.min(u0, a); u1 = Math.max(u1, a); w0 = Math.min(w0, b); w1 = Math.max(w1, b); d0 = Math.min(d0, d); d1 = Math.max(d1, d); });
+            L.push({ c: e.c.multiplyScalar(qs), n: e.n, a: e.a * qs * qs, r: 0.5 * Math.min(u1 - u0, w1 - w0) * qs, dp: d1 * qs, dm: -d0 * qs }); });
+          G.userData.m4isl = L;
+        }
+        const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(rel);
+        const rs = new THREE.Vector3().setFromMatrixScale(rel).x;
+        L.forEach(e => { if (!(e.r * rs > 0.0045) || e.a / (e.r * e.r) > 12) return; const bc = e.c.clone().applyMatrix4(rel), bn = e.n.clone().applyMatrix3(nm).normalize();
+          const out = bc.clone().sub(BC); out.y *= 0.3; const sg = bn.dot(out) < 0 ? -1 : 1;   // face away from the body centre (outward)
+          isl.push({ o, e, sg, rb: e.r * rs, kind: o.material.name === 'lensG' ? 'ir' : 'glass', bc, bn: bn.multiplyScalar(sg), ln: e.n.clone().multiplyScalar(sg) }); });
+      });
+      isl.sort((a, b) => b.rb - a.rb); for (let i = isl.length - 1; i >= 0; i--) if (isl.slice(0, i).some(j => j.bc.distanceTo(isl[i].bc) < j.rb)) isl.splice(i, 1);   // one disc per window
+      const ir = isl.find(i => i.kind === 'ir'); if (!ir) return;
+      const head = isl.filter(i => i.kind === 'glass' && i.bc.distanceTo(ir.bc) < 0.07 && Math.abs(i.bn.dot(ir.bn)) > 0.8).sort((a, b) => b.e.a - a.e.a);   // gimbal windows: 7x, wide, NIR (by area)
+      const mk = (host, cLoc, nLoc, r, kind) => {
+        const mat = new THREE.MeshStandardMaterial({ map: m4LensTex(kind), roughness: kind === 'nir' ? 0.6 : kind === 'ir' ? 0.18 : 0.08, metalness: kind === 'ir' ? 0.15 : 0, transparent: false });
+        if (kind !== 'nir' && typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');
+        const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nLoc); d.position.copy(cLoc).addScaledVector(nLoc, r * 0.03); d.castShadow = false; d.userData.m4lens = 1; host.add(d); };
+      isl.forEach(i => { const kind = i.kind === 'ir' ? 'ir' : head.length >= 3 && i === head[2] ? 'nir' : 'glass'; i.dd = i.sg > 0 ? i.e.dp : i.e.dm; mk(i.o, i.e.c.clone().addScaledVector(i.ln, i.dd), i.ln, i.e.r * (i.kind === 'ir' ? 0.98 : 0.9), kind); });
+      if (head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
+        const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().addScaledVector(lat, 1.12);
+        const toL = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(ir.o.matrixWorld).invert(), body.matrixWorld), nL = new THREE.Matrix3().getNormalMatrix(toL);
+        const cL = pB.applyMatrix4(toL), nn = ir.bn.clone().applyMatrix3(nL).normalize();
+        mk(ir.o, cL.addScaledVector(nn, ir.dd), nn, ir.e.r * 0.8, 'glass');
+      }
+    }
     function applyCad(spec) {
       cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
@@ -11947,7 +12026,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (fl) I.needsUpdate = true; });
         const done = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (done.has(m) || !/^(shell|trim|gimbal|motor|batt)$/.test(m.name)) return; done.add(m);
           if ('clearcoat' in m) m.clearcoat = 0; m.roughness = Math.max(m.roughness, m.name === 'motor' ? 0.42 : 0.58); m.envMapIntensity = m.name === 'shell' || m.name === 'batt' ? 1.1 : 0.8; m.side = THREE.DoubleSide; m.needsUpdate = true; }); });
+        // colours measured on Guy's M4T photos (Dec 2026): light grey body, arms and legs, mid-grey camera head, dark lens rings, cream laser-range-finder window
+        const M4C = { shell: 0xa9acb0, trim: 0x9da0a4, batt: 0xa3a6aa, gimbal: 0x6c6f73, ring: 0x2b2d30, nir: 0xe4e0c6 };
+        const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
+      if (C.f === 'm4t') try { m4tLenses(body); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
@@ -16653,7 +16736,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
-      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
+      if (gDead && !state.inHub) { renderer.setClearColor(0x000000, 1); renderer.clear(); } else if (thMain && sbsOn()) {   // SBS: thermal left half, visible camera (same field of view) right half
+        const hw = Math.floor(W / 2); renderThermal(gimbalCam, 0, 0, hw, H);
+        const asp = gimbalCam.aspect; gimbalCam.aspect = (W - hw) / H; gimbalCam.updateProjectionMatrix();
+        renderer.setScissorTest(true); renderer.setScissor(hw, 0, W - hw, H); renderer.setViewport(hw, 0, W - hw, H);
+        const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, gimbalCam); renderer.shadowMap.autoUpdate = au;
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); gimbalCam.aspect = asp; gimbalCam.updateProjectionMatrix();
+      } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
       const showPip = !state.inHub && gfx.pip && spec.osd === 'p2';
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
@@ -19090,6 +19179,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         $('p2-fill').style.width = state.battery + '%'; $('p2-fill').style.background = state.battery <= state.limits.rthB ? '#e5484d' : state.battery <= state.limits.lowB ? '#f39222' : '#2fd27a';
         $('p2-rthmk').style.left = rthPct + '%'; set('p2-time', mmss(remain));
         const z = curZoom(); set('p2-lens', `${lensName()} ${z.toFixed(1)}X`); set('p2-ztxt', `${z.toFixed(1)}X`);
+        { const sb = sbsOn(); document.body.classList.toggle('sbs-on', sb); const l2 = document.getElementById('p2-lens2'); if (l2) { l2.classList.toggle('hidden', !sb); if (sb) { const sp2 = DRONE_SPECS[state.droneId], D2R = Math.PI / 180; l2.textContent = `ZOOM ${Math.max(1, Math.tan((sp2.wideDfov || 82) * D2R / 2) / Math.tan((sp2.irDfov || 45) * D2R / 2 / z)).toFixed(1)}X`; } } }
         const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; $('zoom-pill').innerHTML = `Zoom<br>${z.toFixed(1)}X`;
         const dark = sunElev < 0.1; set('ex-iso', dark ? 3200 : state.weather === 'overcast' || state.weather === 'rain' ? 400 : 100); set('ex-sh', dark ? '1/60' : '1/1000'); set('ex-st', 2944 - (state.shots || []).length);
         $('btn-shutter').className = 'p2-shutter' + (state.videoMode ? ' video' : '') + (state.recActive ? ' rec' : '');
