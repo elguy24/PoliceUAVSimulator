@@ -186,8 +186,11 @@ async function suiteHub(b) {
   await p.click('[data-ih="pl"]'); await p.fill('#ih-q', 'מיכל'); await p.waitForTimeout(300);
   check('hub: pilot search', await p.evaluate(() => document.querySelectorAll('#ih-body .ih-tbl tr').length - 1) === 1);
   await p.click('[data-ih="sc"]'); await p.waitForTimeout(500);
-  check('hub: scenarios tab in the centre', await p.evaluate(() => !!document.getElementById('ih-n-sc') && /תרחיש/.test(document.getElementById('ih-body').textContent)));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  check('hub: scenarios nav sends you to its one home, the admin dashboard, instead of repeating the editor in the centre too', await p.evaluate(() => {
+    const ihubOpen = document.getElementById('ihub').classList.contains('on'), admOpen = !document.getElementById('admin').classList.contains('hidden');
+    const sec = document.querySelector('.adm-sec[data-sec="scn"]');
+    return !ihubOpen && admOpen && !!sec && sec.open && /תרחיש/.test(sec.textContent);
+  }));
   { // one place for pilots and courses: the dashboard links to the centre instead of repeating its lists
     const r = await p.evaluate(async () => { const dup = [...document.querySelectorAll('#admin [data-dup]')].every(d => d.style.display === 'none');
       document.querySelector('#admin [data-ihgo="cr"]').click(); await new Promise(r => setTimeout(r, 800));

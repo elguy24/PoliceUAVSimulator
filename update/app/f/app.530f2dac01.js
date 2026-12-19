@@ -14729,6 +14729,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!o) { showToast('הפעולה לא זמינה בגרסה הזו'); return; } o.click();
     });
     document.getElementById('adm-close').addEventListener('click', () => { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} });
+    // opens the admin dashboard straight to one <details data-sec="...">, expanded and scrolled to - used so the scenario
+    // editor has one canonical place to live (the admin dashboard) instead of being duplicated in מרכז ההדרכה too
+    window.admGoSec = function (sec) {
+      const go = () => {
+        document.getElementById('admin').classList.remove('hidden'); try { window.accAdminOn && window.accAdminOn(); } catch (e) {}
+        syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל');
+        const d = document.querySelector(`.adm-sec[data-sec="${sec}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+      };
+      if (!accAdmin()) { askPin(go); return; } go();
+    };
     (function () {
       const secs = [...document.querySelectorAll('#admin .adm-sec')];
       try { const k = JSON.parse(localStorage.getItem('dji_sim_admsec') || 'null'); if (Array.isArray(k)) secs.forEach(d => { d.open = k.includes(d.dataset.sec); }); } catch (e) {}
@@ -16545,7 +16555,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           $o('adm-x').onclick = closeAdm;
           $o('adm-edit').onclick = () => { const id = $o('adm-sc').value; closeAdm(); scnEditor(id || null); };
           $o('adm-new').onclick = () => { closeAdm(); scnEditor(null); };
-          if (!$o('adm-scl') && window.ihubOpen) { const bl = document.createElement('button'); bl.className = 'adm-b'; bl.id = 'adm-scl'; bl.style.cssText = 'padding:8px;font-size:13px'; bl.textContent = '🗺 כל התרחישים (מרכז ההדרכה)'; $o('adm-edit').parentElement.after(bl); bl.onclick = () => { closeAdm(); window.ihubOpen('sc'); }; }
+          if (!$o('adm-scl') && window.admGoSec) { const bl = document.createElement('button'); bl.className = 'adm-b'; bl.id = 'adm-scl'; bl.style.cssText = 'padding:8px;font-size:13px'; bl.textContent = '🗺 כל התרחישים (דשבורד מנהל)'; $o('adm-edit').parentElement.after(bl); bl.onclick = () => { closeAdm(); window.admGoSec('scn'); }; }
           $o('adm-scr').onclick = () => { closeAdm(); window._scrPinOK = true; const ms = document.getElementById('hub-mission'); ms.value = 'screen'; ms.dispatchEvent(new Event('change')); showToast('נבחר מבחן המיון — בחר רחפן כדי להתחיל'); };
           $o('adm-tza').onclick = () => { closeAdm(); window._orientPin = true; window.orientOpen(); };
         }
@@ -19467,7 +19477,7 @@ var qrcode = function() {
       }
       function scAct(a, id) {
         const lib = scnLib(), sc = lib.find(x => x.id === id);
-        if (a === 'new' || (a === 'edit' && sc)) { close(); scnEditor(a === 'new' ? null : id); const m = document.getElementById('modal-scn'), iv = setInterval(() => { if (m.classList.contains('hidden') || getComputedStyle(m).display === 'none') { clearInterval(iv); if (state.inHub) window.ihubOpen('sc'); } }, 500); return; }
+        if (a === 'new' || (a === 'edit' && sc)) { close(); scnEditor(a === 'new' ? null : id); const m = document.getElementById('modal-scn'), iv = setInterval(() => { if (m.classList.contains('hidden') || getComputedStyle(m).display === 'none') { clearInterval(iv); if (state.inHub) window.admGoSec('scn'); } }, 500); return; }
         if (a === 'fly' && sc) { close(); try { document.getElementById('admin').classList.add('hidden'); } catch (e) {} closeAllOverlays(); scnLaunch(sc); return; }
         if (a === 'pub' && sc) { sc.published = !sc.published; scnSave(lib); scnServerPush(sc); scnHubList(); scnAdmList(); }
         if (a === 'dup' && sc) { const c = JSON.parse(JSON.stringify(sc)), n = scnNew(); c.id = n.id; c.name = sc.name + ' (עותק)'; c.published = false; delete c.srv; delete c.gen; lib.unshift(c); scnSave(lib); scnServerPush(c); scnAdmList(); showToast('נוצר עותק כטיוטה'); }
@@ -19530,7 +19540,7 @@ var qrcode = function() {
         else if (a === 'close' && c) { c.closed = !c.closed; saveCourses(cs); render(); }
         else if (a === 'delc' && c) confirmDo('c' + c.id, btn, () => { saveCourses(cs.filter(x => x.id !== c.id)); LS.set('dji_sim_assign', pAssigns().filter(x => !(x.scope === 'course' && x.target === c.id))); selC = null; render(); });
       }
-      root.querySelectorAll('[data-ih]').forEach(b => b.onclick = () => { tab = b.dataset.ih; render(); if (tab === 'ov') pollLive(); });
+      root.querySelectorAll('[data-ih]').forEach(b => b.onclick = () => { if (b.dataset.ih === 'sc') { close(); window.admGoSec('scn'); return; } tab = b.dataset.ih; render(); if (tab === 'ov') pollLive(); });
       function close() { root.classList.remove('on'); clearTimeout(liveT); tip.style.display = 'none'; }
       $i('ih-close').onclick = close;
       document.addEventListener('keydown', e => { if (e.code === 'Escape' && root.classList.contains('on') && document.getElementById('modal-pilot').classList.contains('hidden')) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }, true);
