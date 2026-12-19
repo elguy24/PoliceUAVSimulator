@@ -1,0 +1,30 @@
+name: installer-upload
+# Publishes the Windows installer (download/PoliceUAVSimulator-Setup.exe, built by tools/build_installer.sh) as a
+# GitHub Release asset, the same way rc-apk.yml publishes the Android app: the installer has grown past GitHub's
+# 100 MB file limit (it now bundles a copy of adb for the RC Pro's fully automatic USB connection), so it is pushed
+# in parts to an installer-upload/* branch; this job joins them, checks the SHA-256, uploads to the "desktop-app"
+# release and deletes the branch.
+on:
+  push:
+    branches: ['installer-upload/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: join parts and verify
+        run: |
+          cat installer/PoliceUAVSimulator-Setup.exe.part* > PoliceUAVSimulator-Setup.exe
+          echo "$(cat installer/sha256)  PoliceUAVSimulator-Setup.exe" | sha256sum -c -
+      - name: upload to the desktop-app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view desktop-app >/dev/null 2>&1 || gh release create desktop-app --title "מתקין הסימולטור למחשב (Windows)" --notes "התקנה למחשב. הסימולטור עצמו מורד ומתעדכן באפליקציה." --target main
+          gh release upload desktop-app PoliceUAVSimulator-Setup.exe --clobber
+          if [ -f installer/notes.txt ]; then gh release edit desktop-app --notes "$(cat installer/notes.txt)"; fi
+      - name: delete the upload branch
+        if: always()
+        run: git push origin --delete "${GITHUB_REF_NAME}"

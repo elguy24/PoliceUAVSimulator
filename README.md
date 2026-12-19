@@ -2,7 +2,7 @@
 
 ## התקנה
 הורידו את קובץ ההתקנה והפעילו אותו:
-**[PoliceUAVSimulator-Setup.exe](https://github.com/elguy24/PoliceUAVSimulator/raw/main/download/PoliceUAVSimulator-Setup.exe)**
+**[PoliceUAVSimulator-Setup.exe](https://github.com/elguy24/PoliceUAVSimulator/releases/download/desktop-app/PoliceUAVSimulator-Setup.exe)**
 
 אם Windows מציג "Windows protected your PC": לחצו "More info" ואז "Run anyway".
 
