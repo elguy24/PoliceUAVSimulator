@@ -6264,7 +6264,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (M4L.tex[kind] = t);
     }
     function m4tLenses(body, C) {
-      const m30 = C && C.f === 'm30t', LM = m30 ? /^(glass|lensc)$/ : /^(glass|lensG)$/;   // M30T: zoom / IR / wide windows are 'glass' + 'lensc' in its CAD
+      const m30 = C && C.f === 'm30t', gen = C && !/^(m4t|m30t)$/.test(C.f), LM = m30 ? /^(glass|lensc)$/ : gen ? /^(glass|mglass)$/ : /^(glass|lensG)$/;   // M30T: zoom / IR / wide windows are 'glass' + 'lensc' in its CAD
       body.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), isl = [];
       const bb = new THREE.Box3(); body.traverse(o => { if (o.isMesh && o.material && /^(shell)$/.test([].concat(o.material)[0].name)) { if (!o.geometry.boundingBox) return; bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
       const BC = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3());
@@ -6306,14 +6306,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const big = hd.slice(0, 2).sort((a, b) => b.bc.x - a.bc.x);   // +x = viewer's left: zoom; -x: thermal
         if (big.length === 2) big[1].kind = 'ir';
       }
-      const ir = isl.find(i => i.kind === 'ir'); if (!ir) return;
-      const head = m30 ? [] : isl.filter(i => i.kind === 'glass' && i.bc.distanceTo(ir.bc) < 0.07 && Math.abs(i.bn.dot(ir.bn)) > 0.8).sort((a, b) => b.e.a - a.e.a);   // gimbal windows: 7x, wide, NIR (by area)
+      const ir = isl.find(i => i.kind === 'ir');   // Mavic 3 / M300 / M400 (generic): every window gets a glass lens face, no thermal marked
+      const head = m30 || !ir ? [] : isl.filter(i => i.kind === 'glass' && i.bc.distanceTo(ir.bc) < 0.07 && Math.abs(i.bn.dot(ir.bn)) > 0.8).sort((a, b) => b.e.a - a.e.a);   // gimbal windows: 7x, wide, NIR (by area)
       const mk = (host, cLoc, nLoc, r, kind) => {
         const mat = new THREE.MeshStandardMaterial({ map: m4LensTex(kind), roughness: kind === 'nir' ? 0.6 : kind === 'ir' ? 0.18 : 0.08, metalness: kind === 'ir' ? 0.15 : 0, transparent: false });
         if (kind !== 'nir' && typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');
         const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nLoc); d.position.copy(cLoc).addScaledVector(nLoc, r * 0.03); d.castShadow = false; d.userData.m4lens = 1; host.add(d); };
       isl.forEach(i => { const kind = i.kind === 'ir' ? 'ir' : head.length >= 3 && i === head[2] ? 'nir' : 'glass'; i.dd = i.sg > 0 ? i.e.dp : i.e.dm; mk(i.o, i.e.c.clone().addScaledVector(i.ln, i.dd), i.ln, i.e.r * (i.kind === 'ir' ? 0.98 : 0.9), kind); });
-      if (!m30 && head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
+      if (ir && !m30 && !gen && head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
         const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().addScaledVector(lat, 1.12);
         const toL = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(ir.o.matrixWorld).invert(), body.matrixWorld), nL = new THREE.Matrix3().getNormalMatrix(toL);
         const cL = pB.applyMatrix4(toL), nn = ir.bn.clone().applyMatrix3(nL).normalize();
@@ -6380,7 +6380,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const M4C = { gimbal: 0x6c6f73, ring: 0x2b2d30, nir: 0xe4e0c6 };   /* M4TPAINT0: body/arm/leg/battery keep the GLB colours (Guy rejected the light-grey paint) */
         const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
-      if (C.f === 'm4t' || C.f === 'm30t') try { m4tLenses(body, C); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
+      if (/^(m4t|m30t|m3e|m300|m400)$/.test(C.f)) try { m4tLenses(body, C); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
