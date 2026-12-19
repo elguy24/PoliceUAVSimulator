@@ -139,6 +139,8 @@
     Object.assign(DRONE_SPECS.m300, { optZoom: 23, zoomPx: 5184, thermW: 640 }); Object.assign(DRONE_SPECS.m400, { optZoom: 34, zoomPx: 7296, thermW: 1280 });
     Object.assign(DRONE_SPECS.m30, { optZoom: 16, zoomPx: 8000, thermW: 640 }); Object.assign(DRONE_SPECS.mavic3t, { optZoom: 7, zoomPx: 4000, thermW: 640 }); Object.assign(DRONE_SPECS.m4t, { optZoom: 7, zoomPx: 8192, thermW: 640, gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { optZoom: 20, zoomPx: 4000, thermW: 640 });
     Object.assign(DRONE_SPECS.m300, { gimbalYawRange: 320 }); Object.assign(DRONE_SPECS.m30, { gimbalYawRange: 90 }); Object.assign(DRONE_SPECS.mavic3t, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.avata2, { gimbalYawRange: 0 }); Object.assign(DRONE_SPECS.g3, { gimbalYawRange: 180 });
+    // IR temperature-measurement ranges, high / low gain (DJI specs): H20T -40~150 / -40~550, H30T -20~150 / 0~1600, M30T -20~150 / 0~500, Mavic 3T -20~150 / 0~500, M4T -20~150 / 0~550
+    Object.assign(DRONE_SPECS.m300, { irRange: { high: [-40, 150], low: [-40, 550] } }); Object.assign(DRONE_SPECS.m400, { irRange: { high: [-20, 150], low: [0, 1600] } }); Object.assign(DRONE_SPECS.m30, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.mavic3t, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.m4t, { irRange: { high: [-20, 150], low: [0, 550] } });
     Object.assign(DRONE_SPECS.evo4n, { optZoom: 1, zoomPx: 1920, thermW: 640, gimbalYawRange: 0 });   // Fusion 4N: no optical zoom (starlight 1920×1200, 1–8× digital)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
@@ -3401,7 +3403,8 @@
       const span = TH.gain === 'high' ? 8 / 120 : 25 / 120;
       TH.tLo = p1 / 255; TH.tHi = Math.max(p99 / 255, TH.tLo + span);
     }
-    function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && (DRONE_SPECS[state.droneId] || {}).m4x); }
+    function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
+    function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3'); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
       const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1)));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
@@ -3442,6 +3445,19 @@
       document.querySelector('.p2-reticle .x').style.display = state.centerPt ? '' : 'none';
       const on = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && DRONE_SPECS[state.droneId].osd === 'p2';
       document.getElementById('th-ui').classList.toggle('hidden', !on);
+      {   // Pilot 2 in IR: the camera-settings box becomes palette bar (min / max of the stretch), hottest / coldest point, temperature mode, FFC, storage
+        const sp = DRONE_SPECS[state.droneId], pi = on && !sp.autel; document.body.classList.toggle('p2ir-on', pi);
+        const ex = document.querySelector('.p2-expo:not(.p2-exir)'), xi = document.getElementById('p2-exir');
+        if (ex && xi) { ex.classList.toggle('hidden', pi); xi.classList.toggle('hidden', !pi); }
+        if (pi && xi) { const tT = v => v * 120 - 20, rg = (sp.irRange || { high: [-20, 150], low: [0, 550] })[TH.gain === 'high' ? 'high' : 'low'];
+          if (xi.dataset.pal !== TH.pal) { xi.dataset.pal = TH.pal; try { const c = document.getElementById('exir-c'), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 120, 0), stops = PALETTES[TH.pal][1];
+            stops.forEach((q, i) => Array.isArray(q) ? gr.addColorStop(q[0], q[1]) : gr.addColorStop(i / (stops.length - 1), q)); g.fillStyle = gr; g.fillRect(0, 0, 120, 8); c.title = PALETTES[TH.pal][0]; } catch (e) {} }
+          set('exir-lo', tT(TH.lo).toFixed(0)); set('exir-hi', tT(TH.hi).toFixed(0)); set('exir-mode', rg[0] + '~' + rg[1]);
+          if (TH.stats) { set('exir-max', TH.stats.max.toFixed(0)); set('exir-min', TH.stats.min.toFixed(0)); }
+          const fe = document.getElementById('exir-ffc'); fe.style.color = TH.freeze > 0 ? '#ffd43b' : '#fff';
+          const st = document.getElementById('ex-st'); if (st) set('exir-st', st.textContent);
+        }
+      }
       if (!on) return;
       if (TH._bar !== TH.pal) drawThBar();
       const toT = v => v * 120 - 20;
@@ -6173,11 +6189,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (M4L.tex[kind] = t);
     }
-    function m4tLenses(body) {
+    function m4tLenses(body, C) {
+      const m30 = C && C.f === 'm30t', LM = m30 ? /^(glass|lensc)$/ : /^(glass|lensG)$/;   // M30T: zoom / IR / wide windows are 'glass' + 'lensc' in its CAD
       body.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), isl = [];
       const bb = new THREE.Box3(); body.traverse(o => { if (o.isMesh && o.material && /^(shell)$/.test([].concat(o.material)[0].name)) { if (!o.geometry.boundingBox) return; bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
       const BC = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3());
-      body.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || !/^(glass|lensG)$/.test(o.material.name) || !o.geometry.index) return;
+      body.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || !LM.test(o.material.name) || !o.geometry.index) return;
         const G = o.geometry, Pp = G.attributes.position, Nn = G.attributes.normal, I = G.index; if (!Nn) return;
         let L = G.userData.m4isl;
         if (!L) {   // weld by position, union-find the triangles into islands
@@ -6210,14 +6227,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           isl.push({ o, e, sg, rb: e.r * rs, kind: o.material.name === 'lensG' ? 'ir' : 'glass', bc, bn: bn.multiplyScalar(sg), ln: e.n.clone().multiplyScalar(sg) }); });
       });
       isl.sort((a, b) => b.rb - a.rb); for (let i = isl.length - 1; i >= 0; i--) if (isl.slice(0, i).some(j => j.bc.distanceTo(isl[i].bc) < j.rb)) isl.splice(i, 1);   // one disc per window
+      if (m30) {   // M30T gimbal (DJI photos, from the front): LRF window top-left, wide (small) top-right, zoom (large) bottom-left, thermal bottom-right
+        const g = C.gim ? new THREE.Vector3(C.gim[0], C.gim[2], -C.gim[1]) : new THREE.Vector3(), hd = isl.filter(i => i.bc.distanceTo(g) < 0.1 && i.bn.z < -0.7).sort((a, b) => b.rb - a.rb);
+        const big = hd.slice(0, 2).sort((a, b) => b.bc.x - a.bc.x);   // +x = viewer's left: zoom; -x: thermal
+        if (big.length === 2) big[1].kind = 'ir';
+      }
       const ir = isl.find(i => i.kind === 'ir'); if (!ir) return;
-      const head = isl.filter(i => i.kind === 'glass' && i.bc.distanceTo(ir.bc) < 0.07 && Math.abs(i.bn.dot(ir.bn)) > 0.8).sort((a, b) => b.e.a - a.e.a);   // gimbal windows: 7x, wide, NIR (by area)
+      const head = m30 ? [] : isl.filter(i => i.kind === 'glass' && i.bc.distanceTo(ir.bc) < 0.07 && Math.abs(i.bn.dot(ir.bn)) > 0.8).sort((a, b) => b.e.a - a.e.a);   // gimbal windows: 7x, wide, NIR (by area)
       const mk = (host, cLoc, nLoc, r, kind) => {
         const mat = new THREE.MeshStandardMaterial({ map: m4LensTex(kind), roughness: kind === 'nir' ? 0.6 : kind === 'ir' ? 0.18 : 0.08, metalness: kind === 'ir' ? 0.15 : 0, transparent: false });
         if (kind !== 'nir' && typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');
         const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nLoc); d.position.copy(cLoc).addScaledVector(nLoc, r * 0.03); d.castShadow = false; d.userData.m4lens = 1; host.add(d); };
       isl.forEach(i => { const kind = i.kind === 'ir' ? 'ir' : head.length >= 3 && i === head[2] ? 'nir' : 'glass'; i.dd = i.sg > 0 ? i.e.dp : i.e.dm; mk(i.o, i.e.c.clone().addScaledVector(i.ln, i.dd), i.ln, i.e.r * (i.kind === 'ir' ? 0.98 : 0.9), kind); });
-      if (head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
+      if (!m30 && head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
         const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().addScaledVector(lat, 1.12);
         const toL = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(ir.o.matrixWorld).invert(), body.matrixWorld), nL = new THREE.Matrix3().getNormalMatrix(toL);
         const cL = pB.applyMatrix4(toL), nn = ir.bn.clone().applyMatrix3(nL).normalize();
@@ -6284,7 +6306,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const M4C = { shell: 0xa9acb0, trim: 0x9da0a4, batt: 0xa3a6aa, gimbal: 0x6c6f73, ring: 0x2b2d30, nir: 0xe4e0c6 };
         const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
-      if (C.f === 'm4t') try { m4tLenses(body); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
+      if (C.f === 'm4t' || C.f === 'm30t') try { m4tLenses(body, C); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
@@ -6298,6 +6320,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (fl) I.needsUpdate = true; });
         const done = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (done.has(m)) return; done.add(m);
           if (/^(shell|trim|outer|gimbal|carbon|motor)$/.test(m.name)) { m.color.setHex({ gimbal: 0x2a2c2f, outer: 0x3a3c3f, motor: 0x262729 }[m.name] || 0x56595d).convertSRGBToLinear(); m.roughness = m.name === 'outer' ? 0.38 : 0.55;   /* CAD names: 'outer' = the carbon arm tubes, 'carbon' = the body's top bands (body grey) */ m.metalness = 0.05; if ('clearcoat' in m) { m.clearcoat = 0.15; m.clearcoatRoughness = 0.5; } m.transparent = false; m.opacity = 1; m.side = THREE.DoubleSide; m.metalness = 0.0; m.envMapIntensity = 0.6; m.needsUpdate = true; if (m.name === 'outer') { m.color.setRGB(0.00857, 0.00913, 0.01033); m.roughness = 0.32; m.metalness = 0.2; if ('clearcoat' in m) { m.clearcoat = 0.6; m.clearcoatRoughness = 0; } m.envMapIntensity = 1; }   /* arms: the same carbon as the M400 / M300 arms (Guy) */ }
+          else if (m.name === 'mlrf') { m.color.setHex(0xc9ced6).convertSRGBToLinear(); m.metalness = 0.1; m.roughness = 0.22; if (typeof skyRefl === 'function') skyRefl(m, 0.08, 0.8, 'm30lrf'); m.needsUpdate = true; }   /* the laser-rangefinder window reads silver-white in DJI's photos (was dark: metal with no sky to reflect) */
           else if (m.name === 'metal') { m.color.setHex(0x2b2e33).convertSRGBToLinear(); m.metalness = 0.55; m.roughness = 0.45; m.needsUpdate = true; } }); });
         // the CAD export gave patches of the shell / trim / outer covers the camera's 'gimbal' material (the dark blotches on the nose and flanks): paint them in the body grey
         let shellM = null; body.traverse(o => { if (o.isMesh && o.material && o.material.name === 'shell') shellM = o.material; });
@@ -9929,8 +9952,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function buildLensTabs() {
       const s = DRONE_SPECS[state.droneId], el = document.getElementById('p2-lenstabs');
       const L = [['wide', 'WIDE']].concat(s.hasZoom ? [['zoom', 'ZOOM']] : [], s.hasThermal ? [['thermal', 'IR']] : []);
-      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${state.lens === k ? 'on' : ''}">‹ ${n}</button>`).join('') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
-      el.querySelectorAll('button[data-lens]').forEach(b => b.onclick = () => setLens(b.dataset.lens)); el.querySelectorAll('button[data-ns]').forEach(b => b.onclick = e => { e.stopPropagation(); nsToggle(); }); try { nsUi(); } catch (e) {}
+      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${state.lens === k ? 'on' : ''}">‹ ${n}</button>`).join('') + (sbsOk(s) && !s.m4x ? `<button data-sbs="1" class="${MX4.sbs ? 'on' : ''}" title="SBS: תרמי משמאל וזום מימין (Pilot 2)">◧ SBS</button>` : '') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
+      el.querySelectorAll('button[data-lens]').forEach(b => b.onclick = () => setLens(b.dataset.lens)); el.querySelectorAll('button[data-ns]').forEach(b => b.onclick = e => { e.stopPropagation(); nsToggle(); }); el.querySelectorAll('button[data-sbs]').forEach(b => b.onclick = e => { e.stopPropagation(); mx4Act('sbs'); buildLensTabs(); }); try { nsUi(); } catch (e) {}
     }
     // Avata 2: ONE mechanical axis (tilt, relative to the body, controllable range -85..+80). Yaw and roll are body-fixed;
     // the horizon is levelled electronically (HorizonSteady) in Normal/Sport, and not at all in Manual (acro).

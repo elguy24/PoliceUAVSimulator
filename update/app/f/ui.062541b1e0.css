@@ -194,10 +194,13 @@
     .p2-views button.on .vk { border-color: #05220f55; color: #052; }
     .p2-views button.on { background: #2fd27a; color: #052; }
     .p2-lens { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); border: 2px solid #2fd27a; color: #2fd27a; font-weight: 700; font-size: 20px; padding: 2px 16px; background: #0006; letter-spacing: .5px; }
-    body.sbs-on #p2-lens { left: calc(50% - 95px); } body.sbs-on #p2-lens2 { left: calc(50% + 105px); }
+    body.sbs-on #p2-lens { left: calc(50% - 140px); } body.sbs-on #p2-lens2 { left: calc(50% + 40px); }
     body.sbs-on #p2::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #000; pointer-events: none; }
     .p2-expo { position: absolute; right: 74px; top: 66px; background: #000a; border-radius: 10px; display: flex; gap: 16px; padding: 6px 14px; font-size: 15px; font-weight: 700; text-align: center; }
     .p2-expo small { display: block; color: #d1d5db; font-size: 13px; font-weight: 600; }
+    .p2-exir { align-items: center; direction: ltr; } .p2-exir .pal { display: grid; grid-template-columns: auto auto; gap: 2px 50px; font-size: 14px; } .p2-exir .pal canvas { grid-column: 1 / 3; grid-row: 2; width: 120px; height: 8px; border-radius: 2px; }
+    .p2-exir .mm { display: flex; flex-direction: column; font-size: 13px; text-align: left; } .p2-exir .mm i { font-style: normal; font-size: 10px; }
+    body.p2ir-on .th-bar { display: none; }
     .p2-rightcol { position: absolute; right: 12px; top: 120px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
     .p2-shutter { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: #0006; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .p2-shutter i { width: 46px; height: 46px; border-radius: 50%; background: #fff; transition: all .15s; }
