@@ -5701,7 +5701,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       showToast({ low: 'S1: קרן נמוכה (15°)', high: 'S1: קרן גבוהה (4° ממוקדת)', both: 'S1: שתי הקרניים (15° + 4°)' }[state.spotMode]); spotBeam();
     }
     (function () { const P = document.getElementById('spot-pick'); if (P) P.addEventListener('click', e => { const b = e.target.closest('button[data-sp]'); if (!b || b.disabled) return; e.stopPropagation(); const k = b.dataset.sp; spotPick(false); if (k === 'x') return; if (spotPadOk()) spotJobStart(k === 'none' ? null : k); }); const B = document.getElementById('btn-spotmount'); if (B) B.addEventListener('click', e => { e.stopPropagation(); spotPick(); }); })();
-    function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] !== false; }
+    function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] === true; }   /* NOPAYLOAD1: the drop kit is off until the pilot installs it */
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
       dsDirty = true;
@@ -14049,7 +14049,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       initAudio(); state.inHub = false; applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
-      { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setKit(id, true); setTimeout(() => showToast('המשימה דורשת מערכת הטלה — המערכת הותקנה'), 300); } }
+      { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
+      try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
       if (DROP_MISSIONS.includes(state.mission) && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('משימות ההטלה זמינות רק ב-Matrice 400 וב-Sentinel G3 — הרחפן הוחלף ל-Matrice 400'), 300); }
       selectDrone(id);
     }));

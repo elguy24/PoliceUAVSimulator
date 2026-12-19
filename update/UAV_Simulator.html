@@ -11452,7 +11452,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       showToast({ low: 'S1: קרן נמוכה (15°)', high: 'S1: קרן גבוהה (4° ממוקדת)', both: 'S1: שתי הקרניים (15° + 4°)' }[state.spotMode]); spotBeam();
     }
     (function () { const P = document.getElementById('spot-pick'); if (P) P.addEventListener('click', e => { const b = e.target.closest('button[data-sp]'); if (!b || b.disabled) return; e.stopPropagation(); const k = b.dataset.sp; spotPick(false); if (k === 'x') return; if (spotPadOk()) spotJobStart(k === 'none' ? null : k); }); const B = document.getElementById('btn-spotmount'); if (B) B.addEventListener('click', e => { e.stopPropagation(); spotPick(); }); })();
-    function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] !== false; }
+    function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] === true; }   /* NOPAYLOAD1: the drop kit is off until the pilot installs it */
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
       dsDirty = true;
@@ -19800,7 +19800,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       initAudio(); state.inHub = false; applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
-      { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setKit(id, true); setTimeout(() => showToast('המשימה דורשת מערכת הטלה — המערכת הותקנה'), 300); } }
+      { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
+      try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
       if (DROP_MISSIONS.includes(state.mission) && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('משימות ההטלה זמינות רק ב-Matrice 400 וב-Sentinel G3 — הרחפן הוחלף ל-Matrice 400'), 300); }
       selectDrone(id);
     }));
@@ -25101,7 +25102,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ותרחישים', ['free', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['אימוני הטסה', ['dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
+  const GROUPS = [['טיסה ותרחישים', ['free', 'tut', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['אימוני הטסה', ['dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['חיפוש וחילוץ', ['search', 'rescue', 'buoy', 'night']]];
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient') { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
@@ -25355,7 +25356,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #ax .back.bk2{top:auto;bottom:calc(var(--p)*34);left:auto;right:calc(var(--p)*56);width:calc(var(--p)*240);height:calc(var(--p)*64)}
 #ax-m .h2s{top:calc(var(--p)*500);font-size:calc(var(--p)*38)}#ax-m .h2s span{font-size:calc(var(--p)*32)}
 #ax-m .mgrid{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);display:grid;grid-template-columns:repeat(3,calc(var(--p)*230));gap:calc(var(--p)*14);z-index:3}
-#ax-m .mmap{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*580);display:grid;grid-template-columns:repeat(5,calc(var(--p)*138));gap:calc(var(--p)*10);z-index:3}
+#ax-m .mmap{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*580);display:grid;grid-auto-flow:column;grid-auto-columns:calc(var(--p)*128);gap:calc(var(--p)*9);z-index:3}
 #ax-m .mt{position:relative;height:calc(var(--p)*130);padding:calc(var(--p)*22);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
 #ax-m .mt>*{transform:skewX(8deg)}#ax-m .mt:hover{transform:skewX(-8deg) translateY(-4px)}
 #ax-m .mt.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}
