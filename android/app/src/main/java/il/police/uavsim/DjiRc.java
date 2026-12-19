@@ -4,6 +4,7 @@ import android.content.Context;
 import dji.sdk.keyvalue.key.DJIKeyInfo;
 import dji.sdk.keyvalue.key.KeyTools;
 import dji.sdk.keyvalue.key.RemoteControllerKey;
+import dji.sdk.keyvalue.value.remotecontroller.FiveDimensionPressedStatus;
 import dji.sdk.keyvalue.value.remotecontroller.RCFlightModeSwitch;
 import dji.v5.common.error.IDJIError;
 import dji.v5.common.register.DJISDKInitEvent;
@@ -27,6 +28,8 @@ public class DjiRc {
     RemoteControllerKey.KeyCustomButton3Down, RemoteControllerKey.KeyRCCustomButton4Down, RemoteControllerKey.KeyRCRightWheelButtonDown,
     RemoteControllerKey.KeyRCSwitchButtonDown, RemoteControllerKey.KeyRCPlaybackButtonDown };
   public static final String[] BUTTON_NAMES = { "C1", "C2", "צילום", "הקלטה", "RTH", "Pause", "C3", "C4", "לחיצת גלגלת", "Switch", "Playback" };
+  // 5D joystick (RC Pro Enterprise): one object key with 5 booleans, mapped onto bits 11-15 (not in BUTTONS[] above, which is all-Boolean keys)
+  public static final int BIT_5D_UP = 11, BIT_5D_DOWN = 12, BIT_5D_LEFT = 13, BIT_5D_RIGHT = 14, BIT_5D_PRESS = 15;
 
   public void start(Context ctx) {
     try {
@@ -58,6 +61,16 @@ public class DjiRc {
       for (int i = 0; i < BUTTONS.length; i++) { final int b = i;
         try { KeyManager.getInstance().listen(KeyTools.createKey(BUTTONS[i]), this, (o, n) -> { if (n != null) { if (n) bits |= (1 << b); else bits &= ~(1 << b); t = System.currentTimeMillis(); ok = true; } }); } catch (Throwable e) {}
       }
+      try {
+        KeyManager.getInstance().listen(KeyTools.createKey(RemoteControllerKey.KeyFiveDimensionPressedStatus), this, (o, n) -> {
+          if (n == null) return;
+          set5d(BIT_5D_UP, n.getUpwards()); set5d(BIT_5D_DOWN, n.getDownwards()); set5d(BIT_5D_LEFT, n.getLeftwards());
+          set5d(BIT_5D_RIGHT, n.getRightwards()); set5d(BIT_5D_PRESS, n.getMiddlePressed());
+          t = System.currentTimeMillis(); ok = true;
+        });
+      } catch (Throwable e) {}
     } catch (Throwable e) { status = "קריאת השלט נכשלה: " + e; }
   }
+
+  private void set5d(int bit, Boolean on) { if (on == null) return; if (on) bits |= (1 << bit); else bits &= ~(1 << bit); }
 }
