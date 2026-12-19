@@ -744,9 +744,16 @@
           vec3 d = normalize(vDir); float y = d.y; float day = 1.0 - uNight;
           vec3 col = mix(uHor, uTop, pow(clamp(y, 0.0, 1.0), 0.45));
           col = mix(col, mix(uHor, uGnd, 0.55), smoothstep(0.0, -0.1, y));
-          float sd = max(dot(d, normalize(uSun)), 0.0);
-          col += uSunCol * (pow(sd, 5.0) * 0.22 + pow(sd, 60.0) * 0.6) * day * (1.0 - uCloud * 0.55);
-          col += uSunCol * (smoothstep(0.9988, 0.9994, sd) * 22.0 + pow(sd, 400.0) * 3.0 + pow(sd, 24.0) * 0.35) * day * (1.0 - uCloud * 0.85);
+          float cs = dot(d, normalize(uSun)), sd = max(cs, 0.0), clr = 1.0 - uCloud * 0.7;
+          {   // sky colour depends on the angle to the sun: deep blue at 90 deg from it, paler near it; low sun: Earth's shadow + Belt of Venus opposite the sun
+            float upY = smoothstep(0.0, 0.45, y), lowSun = 1.0 - smoothstep(0.02, 0.3, uSun.y), anti = smoothstep(0.1, -0.7, cs);
+            col = mix(col, col * vec3(0.78, 0.88, 1.06), (1.0 - cs * cs) * upY * day * clr * 0.55);
+            col += vec3(0.95, 0.55, 0.6) * 0.16 * lowSun * day * clr * anti * smoothstep(0.03, 0.1, y) * (1.0 - smoothstep(0.12, 0.32, y));
+            col = mix(col, col * vec3(0.62, 0.68, 0.86), lowSun * day * clr * anti * (1.0 - smoothstep(0.0, 0.06, y)) * step(0.0, y));
+            col = mix(col, uHor * 1.08, exp(-max(y, 0.0) * 28.0) * 0.35 * day);   // thin bright haze right on the horizon
+          }
+          col += uSunCol * (pow(sd, 5.0) * 0.18 + pow(sd, 60.0) * 0.5) * day * (1.0 - uCloud * 0.55);
+          col += uSunCol * (smoothstep(0.99955, 0.99972, sd) * 26.0 + pow(sd, 1600.0) * 2.0 + pow(sd, 200.0) * 0.8 + pow(sd, 24.0) * 0.3) * day * (1.0 - uCloud * 0.85);
           {
             vec3 mn = normalize(uMoon); float md = dot(d, mn);
             vec3 mb = normalize(cross(mn, vec3(0.0, 1.0, 0.0)) + vec3(1e-4)); vec3 mt = cross(mn, mb);
@@ -1034,22 +1041,37 @@
       greenLight: new THREE.MeshStandardMaterial({ color: lin(0x9ae6a0), emissive: lin(0x3dff6a), emissiveIntensity: 0, roughness: 0.3 }),
       pole: new THREE.MeshStandardMaterial({ color: lin(0x5b6168), roughness: 0.5, metalness: 0.6 }),
       water: new THREE.MeshPhysicalMaterial({
-        color: lin(0x155468), roughness: 0.03, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02,
+        color: lin(0x0c3644), roughness: 0.03, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02,
         normalMap: TX.waterN, normalScale: new THREE.Vector2(0.45, 0.45), clearcoatNormalMap: TX.waterN2, clearcoatNormalScale: new THREE.Vector2(0.3, 0.3),
-        transparent: true, opacity: 0.9, envMapIntensity: 2.0
+        transparent: true, opacity: 0.9, envMapIntensity: 0.25   // the sky reflection is computed in the shader (below), so it also works with the sky light turned off
       })
     };
     { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
     const WFOAM = { value: 1 };
     FM.water.onBeforeCompile = sh => {
       sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM;
+      sh.uniforms.uSkT = skyU.uTop; sh.uniforms.uSkH = skyU.uHor; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight; sh.uniforms.uSkK = skyU.uCloud;
       // aDep = water depth (m) at each vertex: turquoise, see-through shallows over the bed, darker deep water, a broken foam line at the shore
-      sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float wv = sin(position.x * 0.35 + uWT * 1.3) * cos(position.z * 0.29 + uWT * 1.1) + 0.5 * sin(position.x * 0.9 - position.z * 0.7 + uWT * 2.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz;');
-      sh.fragmentShader = 'uniform float uWT; uniform float uFL;\nvarying float vDep;\nvarying vec2 vWXZ;\n' + sh.fragmentShader
+      sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float wv = sin(position.x * 0.35 + uWT * 1.3) * cos(position.z * 0.29 + uWT * 1.1) + 0.5 * sin(position.x * 0.9 - position.z * 0.7 + uWT * 2.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float wd = smoothstep(0.0, 4.0, vDep);
-          diffuseColor.rgb = mix(vec3(0.16, 0.36, 0.33), diffuseColor.rgb * vec3(0.8, 0.9, 1.0), wd);
-          diffuseColor.a *= mix(0.42, 1.0, smoothstep(0.0, 2.2, vDep));`)
+          diffuseColor.rgb = mix(vec3(0.12, 0.27, 0.24), diffuseColor.rgb, wd);
+          diffuseColor.a = mix(0.42, 0.985, smoothstep(0.0, 3.0, vDep));`)   // deep water hides the bottom
+        .replace('#include <tonemapping_fragment>', `{
+            // sky reflection (Fresnel): looking down you see into the water, towards the horizon it turns into a mirror of the sky
+            vec3 Nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz), Vw = normalize(cameraPosition - vWP);
+            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), Fr = 0.02 + 0.98 * pow(1.0 - cT, 5.0);
+            vec3 R = reflect(-Vw, Nw); R.y = abs(R.y);
+            vec3 skyR = mix(uSkH, uSkT, pow(R.y, 0.45));
+            float sdR = max(dot(R, normalize(uSkS)), 0.0);
+            skyR += uSkC * (pow(sdR, 6.0) * 0.25 + pow(sdR, 40.0) * 0.5) * (1.0 - uSkN) * (1.0 - uSkK * 0.6);
+            skyR = mix(skyR, mix(uSkH, vec3(dot(uSkH, vec3(0.33))), 0.4), uSkK * 0.5);   // overcast: a duller, greyer reflection
+            float wdR = smoothstep(0.3, 2.0, vDep);   // the shallows keep showing the bottom
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, skyR, Fr * mix(0.55, 1.0, wdR));
+            gl_FragColor.a = mix(gl_FragColor.a, 1.0, Fr * wdR);
+          }
+          #include <tonemapping_fragment>`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           float fn = texture2D(normalMap, vWXZ * 0.21 + vec2(uWT * 0.013, -uWT * 0.009)).r * 0.6 + texture2D(normalMap, vWXZ * 0.53 - vec2(uWT * 0.02, uWT * 0.011)).g * 0.4;
           float band = 1.0 - smoothstep(0.0, 0.32 + 0.12 * sin(uWT * 0.9 + vWXZ.x * 0.07), vDep);
@@ -1057,7 +1079,7 @@
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.9, 0.9) * uFL, foam * 0.8);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
-    FM.water.customProgramCacheKey = () => 'water-v2';
+    FM.water.customProgramCacheKey = () => 'water-v3';
     function waterDepth(g, ox, oz, level) {   // per-vertex depth attribute for FM.water meshes
       const P = g.attributes.position, d = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) d[i] = level - rawHeight(P.getX(i) + ox, P.getZ(i) + oz);
@@ -3065,6 +3087,7 @@
     }
 
     const VT = { t: 0 };
+    const SHR = { r: 95 };   // current sun-shadow half-size (m): the graphics setting near the ground, up to 1.5x of it from 70 m up (2048+ shadow maps only)
     const _focus = new THREE.Vector3(), _sfD = new THREE.Vector3(), _sfX = new THREE.Vector3(), _sfY = new THREE.Vector3(), _sfZ = new THREE.Vector3();
     function updateVisuals(dt) {
       const ws = Math.hypot(envWind.x, envWind.z);
@@ -3081,6 +3104,8 @@
         const a = Math.round(_focus.dot(_sfX) / tx) * tx, b = Math.round(_focus.dot(_sfY) / tx) * tx, c = _focus.dot(_sfZ);
         sun.target.position.set(0, 0, 0).addScaledVector(_sfX, a).addScaledVector(_sfY, b).addScaledVector(_sfZ, c); }
       sun.position.copy(sun.target.position).addScaledVector(curSunDir, 320);
+      { const base = +gfx.sdist || 95, want = state.inHub || +gfx.shadow < 2048 ? base : base * THREE.MathUtils.clamp(1 + ((state.agl || 0) - 20) / 100, 1, 1.5);
+        if (Math.abs(want - SHR.r) > base * 0.08 || (want === base && SHR.r !== base)) { SHR.r = want; const c = sun.shadow.camera; c.left = c.bottom = -want; c.right = c.top = want; c.updateProjectionMatrix(); } }
       if (windsocks.length) {
         if (ws > 0.12) { let d = Math.atan2(-envWind.z, envWind.x) - windsockAng; d = Math.atan2(Math.sin(d), Math.cos(d)); windsockAng += d * (1 - Math.exp(-4 * dt)); }
         const droop = -(1 - Math.min(1, ws / 7)) * 1.25 + Math.sin(VT.t * 6) * 0.04 * Math.min(1, ws / 5);
@@ -3788,7 +3813,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function mixStep(o, mixer, dt, g, full = 0) {
       const d = g ? hyp(g.position.x - craft.pos.x, g.position.z - craft.pos.z) : 0, step = d < full ? 0 : d > 260 ? 0.2 : d > 130 ? 0.1 : d > 70 ? 0.066 : d > 30 ? 0.033 : 0;   // PERF: finer distance steps (crowds)
       // PERF: skinned characters outside the sun-shadow range stop casting (they were re-skinned in the shadow pass although the map can't show them)
-      if (g) { const sh = d < (+gfx.sdist || 95) + 15; if (g._csh !== sh) { g._csh = sh; g.traverse(m => { if (m.isMesh) { if (m.userData.cs0 === undefined) m.userData.cs0 = m.castShadow; m.castShadow = m.userData.cs0 && sh; } }); } }
+      if (g) { const sh = d < SHR.r + 15; if (g._csh !== sh) { g._csh = sh; g.traverse(m => { if (m.isMesh) { if (m.userData.cs0 === undefined) m.userData.cs0 = m.castShadow; m.castShadow = m.userData.cs0 && sh; } }); } }
       o._ma = (o._ma || 0) + dt; if (o._ma < step) return; mixer.update(o._ma); o._ma = 0;
     }
     function animAnq(mv, dt) {
@@ -6761,7 +6786,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const sh = +gfx.shadow;
       renderer.shadowMap.enabled = sh > 0; sun.castShadow = sh > 0;
       if (sh > 0 && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-      const sd = +gfx.sdist; Object.assign(sun.shadow.camera, { left: -sd, right: sd, top: sd, bottom: -sd }); sun.shadow.camera.updateProjectionMatrix();
+      const sd = +gfx.sdist; SHR.r = sd; Object.assign(sun.shadow.camera, { left: -sd, right: sd, top: sd, bottom: -sd }); sun.shadow.camera.updateProjectionMatrix();
       camera.far = 2600 * Math.max(0.6, gfx.view); camera.updateProjectionMatrix();
       if (envRT) scene.environment = gfx.env ? envRT.texture : null; droneEnv();
       { const nv = gfx.env ? 0 : 0.3; hemi.intensity += nv - hemiEnvAdd; hemiEnvAdd = nv; }   // no IBL ambient: the hemisphere light makes up for it
