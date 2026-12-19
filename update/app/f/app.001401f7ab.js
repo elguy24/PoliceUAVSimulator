@@ -6220,7 +6220,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       avata2: { f: 'avata', prop: 'avata', R: 0.034, motors: [[-0.0572, 0.045, 0.029], [0.0603, 0.045, 0.029], [-0.0572, -0.045, 0.029], [0.0603, -0.045, 0.029]], gim: [0, 0.076, 0.043] },
       fc100: { bea: [0, 0.205, 0.275], aux: [0.28, 0.09, 0.1], leds: { f: [0.90, 0.80, -0.10], r: [0.894, -0.982, -0.10] }, f: 'fc100', prop: 'fc100', R: 0.8, coax: true, motors: [[0.834, -0.915, -0.133], [0.824, -0.903, 0.129], [0.834, 0.737, -0.135], [0.823, 0.727, 0.13], [-0.834, -0.915, -0.135], [-0.824, -0.903, 0.13], [-0.835, 0.738, -0.134], [-0.823, 0.727, 0.13]], gim: [0, 0.3, 0] },
       g3: { aux: [0.085, 0.203, 0.04], leds: { f: [0.419, 0.419, 0.318], r: [0.419, -0.419, 0.318] }, f: 'g3', prop: 'g3', R: 0.368, skin: true, motors: [[-0.4, 0.4, 0.37], [0.4, 0.4, 0.37], [-0.4, -0.4, 0.37], [0.4, -0.4, 0.37]], gim: [0, 0.160, 0.216], kit: [0, -0.021, 0.2036] },   // G3 v6 CAD from Guy's photos (drones/g3/cad_v6): motors on the measured 0.8 m square, NextVision Raptor under the nose
-      mavic3t: { aux: [0.045, 0.0295, 0], leds: { f: [0.1605, 0.1095, 0.0325], r: [0.1275, -0.1555, 0.0265] }, f: 'm3e', prop: 'm3e', R: 0.12, motors: [[-0.1605, 0.098, 0.0635], [0.1605, 0.098, 0.0635], [-0.1275, -0.144, 0.0585], [0.1275, -0.144, 0.0585]], gim: [0, 0.12, 0.056] },
+      mavic3t: { bea: [0, -0.0575, 0.1035], aux: [0.045, 0.0295, 0], leds: { f: [0.1605, 0.1095, 0.0325], r: [0.1275, -0.1555, 0.0265] }, f: 'm3e', prop: 'm3e', R: 0.12, motors: [[-0.1605, 0.098, 0.0635], [0.1605, 0.098, 0.0635], [-0.1275, -0.144, 0.0585], [0.1275, -0.144, 0.0585]], gim: [0, 0.12, 0.056] },
       evo4n: { bea: [0, 0.050, 0.1315], aux: [-0.0554, 0.022, 0.0062], leds: { f: [0.1868, 0.1057, 0.0525], r: [0.1837, -0.1814, 0.0205] }, f: 'evo4n', prop: 'evo4n', R: 0.1397, motors: [[-0.186, 0.105, 0.0965], [0.186, 0.105, 0.0965], [-0.179, -0.178, 0.0625], [0.179, -0.178, 0.0625]], gim: [0, 0.092, 0.056], evg: [0, 0.092, 0.056] },   // Autel EVO Max 4N v4: body = Thingiverse thing:7360352 by Dima-Lozbin (CC-BY-SA 4.0) at 1:1; battery, arms, legs, motors, props, Fusion 4N gimbal added from Autel photos (drones/evomax4n)
       m4t: { aux: [-0.0346, 0.0335, 0], auxMe: 0.3, leds: { f: [0.1886, 0.1238, 0.048], r: [0.1666, -0.1737, 0.046] }, f: 'm4t', prop: 'm4t', R: 0.137, motors: [[-0.1797, 0.115, 0.077], [0.1797, 0.115, 0.077], [-0.1572, -0.1643, 0.0684], [0.1572, -0.1643, 0.0684]], gim: [0, 0.12, 0.053] },   // DJI M4T STEP (M4T_v2.stp) via cad/m4t; points measured in Blender
     };
@@ -6387,7 +6387,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const M4C = { gimbal: 0x44474a, ring: 0x2b2d30, nir: 0xe4e0c6 };   /* M4TPAINT0: body/arm/leg/battery keep the GLB colours (Guy rejected the light-grey paint) */
         const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
-      if (/^(m4t|m30t|m3e|m300|m400)$/.test(C.f)) try { m4tLenses(body, C); } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
+      if (/^(m4t|m30t|m300|m400)$/.test(C.f)) try { m4tLenses(body, C);   /* M3ERESTORE1: the Mavic 3T keeps its CAD windows (Guy: back to the good version) */ } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
@@ -6414,6 +6414,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const at = dir > 0 ? P(q) : P([(sx.a++ % 2 ? 1 : -1) * q[2], q[0], q[1]]);
           me.position.copy(at).y += dir * 0.002; if (C.auxMe && dir < 0) { me.scale.set(C.auxMe, 0.25, C.auxMe); me.position.y = at.y - 0.0013 * k; }  /* M4TLED2: the live aux LED chip is the small centre of the belly lamp */ L.glow.position.copy(at).y += dir * 0.03 * k;
           if (dir < 0 && C.R) { const auxGlowR = Math.max(0.06, 0.55 * C.R) * k; L.glow.scale.setScalar(auxGlowR); L.glow.userData.base = auxGlowR; }
+          if (dir > 0 && C.f === 'm3e') { let lm = null; body.traverse(o => { if (o.isMesh && o.material && o.material.name === 'mlamp') lm = o; }); if (lm) { const em = lm.material.clone(); em.emissive = new THREE.Color(0); em.emissiveIntensity = 4; lm.material = em; L.em = em; me.visible = false; } }   /* M3ERESTORE1: the Mavic 3T beacon is its own top lamp window */
           (dir > 0 ? kept.b : kept.a).push(L);
         });
         beaconParts.length = 0; auxParts.length = 0; beaconParts.push(...kept.b); auxParts.push(...kept.a);
@@ -6514,7 +6515,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else setL(L, 0x22ff55, state.armed ? ((t * 2) % 1) < 0.5 : dbl);   /* P/N with GNSS: slow green */
       });
       const bOn = !state.stealth && state.beacon && spec.hasBeacon && (((t * 0.9) % 1) < 0.05 || (((t * 0.9) % 1) > 0.14 && ((t * 0.9) % 1) < 0.19));
-      beaconParts.forEach(b => { b.mat.color.setHex(bOn ? 0xffffff : 0x444444); b.glow.visible = bOn; b.glow.scale.setScalar(b.glow.userData.base * Math.min(1 + dist / 6, 40)); });
+      beaconParts.forEach(b => { b.em && b.em.emissive.setHex(bOn ? 0xffffff : 0x000000); b.mat.color.setHex(bOn ? 0xffffff : 0x444444); b.glow.visible = bOn; b.glow.scale.setScalar(b.glow.userData.base * Math.min(1 + dist / 6, 40)); });
       // DJI auxiliary bottom light: AUTO turns on in low light during take-off / landing (below ~5 m) — ON / OFF manual
       const agl = craft.pos.y - spec.groundClearance - terrainHeight(craft.pos.x, craft.pos.z);
       const dark = sunElev < 0.12 || state.weather === 'storm' || state.weather === 'fog';
