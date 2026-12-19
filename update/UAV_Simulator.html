@@ -7312,12 +7312,31 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     }
 
     // ---------- Vehicles (instanced: paint / glass / dark trim+tyres / lights / alloy) — real side profiles, wheel arches, tumblehome, glazing ----------
+    const SKYR = { value: 1 };   // strength of the shader sky reflection: full without the sky environment map, a light touch on top of it
+    function skyRefl(m, F0, K, tag) {
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, { uSkT: skyU.uTop, uSkH: skyU.uHor, uSkS: skyU.uSun, uSkC: skyU.uSunCol, uSkN: skyU.uNight, uSkK: skyU.uCloud, uSRk: SKYR });
+        sh.fragmentShader = 'uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK, uSRk;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `{
+            vec3 Vw = normalize((vec4(normalize(vViewPosition), 0.0) * viewMatrix).xyz), Nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), Fr = ${F0.toFixed(3)} + ${(1 - F0).toFixed(3)} * pow(1.0 - cT, 5.0);
+            vec3 R = reflect(-Vw, Nw);
+            vec3 sk = R.y >= 0.0 ? mix(uSkH, uSkT, pow(R.y, 0.45)) : mix(uSkH * 0.8, uSkH * 0.3, smoothstep(0.0, -0.3, R.y));   // below the horizon it mirrors the (darker) ground
+            sk = mix(sk, vec3(dot(sk, vec3(0.33))), uSkK * 0.4);
+            sk += uSkC * pow(max(dot(R, normalize(uSkS)), 0.0), 300.0) * 4.0 * (1.0 - uSkN) * (1.0 - uSkK * 0.85);   // sun glint
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, sk, clamp(Fr * ${K.toFixed(2)} * uSRk, 0.0, 1.0));
+          }
+          #include <tonemapping_fragment>`);
+      };
+      m.customProgramCacheKey = () => 'skyr-' + tag;
+      return m;
+    }
+    skyRefl(FM.darkGlass, 0.1, 1.0, 'glass');
     const carMats = {
-      paint: new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05 }),
+      paint: skyRefl(new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05 }), 0.05, 0.75, 'paint'),
       glass: FM.darkGlass,
       dark: new THREE.MeshStandardMaterial({ color: lin(0x161719), roughness: 0.8, metalness: 0.1 }),
       light: new THREE.MeshBasicMaterial({ vertexColors: true }),
-      rim: new THREE.MeshStandardMaterial({ color: lin(0xb9bec4), roughness: 0.28, metalness: 0.9, envMapIntensity: 1.3 }),
+      rim: skyRefl(new THREE.MeshStandardMaterial({ color: lin(0xb9bec4), roughness: 0.28, metalness: 0.9, envMapIntensity: 1.3 }), 0.45, 0.6, 'rim'),
       grey: new THREE.MeshStandardMaterial({ color: lin(0x3c3f43), roughness: 0.78, metalness: 0.05 }),
       livery: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1 })
     };
@@ -9187,7 +9206,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
     const movers = [], moverGroup = new THREE.Group(); scene.add(moverGroup);
     const CARP = {};
     function carMesh(kind, color) {
-      const parts = CARP[kind] || (CARP[kind] = carParts(kind)), g = new THREE.Group(), paint = carMats.paint.clone(); paint.color = lin(color);
+      const parts = CARP[kind] || (CARP[kind] = carParts(kind)), g = new THREE.Group(), paint = skyRefl(carMats.paint.clone(), 0.05, 0.75, 'paint'); paint.color = lin(color);
       plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, plateMat); m.applyMatrix4(p.m); g.add(m); if (p.num) g.userData.plate = p.num; });
       for (const cat in parts) { const m = new THREE.Mesh(parts[cat], cat === 'paint' ? paint : carMats[cat]); m.castShadow = cat !== 'light'; g.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 1.0, cat, hotJit: Math.random() * 12 }); }
       return g;
@@ -9544,13 +9563,27 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       camel: () => ({ default: furMat([0xb08a5c, 0xa47e52, 0xc29a6a][Math.random() * 3 | 0], { s: 5, mot: 0.25, legY: -9 }) }),
       dog: () => ({ Dog: furMat([0xc89a5a, 0x1e1c1b, 0x6a4a30, 0xd9cfbd, 0x8a6a48][Math.random() * 5 | 0], { s: 5, mot: 0.3 }) })
     };
+    function smoothFacets(geo, creaseDeg = 52) {   // per-vertex normals averaged over the faces that share the position, unless the faces meet at a hard crease
+      const P = geo.attributes.position, ix = geo.index; if (!P) return; if (!geo.attributes.normal) geo.computeVertexNormals(); const N = geo.attributes.normal;
+      const nt = (ix ? ix.count : P.count) / 3, fn = new Float32Array(nt * 3), cs = Math.cos(creaseDeg * Math.PI / 180), q = 1e4, map = new Map(), key = i => Math.round(P.getX(i) * q) + ',' + Math.round(P.getY(i) * q) + ',' + Math.round(P.getZ(i) * q);
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), vi = t => ix ? [ix.getX(t * 3), ix.getX(t * 3 + 1), ix.getX(t * 3 + 2)] : [t * 3, t * 3 + 1, t * 3 + 2];
+      for (let t = 0; t < nt; t++) { const [i0, i1, i2] = vi(t); a.fromBufferAttribute(P, i0); b.fromBufferAttribute(P, i1).sub(a); c.fromBufferAttribute(P, i2).sub(a); b.cross(c); fn[t * 3] = b.x; fn[t * 3 + 1] = b.y; fn[t * 3 + 2] = b.z;
+        [i0, i1, i2].forEach(i => { const k = key(i); let l = map.get(k); if (!l) map.set(k, l = []); if (!l.includes(t)) l.push(t); }); }
+      const out = new Float32Array(N.count * 3), own = new THREE.Vector3(), f = new THREE.Vector3(), sum = new THREE.Vector3();
+      for (let i = 0; i < N.count; i++) {
+        own.fromBufferAttribute(N, i).normalize(); sum.set(0, 0, 0);
+        for (const t of map.get(key(i)) || []) { f.set(fn[t * 3], fn[t * 3 + 1], fn[t * 3 + 2]); const l = f.length(); if (l > 1e-12 && f.dot(own) / l >= cs) sum.add(f); }
+        if (sum.lengthSq() < 1e-20) sum.copy(own); sum.normalize(); out[i * 3] = sum.x; out[i * 3 + 1] = sum.y; out[i * 3 + 2] = sum.z;
+      }
+      geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+    }
     function anqLoad() {
       if (ANQ.st || !THREE.GLTFLoader) return; ANQ.st = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       new Promise((ok, no) => { if (window.ANIMAL_GLB) return ok(); const sc = document.createElement('script'); sc.src = 'animals.js'; sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
       .then(() => Promise.all(Object.keys(window.ANIMAL_GLB).map(k => new Promise((ok, no) => L.parse(b64(window.ANIMAL_GLB[k]), '', g => {
-        g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; [].concat(o.material).forEach(m => { m.opacity = 1; m.transparent = false; m.alphaTest = 0; m.roughness = 0.85; m.metalness = 0; }); } }); g.scene.updateMatrixWorld(true);
+        g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; try { smoothFacets(o.geometry); } catch (e) {} [].concat(o.material).forEach(m => { m.opacity = 1; m.transparent = false; m.alphaTest = 0; m.roughness = 0.85; m.metalness = 0; m.flatShading = false; m.needsUpdate = true; }); } }); g.scene.updateMatrixWorld(true);
         const clips = {};
         g.animations.forEach(c => { const n = c.name.split('|').pop().toLowerCase().replace(/^goat_/, '').replace(/[.\d]+$/, ''); if (n === 'idle') clips.idle = c; else if (n === 'walk' || n === 'walking' || (k === 'sheep' && n.includes('action'))) clips.walk = c; else if (n === 'run') clips.run = c; else if (n === 'pecking') clips.peck = c; });
         ANQ.src[k] = { scene: g.scene, clips, k: ANQ.S[k][0], lift: ANQ.S[k][1] }; ok(); }, no)))))
@@ -10056,6 +10089,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           mv.g.rotation.x = Math.atan2(hF - hB, 2.8) + THREE.MathUtils.clamp(mv.acc, -7, 3) * 0.006;
           mv.g.rotation.z = Math.atan2(hR - hL, 1.6) - THREE.MathUtils.clamp(mv.cur * mv.yr, -6, 6) * 0.007;
           p.y = Math.max(p.y, (hF + hB) / 2);
+        } else if (mv.animal) {
+          const hl = THREE.MathUtils.clamp((mv.size || 1) * 0.45, 0.2, 1.3), fy = mv.g.rotation.y, fx = -Math.sin(fy), fz = -Math.cos(fy);
+          const hF = terrainHeight(x + fx * hl, z + fz * hl), hB = terrainHeight(x - fx * hl, z - fz * hl), tp = THREE.MathUtils.clamp(Math.atan2(hF - hB, 2 * hl) * 0.85, -0.45, 0.45);
+          mv.g.rotation.order = 'YXZ'; mv.g.rotation.x += (tp - mv.g.rotation.x) * Math.min(1, dt * 6);
         }
         if (mv.kind === 'person' && mv.hum) {
           const cd = (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2, H = mv.hum;
@@ -12561,7 +12598,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (sh > 0 && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       const sd = +gfx.sdist; SHR.r = sd; Object.assign(sun.shadow.camera, { left: -sd, right: sd, top: sd, bottom: -sd }); sun.shadow.camera.updateProjectionMatrix();
       camera.far = 2600 * Math.max(0.6, gfx.view); camera.updateProjectionMatrix();
-      if (envRT) scene.environment = gfx.env ? envRT.texture : null; droneEnv();
+      if (envRT) scene.environment = gfx.env ? envRT.texture : null; SKYR.value = gfx.env && envRT ? 0.3 : 1; droneEnv();
       { const nv = gfx.env ? 0 : 0.3; hemi.intensity += nv - hemiEnvAdd; hemiEnvAdd = nv; }   // no IBL ambient: the hemisphere light makes up for it
       if (typeof aoGroup !== 'undefined') aoGroup.visible = gfx.ao;
       document.getElementById('fps').classList.toggle('hidden', !gfx.fps);
