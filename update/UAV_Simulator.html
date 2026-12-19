@@ -5545,10 +5545,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     </div>
   </div>
 
+  <style id="admmenu1">button[data-act="cfgexp"],button[data-act="cfgimp"],button[data-act="errrep"],button[data-act="phone"],button[data-act="watch"]{display:none!important}</style>
   <div id="admin" class="fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-sm hidden overflow-y-auto p-3 sm:p-6 text-sm">
     <div class="adm-wrap mx-auto">
       <div class="adm-head"><span class="adm-ico" style="--ic:#38bdf8"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/></svg></span><div class="flex-1 min-w-0"><h2 class="text-lg font-extrabold leading-6">דשבורד מנהל</h2><div class="text-[11px] text-slate-400">בקרת מדריך · לחיצה על כותרת פותחת או סוגרת</div></div><span id="adm-live" class="px-3 py-1.5 rounded-xl bg-slate-800 font-mono text-xs" dir="ltr"></span><button id="adm-close" class="adm-btn go">חזרה לסימולטור (Esc)</button></div>
       <div class="adm-tools"><button type="button" class="adm-btn" data-secall="1">פתח הכל</button><button type="button" class="adm-btn" data-secall="0">סגור הכל</button></div>
+      <div id="adm-px" class="adm-card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.85);border:1px solid #1e293b"><b style="font-size:12px;color:#94a3b8;margin-inline-end:4px">כלים למנהל:</b><!-- ADMMENU1: admin-only items moved here from the ☰ menu --><button type="button" class="adm-btn" data-admpx="cfgexp">💾 ייצוא הגדרות לקובץ</button><button type="button" class="adm-btn" data-admpx="cfgimp">📂 ייבוא הגדרות מקובץ</button><button type="button" class="adm-btn" data-admpx="errrep">🐞 דוח תקלות (הורדת קובץ)</button><button type="button" class="adm-btn" data-admpx="phone">📱 שליטה מהטלפון</button><button type="button" class="adm-btn" data-admpx="watch">👁 צפייה ושליטה במטיסים (מדריך)</button></div>
       <details class="adm-sec" data-sec="emg" open>
         <summary><span class="adm-ico" style="--ic:#fb7185"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="adm-st"><b>מצבי חירום</b><small>הפעלה מיידית לחניך · מנוע לכשל · השהיה</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="adm-body space-y-2">
@@ -9543,7 +9545,7 @@ window.GUN_SFX={"ak_n": ["SUQzBAAAAAABf1RYWFgAAAEbAAADY29tbWVudABBSy00NywgcmlmbG
         const a = g.userData.actor, pose = a ? a.pose : '', rif = a && a.rifleG, sp = H.v;
         let q = sp > 2.4 ? (rif ? 'rRun' : 'run') : sp > 0.25 ? (rif ? (pose === 'aim' ? 'rWalk' : 'rWalk') : 'walk') : (rif ? 'rIdle' : 'idle');
         if (pose === 'aim') q = sp > 0.25 ? 'rWalk' : (rif && rif.userData.kick > 0.05 ? 'rFire' : 'rAim');
-        else if (pose === 'crouch') q = rif ? 'cAim' : 'crouch'; else if (pose === 'shout') q = 'cheer'; else if (pose === 'throw') q = 'throw'; else if (pose === 'look') q = 'look';
+        else if (pose === 'crouch') q = rif ? 'cAim' : 'crouch'; else if (pose === 'shout') q = 'cheer'; else if (pose === 'wave') q = 'wave'; else if (pose === 'throw') q = 'throw'; else if (pose === 'look') q = 'look';
         else if (a && a.bagG && sp > 0.25) q = 'carry';
         if (!H.A[q]) q = sp > 0.25 ? 'walk' : 'idle';
         if (q !== H.cur) { const from = H.A[H.cur], to = H.A[q]; to.reset().setEffectiveWeight(1).play(); if (from) to.crossFadeFrom(from, 0.3, false); H.cur = q; }
@@ -17273,12 +17275,45 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let t = Math.random(); (R.fx = R.fx || []).push(dt => { t += dt; const on = (t * 1.6) % 1 < 0.45; lm.emissiveIntensity = on ? 3.2 : 0.15; halo.visible = on; halo.material.rotation = t * 6; });
       return car;
     }
+    function scnSpkRange() {   // SPKREACT1: audible range (m) of the loudspeaker kit on the drone right now, 0 when silent or no kit is mounted
+      try {
+        let r = 0;
+        if (typeof mx4On === 'function' && mx4On() && MX4.spk && (MX4.spk.on || MX4.spk.siren)) r = 160 * Math.max(0.3, MX4.spk.vol);
+        if (spotKey() === 'lp12' && spotReady() && (SPK.on || (window.speechSynthesis && speechSynthesis.speaking))) r = Math.max(r, 110 * Math.max(0.3, SPK.vol / 100));
+        return r;
+      } catch (e) { return 0; }
+    }
     const SCN_POLOBJ = {
-      hiker: (g, R) => {   // an injured hiker lying on the ground next to a backpack and a silver rescue blanket
-        const w = new THREE.Group(), p = personMesh(0xf97316); w.rotation.y = Math.random() * 6.28; p.rotation.x = -Math.PI / 2; p.position.y = 0.24; w.add(p); g.add(w);   // lying on the ground, face up
+      hiker: (g, R, s) => {   // SPKREACT1: an injured hiker lying (or standing) next to a backpack and a silver rescue blanket; answers the loudspeaker kit
+        const stand = s && s.pose ? s.pose === 'stand' : Math.random() < 0.5, w = new THREE.Group(), p = personMesh(0xf97316); w.rotation.y = Math.random() * 6.28;
+        if (stand) { p.userData.actor = { pose: '' }; w.add(p); g.add(w); } else { p.rotation.x = -Math.PI / 2; p.position.y = 0.24; w.add(p); g.add(w); }   // lying on the ground, face up
         const bag = new THREE.Mesh(rbox(0.34, 0.5, 0.22, 0.07), polMat(0x2f5d3a)); bag.position.set(0.7, 0.25, 0.15); bag.rotation.y = 0.5; g.add(bag);
         const bl = new THREE.Mesh(BOX(0.55, 0.015, 0.9), new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.3, metalness: 0.7 })); bl.position.set(-0.75, 0.02, 0.2); bl.rotation.y = 0.4; g.add(bl);
-        return 0.6; },
+        // hand torch (lying hiker): body + lens + additive glow + beam toward the drone
+        const torch = new THREE.Group(), tb = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 8), polMat(0x222222)), lens = new THREE.MeshBasicMaterial({ color: 0xfff6d5 });
+        const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 10), lens); tl.position.y = 0.086; torch.add(tb, tl);
+        const glow = scnGlow(0xfff2c0, 1.8); glow.position.y = 0.1; glow.visible = false; torch.add(glow);
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(0.3, 7, 12, 1, true).translate(0, 3.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.visible = false; torch.add(beam);
+        if (!stand) { torch.position.set(0.32, 0.14, -0.1); g.add(torch); }
+        let lat = 0, hold = 0, t = Math.random() * 5, said = false; const tv = new THREE.Vector3();
+        (R.fx = R.fx || []).push(dt => {
+          t += dt; const rg = scnSpkRange(), on = rg > 0 && g.position.distanceTo(craft.pos) < rg;
+          if (on) { hold = 18; lat += dt; } else { hold = Math.max(0, hold - dt); if (!hold) lat = 0; }
+          const act = lat > 1.5 && hold > 0;
+          if (act && !said) { said = true; logEvent('המטייל שמע את הכריזה ומגיב', 'ok'); if (!state.inHub) showToast('הנעדר מגיב לכריזה — ' + (stand ? 'מנופף בידיים' : 'מהבהב בפנס')); }
+          if (stand) {
+            if (p.userData.actor) p.userData.actor.pose = act ? 'wave' : '';
+            const U = p.userData; if (!U.real) { animPerson(p, 0, 0, t); if (act) { const sw = Math.sin(t * 5) * 0.3; U.limbs[2].rotation.z = -2.7 + sw; U.limbs[3].rotation.z = 2.7 - sw; U.elbows[0].rotation.x = U.elbows[1].rotation.x = -0.1; } else { U.limbs[2].rotation.z = -0.12; U.limbs[3].rotation.z = 0.12; } }
+            if (act && g.position.distanceToSquared(craft.pos) > 1) { tv.set(craft.pos.x - g.position.x, 0, craft.pos.z - g.position.z); w.rotation.y += (Math.atan2(tv.x, tv.z) - w.rotation.y) * Math.min(1, dt * 3); }
+            return;
+          }
+          // lying: raise the arm and flash the torch (short-short-short-long-long-long-short-short-short)
+          const k = (t * 1.6) % 6, sos = k < 0.9 ? (k % 0.3) < 0.15 : k < 3.3 ? (k - 0.9) % 0.8 < 0.5 : k < 4.2 ? ((k - 3.3) % 0.3) < 0.15 : false;
+          const up = act ? 1 : 0; torch.position.y += (0.14 + up * 0.55 - torch.position.y) * Math.min(1, dt * 4);
+          if (act) { tv.copy(craft.pos).sub(g.position).sub(torch.position); torch.lookAt(g.position.x + torch.position.x + tv.x, g.position.y + torch.position.y + tv.y, g.position.z + torch.position.z + tv.z); torch.rotateX(Math.PI / 2); }
+          glow.visible = act && sos; beam.visible = act && sos; lens.color.setHex(act && sos ? 0xffffff : 0x8a8466);
+        });
+        return stand ? 1 : 0.6; },
       armed: (g, R) => { scnArmed(g, R, 0, 0, Math.random() < 0.5); return 1.2; },
       armedgrp: (g, R) => { [0, 1, 2].forEach(k => scnArmed(g, R, k ? Math.cos(k * 2.4) * 5 : 0, k ? Math.sin(k * 2.4) * 5 : 0, k === 1)); return 1.2; },
       flashcar: (g, R) => { scnBeaconCar(g, R, ['car', 'hatch', 'suv', 'pickup'][Math.floor(Math.random() * 4)], [0xf4f4f2, 0x9ca3af, 0x1f2937, 0xd8d4c8][Math.floor(Math.random() * 4)]); return 0.9; },
@@ -20429,7 +20464,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (lk.until > Date.now()) { errEl.textContent = `יותר מדי ניסיונות שגויים. נסה שוב בעוד ${Math.ceil((lk.until - Date.now()) / 60e3)} דק׳`; playTone(220, 0.15); return; }
       pinBusy = true; errEl.textContent = 'בודק…'; let r; try { r = await pinVerify(code); } finally { pinBusy = false; }
       if (!r.ok && !r.msg) { lk.n = (lk.n || 0) + 1; if (lk.n >= 5) { lk.n = 0; lk.until = Date.now() + 10 * 60e3; r.msg = 'קוד שגוי. בגלל 5 ניסיונות שגויים הכניסה נעולה ל-10 דקות'; logEvent('5 קודי מנהל שגויים — הכניסה ננעלה ל-10 דקות', 'warn'); } LS.set('dji_pin_lock', lk); }
-      if (r.ok) { LS.set('dji_pin_lock', { n: 0, until: 0 }); errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
+      if (r.ok) { window._admPinT = Date.now(); LS.set('dji_pin_lock', { n: 0, until: 0 }); errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
       else { errEl.textContent = r.msg || 'קוד שגוי'; playTone(220, 0.15); }
     }
     document.getElementById('pin-ok').addEventListener('click', tryPin);
@@ -20443,6 +20478,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.body.appendChild(o); document.getElementById('exit-back').onclick = () => location.reload();
     });
     ['p2-adm', 'gg-adm'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); if (!document.getElementById('admin').classList.contains('hidden')) { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} return; } askPin(); }));
+    document.getElementById('adm-px').addEventListener('click', e => {   // ADMMENU1: run the hidden ☰ item
+      const b = e.target.closest('[data-admpx]'); if (!b) return; const o = document.querySelector(`button[data-act="${b.dataset.admpx}"]`);
+      if (!o) { showToast('הפעולה לא זמינה בגרסה הזו'); return; } o.click();
+    });
     document.getElementById('adm-close').addEventListener('click', () => { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} });
     (function () {
       const secs = [...document.querySelectorAll('#admin .adm-sec')];
@@ -22270,7 +22309,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       function closeAdm() { const m = $o('o-adm'); if (m) m.style.display = 'none'; }
       window.admTools = function () {
-        if (!accAdmin()) { showToast('כלי המדריך דורשים קוד מנהל'); askPin(() => admToolsOpen()); return; }
+        if (!(window._admPinT && Date.now() - window._admPinT < 30 * 60e3)) { showToast('כלי המדריך דורשים קוד מנהל'); askPin(() => admToolsOpen()); return; }   /* ADMMENU1: the code itself, not the login role */
         admToolsOpen();
       };
     })();

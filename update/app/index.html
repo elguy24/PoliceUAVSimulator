@@ -614,10 +614,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     </div>
   </div>
 
+  <style id="admmenu1">button[data-act="cfgexp"],button[data-act="cfgimp"],button[data-act="errrep"],button[data-act="phone"],button[data-act="watch"]{display:none!important}</style>
   <div id="admin" class="fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-sm hidden overflow-y-auto p-3 sm:p-6 text-sm">
     <div class="adm-wrap mx-auto">
       <div class="adm-head"><span class="adm-ico" style="--ic:#38bdf8"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/></svg></span><div class="flex-1 min-w-0"><h2 class="text-lg font-extrabold leading-6">דשבורד מנהל</h2><div class="text-[11px] text-slate-400">בקרת מדריך · לחיצה על כותרת פותחת או סוגרת</div></div><span id="adm-live" class="px-3 py-1.5 rounded-xl bg-slate-800 font-mono text-xs" dir="ltr"></span><button id="adm-close" class="adm-btn go">חזרה לסימולטור (Esc)</button></div>
       <div class="adm-tools"><button type="button" class="adm-btn" data-secall="1">פתח הכל</button><button type="button" class="adm-btn" data-secall="0">סגור הכל</button></div>
+      <div id="adm-px" class="adm-card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.85);border:1px solid #1e293b"><b style="font-size:12px;color:#94a3b8;margin-inline-end:4px">כלים למנהל:</b><!-- ADMMENU1: admin-only items moved here from the ☰ menu --><button type="button" class="adm-btn" data-admpx="cfgexp">💾 ייצוא הגדרות לקובץ</button><button type="button" class="adm-btn" data-admpx="cfgimp">📂 ייבוא הגדרות מקובץ</button><button type="button" class="adm-btn" data-admpx="errrep">🐞 דוח תקלות (הורדת קובץ)</button><button type="button" class="adm-btn" data-admpx="phone">📱 שליטה מהטלפון</button><button type="button" class="adm-btn" data-admpx="watch">👁 צפייה ושליטה במטיסים (מדריך)</button></div>
       <details class="adm-sec" data-sec="emg" open>
         <summary><span class="adm-ico" style="--ic:#fb7185"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="adm-st"><b>מצבי חירום</b><small>הפעלה מיידית לחניך · מנוע לכשל · השהיה</small></span><svg viewBox="0 0 24 24" class="adm-chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="adm-body space-y-2">
@@ -789,7 +791,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
 <script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.9771049670.js" charset="utf-8"></script>
+<script src="f/app.77f03dd0bb.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
