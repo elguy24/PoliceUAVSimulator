@@ -41,7 +41,7 @@ def main():
         open(os.path.join(ROOT, 'update', 'latest.json'), 'w', encoding='utf-8').write(json.dumps(m, ensure_ascii=False, indent=1) + '\n')
         if '--installer' in flags: sh('bash', 'tools/build_installer.sh')
         sh(sys.executable, 'tools/check_release.py')
-        git('add', '-A', 'update', 'tools', 'tests', 'desktop', 'download', '.github', 'CLAUDE.md', 'README.md', check=False)
+        git('add', '-A', *[p for p in ('update', 'tools', 'tests', 'desktop', 'download', '.github', 'CLAUDE.md', 'README.md') if os.path.exists(os.path.join(ROOT, p))], check=False)   # a missing path (download/ moved to GitHub Releases) would make git add stage nothing
         msg = 'Simulator %s: %s' % (ver, notes) + ('\n\n' + TRAILER if TRAILER else '')
         git('commit', '-q', '-m', msg)
         if '--no-push' in flags: print('committed', ver, '(not pushed)'); return
