@@ -12072,6 +12072,131 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         mk(ir.o, cL.addScaledVector(nn, ir.dd), nn, ir.e.r * 0.8, 'glass');
       }
     }
+    function m3tFace(body) {   // Mavic 3T camera head (Guy's photos, Dec 2026). The CAD is the Mavic 3E (tele over a big 4/3 wide, a taller box): its camera box is cut out
+      // and a 3T box is built in its place between the 3E yoke motors. Real 3T, from the front: zoom window (raised frame) top-centre-right, small round wide lens against
+      // the left edge, big thermal boss with a ribbed barrel and germanium window bottom-right, top-left corner chamfered with the face stepping up around the zoom housing,
+      // "dji" top-left, warning sticker on top, cooling fins under the front edge. Positions measured on the straight-on flight photo (box 605 x 575 px, top-left (300, 80)),
+      // box height from the same photo (H = 0.95 W, centred on the pitch-motor axis).
+      let gp = null; body.traverse(o => { if (!gp && o.children && o.children.some(c => c.name === 'gimbal_1')) gp = o; });
+      if (!gp || gp.userData.m3t) return; gp.userData.m3t = 1;
+      const g1 = gp.children.find(c => c.name === 'gimbal_1'); body.updateMatrixWorld(true);
+      const invB = new THREE.Matrix4().copy(body.matrixWorld).invert(), relOf = o => new THREE.Matrix4().multiplyMatrices(invB, o.matrixWorld);
+      const qsOf = A => A.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[A.array.constructor.name] || 1) : 1;
+      const posB = (o) => { const A = o.geometry.attributes.position, q = qsOf(A), M = relOf(o), v = new THREE.Vector3(), out = new Float32Array(A.count * 3); for (let i = 0; i < A.count; i++) { v.set(A.getX(i) * q, A.getY(i) * q, A.getZ(i) * q).applyMatrix4(M); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; } return out; };
+      const V = posB(g1); let z0 = 1e9, z1 = -1e9; for (let i = 2; i < V.length; i += 3) { z0 = Math.min(z0, V[i]); z1 = Math.max(z1, V[i]); }
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const dz = 0.1 * (z1 - z0);
+      for (let i = 0; i < V.length; i += 3) if (V[i + 2] < z0 + dz) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); y0 = Math.min(y0, V[i + 1]); y1 = Math.max(y1, V[i + 1]); }
+      if (!(x1 > x0 && y1 > y0)) return;
+      const mm = (x1 - x0) / 35.1, cx = (x0 + x1) / 2, yA = (y0 + y1) / 2 - 0.6 * mm; gp.userData.m3 = { cx, yA, z0, mm };   // 3E front silhouette is 35.1 mm wide; pitch-motor axis 0.6 mm below its centre
+      // cut the 3E camera box out of the gimbal meshes (triangles wholly between the motors and in front of the yoke), hide its logo and lens glass
+      gp.children.forEach(c => { if (c.name === 'gimbal_2' || c.name === 'gimbal_3') { c.visible = false; return; }
+        if (!c.isMesh || !c.geometry.index || c.geometry.userData.m3cut) return; const P = posB(c), I = c.geometry.index, keep = [];
+        const inBox = i => Math.abs(P[i * 3] - cx) < 17.97 * mm && P[i * 3 + 2] < z0 + 34.5 * mm;
+        for (let t = 0; t < I.count; t += 3) { const a = I.getX(t), b = I.getX(t + 1), d = I.getX(t + 2); if (!(inBox(a) && inBox(b) && inBox(d))) keep.push(a, b, d); }
+        c.geometry.setIndex(keep); c.geometry.userData.m3cut = 1; });
+      // the cut above leaves the triangles that straddle the old box outline (jagged teeth under the box and behind the motors, Guy): clip them exactly
+      // with six planes round the old box (clipIntersection: only what lies inside all six is dropped); the planes ride with the gimbal
+      { if (typeof renderer !== 'undefined') renderer.localClippingEnabled = true;
+        const bx0 = cx - 17.95 * mm, bx1 = cx + 17.95 * mm, by0 = yA - 40 * mm, by1 = yA + 26 * mm, bz0 = z0 - 6 * mm, bz1 = z0 + 48 * mm;   // to 48 mm back and 40 mm down: the old box's rear fins
+        const toG = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(gp.matrixWorld).invert(), body.matrixWorld);
+        const PG = [[1, 0, 0, -bx1], [-1, 0, 0, bx0], [0, 1, 0, -by1], [0, -1, 0, by0], [0, 0, 1, -bz1], [0, 0, -1, bz0]].map(([a, b, c2, d]) => new THREE.Plane(new THREE.Vector3(a, b, c2), d).applyMatrix4(toG));
+        const PW = PG.map(p => p.clone()), upd = () => PG.forEach((p, i) => PW[i].copy(p).applyMatrix4(gp.matrixWorld));
+        gp.children.forEach(c => { if (!c.isMesh || !/^gimbal_[145]$/.test(c.name)) return;
+          const cl = m => { const m2 = m.clone(); m2.clippingPlanes = PW; m2.clipIntersection = true; m2.clipShadows = true; m2.side = THREE.DoubleSide; return m2; };
+          c.material = Array.isArray(c.material) ? c.material.map(cl) : cl(c.material); c.onBeforeRender = upd; }); }
+      const hold = new THREE.Group(); hold.matrixAutoUpdate = false; hold.matrix.multiplyMatrices(new THREE.Matrix4().copy(gp.matrixWorld).invert(), body.matrixWorld); gp.add(hold);
+      const F = new THREE.Group(); F.position.set(cx, yA, z0); F.rotation.y = Math.PI; hold.add(F);   // F: +x = viewer's right, +y up, +z out of the face; origin on the motor axis at the old front
+      const BW = 35.7, BH = 34.0, BD = 34.0, BL = -BW / 2 * mm, BR = BW / 2 * mm, BT = BH / 2 * mm, BB = -BH / 2 * mm;
+      const PL = 300, PR = 905, PT = 80, PB = 655, k = (BR - BL) / (PR - PL), ky = (BT - BB) / (PB - PT), W = BR - BL, H = BT - BB, D = 0;
+      const X = px => (px - (PL + PR) / 2) * k, Y = py => -(py - (PT + PB) / 2) * ky, srgb = h => new THREE.Color(h).convertSRGBToLinear();
+      const smoothN = (geo, deg) => {   // smooth shading across rounded edges (ExtrudeGeometry bevels come out faceted): average the face normals that meet at a point within deg
+        const P = geo.attributes.position, n = P.count, fn = new Float32Array(n * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), I = geo.index, key = new Map(), ct = Math.cos(deg * Math.PI / 180);
+        const tri = I ? I.count / 3 : n / 3, vi = (t, j) => I ? I.getX(t * 3 + j) : t * 3 + j;
+        for (let t = 0; t < tri; t++) { a.fromBufferAttribute(P, vi(t, 0)); b.fromBufferAttribute(P, vi(t, 1)); c.fromBufferAttribute(P, vi(t, 2)); const nn = c.sub(b).cross(a.sub(b)).normalize(); for (let j = 0; j < 3; j++) { const v = vi(t, j); fn[v * 3] += nn.x; fn[v * 3 + 1] += nn.y; fn[v * 3 + 2] += nn.z; } }
+        for (let v = 0; v < n; v++) { const kk = Math.round(P.getX(v) * 2e5) + ',' + Math.round(P.getY(v) * 2e5) + ',' + Math.round(P.getZ(v) * 2e5); let L = key.get(kk); if (!L) key.set(kk, L = []); L.push(v); }
+        const N = new Float32Array(n * 3), o = new THREE.Vector3(), q = new THREE.Vector3(), sum = new THREE.Vector3();
+        key.forEach(L => L.forEach(v => { o.set(fn[v * 3], fn[v * 3 + 1], fn[v * 3 + 2]).normalize(); sum.set(0, 0, 0); L.forEach(w => { q.set(fn[w * 3], fn[w * 3 + 1], fn[w * 3 + 2]).normalize(); if (q.dot(o) >= ct) sum.add(q); }); sum.normalize(); N[v * 3] = sum.x; N[v * 3 + 1] = sum.y; N[v * 3 + 2] = sum.z; }));
+        geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return geo; };
+      let gm = null; [].concat(g1.material).forEach(m => { if (!gm) gm = m; });
+      const baseC = gm ? gm.color.clone().convertLinearToSRGB() : new THREE.Color(0x222324), base = '#' + baseC.getHexString(), lift = (d) => '#' + baseC.clone().offsetHSL(0, 0, d).getHexString();
+      const bodyM = new THREE.MeshStandardMaterial({ color: baseC.clone().convertSRGBToLinear(), roughness: 0.58, metalness: 0 });
+      // ---- the box: one seamless block, meshed from a distance function (rounded box + the top-left chamfer), shaded with its exact gradient.
+      // Photos (Guy): every front corner strongly rounded, most at the bottom; above "dji" the box is lower: the face's top edge on the left sits ~4 mm under the
+      // box top and the whole top-left is lower (2.6 mm, soft 3 mm edge); the edge rises in an S curve to full height at the zoom housing.
+      const zC = 4.5 * mm, RT = 5.6 * mm, RB = 7.6 * mm, bf = 2.8 * mm, yL = BT - 2.6 * mm, xa = X(455), xb = X(530), kr = 3.0 * mm, hz = BD * mm / 2, zc0 = -hz;
+      const ss = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, yF = x => yL + (BT + 4 * mm - yL) * ss((x - xa) / (xb - xa));   // top of the box: 2.6 mm lower left of the zoom housing, S curve up to it
+      const sdf = (x, y, z) => { const r = (y > 0 ? RT : RB) - bf, qx = Math.abs(x) - (W / 2 - bf) + r, qy = Math.abs(y) - (H / 2 - bf) + r;
+        const d2 = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r, dz = Math.abs(z - zc0) - (hz - bf);
+        const db = Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0)) - bf, dc = y - yF(x);
+        const h = Math.max(kr - Math.abs(db - dc), 0) / kr; return Math.max(db, dc) + h * h * kr * 0.25; };
+      const backG = new THREE.BoxGeometry(W + 2 * mm, H + 2 * mm, BD * mm + 2 * mm, 64, 64, 40); backG.translate(0, 0, zc0);
+      { const A = backG.attributes.position, Nn = new Float32Array(A.count * 3), e = 0.01 * mm; let x, y, z, gx, gy, gz;
+        const grad = () => { gx = (sdf(x + e, y, z) - sdf(x - e, y, z)) / (2 * e); gy = (sdf(x, y + e, z) - sdf(x, y - e, z)) / (2 * e); gz = (sdf(x, y, z + e) - sdf(x, y, z - e)) / (2 * e); };
+        for (let i = 0; i < A.count; i++) { x = A.getX(i); y = A.getY(i); z = A.getZ(i);
+          for (let it = 0; it < 14; it++) { const d = sdf(x, y, z); if (Math.abs(d) < 1e-4 * mm) break; grad(); const g2 = gx * gx + gy * gy + gz * gz || 1; x -= d * gx / g2; y -= d * gy / g2; z -= d * gz / g2; }
+          grad(); const gl = Math.hypot(gx, gy, gz) || 1; A.setXYZ(i, x, y, z); Nn[i * 3] = gx / gl; Nn[i * 3 + 1] = gy / gl; Nn[i * 3 + 2] = gz / gl; }
+        backG.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); backG.deleteAttribute('uv'); backG.computeBoundingSphere(); }
+      const back = new THREE.Mesh(backG, bodyM); F.add(back);
+      // ---- "dji" (photo: italic, light grey, top-left of the face under the chamfer edge): a decal just proud of the flat face
+      { const lc = document.createElement('canvas'); lc.width = 256; lc.height = 128; const g = lc.getContext('2d'); g.translate(20, 98); g.scale(1.12, 1); g.fillStyle = '#d6d8da';
+        g.font = 'italic 900 ' + Math.round(56 * 128 / 72) + 'px Arial, Helvetica, sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('dji', 0, 0);
+        const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding; lt.anisotropy = 4;
+        const lg = new THREE.Mesh(new THREE.PlaneGeometry(144 * k * 1.12, 72 * ky * 1.12), new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+        lg.position.set(X(376 - 20 * 72 / 128 + 72), Y(246 - 98 * 72 / 128 + 36), 0.03 * mm); F.add(lg); }
+      const sh = (pts) => { const s = new THREE.Shape(); pts(s); return s; };
+      const rrP = (s, cx, cy, hw, hh, r, hole) => { const a = X(cx - hw), b = Y(cy + hh), a2 = X(cx + hw), b2 = Y(cy - hh), rx = r * k, ry = r * ky;
+        if (!hole) { s.moveTo(a + rx, b); s.lineTo(a2 - rx, b); s.quadraticCurveTo(a2, b, a2, b + ry); s.lineTo(a2, b2 - ry); s.quadraticCurveTo(a2, b2, a2 - rx, b2); s.lineTo(a + rx, b2); s.quadraticCurveTo(a, b2, a, b2 - ry); s.lineTo(a, b + ry); s.quadraticCurveTo(a, b, a + rx, b); }
+        else { s.moveTo(a + rx, b); s.quadraticCurveTo(a, b, a, b + ry); s.lineTo(a, b2 - ry); s.quadraticCurveTo(a, b2, a + rx, b2); s.lineTo(a2 - rx, b2); s.quadraticCurveTo(a2, b2, a2, b2 - ry); s.lineTo(a2, b + ry); s.quadraticCurveTo(a2, b, a2 - rx, b); s.lineTo(a + rx, b); } return s; };
+      const ZW = [637.5, 172.5, 112.5, 67.5], ZI = [639, 174, 97, 55], TC = [685, 420], WC = [405, 430];
+      const zp = 1.0 * mm;   // lens reference plane, 1 mm in front of the face (the profiles below reach back into the face)
+      const blk = new THREE.MeshStandardMaterial({ color: srgb(0x121315), roughness: 0.66, side: THREE.DoubleSide }), blk2 = new THREE.MeshStandardMaterial({ color: srgb(0x141517), roughness: 0.42, side: THREE.DoubleSide }),
+        gry = new THREE.MeshStandardMaterial({ color: srgb(0x9a9ea4), roughness: 0.28, metalness: 0.4, side: THREE.DoubleSide });
+      const lathe = (pts, mat, cx, cy, zo = 0) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * k, y * mm)), 64), mat); m.rotation.x = Math.PI / 2; m.position.set(X(cx), Y(cy), zp + zo); F.add(m); return m; };
+      const glassTex = (kind) => { const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), h = N / 2;
+        const circ = (rr, f) => { g.beginPath(); g.arc(h, h, rr * h, 0, Math.PI * 2); g.fillStyle = f; g.fill(); };
+        if (kind === 'ir') {   // germanium (photos): near-black, mirror-like; the scene shows through the sky reflection added below
+          circ(1, '#0a0b0c'); const gr = g.createRadialGradient(h * 0.9, h * 0.85, 4, h, h, h * 0.95); gr.addColorStop(0, '#2a2d31'); gr.addColorStop(0.6, '#15171a'); gr.addColorStop(1, '#0b0c0e'); circ(0.94, gr);
+          g.strokeStyle = 'rgba(0,0,0,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(h, h, 0.94 * h, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(h * 0.7, h * 0.62, h * 0.2, h * 0.09, -0.6, 0, Math.PI * 2); g.fill(); }
+        else {   // wide (photos): dark glass with a faint coating tint, small inner element, one small white highlight
+          circ(1, '#060708'); const gr = g.createRadialGradient(h * 0.85, h * 0.8, 2, h, h, h); gr.addColorStop(0, '#1c2530'); gr.addColorStop(0.55, '#0b0f14'); gr.addColorStop(1, '#040506'); circ(0.96, gr);
+          g.lineWidth = h * 0.04; [['rgba(70,200,150,0.28)', 0.66, 3.6, 4.6], ['rgba(170,90,210,0.24)', 0.74, 0.4, 1.5]].forEach(([col, rr, a0, a1]) => { g.strokeStyle = col; g.beginPath(); g.arc(h, h, rr * h, a0, a1); g.stroke(); });
+          circ(0.4, '#07090c'); g.strokeStyle = 'rgba(110,118,128,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(h, h, 0.4 * h, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(h * 0.66, h * 0.6, h * 0.11, h * 0.06, -0.6, 0, Math.PI * 2); g.fill(); }
+        const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
+      const lens = (kind, r, cx, cy, z, zo = 0) => { const mat = new THREE.MeshStandardMaterial({ map: glassTex(kind), roughness: kind === 'ir' ? 0.06 : 0.06, metalness: kind === 'ir' ? 0.5 : 0 }); if (typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');   // same F0 as every 'm4lens' material: they share one compiled program
+        const d = new THREE.Mesh(new THREE.CircleGeometry(r * k, 56), mat); d.position.set(X(cx), Y(cy), zp + zo + z * mm); d.userData.m4lens = 1; F.add(d); };
+      // thermal (photo: boss Ø ≈ 0.53 × face width): broad raised boss → barrel rim → five ribs stepping down → germanium window
+      const th = [[167, -1.7], [164, -0.05], [160, 0.7], [152, 1.15], [140, 1.25], [137, 1.9], [131, 2.35], [124, 2.4], [119, 2.0], [117, 1.4]];
+      for (let i = 0; i < 5; i++) { const r = 113 - i * 10.5, z = 1.15 - i * 0.48; th.push([r, z], [r - 2.5, z + 0.22], [r - 5, z - 0.12]); }
+      th.push([60, -1.35], [57, -1.45]); lathe(th.reverse(), blk, TC[0], TC[1], 0.6 * mm); lens('ir', 57, TC[0], TC[1], -1.42, 0.6 * mm);   // boss 0.6 mm prouder: the germanium sits just in front of the face
+      // wide (Ø ≈ 0.31 × width, touching the left edge): tall cylinder, black front rim, recessed light-grey ring, lens
+      lathe([[64, 2.4], [70, 3.15], [74, 3.35], [88, 3.35], [93, 3.0], [95, 2.2], [96, 0], [97, -1.1]].reverse(), blk, WC[0], WC[1]);
+      lathe([[47, 1.8], [52, 2.0], [58, 2.3], [64, 2.4]], blk2, WC[0], WC[1]);   // photo: dark inner wall, then a thin light ring round a small glass
+      lathe([[39, 1.55], [41, 1.6], [44, 1.7], [47, 1.8]], gry, WC[0], WC[1]); lens('glass', 39.5, WC[0], WC[1], 1.53);
+      // zoom: raised rounded frame around a recessed glass window with the lens barrel behind it
+      const fo = rrP(new THREE.Shape(), ZW[0], ZW[1], ZW[2], ZW[3], 24); fo.holes.push(rrP(new THREE.Path(), ZI[0], ZI[1], ZI[2], ZI[3], 10, true));
+      const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(fo, { depth: 1.6 * mm, bevelEnabled: true, bevelThickness: 0.3 * mm, bevelSize: 0.3 * mm, bevelSegments: 4, curveSegments: 10 }), blk); smoothN(fr.geometry, 50); fr.position.z = -0.1 * mm; F.add(fr);
+      const zc = document.createElement('canvas'); zc.width = 256; zc.height = 146; const z = zc.getContext('2d');
+      let gr = z.createLinearGradient(0, 0, 0, 146); gr.addColorStop(0, '#15191e'); gr.addColorStop(1, '#040506'); z.fillStyle = gr; z.fillRect(0, 0, 256, 146);   // photos: dark glass, the zoom optics faintly behind it
+      gr = z.createRadialGradient(132, 80, 3, 132, 80, 64); gr.addColorStop(0, '#26364a'); gr.addColorStop(0.3, '#121b26'); gr.addColorStop(0.8, '#080b0f'); gr.addColorStop(1, '#0d0f12'); z.fillStyle = gr; z.beginPath(); z.arc(132, 80, 64, 0, Math.PI * 2); z.fill();
+      z.strokeStyle = 'rgba(95,105,118,0.35)'; z.lineWidth = 4; z.beginPath(); z.arc(132, 80, 64, 0, Math.PI * 2); z.stroke(); z.strokeStyle = 'rgba(80,90,105,0.22)'; z.lineWidth = 2; z.beginPath(); z.arc(132, 80, 42, 0, Math.PI * 2); z.stroke();
+      z.strokeStyle = 'rgba(150,90,200,0.22)'; z.lineWidth = 3; z.beginPath(); z.arc(132, 80, 52, 3.7, 4.5); z.stroke();
+      z.fillStyle = 'rgba(255,255,255,0.06)'; z.fillRect(0, 0, 256, 10); z.fillStyle = 'rgba(255,255,255,0.22)'; z.beginPath(); z.ellipse(110, 56, 16, 5, -0.35, 0, Math.PI * 2); z.fill();
+      const zt = new THREE.CanvasTexture(zc); zt.encoding = THREE.sRGBEncoding; const zm = new THREE.MeshStandardMaterial({ map: zt, roughness: 0.05 }); if (typeof skyRefl === 'function') skyRefl(zm, 0.06, 0.9, 'm4lens');
+      const zgG = new THREE.ShapeGeometry(rrP(new THREE.Shape(), ZI[0], ZI[1], ZI[2], ZI[3], 10), 8), zu = zgG.attributes.uv, zq = zgG.attributes.position;
+      for (let i = 0; i < zu.count; i++) zu.setXY(i, (zq.getX(i) - X(ZI[0])) / (2 * ZI[2] * k) + 0.5, (zq.getY(i) - Y(ZI[1])) / (2 * ZI[3] * ky) + 0.5);
+      const zg = new THREE.Mesh(zgG, zm); zg.position.z = zp + 0.1 * mm; zg.userData.m4lens = 1; F.add(zg);   // 1 mm behind the frame lip: from below the frame no longer hides the glass
+      // cooling fins under the box (16 ribs across the middle of the bottom edge) and the black warning sticker on top
+      const fin = new THREE.BoxGeometry(0.75 * mm, 1.7 * mm, 4.2 * mm);
+      for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(fin, blk); f.position.set(X(PL + (0.2 + 0.6 * i / 15) * (PR - PL)), BB - 0.2 * mm, -zC - 2.5 * mm); F.add(f); }   // under the box, behind the bottom chamfer
+      const sc2 = document.createElement('canvas'); sc2.width = 256; sc2.height = 48; const st = sc2.getContext('2d'); st.fillStyle = '#0d0d0e'; st.fillRect(0, 0, 256, 48);
+      st.fillStyle = '#f2c500'; st.beginPath(); st.moveTo(10, 22); st.lineTo(22, 2); st.lineTo(34, 22); st.closePath(); st.fill(); st.fillStyle = '#f2c500'; st.font = 'bold 15px Arial'; st.fillText('DO NOT', 40, 18); st.fillStyle = '#bfc1c3'; st.font = '8px Arial';
+      for (let r = 0; r < 3; r++) st.fillRect(8 + (r ? 0 : 120), 28 + r * 6, r ? 236 : 120, 2);
+      const stT = new THREE.CanvasTexture(sc2); stT.encoding = THREE.sRGBEncoding;
+      const stk = new THREE.Mesh(new THREE.PlaneGeometry(196 * k, 2.6 * mm), new THREE.MeshStandardMaterial({ map: stT, roughness: 0.35 })); stk.rotation.x = -Math.PI / 2; stk.position.set(X(700), BT + 0.06 * mm, -2.6 * mm); F.add(stk);
+      F.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+    }
     function applyCad(spec) {
       cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
@@ -12139,6 +12264,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const dn = new Set(); body.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (dn.has(m) || !(m.name in M4C)) return; dn.add(m); m.color.setHex(M4C[m.name]).convertSRGBToLinear(); if (m.name === 'nir') { m.roughness = 0.5; m.emissive && m.emissive.setHex(0x1a1810); } m.needsUpdate = true; }); });
       }
       if (/^(m4t|m30t|m300|m400)$/.test(C.f)) try { m4tLenses(body, C);   /* M3ERESTORE1: the Mavic 3T keeps its CAD windows (Guy: back to the good version) */ } catch (e) { console.warn('m4t lenses', e); window.__m4err = String(e && e.stack || e); }   // real lens faces in the gimbal / vision-sensor windows (the CAD gives flat black discs)
+      if (C.f === 'm3e') try { m3tFace(body); } catch (e) { console.warn('m3t face', e); window.__m4err = String(e && e.stack || e); }   /* M3THEAD1: Mavic 3T camera head (Guy's photos) */
       if (C.f === 'm30t' && !CADM[C.f].userData.uni) {   // M30T colours from Guy's product photos: one mid-grey body (no black patches), dark carbon arms, near-black motors and camera
         CADM[C.f].userData.uni = 1;
         // the M30T CAD export has many triangles wound against their (correct, outward) vertex normals: drawn double-sided they were lit from the inside → dark patches.
