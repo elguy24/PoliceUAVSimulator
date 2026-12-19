@@ -459,7 +459,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 
   <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
-      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">כיול שלט DJI (RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus / RC Plus 2)</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">שלט וג׳ויסטיק: סטיקים, צירים וכפתורים</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
       <div id="rcv" dir="rtl">
         <div class="rcv-h"><b>🎮 בדיקה חיה של השלט</b><span id="rcv-src">מקלדת</span><span id="rcv-cnt">0/8</span></div>
         <div class="rcv-body" dir="ltr"><div class="rcv-st"><div class="rcv-well"><i id="rcv-l"></i></div><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div></div>
@@ -468,7 +468,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="rcv-chk" id="rcv-chk"></div>
         <div class="rcv-n">הזז כל סטיק עד הסוף לכל כיוון: כל כיוון שהשלט מדווח מסומן ✓. כיוון שלא מסתמן, או נקודה שזזה הפוך, מתקנים בבחירת הציר או ב"הפוך ציר" למטה.</div>
       </div>
-      <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">הפעל את סקריפט ה-vgamepad של RC-N3 או חבר גיימפאד והזז סטיק לזיהוי.</div>
+      <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">חבר שלט: RC Pro / RC Plus דרך אפליקציית השלט (USB אוטומטי או Wi-Fi), שלט DJI בכבל USB, או ג׳ויסטיק / גיימפאד, והזז סטיק לזיהוי.</div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-slate-400 block mb-1">מצערת (Throttle)</label><select id="ax-thr" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-thr"> הפוך ציר</label></div>
         <div><label class="text-slate-400 block mb-1">סבסוב (Yaw)</label><select id="ax-yaw" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-yaw"> הפוך ציר</label></div>
@@ -487,8 +487,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       </div>
       <div id="rc-live-btn" class="text-[11px] font-mono text-emerald-300">כפתורים לחוצים: ---</div>
       <div id="rcb-panel" style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;color:#fcd34d">🕹 כפתורים וחוגות של שלט DJI</div><button id="rcb-learn" style="background:#334155;color:#fff;font-weight:700;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">+ למד כפתור</button></div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">בחר פעולה לכל כפתור. השורה נדלקת כשהכפתור לחוץ — כך מזהים איזה כפתור פיזי הוא איזה. כפתור שלא מופיע: לחץ "למד כפתור" ואז לחץ עליו בשלט.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;color:#fcd34d">🕹 כפתורים וחוגות של השלט</div><button id="rcb-learn" style="background:#334155;color:#fff;font-weight:700;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">+ למד כפתור</button></div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">בחר פעולה לכל כפתור. השורה נדלקת כשהכפתור לחוץ, כך מזהים איזה כפתור פיזי הוא איזה. בשלט RC Pro / RC Plus הכפתורים הידועים (C1, C2, צילום, הקלטה, RTH, Pause, ג׳ויסטיק 5D) מופיעים לבד כשהשלט מתחבר. כפתור שלא מופיע: לחץ "למד כפתור" ואז לחץ עליו בשלט.</div>
         <div id="rcb-rows" style="display:grid;gap:4px"></div>
         <div id="rcb-raw" dir="ltr" style="font:10px monospace;color:#64748b;margin-top:6px;word-break:break-all"></div>
       </div>
@@ -498,11 +498,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
       </div>
       <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">📶 שלט חכם דרך Wi-Fi (DJI RC Plus / RC Plus 2 / RC Pro)</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.6">השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</div>
+        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">📲 שלט חכם RC Pro / RC Plus / RC Plus 2 (אפליקציית השלט)</div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:6px"><b>USB:</b> חבר את השלט למחשב בכבל. אפליקציית הסימולטור למחשב מתחברת לאפליקציה בשלט לבד, בלי קוד (בפעם הראשונה השלט שואל "Allow USB debugging?" ויש לאשר). <b>Wi-Fi:</b> לחץ "פתח חיבור" כאן, ובאפליקציה בשלט בחר "חיבור למחשב" והקלד את הכתובת והקוד.</div>
+        <div style="font-size:12px;color:#94a3b8;line-height:1.6">בלי האפליקציה: השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-wifi" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">פתח חיבור לשלט חכם</button><span id="rc-wifi-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
       </div>
-      <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל RC-N3</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
+      <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל שלט DJI</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
     </div>
   </div>
 
@@ -788,7 +789,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
 <script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.b39f37170d.js" charset="utf-8"></script>
+<script src="f/app.28ed9636d9.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */

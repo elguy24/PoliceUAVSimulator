@@ -5107,9 +5107,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         ]],
         ['rc', DJIC.rc, 'שלט', [
           { t: 'sel', l: 'מצב סטיקים', o: [['1', 'Mode 1'], ['2', 'Mode 2 (ברירת מחדל)'], ['3', 'Mode 3']], g: () => String(state.stickMode), s: v => { state.stickMode = +v; } },
-          { t: 'inf', l: 'בקר מחובר', v: () => gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : 'מקלדת' },
+          { t: 'inf', l: 'בקר מחובר', v: () => { const n = state.netRc, d = state.djiRc, now = performance.now(); if (n && now - n.t <= 2500) return 'DJI ' + (n.model || 'RC') + (n.via === 'app' ? ' · אפליקציית השלט' : ' · Wi-Fi'); if (d && now - d.t <= 2500) return 'שלט DJI בכבל USB'; return gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : 'מקלדת'; } },   /* RCMENU1 */
           { t: 'tog', l: 'קריאת שלט / גיימפד', g: () => state.usePad, s: v => { state.usePad = v; try { localStorage.setItem('dji_sim_pad', v ? '1' : '0'); } catch (e) {} } },
-          { t: 'btn', l: 'כיול ומיפוי צירים…', a: () => openModal('modal-rc') },
+          { t: 'btn', l: 'כיול סטיקים וצירים…', a: () => openModal('modal-rc') },
+          { t: 'btn', l: 'כפתורים וחוגות של השלט (לימוד כפתור)…', a: () => { openModal('modal-rc'); setTimeout(() => { const p = document.getElementById('rcb-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); } },
           { t: 'btn', l: 'מקרא מקשים…', a: () => openModal('modal-help') }
         ]],
         ['link', DJIC.hd, 'שידור תמונה', [
@@ -8107,14 +8108,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['lens', 'החלפת עדשה Wide/Zoom/IR (I)', () => rcKey('KeyI')], ['view', 'החלפת מבט (V)', () => rcKey('KeyV')], ['zin', 'זום + (Z)', () => rcKey('KeyZ')], ['zout', 'זום − (X)', () => rcKey('KeyX')],
       ['gcenter', 'מרכוז גימבל', () => { state.gimbalPitch = 0; state.gimbalYaw = 0; }], ['gdown', 'גימבל למטה / מרכז', () => { state.gimbalPitch = state.gimbalPitch < -60 ? 0 : Math.max(DRONE_SPECS[state.droneId].gimbalRange[0], -90); }],
       ['mode', 'מצב טיסה הבא (M)', () => rcKey('KeyM')], ['pal', 'פלטה תרמית (J)', () => rcKey('KeyJ')], ['lrf', 'מד טווח לייזר (K)', () => rcKey('KeyK')], ['track', 'מעקב מטרה (Y)', () => rcKey('KeyY')],
-      ['spot', 'זרקור (L)', () => rcKey('KeyL')], ['aux', 'אביזר נוסף (U)', () => rcKey('KeyU')], ['oa', 'חיישני מכשולים (O)', () => rcKey('KeyO')], ['motors', 'הנעת / כיבוי מנועים (Space)', () => rcKey('Space')]
+      ['spot', 'זרקור (L)', () => rcKey('KeyL')], ['aux', 'אורות עזר תחתונים (U)', () => rcKey('KeyU')], ['oa', 'חיישני מכשולים (O)', () => rcKey('KeyO')], ['motors', 'הנעת / כיבוי מנועים (Space)', () => rcKey('Space')],
+      /* RCMENU1: the rest of the simulator's commands, so every RC Pro / RC Plus button can be used */
+      ['pause', 'עצירה וריחוף (Pause)', () => rcPause()], ['rec', 'הקלטת וידאו: התחלה / עצירה', () => { if (state.inHub) return; state.videoMode = true; state.recActive = !state.recActive; playTone(state.recActive ? 920 : 620, 0.1); try { document.getElementById('btn-pv').innerHTML = ico('video', ''); } catch (e) {} }],
+      ['ns', 'Night Scene (מצב לילה)', () => { try { nsToggle(); } catch (e) {} }], ['beacon', 'נורת אזהרה (Beacon)', () => { if (DRONE_SPECS[state.droneId].hasBeacon) document.getElementById('btn-beacon').click(); }],
+      ['stealth', 'מצב חשאי (N)', () => rcKey('KeyN')], ['vlos', 'מבט המטיס מהקרקע (4)', () => setView('los')], ['vcam', 'מבט מצלמה (2)', () => setView('gimbal')],
+      ['gallery', 'גלריה (G)', () => rcKey('KeyG')], ['emg', 'לוח מצבי חירום (`)', () => rcKey('Backquote')], ['photomode', 'מצב צילום (F2)', () => { try { phToggle(true); } catch (e) {} }]
     ];
+    function rcPause() {   // RC Pause / brake button: stop RTH, auto take-off / landing and auto missions; the aircraft holds where it is (DJI: "Flight Pause")
+      if (state.inHub || !state.armed || state.crashed) return;
+      if (state.critLand) { showToast('נחיתה בסוללה קריטית — לא ניתן לעצור'); djiBeep([[400, 0.15, 0]]); return; }
+      if (state.lowRthActive) { state.lowRthDone = true; state.lowRthActive = false; state.lowRthT = undefined; }
+      if (state.auto) { logEvent('עצירה (Pause) ע״י הטייס', 'warn'); state.auto = null; }
+      djiBeep([[740, 0.08, 0]]); showToast('⏸ עצירה: הרחפן מרחף במקום');
+    }
     const RCB_NAMES = { b1: 'כפתור 1 (A)', b2: 'כפתור 2 (RT)', b3: 'כפתור 3 (X)', b4: 'כפתור 4 (RB)', dial2: 'חוגה ימנית (מצלמה)' };
     // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
     // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
     // of a raw byte·bit label.
     const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback', r1_3: '5D למעלה', r1_4: '5D למטה', r1_5: '5D שמאלה', r1_6: '5D ימינה', r1_7: '5D לחיצה' };
     const RCB_DEF = { swap1: 1, map: { b1: 'shutter', b2: 'rth', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
+    const RCB_SDK_DEF = { r0_0: 'gdown', r0_1: 'view', r0_2: 'shutter', r0_3: 'rec', r0_4: 'rth', r0_5: 'pause', r0_6: 'lens', r0_7: 'none', r1_0: 'gcenter', r1_1: 'none', r1_2: 'gallery', r1_3: 'zin', r1_4: 'zout', r1_5: 'pal', r1_6: 'lrf', r1_7: 'gcenter' };   // RCMENU1: DJI RC Pro / RC Plus defaults (C1 gimbal down, C2 view, Pause = flight pause, 5D = zoom / palette / LRF)
+    function rcbSeedSdk() { if (RCB.sdk) return false; RCB.sdk = 1; for (const k in RCB_SDK_DEF) if (!(k in RCB.map)) RCB.map[k] = RCB_SDK_DEF[k]; rcbSave(); return true; }
     let RCB = JSON.parse(JSON.stringify(RCB_DEF));
     try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) { if (!v.swap1 && v.map.b1 === 'rth' && v.map.b2 === 'shutter') { v.map.b1 = 'shutter'; v.map.b2 = 'rth'; } v.swap1 = 1; RCB = Object.assign(RCB, v); } } catch (e) {}
     const rcbSave = () => { try { localStorage.setItem('dji_rc_btnmap', JSON.stringify(RCB)); } catch (e) {} };
@@ -8129,6 +8144,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function curRC() { const now = performance.now(), d = state.djiRc, n = state.netRc; if (d && now - d.t <= 600) return d; if (n && now - n.t <= 600) return n; return null; }
     function rcbStep() {
       const R = curRC(); if (!R) return;
+      if (R === state.netRc && R.raw && rcbSeedSdk()) { rcbRender(); showToast('🕹 כפתורי השלט החכם נוספו לרשימה — אפשר לשנות פעולה לכל כפתור בחלון השלט'); }
       const modal = !document.getElementById('modal-rc').classList.contains('hidden');
       // learn mode: the first raw bit that flips after "learn" was pressed becomes a new button
       if (rcbLearn && R.raw) {
@@ -8159,11 +8175,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const opt = (sel, list) => list.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
       const row = (src, name, ctl) => `<div data-src="${src}" style="display:flex;align-items:center;gap:6px;background:#111827;border-radius:8px;padding:4px 6px"><span style="flex:0 0 120px;color:#e2e8f0;font-weight:700">${name}</span>${ctl}</div>`;
       let h = '';
-      for (const k in RCB.map) {
-        if (k === 'dial2') continue;
+      const hdr = t => `<div style="color:#7dd3fc;font-weight:800;font-size:11px;margin-top:4px">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
+      const ks = Object.keys(RCB.map).filter(k => k !== 'dial2').sort((a, b) => grp(a) - grp(b)); let lastG = -1;
+      for (const k of ks) {
+        if (grp(k) !== lastG) { lastG = grp(k); h += hdr(gT[lastG]); }
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
         h += row(k, nm, `<select data-rcb="${k}" class="fld" style="flex:1">${opt(RCB.map[k], RCB_ACTIONS)}</select>` + (/^r/.test(k) ? `<button data-rcbdel="${k}" style="color:#f87171;background:none;border:0;cursor:pointer;font-weight:800">✕</button>` : ''));
       }
+      h += hdr('חוגות ובורר מצבים');
       h += row('dial', 'חוגה שמאלית', '<span style="color:#94a3b8">הטיית גימבל (קבוע)</span>');
       h += row('dial2', RCB_NAMES.dial2, `<select data-rcb="dial2" class="fld" style="flex:1">${opt(RCB.map.dial2, [['zoom', 'זום פנימה / החוצה'], ['none', '— ללא —']])}</select>`);
       const MO = [['S', 'S — ספורט'], ['N', 'N — רגיל'], ['ATTI', 'ATTI'], ['M', 'M — ידני']];
