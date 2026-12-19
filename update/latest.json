@@ -1,15 +1,15 @@
 {
- "version": "1.9.187",
+ "version": "1.9.188",
  "html": "UAV_Simulator.html",
- "sha256": "063be207607882c1c915f7c073aa7b32db9d015e3f8e6e5a7fda580b2b5e4773",
- "size": 74152893,
- "notes": "מצלמת ה-Matrice 30T זזה עכשיו: הגימבל מטה ומסובב את המצלמה (pitch ו-yaw) כמו ברחפן האמיתי",
+ "sha256": "c21facf338578b316fc8a8b2bf400fea6bf8d51435ffee567c86afa36a11d97c",
+ "size": 74200841,
+ "notes": "בטן ה-Autel EVO Max 4N נבנתה מחדש: הגחון סגור ומחובר לגוף בלי חלקים צפים, והנוריות במקומן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "958563e83db3ebc008f00cc9d913e3c0bce16c94437d8c399f2e141ab45fd398",
+    "sha256": "a4aa098555bc403709cd21c6b7705a7704531606cf5457ff83e8653db3124102",
     "size": 187029
    },
    {
@@ -28,9 +28,9 @@
     "size": 3078975
    },
    {
-    "p": "f/fc100.3578fb43cc.js",
-    "sha256": "3578fb43cc2e602b0a17a650c9b85d37aafd06a61b7b144d846bdfa276187b4c",
-    "size": 22750654
+    "p": "f/fc100.223f965ff9.js",
+    "sha256": "223f965ff988223062a05f6588f60fb2cc593a0b5377f58d29a1cce74f9a9171",
+    "size": 22798602
    },
    {
     "p": "f/fonts.76a2445492.css",
