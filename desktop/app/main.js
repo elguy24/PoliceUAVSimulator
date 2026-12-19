@@ -32,6 +32,32 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=' + heap);
 app.commandLine.appendSwitch('enable-features', 'CanvasOopRasterization');
 log('cpu', os.cpus()[0] && os.cpus()[0].model, 'x' + os.cpus().length, 'ram', memGB.toFixed(1) + 'GB', 'heap', heap);
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+// USB controller auto-connect: when a DJI RC Pro (Android, USB debugging already authorized once) is plugged in, run
+// "adb reverse" ourselves so the controller app's loopback request (see phone_server.js /pair-usb) reaches this app's
+// server - the pilot never runs adb or types anything. Uses a copy of Android's adb bundled with the installer
+// (desktop/vendor/platform-tools/win), so pilots don't need the Android SDK installed either.
+const { execFile } = require('child_process');
+// adb.exe lives next to app.asar (resources/vendor/...), never inside it - a binary packed in the asar archive is not a
+// real file the OS can spawn. The __dirname fallback is for running main.js unpacked, straight from this repo.
+const ADB_PATH = [path.join(process.resourcesPath || '', 'vendor', 'platform-tools', 'win', 'adb.exe'), path.join(__dirname, 'vendor', 'platform-tools', 'win', 'adb.exe')].find(p => { try { return fs.existsSync(p); } catch (e) { return false; } }) || '';
+let adbReversedPort = 0;
+function startUsbReverseWatcher(getPhoneApi) {
+  if (process.platform !== 'win32' || !ADB_PATH) return;
+  setInterval(() => {
+    const api = getPhoneApi(); if (!api) return;
+    const port = api.info().port; if (!port) return;
+    execFile(ADB_PATH, ['devices'], { timeout: 4000 }, (err, stdout) => {
+      if (err) return;
+      const hasDevice = /\tdevice\b/.test(stdout || '');
+      if (!hasDevice) { adbReversedPort = 0; return; }
+      if (adbReversedPort === port) return;   // already reversed for the current port
+      execFile(ADB_PATH, ['reverse', 'tcp:' + port, 'tcp:' + port], { timeout: 4000 }, (err2) => {
+        if (err2) { log('usb-reverse: failed', err2.message); return; }
+        adbReversedPort = port; log('usb-reverse: tcp:' + port + ' -> tcp:' + port);
+      });
+    });
+  }, 4000);
+}
 let win, lastPorts = [];
 function create() {
   Menu.setApplicationMenu(null);
@@ -140,7 +166,9 @@ app.whenReady().then(() => {
   ipcMain.on('ports', e => { e.returnValue = lastPorts; });
   ipcMain.on('fullscreen', (e, on) => { if (win) win.setFullScreen(!!on); });
   ipcMain.on('quit', () => app.quit());
-  try { require('./phone_server')({ ipcMain, getWin: () => win, log }); } catch (e) { log('phone server unavailable', e && e.message); }   // phone remote (LAN)
+  let phoneApi = null;
+  try { phoneApi = require('./phone_server')({ ipcMain, getWin: () => win, log }); phoneApi.start(); } catch (e) { log('phone server unavailable', e && e.message); }   // phone remote (LAN); started right away so a USB controller can auto-connect without the pilot opening the Wi-Fi panel first
+  startUsbReverseWatcher(() => phoneApi);
   ipcMain.handle('update-check', () => checkUpdate(true));
   ipcMain.on('cfg-get-version', e => { e.returnValue = contentVersion(); });
   setTimeout(() => checkUpdate(false), 8000);

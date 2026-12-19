@@ -13,6 +13,10 @@ echo "== installer $VERSION"
 test -f "$W/rt/Police UAV Simulator.exe"
 mkdir -p "$W/app/www"
 cp desktop/app/main.js desktop/app/preload.js desktop/app/phone_server.js "$W/app/"
+# adb.exe must sit outside app.asar (next to it, under resources/) - a binary packed inside an asar archive is not a real
+# file the OS can spawn as a process.
+mkdir -p "$W/rt/resources/vendor/platform-tools/win"
+cp desktop/vendor/platform-tools/win/* "$W/rt/resources/vendor/platform-tools/win/"
 python3 - "$W/app/package.json" "$VERSION" <<'PY'
 import json,sys
 p=json.load(open('desktop/app/package.json')); p['version']=sys.argv[2]; json.dump(p,open(sys.argv[1],'w'),indent=2)

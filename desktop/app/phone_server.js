@@ -29,6 +29,16 @@ module.exports = function initPhone({ ipcMain, getWin, log }) {
         log('phone: paired', req.socket.remoteAddress); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ t })); push(); send('phone-paired', P.tokens.get(t).ua);
       });
     }
+    // USB auto-connect: a loopback-only request can only arrive through "adb reverse" on an authorized USB debugging link to THIS
+    // PC (the app itself sets that tunnel up for a recognized DJI controller) - that physical/USB trust stands in for the 6-digit
+    // code, so a plugged-in controller app never has to ask its pilot for anything.
+    if (req.method === 'POST' && u.pathname === '/pair-usb') {
+      const ra = req.socket.remoteAddress || '';
+      if (ra !== '127.0.0.1' && ra !== '::1' && ra !== '::ffff:127.0.0.1') { res.writeHead(403); return res.end('{"err":"not-local"}'); }
+      const t = crypto.randomBytes(24).toString('hex'); P.tokens.set(t, { ua: String(req.headers['user-agent'] || '').slice(0, 80), live: 0, since: Date.now(), usb: true });
+      log('phone: usb auto-paired'); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ t })); push(); send('phone-paired', P.tokens.get(t).ua);
+      return;
+    }
     const t = auth(req, u);
     if (!t) { res.writeHead(401); return res.end('{"err":"auth"}'); }
     if (req.method === 'GET' && u.pathname === '/events') {

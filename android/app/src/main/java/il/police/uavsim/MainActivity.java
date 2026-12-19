@@ -111,6 +111,9 @@ public class MainActivity extends Activity {
 
   private final Runnable tick = new Runnable() { @Override public void run() {
     long now = System.currentTimeMillis();
+    // Zero-touch USB: if a cable to a recognized computer is there, this quietly finds it - the pilot never opens
+    // "חיבור למחשב" or types anything for USB. Tried every ~2s while not already connected.
+    if (!relay.connected && now % 2000 < 40) relay.tryUsbAutoConnect();
     if (dji.ok || axes.length > 0 || keyOrder.size() > 0) {
       try {
         JSONObject p = rcaxPayload();
@@ -176,19 +179,28 @@ public class MainActivity extends Activity {
     return true;
   }
 
-  /** "חיבור למחשב": the same address + 6-digit code the computer's phone-remote panel shows for a phone, so the controller
-   * can drive the simulator running there instead of (or alongside) its own screen. Over Wi-Fi: the computer's LAN IP.
-   * Over USB: 127.0.0.1 after the computer runs "adb reverse tcp:<port> tcp:<port>". */
+  /** "חיבור למחשב": manual fallback, used only over Wi-Fi (the computer's LAN address plus the 6-digit code its phone-remote
+   * panel shows) - USB connects on its own now (see tryUsbAutoConnect in the tick loop), no dialog needed for it. */
   private void showConnectDialog() {
     SharedPreferences pr = getSharedPreferences("relay", Context.MODE_PRIVATE);
     LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); int pad = (int) (16 * getResources().getDisplayMetrics().density); box.setPadding(pad, pad, pad, pad);
-    final EditText addr = new EditText(this); addr.setHint("כתובת:פורט, למשל 192.168.1.23:8787 (USB: 127.0.0.1:8787)");
+    final EditText addr = new EditText(this); addr.setHint("כתובת:פורט מה-Wi-Fi, למשל 192.168.1.23:8787 (USB מתחבר לבד, בלי החלונית הזו)");
     addr.setText(pr.getString("addr", "")); box.addView(addr);
     final EditText code = new EditText(this); code.setHint("קוד בן 6 ספרות ממסך המחשב"); code.setInputType(InputType.TYPE_CLASS_NUMBER);
     box.addView(code);
     final TextView st = new TextView(this); st.setText(relayStatus); st.setPadding(0, pad / 2, 0, 0); box.addView(st);
     AlertDialog dlg = new AlertDialog.Builder(this).setTitle("חיבור למחשב").setView(box)
       .setPositiveButton("התחבר", null).setNegativeButton("סגור", null).setNeutralButton("התנתק", null).create();
+    // Only our own buttons may close this: in fullscreen immersive mode, opening the numeric keyboard for the second
+    // field (code) makes the system bars flash back in and the window resize under the dialog - with the defaults
+    // (cancelable + "touch outside closes"), Android then reads that as a tap outside the dialog and dismisses it the
+    // moment focus moves there. Also push the same immersive flags onto the dialog's own window, and resize instead
+    // of pan when the keyboard opens, so the fields stay reachable without the window jumping around.
+    dlg.setCancelable(false); dlg.setCanceledOnTouchOutside(false);
+    if (dlg.getWindow() != null) {
+      dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+      dlg.getWindow().getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility());
+    }
     dlg.show();
     dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
       String a = addr.getText().toString().trim(), c = code.getText().toString().trim();

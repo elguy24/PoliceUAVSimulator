@@ -9,11 +9,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
 /**
- * Sends this controller's stick/button data to the police-uav-simulator running in a browser on another
- * computer (desktop app or plain browser tab), over the same phone-remote protocol the Android phone page
- * already uses ({@code phone_server.js}: POST /pair with a 6-digit code shown on the computer's screen, then
- * POST /cmd?t=<token> with {c:'rcax', ...}). Works over Wi-Fi (the computer's LAN address) or over a USB cable
- * once the computer has run "adb reverse tcp:<port> tcp:<port>" (then host is 127.0.0.1).
+ * Sends this controller's stick/button data to the police-uav-simulator running on another computer (desktop
+ * app), over the same phone-remote protocol the Android phone page already uses ({@code phone_server.js}:
+ * POST /pair[-usb] -> token, then POST /cmd?t=<token> with {c:'rcax', ...}).
+ * Two paths: (1) USB, fully automatic - {@link #tryUsbAutoConnect()} is polled while not connected; the
+ * desktop app itself runs "adb reverse" for a recognized controller, so a loopback POST to /pair-usb succeeds
+ * with no code and no pilot action at all. (2) Wi-Fi, manual - {@link #connect(String, String)} with the
+ * computer's LAN address and the 6-digit code it shows, for when USB isn't an option.
  */
 public class RelayClient {
   public interface StatusListener { void on(String status, boolean connected); }
@@ -21,13 +23,37 @@ public class RelayClient {
   private final ExecutorService io = Executors.newSingleThreadExecutor();
   private volatile String base = "", token = "";
   private final AtomicBoolean busy = new AtomicBoolean(false);
+  private final AtomicBoolean usbProbing = new AtomicBoolean(false);
   public volatile boolean connected = false;
+  public volatile boolean usb = false;   // true once connected via the silent USB path (no code typed)
 
   public RelayClient(StatusListener l) { listener = l; }
 
+  /**
+   * Called every couple of seconds while not connected. If the computer has "adb reverse"d one of these ports onto this
+   * same USB-debugging link (the desktop app does this itself for a recognized controller, see phone_server.js), a POST
+   * to 127.0.0.1:<port>/pair-usb succeeds with no code - that loopback reachability over an authorized USB link IS the
+   * credential. Silent: never shows anything to the pilot unless it actually connects.
+   */
+  public void tryUsbAutoConnect() {
+    if (connected || !usbProbing.compareAndSet(false, true)) return;
+    io.submit(() -> {
+      try {
+        for (int port = 8787; port <= 8800; port++) {
+          String b = "http://127.0.0.1:" + port;
+          try {
+            JSONObject res = postJson(b + "/pair-usb", new JSONObject(), null);
+            String t = res.optString("t", "");
+            if (!t.isEmpty()) { base = b; token = t; usb = true; connected = true; listener.on("מחובר למחשב דרך USB ✓", true); return; }
+          } catch (Exception inner) { /* this port: not it, or nothing is listening there yet - try the next one */ }
+        }
+      } finally { usbProbing.set(false); }
+    });
+  }
+
   /** host:port as typed by Guy (e.g. "192.168.1.23:8787" or "127.0.0.1:8787" for USB), and the 6-digit code shown on the computer. */
   public void connect(String hostPort, String code) {
-    connected = false; token = ""; base = "http://" + hostPort.trim();
+    connected = false; usb = false; token = ""; base = "http://" + hostPort.trim();
     io.submit(() -> {
       try {
         JSONObject req = new JSONObject(); req.put("code", code.trim());
@@ -39,7 +65,7 @@ public class RelayClient {
     });
   }
 
-  public void disconnect() { connected = false; token = ""; listener.on("מנותק.", false); }
+  public void disconnect() { connected = false; usb = false; token = ""; listener.on("מנותק.", false); }
 
   /** Fire-and-forget: drops this tick's packet rather than queue up if the previous send has not finished yet (keeps input live, never stale). */
   public void send(JSONObject rcax) {
@@ -47,7 +73,7 @@ public class RelayClient {
     final String b = base, t = token;
     io.submit(() -> {
       try { postJson(b + "/cmd?t=" + t, rcax, null); }
-      catch (Exception e) { connected = false; listener.on("החיבור נותק: " + e.getMessage(), false); }
+      catch (Exception e) { connected = false; usb = false; listener.on("החיבור נותק: " + e.getMessage(), false); }
       finally { busy.set(false); }
     });
   }
