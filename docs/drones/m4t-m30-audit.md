@@ -1,5 +1,7 @@
 # Matrice 4T / Matrice 30T audit (Dec 2026)
 
+> **Rule (Guy, Dec 2026): do not change the Matrice 4T body / arm / leg / battery colours.** He restored the GLB colours on purpose in 1.9.201 (code marker M4TPAINT0). The light-grey repaint in round 2 below is superseded. Propeller colours also stay as they are.
+
 Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.dji.com/matrice-30/specs , official product galleries on enterprise.dji.com.
 
 ## Gap table
