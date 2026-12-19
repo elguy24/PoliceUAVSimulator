@@ -13922,7 +13922,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     rcbRender();
     document.getElementById('rcb-learn').addEventListener('click', () => {
-      if (!state.djiRc) { showToast('חבר קודם את שלט ה-DJI'); return; }
+      if (!curRC()) { showToast('חבר קודם את שלט ה-DJI'); return; }
       rcbLearn = { base: null }; showToast('לחץ עכשיו על הכפתור בשלט…');
       setTimeout(() => { if (rcbLearn) { rcbLearn = null; showToast('לא זוהה כפתור — נסה שוב'); } }, 8000);
     });
