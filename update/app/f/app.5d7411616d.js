@@ -8113,7 +8113,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
     // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
     // of a raw byte·bit label.
-    const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback' };
+    const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback', r1_3: '5D למעלה', r1_4: '5D למטה', r1_5: '5D שמאלה', r1_6: '5D ימינה', r1_7: '5D לחיצה' };
     const RCB_DEF = { swap1: 1, map: { b1: 'shutter', b2: 'rth', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
     let RCB = JSON.parse(JSON.stringify(RCB_DEF));
     try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) { if (!v.swap1 && v.map.b1 === 'rth' && v.map.b2 === 'shutter') { v.map.b1 = 'shutter'; v.map.b2 = 'rth'; } v.swap1 = 1; RCB = Object.assign(RCB, v); } } catch (e) {}
@@ -8190,7 +8190,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!Array.isArray(m.a)) return; const a = m.a.slice(0, 8).map(v => Math.max(-1, Math.min(1, +v || 0)));
       const W = state.netRc, fresh = !W || performance.now() - W.t > 2000;
       state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id), via: m.via === 'app' ? 'app' : 'wifi',
-        raw: Array.isArray(m.raw) ? m.raw.slice(0, 8).map(x => (+x || 0) & 0xff) : null, dial: +a[4] || 0, dial2: +a[5] || 0 };
+        raw: Array.isArray(m.raw) ? m.raw.slice(0, 8).map(x => (+x || 0) & 0xff) : null, dial: +a[4] || 0, dial2: +a[5] || 0,
+        sw: a[7] > 0.5 ? 1 : a[7] < -0.5 ? -1 : 0 };   // flight-mode switch (a[7], see DjiRc.axes[7]) - without this the 3-position switch is never read over the app/Wi-Fi relay
       if (fresh) { showToast('🎮 שלט חכם מחובר ' + (state.netRc.via === 'app' ? '(הסימולטור רץ בשלט)' : 'דרך Wi-Fi') + ': ' + state.netRc.model + '. אם הכיוונים לא נכונים, כוון אותם בחלון כיול השלט'); try { rcvOffer(state.netRc.via + ':' + state.netRc.id); } catch (e) {} }
       const st = document.getElementById('rc-wifi-status'); if (st) { st.textContent = `מחובר ✓ ${state.netRc.model} · ${a.length} צירים`; st.style.color = '#4ade80'; }
     }
