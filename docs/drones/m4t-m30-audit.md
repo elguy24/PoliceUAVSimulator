@@ -30,3 +30,12 @@ Sources: https://enterprise.dji.com/matrice-4-series/specs , https://enterprise.
 | Lens windows | thermal (germanium, silver), 3x zoom (upper-right window), 7x, wide, NIR light (frosted white), LRF (cream) | flat black discs; no 3x lens at all | lens faces with coatings and sky reflection; 3x lens added; NIR frosted; LRF cream |
 | Vision sensors | glass fisheye lenses | black discs | lens faces |
 | Pilot 2 side-by-side (SBS) | IR left + zoom right, "IR x.xX" / "ZOOM x.xX" boxes | not available | SBS button in the M4T toolbar |
+
+## Round 3: M30T look + Pilot 2 IR screen for every DJI thermal drone
+
+| Item | Real | Sim before | Fix |
+|---|---|---|---|
+| M30T gimbal lenses | LRF window top-left (silver-white), wide top-right, zoom bottom-left, thermal bottom-right | black discs, dark LRF window | lens faces (same builder as the M4T), silver LRF window |
+| M30T vision sensors | glass lenses | black discs | lens faces |
+| SBS (side-by-side) | Pilot 2: M300 H20T, M400 H30T, M30T, Mavic 3T, M4T | M4T only | "SBS" button under the lens tabs (WIDE / ZOOM / IR) |
+| IR camera-settings box | palette bar with min/max, hottest/coldest point, Mode (gain range), FFC, storage | ISO / Shutter / EV (visible-camera values) + a vertical bar | Pilot 2 IR box; ranges per payload from DJI specs (H20T −40~150 / −40~550, H30T −20~150 / 0~1600, M30T and Mavic 3T −20~150 / 0~500, M4T −20~150 / 0~550) |
