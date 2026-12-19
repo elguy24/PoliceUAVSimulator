@@ -6301,6 +6301,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           isl.push({ o, e, sg, rb: e.r * rs, kind: o.material.name === 'lensG' ? 'ir' : 'glass', bc, bn: bn.multiplyScalar(sg), ln: e.n.clone().multiplyScalar(sg) }); });
       });
       isl.sort((a, b) => b.rb - a.rb); for (let i = isl.length - 1; i >= 0; i--) if (isl.slice(0, i).some(j => j.bc.distanceTo(isl[i].bc) < j.rb)) isl.splice(i, 1);   // one disc per window
+      if (C && C.f === 'm3e') { const ks = body.scale.x || 1; for (let i = isl.length - 1; i >= 0; i--) if (isl[i].bn.z > 0.35 && Math.abs(isl[i].bc.x) * ks < 0.02) isl.splice(i, 1); }   /* M3EREAR1: no lens faces on the centre line of the back (Guy) */
       if (m30) {   // M30T gimbal (DJI photos, from the front): LRF window top-left, wide (small) top-right, zoom (large) bottom-left, thermal bottom-right
         const g = C.gim ? new THREE.Vector3(C.gim[0], C.gim[2], -C.gim[1]) : new THREE.Vector3(), hd = isl.filter(i => i.bc.distanceTo(g) < 0.1 && i.bn.z < -0.7).sort((a, b) => b.rb - a.rb);
         const big = hd.slice(0, 2).sort((a, b) => b.bc.x - a.bc.x);   // +x = viewer's left: zoom; -x: thermal
