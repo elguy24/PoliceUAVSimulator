@@ -12841,6 +12841,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         fxGroup.add(s); sparks.push(s);
       }
     }
+    // DEBRISSIZE1: a world-size copy of a part's geometry (quantized GLB attributes are normalized ints scaled by the node matrix)
+    function debrisGeoOf(mesh) {
+      if (!mesh || !mesh.geometry) return new THREE.BoxGeometry(0.05, 0.005, 0.2);
+      mesh.updateWorldMatrix(true, false);
+      const src = mesh.geometry, P = src.attributes.position, m = new THREE.Matrix4().copy(mesh.matrixWorld).setPosition(0, 0, 0);
+      const arr = P.isInterleavedBufferAttribute ? P.data.array : P.array, den = P.normalized ? (arr instanceof Int16Array ? 32767 : arr instanceof Uint16Array ? 65535 : arr instanceof Int8Array ? 127 : arr instanceof Uint8Array ? 255 : 1) : 1;
+      const out = new Float32Array(P.count * 3), v = new THREE.Vector3();
+      for (let i = 0; i < P.count; i++) { v.set(P.getX(i) / den, P.getY(i) / den, P.getZ(i) / den).applyMatrix4(m); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); if (src.index) g.setIndex(Array.from(src.index.array));
+      g.center(); g.computeVertexNormals(); g.userData.fxOwn = true; return g;
+    }
+    function bladeDebrisGeo(rotor) { let bm = null; if (rotor && rotor.userData.blades) rotor.userData.blades.traverse(o => { if (!bm && o.isMesh && o.visible !== false) bm = o; }); return debrisGeoOf(bm); }
+    function gimbalDebrisGeo() { const k = Math.max(0.03, Math.min(0.16, ((DRONE_SPECS[state.droneId] || {}).size || 0.5) * 0.2)); const g = B(k, k * 0.8, k * 0.8, k * 0.13); g.userData.fxOwn = true; return g; }
     function spawnDebris(geo, mat, p, v, spinK = 8) {
       const m = new THREE.Mesh(geo, mat); m.position.copy(p); m.castShadow = true;
       m.userData = { v: v.clone(), w: new THREE.Vector3((Math.random() - 0.5) * spinK, (Math.random() - 0.5) * spinK, (Math.random() - 0.5) * spinK), rest: false };
@@ -14555,11 +14568,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       d.props.forEach((p, i) => {
         if (p <= 0.05 && rotors[i] && !rotors[i].userData.shed) {
           rotors[i].userData.shed = true; const wp = rotors[i].getWorldPosition(new THREE.Vector3());
-          const bg = rotors[i].userData.blades.children[0].children[0].geometry;
+          const bg = bladeDebrisGeo(rotors[i]);
           for (let k = 0; k < 2; k++) spawnDebris(bg, DM.prop, wp, new THREE.Vector3((Math.random() - 0.5) * 8, 2 + Math.random() * 3, (Math.random() - 0.5) * 8), 25);
         }
       });
-      if (d.gimbal <= 0.05 && gimbalPivot.visible) { gimbalPivot.visible = false; spawnDebris(B(0.15, 0.12, 0.12, 0.02), DM.gimbal, gimbalPivot.getWorldPosition(new THREE.Vector3()), craft.vel.clone().multiplyScalar(0.3).add(new THREE.Vector3(0, 1.5, 0)), 6); }
+      if (d.gimbal <= 0.05 && gimbalPivot.visible) { gimbalPivot.visible = false; spawnDebris(gimbalDebrisGeo(), DM.gimbal, gimbalPivot.getWorldPosition(new THREE.Vector3()), craft.vel.clone().multiplyScalar(0.3).add(new THREE.Vector3(0, 1.5, 0)), 6); }
       applyDamageVisuals();
       d.notes.unshift(msg); state.lastImpact = { msg, sev };
       logEvent(msg, sev >= 2 ? 'err' : 'warn');
@@ -14605,11 +14618,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
     }
     function crashDebris(sev, dir, P, spec) {
-      const M = crashMatsGet(), sc = Math.max(0.5, spec.size);
+      const M = crashMatsGet(), sc = Math.max(0.2, spec.size);
       // broken propeller blades fly off in the direction of travel
       state.dmg.props.forEach((p, i) => {
         if (p <= 0.05 && rotors[i] && !rotors[i].userData.shed) {
-          rotors[i].userData.shed = true; const wp = rotors[i].getWorldPosition(new THREE.Vector3()), bg = rotors[i].userData.blades.children[0].children[0].geometry;
+          rotors[i].userData.shed = true; const wp = rotors[i].getWorldPosition(new THREE.Vector3()), bg = bladeDebrisGeo(rotors[i]);
           for (let k = 0; k < 2; k++) spawnDebris(bg, DM.prop, wp, new THREE.Vector3(dir.x * (3 + Math.random() * 5) + (Math.random() - 0.5) * 6, 1.5 + Math.random() * 3.5, dir.z * (3 + Math.random() * 5) + (Math.random() - 0.5) * 6), 30);
         }
       });
@@ -14634,7 +14647,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       // a destroyed aircraft ejects its battery
       if (sev >= 4) spawnDebris(new THREE.BoxGeometry(0.14 * sc, 0.07 * sc, 0.22 * sc), M.bat, P.clone().add(new THREE.Vector3(0, 0.15, 0)), new THREE.Vector3(dir.x * 4 + (Math.random() - 0.5) * 2, 2.5 + Math.random() * 2, dir.z * 4 + (Math.random() - 0.5) * 2), 10);
-      if (state.dmg.gimbal <= 0.05 && gimbalPivot && gimbalPivot.visible) { gimbalPivot.visible = false; spawnDebris(B(0.15, 0.12, 0.12, 0.02), DM.gimbal, gimbalPivot.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(dir.x * 3, 1.8, dir.z * 3), 12); }
+      if (state.dmg.gimbal <= 0.05 && gimbalPivot && gimbalPivot.visible) { gimbalPivot.visible = false; spawnDebris(gimbalDebrisGeo(), DM.gimbal, gimbalPivot.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(dir.x * 3, 1.8, dir.z * 3), 12); }
     }
     function groundStrike(ci, spec) {
       const d = state.dmg, sp = Math.hypot(ci.hs, Math.max(0, ci.vy)), sev = d.destroyed ? 4 : sp < 3.5 ? 2 : sp < 8 ? 3 : 4;
