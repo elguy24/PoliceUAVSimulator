@@ -36,6 +36,7 @@ async function page(browser, { seed = {}, mock = null, touch = null } = {}) {
     if (u.host === 'localhost:' + PORT) return r.continue();
     if (mock && u.host.includes('police-uav-sim')) return mock(r, u);
     return r.abort(); });
+  if (touch) await p.addInitScript(() => { window.__MOBILE = true; });   // the phone UI is only built inside the phone app (TOUCHSPLIT1)
   await p.addInitScript(sd => { if (sessionStorage.getItem('e2e-seeded')) return; sessionStorage.setItem('e2e-seeded', '1'); for (const k in sd) localStorage.setItem(k, JSON.stringify(sd[k])); }, seed);
   await p.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p.waitForTimeout(LOAD_MS);
   return { p, ctx, errors };
@@ -135,6 +136,13 @@ async function suiteFlight(b) {
 }
 
 async function suiteMobile(b) {
+  { // a touch-screen PC (no phone-app flag) keeps the desktop UI
+    const ctx0 = await b.newContext({ viewport: { width: 1500, height: 900 }, hasTouch: true }); const p0 = await ctx0.newPage();
+    await p0.route(/^https?:/, r => new URL(r.request().url()).host === 'localhost:' + PORT ? r.continue() : r.abort());
+    await p0.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p0.waitForTimeout(LOAD_MS);
+    const tp = await p0.evaluate(() => [navigator.maxTouchPoints > 0, !!document.querySelector('#vjoy-l.on, #vgimb.on'), document.getElementById('rotate-prompt').classList.contains('on')].join('/'));
+    check('mobile: a touch-screen PC gets no phone controls', tp === 'true/false/false', tp); await ctx0.close();
+  }
   const { p, ctx, errors } = await page(b, { touch: { width: 844, height: 390 } });
   await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
   const launched = await p.evaluate(() => { const c = document.querySelector('[data-launch="m300"]'); if (!c) return false; c.click(); return true; });

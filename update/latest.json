@@ -1,15 +1,15 @@
 {
- "version": "1.9.230",
+ "version": "1.9.231",
  "html": "UAV_Simulator.html",
- "sha256": "b428ab10344ee65382133f83d33a5e029c49cc041d3bfe2ecc166b67eaf871fe",
- "size": 75038639,
- "notes": "M4T: עדשת ה-3x העליונה בגימבל ממורכזת עכשיו בתוך החלון",
+ "sha256": "c6bcec3790d0972828611a97d457a9c10ea838940672882b7c4b750c7bd5216b",
+ "size": 75038817,
+ "notes": "גרסת המחשב וגרסת הטלפון נפרדות: מקלות המגע, מחוון הגימבל והצעת הסיבוב מופיעים רק באפליקציית הטלפון ולא במחשב עם מסך מגע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "537f45f8e6e150ac0fa8a8f4a481c591e23def72cf58e3e3e920b1c7fc0051ac",
+    "sha256": "6efd204baca4d4e869fe026803a47fa6df373cfc64a41a21c85a02ad3de5057e",
     "size": 190856
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8fd72721eb.js",
-    "sha256": "8fd72721eb2eb0b39098366517cb9647282aeb1bfb63e397020f93cb3ec95957",
-    "size": 2944168
+    "p": "f/app.db97a62530.js",
+    "sha256": "db97a6253086656741d2173d516e3a724cc42bbe4ee0da5cef547515fe477c6d",
+    "size": 2944346
    },
    {
     "p": "f/cars.a5b9f11d66.js",

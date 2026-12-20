@@ -154,7 +154,7 @@
       high: { vsync: 1, res: 1.25, shadow: 4096, sdist: 110, veg: 1.25, view: 1.25, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true },
       ultra: { vsync: 1, res: 1.5, shadow: 4096, sdist: 150, veg: 1.5, view: 1.5, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true }
     };
-    const isTouchDev = navigator.maxTouchPoints > 0;
+    const isTouchDev = !!(window.__MOBILE || window.AndroidApk) && navigator.maxTouchPoints > 0;   // TOUCHSPLIT1: phone app only, a touch-screen PC keeps the desktop UI
     let gfx = Object.assign({}, GFX_DEFAULT, isTouchDev ? GFX_PRESETS.med : {});
     // first run on a laptop with integrated graphics: start on the "laptop" preset (the pilot can change it in the graphics menu)
     const GPU_INFO = (() => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return ''; const x = g.getExtension('WEBGL_debug_renderer_info'); const r = (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) || ''; const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return r; } catch (e) { return ''; } })();
@@ -637,7 +637,7 @@
     let rs = 1;
     const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
     const dummy = new THREE.Object3D();
-    const isTouch = navigator.maxTouchPoints > 0;
+    const isTouch = !!(window.__MOBILE || window.AndroidApk) && navigator.maxTouchPoints > 0;   // TOUCHSPLIT1
 
     const canvas = document.getElementById('sim-canvas');
     // dynamic resolution: when the frame rate drops, the 3D view renders at fewer pixels (down to 55%) and climbs back when there is headroom; the HUD stays sharp
