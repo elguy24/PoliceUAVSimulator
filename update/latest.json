@@ -1,15 +1,15 @@
 {
- "version": "1.9.235",
+ "version": "1.9.236",
  "html": "UAV_Simulator.html",
- "sha256": "8448f1dcba5a4aaf3a1806a3abd1dfb4ba65992b692563af00fef84537d63a82",
+ "sha256": "b73bc0b0a37f171358b4750eae70589d6c06d776e50b52d2b3eb8db91a6121ef",
  "size": 75051800,
- "notes": "סדר חדש בתפריט המשימות: קטגוריית חילוץ, הצלה וסיוע עם משימות הפלייקארט, שמות אחידים, והסרת משימת ההפגנה",
+ "notes": "מצלמת הגימבל מגיבה שוב מהר כמו ב-1.9.231, והתמונה נשארת יציבה בלי רעידות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ec0d0368c6f5d316a5a9ddb112bb869bbd0827d9fa7df8bf6ef654453418b829",
+    "sha256": "32608b8ab2b32675f47a23756593c22bc3ea6773fed2e15f1f32cb4d70e8ba59",
     "size": 191005
    },
    {
@@ -18,8 +18,8 @@
     "size": 1239521
    },
    {
-    "p": "f/app.768efac200.js",
-    "sha256": "768efac200e1fbfd76ed13754c809aa9b8d728e908e09d5b01ceb2617034ea59",
+    "p": "f/app.a5f523645e.js",
+    "sha256": "a5f523645e1d5417ed6f80cdcd7d4f63fbe491b9d5af7e2a03eb91deb3321482",
     "size": 2957180
    },
    {

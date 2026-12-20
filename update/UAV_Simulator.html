@@ -16101,11 +16101,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
         const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
-        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-9 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-9 * dt)); }
+        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-14 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-14 * dt)); }
         else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
         if (two) {   // the camera's position: velocity-predicted follow, so turbulence bobbing is removed without lagging behind the drone
           if (!SMG.pi || SMG.p.distanceTo(gimbalCam.position) > 2) { SMG.p.copy(gimbalCam.position); SMG.pi = true; }
-          else { SMG.p.addScaledVector(craft.vel, dt).lerp(gimbalCam.position, 1 - Math.exp(-1.5 * dt)); }
+          else { SMG.p.addScaledVector(craft.vel, dt).lerp(gimbalCam.position, 1 - Math.exp(-3 * dt)); }
           gimbalCam.position.copy(SMG.p);
         } else SMG.pi = false;
         if (!SMG.init || SMG.f.angleTo(fpvCam.quaternion) > 0.9) SMG.f.copy(fpvCam.quaternion); else SMG.f.slerp(fpvCam.quaternion, 1 - Math.exp(-kf * dt));
