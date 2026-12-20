@@ -6364,10 +6364,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nLoc); d.position.copy(cLoc).addScaledVector(nLoc, r * 0.03); d.castShadow = false; d.userData.m4lens = 1; host.add(d); };
       isl.forEach(i => { const kind = i.kind === 'ir' ? 'ir' : head.length >= 3 && i === head[2] ? 'nir' : 'glass'; i.dd = i.sg > 0 ? i.e.dp : i.e.dm; mk(i.o, i.e.c.clone().addScaledVector(i.ln, i.dd), i.ln, i.e.r * (i.kind === 'ir' ? 0.98 : 0.9), kind); });
       if (ir && !m30 && !gen && head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
-        const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().addScaledVector(lat, 1.12);
+        const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().add(new THREE.Vector3(-0.0239, -0.0007, 0.0021));   /* M4T3XFLOAT1: window centre / floor measured on the CAD depth map (was thermal + lat*1.12: ~3 mm off centre and 8 mm in front of the pocket floor) */
         const toL = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(ir.o.matrixWorld).invert(), body.matrixWorld), nL = new THREE.Matrix3().getNormalMatrix(toL);
         const cL = pB.applyMatrix4(toL), nn = ir.bn.clone().applyMatrix3(nL).normalize();
-        mk(ir.o, cL.addScaledVector(nn, ir.dd), nn, ir.e.r * 0.8, 'glass');
+        mk(ir.o, cL, nn, ir.e.r * 0.76, 'glass');
       }
     }
     function m3tFace(body) {   // Mavic 3T camera head (Guy's photos, Dec 2026). The CAD is the Mavic 3E (tele over a big 4/3 wide, a taller box): its camera box is cut out
