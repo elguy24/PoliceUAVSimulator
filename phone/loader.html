@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/icon-192.png"><meta name="theme-color" content="#0b0f17"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="שליטה כטב&quot;מ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>שליטה כטב"מ</title><style>html,body{margin:0;height:100%;background:#0b0f17;color:#8ea2bd;font:15px system-ui,Heebo,Arial,sans-serif;display:flex;align-items:center;justify-content:center}</style></head>
+<body><div id="m">טוען…</div>
+<script>
+// Phone app loader: takes the newest app page from the simulator's GitHub repo on every launch, so the installed app
+// updates with every release. Offline or GitHub unreachable: the last copy it got, else the copy bundled with the site.
+(async () => {
+  const SRC = 'https://raw.githubusercontent.com/elguy24/PoliceUAVSimulator/main/phone/watch.html', KEY = 'uavw_page', MARK = '<!-- uav-watch';
+  const ok = t => typeof t === 'string' && t.includes(MARK) && t.length > 5000;
+  const show = t => { document.open(); document.write(t); document.close(); };
+  let t = null;
+  try { const c = new AbortController(), to = setTimeout(() => c.abort(), 6000); const r = await fetch(SRC + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(to); if (r.ok) t = await r.text(); } catch (e) {}
+  if (ok(t)) { try { localStorage.setItem(KEY, t); } catch (e) {} return show(t); }
+  try { t = localStorage.getItem(KEY); } catch (e) { t = null; }
+  if (ok(t)) return show(t);
+  try { const r = await fetch('/watch-base.html', { cache: 'no-store' }); if (r.ok) return show(await r.text()); } catch (e) {}
+  document.getElementById('m').textContent = 'אין חיבור לאינטרנט. נסה שוב.';
+})();
+</script></body></html>
