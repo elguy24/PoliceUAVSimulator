@@ -26151,6 +26151,7 @@ const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings()
   const R=[['#crs-hud','#au .au-bar','down'],['#fcx-pay','#crs-hud','down'],['.msgc','#m4-bar,#ks-ctl,#crs-hud,#fcx-pay','down'],['#lidar-panel','.p2-pfd,.p2-pip,.p2-map,.p2-rightcol,#emg-fab,#los-zoom,#fcx-ops,#ks-ctl','fit'],['#mission-brief','.p2-pfd,.p2-map,#lidar-panel,#ks-ctl','up'],['#los-zoom','#fcx-ops,#fcx-menu','left'],['#emg-fab','#ks-ctl,#fcx-ops,#los-zoom,#fcx-menu','up']];
   const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   setInterval(()=>{ if(!ov.classList.contains('hidden')||document.hidden)return;
+    { const h=document.getElementById('crs-hud'); if(h&&!vis(h)) document.querySelectorAll('.msgc').forEach(m=>{ if(m.style.top)m.style.top=''; }); }   /* the mission panel is gone: messages move up into its place */
     R.forEach(([m,obs,dir])=>document.querySelectorAll(m).forEach(el=>{ const old=el.style.translate; el.style.translate=''; if(!vis(el))return;
       const a=el.getBoundingClientRect(); let d=0;
       if(dir==='fit'){ const O=[...document.querySelectorAll(obs)].filter(o=>o!==el&&vis(o)).map(o=>o.getBoundingClientRect());
