@@ -8329,6 +8329,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (keys['ArrowUp']) pit -= 1; if (keys['ArrowDown']) pit += 1;
       if (keys['ArrowLeft']) rol += 1; if (keys['ArrowRight']) rol -= 1;
       if (keys['KeyQ']) gimb += 1; if (keys['KeyE']) gimb -= 1;
+      if (isTouchDev) { thr += TOUCH_RC.ly; yaw += TOUCH_RC.lx; pit += TOUCH_RC.ry; rol += TOUCH_RC.rx; gimb += TOUCH_RC.gimb; }
       const gps = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = djiRcPad() || (gpIdx !== null ? gps[gpIdx] : Array.from(gps || []).find(g => g && g.connected));
       if (gp && gp.dial !== undefined && Math.abs(gp.dial) > 0.08) gimb += gp.dial;
@@ -8358,6 +8359,55 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       return { thr, yaw, pit, rol, gimb };
     }
+
+    // ---------- touch flight controls (phone): two virtual sticks + a gimbal slider ----------
+    // fed into readInputs() above exactly like the keyboard is, so a real gamepad/DJI RC (which assigns thr/yaw/pit/rol
+    // outright, not additively) still wins the moment one is connected - no separate priority logic needed here.
+    const TOUCH_RC = { lx: 0, ly: 0, rx: 0, ry: 0, gimb: 0 };
+    (function initTouchControls() {
+      if (!isTouchDev) return;
+      const L = document.getElementById('vjoy-l'), R = document.getElementById('vjoy-r'), G = document.getElementById('vgimb');
+      const Lk = L.querySelector('.vjoy-knob'), Rk = R.querySelector('.vjoy-knob'), Gk = G.querySelector('.vgimb-knob');
+      const RAD = 32;   // max knob travel in CSS px
+      function stick(zone, knob, side) {
+        let pid = null;
+        const move = (clientX, clientY) => {
+          const r = zone.getBoundingClientRect(), dx0 = clientX - (r.left + r.width / 2), dy0 = clientY - (r.top + r.height / 2);
+          const d = Math.hypot(dx0, dy0), k = d > RAD ? RAD / d : 1, dx = dx0 * k, dy = dy0 * k;
+          knob.style.transform = `translate(${dx - 25}px,${dy - 25}px)`;
+          const nx = dx / RAD, ny = -dy / RAD;   // nx: +right, ny: +up (screen Y grows downward)
+          if (side === 'l') { TOUCH_RC.lx = -nx; TOUCH_RC.ly = ny; } else { TOUCH_RC.rx = -nx; TOUCH_RC.ry = -ny; }   // match the sign convention the keyboard/gamepad axes already use (left key / left-pushed-stick = positive yaw and roll)
+          zone.classList.add('active');
+        };
+        const reset = () => {
+          pid = null; knob.style.transform = 'translate(-50%,-50%)'; zone.classList.remove('active');
+          if (side === 'l') { TOUCH_RC.lx = 0; TOUCH_RC.ly = 0; } else { TOUCH_RC.rx = 0; TOUCH_RC.ry = 0; }
+        };
+        zone.addEventListener('touchstart', e => { const t = e.changedTouches[0]; pid = t.identifier; move(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+        zone.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === pid) move(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+        ['touchend', 'touchcancel'].forEach(ev => zone.addEventListener(ev, e => { for (const t of e.changedTouches) if (t.identifier === pid) reset(); }));
+      }
+      stick(L, Lk, 'l'); stick(R, Rk, 'r');
+      // the gimbal slider isn't spring-loaded (it mirrors the physical dial it stands in for): the knob stays put when released
+      let gpid = null;
+      const gimbMove = clientY => {
+        const r = G.getBoundingClientRect(), y = Math.max(0, Math.min(r.height - 32, clientY - r.top - 16));
+        Gk.style.top = y + 'px'; TOUCH_RC.gimb = -((y / (r.height - 32)) * 2 - 1);
+      };
+      G.addEventListener('touchstart', e => { const t = e.changedTouches[0]; gpid = t.identifier; gimbMove(t.clientY); e.preventDefault(); }, { passive: false });
+      G.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === gpid) gimbMove(t.clientY); e.preventDefault(); }, { passive: false });
+      ['touchend', 'touchcancel'].forEach(ev => G.addEventListener(ev, e => { for (const t of e.changedTouches) if (t.identifier === gpid) gpid = null; }));
+      // show the sticks only while actually flying, and hide them the instant a real controller is feeding input instead
+      const rotP = document.getElementById('rotate-prompt');
+      function touchCtlStep() {
+        const padNow = (gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx]) || djiRcPad();
+        const on = !state.inHub && !padNow;
+        [L, R, G].forEach(el => el.classList.toggle('on', on));
+        rotP.classList.toggle('on', on && innerHeight > innerWidth);
+      }
+      setInterval(touchCtlStep, 400);
+      window.addEventListener('resize', touchCtlStep);
+    })();
 
     // ==================== FLIGHT MODEL ====================
     const euler = new THREE.Euler(0, 0, 0, 'YXZ');

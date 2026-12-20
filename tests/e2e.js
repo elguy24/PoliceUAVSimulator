@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight pin hub server (default: all)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight pin hub server mobile (default: all)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'pin', 'hub', 'server'];
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'pin', 'hub', 'server', 'mobile'];
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()), NOW = Date.now(), D = 864e5;
 const results = []; let failed = 0;
@@ -26,8 +26,10 @@ const server = http.createServer((q, s) => {
 const pbkdfChain = (code, salt, iter, rounds) => { let x = Buffer.from(code); for (let i = 0; i < rounds; i++) x = Buffer.from(crypto.pbkdf2Sync(x, salt, iter, 32, 'sha256').toString('hex')); return x.toString(); };
 const J = (r, o, st = 200) => r.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
 
-async function page(browser, { seed = {}, mock = null } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+async function page(browser, { seed = {}, mock = null, touch = null } = {}) {
+  const ctx = await browser.newContext(touch
+    ? { viewport: touch, hasTouch: true, isMobile: true, acceptDownloads: true }
+    : { viewport: { width: 1500, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push((e.message || '') + ' ' + String(e.stack || '').split('\n')[1]));
   await p.route(/^https?:/, r => { const u = new URL(r.request().url());
@@ -125,7 +127,34 @@ async function suiteFlight(b) {
     check('flight: status keeps its English text with a Hebrew explanation', /Ready to GO/.test(r.tip || '') && /[\u0590-\u05FF]/.test(r.tip || ''), JSON.stringify(r));
     check('flight: instructor sets wind and hour live', r.kn === 20 && r.h === 19, JSON.stringify(r));
   }
+  { // the phone virtual joysticks exist in the page but stay off on a desktop (non-touch) browser, even mid-flight
+    const on = await p.evaluate(() => ['vjoy-l', 'vjoy-r', 'vgimb'].map(id => document.getElementById(id).classList.contains('on')));
+    check('flight: virtual joysticks stay hidden on a non-touch browser', on.every(v => v === false), JSON.stringify(on));
+  }
   noErrors('flight', errors); await ctx.close();
+}
+
+async function suiteMobile(b) {
+  const { p, ctx, errors } = await page(b, { touch: { width: 844, height: 390 } });
+  await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
+  const launched = await p.evaluate(() => { const c = document.querySelector('[data-launch="m300"]'); if (!c) return false; c.click(); return true; });
+  check('mobile: flight launched on an emulated phone', launched);
+  await p.waitForTimeout(8000);
+  const on = await p.evaluate(() => ['vjoy-l', 'vjoy-r', 'vgimb'].map(id => document.getElementById(id).classList.contains('on')));
+  check('mobile: virtual joysticks and gimbal slider appear while flying', on.every(v => v === true), JSON.stringify(on));
+  { // dragging the left stick with a synthetic touch feeds a real touchmove event into its handler and visibly moves the knob
+    const before = await p.evaluate(() => document.querySelector('#vjoy-l .vjoy-knob').style.transform);
+    const box = await p.evaluate(() => { const r = document.getElementById('vjoy-l').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.evaluate(({ x, y }) => { const el = document.getElementById('vjoy-l');
+      const mk = (cx, cy) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy });
+      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk(x, y)], changedTouches: [mk(x, y)] }));
+      el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(x, y - 30)], changedTouches: [mk(x, y - 30)] }));
+    }, box);
+    await p.waitForTimeout(300);
+    const after = await p.evaluate(() => document.querySelector('#vjoy-l .vjoy-knob').style.transform);
+    check('mobile: dragging the left stick moves its knob (feeds the flight input)', after !== before && /translate/.test(after), JSON.stringify({ before, after }));
+  }
+  noErrors('mobile', errors); await ctx.close();
 }
 
 async function suitePin(b) {
@@ -248,7 +277,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, pin: suitePin, hub: suiteHub, server: suiteServer };
+  const S = { load: suiteLoad, flight: suiteFlight, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
