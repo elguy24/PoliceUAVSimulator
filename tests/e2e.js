@@ -270,6 +270,10 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   check('server: only server pilots are sent', SRV.posts.length === 1 && JSON.stringify(SRV.posts[0].data.members) === '[2]', JSON.stringify(SRV.posts.map(q => q.data.members)));
   await p.click('[data-ihsel="cL1"]'); await p.waitForTimeout(400); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(200); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(2500);
   check('server: deleting a course here deletes it on the server', SRV.dels.join() === 'cL1', SRV.dels.join());
+  const na = await p.evaluate(() => { const b = document.getElementById('hub-net-admin'), pin = document.getElementById('modal-pin'); if (!b || !pin) return 'missing';
+    const vis = !b.classList.contains('hidden'); let opened = 0; const wo = window.open; window.open = () => { opened++; }; window._admPinT = 0; pin.classList.add('hidden'); b.click();
+    const asked = !pin.classList.contains('hidden'); pin.classList.add('hidden'); pin.classList.remove('flex'); window.open = wo; return [vis, asked, opened].join('/'); });
+  check('server: central admin panel shown to admins but asks for the admin code', na === 'true/true/0', na);
   noErrors('server', errors); await ctx.close();
 }
 
