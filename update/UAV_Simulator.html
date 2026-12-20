@@ -20149,7 +20149,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('isr-lat').value = state.isr.lat; document.getElementById('isr-lon').value = state.isr.lon;
     document.querySelectorAll('[data-kit]').forEach(c => c.addEventListener('change', () => { setKit(c.dataset.kit, c.checked); try { makeDroneThumbs(c.dataset.kit); } catch (e) {} if (state.droneId === c.dataset.kit && !state.inHub) buildDroneMesh(); showToast(c.checked ? 'הרחפן ימריא עם מערכת ההטלה' : 'הרחפן ימריא בלי מערכת הטלה'); }));
     document.querySelectorAll('[data-launch]').forEach(b => b.addEventListener('click', () => {
-      initAudio(); state.inHub = false; applyPR(); hubMusic(false); showCursor();
+      initAudio(); state.inHub = false; document.body.classList.remove('in-hub'); applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
@@ -20175,7 +20175,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       buildMission();
     });
     document.getElementById('hub-scn-sel').addEventListener('change', e => { const sc = scnGet(e.target.value); if (sc) scnApply(sc); });
-    function goHub() { state.inHub = true; applyPR(); const ho = document.getElementById('hub-overlay'); ho.classList.remove('hidden'); ho.scrollTop = 0; requestAnimationFrame(() => { ho.scrollTop = 0; ho.dispatchEvent(new Event('scroll')); }); hubMusic(true); showCursor(); document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.add('hidden'); }
+    // leaving a mission for the main menu: close every mission panel that could stay on screen (Guy 2026-12-20)
+    function hubCleanup() {
+      try { closeAllOverlays(); } catch (e) {}
+      try { dbClose(); } catch (e) {}
+      const pp = document.getElementById('pal-pick'); if (pp) pp.classList.add('hidden');
+      ['modal-hpick', 'modal-isrpick', 'modal-apick', 'modal-debrief', 'modal-obl', 'phone-dlg'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.display = 'none'; e.classList.add('hidden'); } });
+      ['score-card', 'exam-card', 'm-banner', 'db-offer', 'rep-bar', 'tut-offer', 'rcv-offer'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+      const fd = document.getElementById('fcx-dlg'); if (fd) fd.classList.remove('show');
+      try { if (state.track || state.trackArm) stopTrack('Smart Track הופסק'); } catch (e) {}
+      document.body.classList.add('in-hub');
+    }
+    function goHub() { state.inHub = true; applyPR(); hubCleanup(); const ho = document.getElementById('hub-overlay'); ho.classList.remove('hidden'); ho.scrollTop = 0; requestAnimationFrame(() => { ho.scrollTop = 0; ho.dispatchEvent(new Event('scroll')); }); hubMusic(true); showCursor(); document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.add('hidden'); }
     document.getElementById('p2-back').addEventListener('click', goHub);
     document.getElementById('hub-env').addEventListener('click', () => openModal('modal-env'));
     document.getElementById('hub-gfx').addEventListener('click', () => { fillGfx(); openModal('modal-gfx'); });
@@ -25405,6 +25416,7 @@ var qrcode = function() {
 /* 4: hub background and title legibility */
 #hub-overlay::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 16, .45), rgba(5, 9, 16, .12) 40%, rgba(5, 9, 16, .35)); pointer-events: none; z-index: 0; }
 #hub-overlay > div { position: relative; z-index: 1; }
+body.in-hub #mission-brief, body.in-hub #pfc, body.in-hub #ph-bar, body.in-hub #tut-coach, body.in-hub #fcx-dlg, body.in-hub #fcx-menu, body.in-hub #trk-panel, body.in-hub #pal-pick, body.in-hub #gallery, body.in-hub #menu, body.in-hub #djim, body.in-hub #modal-debrief, body.in-hub #isr-warn { display: none !important; }
 .hub-title { text-shadow: 0 2px 22px #050910, 0 0 3px #050910; }
 .hub-fly { opacity: .82; }
 
