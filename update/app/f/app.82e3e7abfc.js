@@ -7785,7 +7785,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (a.burst) { a.pose = 'aim'; a.bt -= dt; if (a.bt <= 0) { a.bt = (a.rifleG && a.rifleG.userData.ak ? 0.1 : 0.075) + Math.random() * 0.06; a.burst--; polStep(a, 0); gunFire(a.rifleG); } if (!a.burst) { a.pose = ''; a.next = 7 + Math.random() * 9; a.fired = P.t; } }
           else if (a.next <= 0 && P.t > 3) { if (Math.random() < 0.35) { a.path = [a.cover[Math.floor(Math.random() * 3)]]; a.next = 6; a.spd = 3.2; } else { a.burst = 3 + Math.floor(Math.random() * 4); a.bt = 0; a.ry = Math.random() * 6.28; } }
           polStep(a, dt);
-          const hp = polHead(a), vis = (state.view === 'gimbal' || gfx.pip) && polInFrame(hp, 260);
+          const hp = polHead(a), _hr = a.heard || armedHear(a, hp, 0, () => P.pen.push('זוהה על ידי חמוש')), vis = (state.view === 'gimbal' || gfx.pip) && polInFrame(hp, 260);
           if (!a.found) { a.seen = vis ? a.seen + dt : Math.max(0, a.seen - dt); if (a.seen > 1.5) { a.found = Math.max(0.1, P.t); const ll = toLatLon(a.x, a.z); P.log.push(`חמוש אותר ב-⁦${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}⁩`); playTone(990, 0.15); showToast('🎯 חמוש אותר — תעד בצילום'); logEvent(`חמוש אותר (⁦${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}⁩)`, 'ok'); } }
           if (shot && !a.doc && vis && polEffD(hp) < 70) { if (!a.found) { a.found = Math.max(0.1, P.t); const ll = toLatLon(a.x, a.z); P.log.push(`חמוש אותר ב-⁦${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}⁩`); } a.doc = true; playTone(1174, 0.15); showToast('📷 חמוש תועד'); logEvent('חמוש תועד בצילום', 'ok'); }
           if (air && P.t - (a.fired || -99) < 8 && ddx(a.x, a.z) < 40 && state.agl < 30 && (!a.expT || P.t - a.expT > 8)) { a.expT = P.t; P.pen.push('חשיפה לאש'); showToast('⚠ הרחפן נחשף לאש החמושים — התרחק!'); djiBeep([[400, 0.2, 0], [400, 0.2, 250]]); logEvent('חשיפת הרחפן לירי', 'err'); }
@@ -11568,10 +11568,43 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!quiet) showToast(`תרחיש נטען: ${sc.name}`);
     }
     // police targets for the scenario editor — each builds into the step group, may register a per-frame effect, returns the aim height
+    /* ARMFLARE1: an armed suspect who hears the drone (<=120 m) fires a red signal flare */
+    const ARMFLARE_R = 120;
+    function armedFlare(p) {
+      const gl = (col, sz) => { const q = scnGlow(col, sz); q.material.blending = THREE.NormalBlending; q.material.fog = false; q.material.toneMapped = false; q.material.depthTest = false; q.renderOrder = 999; return q; };   // normal blending so it stays vivid in daylight
+      const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); missionGroup.add(g);
+      const head = gl(0xff1408, 22), core = gl(0xffd0c0, 8); g.add(head); g.add(core);
+      const trail = []; let t = 0, tt = 0, h = 1.6; const ox = (Math.random() - 0.5) * 4, oz = (Math.random() - 0.5) * 4, t0 = performance.now(); let last = t0;
+      try { if (!state.muted && audioCtx) { const ctx = audioCtx, c = ctx.currentTime, d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z);
+        const s = ctx.createBufferSource(); s.buffer = noiseBuffer(ctx, 3); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(900, c); bp.frequency.exponentialRampToValueAtTime(3200, c + 1.4);
+        const gn = ctx.createGain(), v = Math.min(0.8, 90 / Math.max(30, d)); gn.gain.setValueAtTime(0.0001, c); gn.gain.exponentialRampToValueAtTime(v, c + 0.08); gn.gain.exponentialRampToValueAtTime(0.001, c + 2.6);
+        s.connect(bp); bp.connect(gn); gn.connect(AU.master); s.start(c); s.stop(c + 2.8);
+        const pop = ctx.createBufferSource(); pop.buffer = noiseBuffer(ctx, 0.5); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+        const pg = ctx.createGain(); pg.gain.setValueAtTime(0.0001, c + 3.1); pg.gain.exponentialRampToValueAtTime(v * 0.9, c + 3.12); pg.gain.exponentialRampToValueAtTime(0.001, c + 3.6);
+        pop.connect(lp); lp.connect(pg); pg.connect(AU.master); pop.start(c + 3.1); pop.stop(c + 3.7); } } catch (e) {}
+      (function step(now) {
+        if (!g.parent) { trail.forEach(q => { if (q.s.parent) q.s.parent.remove(q.s); q.s.material.dispose(); }); head.material.dispose(); core.material.dispose(); return; }
+        const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt; tt += dt;
+        if (t < 3.4) h += (60 * (1 - t / 3.4) + 6) * dt; else h -= 3.5 * dt;   // rises, then hangs and sinks slowly under its parachute
+        g.position.set(p.x + ox * Math.min(t, 6) / 6, p.y + h, p.z + oz * Math.min(t, 6) / 6);
+        const fl = 0.85 + Math.random() * 0.3, fade = t > 9 ? Math.max(0, 1 - (t - 9) / 3) : 1;
+        head.scale.setScalar(22 * fl * (t > 3.4 ? 1.5 : 1)); head.material.opacity = fade; core.material.opacity = fade; core.scale.setScalar(8 * fl);
+        if (t < 3.4 && tt > 0.04) { tt = 0; const s = gl(0xff3a1a, 6); s.position.copy(g.position); missionGroup.add(s); trail.push({ s, a: 0 }); }
+        for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; q.a += dt; q.s.material.opacity = Math.max(0, 0.8 - q.a / 1.4) * fade; q.s.scale.setScalar(6 + q.a * 3); if (q.a > 1.4) { missionGroup.remove(q.s); q.s.material.dispose(); trail.splice(i, 1); } }
+        if (t > 12) { missionGroup.remove(g); }
+        requestAnimationFrame(step);
+      })(t0);
+    }
+    function armedHear(a, wp, who, onHit) {   // call every frame; fires once per suspect when the airborne drone is within earshot
+      if (a.heard || state.phase !== 'air' || state.agl < 0.5 || state.inHub) return;
+      if (Math.hypot(craft.pos.x - wp.x, craft.pos.y - wp.y, craft.pos.z - wp.z) > ARMFLARE_R) return;
+      a.heard = true; armedFlare(wp); try { onHit && onHit(); } catch (e) {}
+      showToast('🔴 הרחפן זוהה על ידי ' + (who || 'החמוש') + ' — שוגר זיקוק אדום (−10 נק׳)'); logEvent('הרחפן זוהה על ידי החמוש (שמע אותו מ-120 מ׳) — שוגר זיקוק אדום', 'err'); try { djiBeep([[400, 0.2, 0], [400, 0.2, 250]]); } catch (e) {}
+    }
     function scnArmed(g, R, x, z, ak) {
       const a = polActor([0x3f3f46, 0x1f2937, 0x57534e][Math.floor(Math.random() * 3)], { rifle: true, ak });
       missionGroup.remove(a.g); g.add(a.g); a.g.position.set(x, 0, z); a.ry = Math.random() * 6.28; a.g.rotation.y = a.ry; a.next = 4 + Math.random() * 8;
-      (R.fx = R.fx || []).push(dt => { a.t = (a.t || 0) + dt; a.next -= dt;
+      (R.fx = R.fx || []).push(dt => { a.t = (a.t || 0) + dt; a.next -= dt; if (!a.heard) { a._wp = a._wp || new THREE.Vector3(); a.g.getWorldPosition(a._wp); a._wp.y += 1.6; armedHear(a, a._wp, 0, () => R.pen.push({ k: 'det', t: +R.t.toFixed(0) })); }
         if (a.burst) { a.bt -= dt; if (a.bt <= 0) { a.bt = (a.rifleG && a.rifleG.userData.ak ? 0.1 : 0.075) + Math.random() * 0.06; a.burst--; gunFire(a.rifleG); } if (!a.burst) { a.pose = ''; a.next = 7 + Math.random() * 10; } }
         else if (a.next <= 0) { a.burst = 3 + Math.floor(Math.random() * 4); a.bt = 0; a.pose = 'aim'; a.g.rotation.y = Math.random() * 6.28; }
         const L = a.g.userData.limbs, E = a.g.userData.elbows; if (a.pose === 'aim') { L[2].rotation.x = AIM_L[0]; L[3].rotation.x = AIM_L[1]; E[0].rotation.x = AIM_L[2]; E[1].rotation.x = AIM_L[3]; rifPose(a.rifleG, true); } else { L[2].rotation.x = L[3].rotation.x = 0; E[0].rotation.x = E[1].rotation.x = -0.2; rifPose(a.rifleG, false); } });
@@ -11876,21 +11909,21 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function scnScore(R) {
       const n = R.steps.filter(s => !(s.opt && s.res && !s.res.ok)).length, ok = R.steps.filter(s => s.res && s.res.ok).length;
-      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5;
+      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det').length * 10;
       if (R.why === 'התרסקות') sc = Math.min(sc, 40);
       return { ok, n, score: Math.max(0, sc), pass: ok === n && sc >= 70 };
     }
     function showScenarioResult() {
       const R = scnRT; if (!R) return; const S = scnScore(R), t = R.t;
       const steps = R.steps.map((s, i) => ({ n: stepText(s, i), ok: !!(s.res && s.res.ok), t: s.res ? s.res.t : null, note: s.res ? s.res.note : 'לא בוצע' }));
-      const detail = `${S.ok}/${S.n} שלבים${R.pen.length ? ` · ${R.pen.filter(p => p.k === 'nfz').length} כניסות לאזור אסור · ${R.pen.filter(p => p.k === 'alt').length} חריגות גובה` : ''}${R.why ? ' · ' + R.why : ''}`;
+      const detail = `${S.ok}/${S.n} שלבים${R.pen.length ? ` · ${R.pen.filter(p => p.k === 'nfz').length} כניסות לאזור אסור · ${R.pen.filter(p => p.k === 'alt').length} חריגות גובה · ${R.pen.filter(p => p.k === 'det').length} גילויי רחפן על ידי חמוש` : ''}${R.why ? ' · ' + R.why : ''}`;
       recordPerf({ m: 'scn:' + R.sc.id, scn: R.sc.name, map: R.sc.map, d: DRONE_SPECS[state.droneId].name, s: S.score, t: +t.toFixed(1), c: state.crashes || 0, pass: S.pass, detail, steps, emg: (R.sc.events || []).map(e => e.emg) });
       logEvent(`תרחיש הסתיים: ${R.sc.name} · ציון ${S.score} · ${S.pass ? 'עבר' : 'לא עבר'}`, S.pass ? 'ok' : 'warn');
       let el = document.getElementById('score-card');
       if (!el) { el = document.createElement('div'); el.id = 'score-card'; el.className = 'fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4'; document.body.appendChild(el); }
       el.innerHTML = `<div class="exam-card"><h3>📋 ${esc(R.sc.name)}</h3><div class="sub">${esc(SCN_MAPS[R.sc.map] || '')} · ${t.toFixed(0)} שנ׳${R.why ? ' · ' + esc(R.why) : ''}</div>` +
         steps.map((s, i) => `<div class="exam-row"><div class="nm">${i + 1}. ${esc(s.n)}<div class="dt">${s.t !== null ? s.t + ' שנ׳' : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><span class="exam-pill ${s.ok ? 'ok' : 'no'}">${s.ok ? 'בוצע' : 'לא בוצע'}</span></div>`).join('') +
-        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5}</span></div>` : '') +
+        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : p.k === 'det' ? 'זוהה על ידי חמוש' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5 + R.pen.filter(p => p.k === 'det').length * 10}</span></div>` : '') +
         `<div class="exam-total"><span>ציון</span><span style="color:${S.pass ? '#4ade80' : '#f87171'}">${S.score} · ${S.pass ? 'עבר' : 'לא עבר'}</span></div><button id="score-close">סגור</button> <button id="score-again" style="background:#334155;color:#fff">נסה שוב</button></div>`;
       el.classList.remove('hidden');
       document.getElementById('score-close').onclick = () => el.classList.add('hidden');
