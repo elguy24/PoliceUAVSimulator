@@ -1,15 +1,15 @@
 {
- "version": "1.9.240",
+ "version": "1.9.241",
  "html": "UAV_Simulator.html",
- "sha256": "2993312d9942857923195962f8cb92c36a3fe8648a4d5ce21aaca40b4045f0bf",
- "size": 75383733,
- "notes": "מפה קטנה: תפריטים נפתחים לבחירה מהירה של זום וגודל",
+ "sha256": "ca5979b2ae2529953e6ee76999d1808f0d01a33e0736cf17f80d47862df104a7",
+ "size": 79974733,
+ "notes": "Vehicles and aircraft rebuilt at 1:1 (Blender-scripted): Corolla, Tucson NX4, Hilux, Israel Police Corolla Cross with flashing lightbar and Hebrew markings, Airbus H125 police helicopter (faceted cockpit, Starflex hub), Cessna 172S with 4X- registration, El Al 737-800 (new nose, cockpit panes, cheat line, flag) replacing the procedural airliner; LOD for every model; rear plates lit at night; build scripts in tools/veh",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "989889163cf46ad6fca4824b21a28db3022f6855708ad31139d4984737cab628",
+    "sha256": "21dcaacded5afeae66772299d9d9949f549aab441680dd04c026d8b4089094f4",
     "size": 191577
    },
    {
@@ -18,14 +18,14 @@
     "size": 1239521
    },
    {
-    "p": "f/app.95ca0d2d84.js",
-    "sha256": "95ca0d2d8469400a9deabdb0d1b2b84b45687f542ac291685c76c6142049d1ed",
-    "size": 2965323
+    "p": "f/app.1e4ca38de0.js",
+    "sha256": "1e4ca38de0c411f41e3295446f719c647cbc07534a3811cc777bbd2fc23cfb07",
+    "size": 2972340
    },
    {
-    "p": "f/cars.a5b9f11d66.js",
-    "sha256": "a5b9f11d6631e5c2c21b965201f17fc2c28e55be37c612625284c5440d93d3b6",
-    "size": 3078975
+    "p": "f/cars.99136c4b21.js",
+    "sha256": "99136c4b21fb420db0f073965021ffb5d56cc4efc56455b46912b4a087a26108",
+    "size": 7662958
    },
    {
     "p": "f/fc100.fe7436dd22.js",

@@ -1378,7 +1378,7 @@
       if (!mats.length) return null;
       // PERF: big instance lists are split into ~256 m cells, each its own InstancedMesh with a tight bounding sphere, so the camera AND the shadow pass
       // cull whole cells instead of drawing every tree / grass tuft / lamp in the map every frame (identical picture, far fewer triangles).
-      if (mats.length >= 24 && mats.length * (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) >= 20000) {
+      if (mats.length >= (geoLo ? 2 : 24) && mats.length * (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) >= 20000) {
         if (!geo.boundingSphere) geo.computeBoundingSphere();
         const gb = geo.boundingSphere, CELL = geoLo ? 128 : 256, cells = new Map();
         mats.forEach((m, i) => { const e = m.elements, key = Math.floor(e[12] / CELL) + ',' + Math.floor(e[14] / CELL); let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(i); });
@@ -1632,19 +1632,38 @@
     }
     skyRefl(FM.darkGlass, 0.1, 1.0, 'glass');
     const carMats = {
-      paint: skyRefl(new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05 }), 0.05, 0.75, 'paint'),
-      glass: FM.darkGlass,
+      paint: skyRefl(new THREE.MeshPhysicalMaterial({ roughness: 0.45, metalness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.4 }), 0.05, 0.4, 'paint'),   // toned down: the hood no longer blows out to white
+      glass: skyRefl(new THREE.MeshPhysicalMaterial({ color: lin(0x22303a), roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.55, envMapIntensity: 1.4 }), 0.1, 1.0, 'glass'),   // tinted, see-through: the Blender cars have cabins
       dark: new THREE.MeshStandardMaterial({ color: lin(0x161719), roughness: 0.8, metalness: 0.1 }),
       light: new THREE.MeshBasicMaterial({ vertexColors: true }),
       rim: skyRefl(new THREE.MeshStandardMaterial({ color: lin(0xb9bec4), roughness: 0.28, metalness: 0.9, envMapIntensity: 1.3 }), 0.45, 0.6, 'rim'),
       grey: new THREE.MeshStandardMaterial({ color: lin(0x3c3f43), roughness: 0.78, metalness: 0.05 }),
-      livery: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1 })
+      livery: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1 }),
+      // police light bar: blue (left) and red (right) LED lenses, animated by polFlash() (bright values > 1 so bloom picks them up at night)
+      bcnB: new THREE.MeshBasicMaterial({ color: 0x0a1a60, toneMapped: false }),
+      bcnR: new THREE.MeshBasicMaterial({ color: 0x601008, toneMapped: false })
     };
-    // Blender-built vehicles (cars.js, window.CARS_J): quantised geometry per material category + real dimensions
+    // police lettering atlas (rows: blue 'משטרה', 'POLICE', white 'משטרה', emblem | 100), drawn on the car's own UVs
+    carMats.text = new THREE.MeshStandardMaterial({ map: toTex(cnv(512, 256, (c, W, H) => {
+      c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+      [['משטרה', '#123a9c', 'bold 54px Arial'], ['POLICE', '#123a9c', 'bold 50px Arial'], ['משטרה', '#ffffff', 'bold 54px Arial']].forEach(([t, f, ft], r) => { c.fillStyle = f; c.font = ft; c.fillText(t, W / 2, r * 64 + 34); });
+      c.fillStyle = '#123a9c'; c.font = 'bold 50px Arial'; c.fillText('100', 320, 3 * 64 + 34);
+      const cx = 32, cy = 224, r = 28; c.fillStyle = '#123a9c'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.strokeStyle = '#e2b53a'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(cx, cy, r * 0.86, 0, 7); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = r * 0.09; [0, Math.PI].forEach(o => { c.beginPath(); for (let k = 0; k < 4; k++) { const a = o - Math.PI / 2 + k * 2.0944; c[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5); } c.stroke(); });
+    }), true), transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+    { const glowT = toTex(cnv(64, 64, (c, W) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), true);
+      const gm = col => new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      carMats.glowB = gm(0x4a7cff); carMats.glowR = gm(0xff3020); carMats.glowB.color.multiplyScalar(2.2); carMats.glowR.color.multiplyScalar(2.2); }
+    function polFlash() {   // double-flash pattern: blue twice, then red twice (0.8 s cycle)
+      const t = (performance.now() / 1000) % 0.8, on = (a) => (t > a && t < a + 0.15) || (t > a + 0.2 && t < a + 0.35);
+      carMats.bcnB.color.setRGB(...(on(0) ? [0.35, 0.7, 4.0] : [0.02, 0.05, 0.22])); carMats.bcnR.color.setRGB(...(on(0.4) ? [4.0, 0.35, 0.25] : [0.22, 0.03, 0.02]));
+      const nt = skyU.uNight ? skyU.uNight.value : 0, k = Math.min(1, 0.45 + 1.5 * nt); carMats.glowB.opacity = on(0) ? k : 0; carMats.glowR.opacity = on(0.4) ? k : 0; if (typeof plateMatR !== 'undefined') plateMatR.emissiveIntensity = 0.55 * nt;
+    }
+    // Blender-built vehicles (cars.js, window.CARS_J): quantised geometry per material category + real dimensions; 'lo' = the far (LOD) version, 'c' = baked AO / lamp colours
     function carPartsJ(kind) {
       const J = typeof kind === 'string' ? window.CARS_J[kind] : kind, out = {}, b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
       for (const cat in J) {
-        if (cat === 'meta') continue;
+        if (cat === 'meta' || cat === 'lo') continue;
         const e = J[cat], n = e.n, p16 = new Int16Array(b64(e.p).buffer, 0, n * 3), n8 = new Int8Array(b64(e.nr).buffer, 0, n * 3), ib = b64(e.i).buffer;
         const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
         const sc = (e.s || 3) / 32767;
@@ -1669,6 +1688,15 @@
     CAR_STY.police = Object.assign({}, CAR_STY.suv);
     if (window.CARS_J) for (const k in CAR_STY) { const m = window.CARS_J[k] && window.CARS_J[k].meta; if (m) Object.assign(CAR_STY[k], { L: m.L, W: m.W, R: m.R, roof: m.roof, ride: m.ride, belt: m.belt }); }
     const carDim = kind => CAR_STY[kind] || CAR_STY.car;
+    // material for a CARS_J category: geometry with baked AO (colour attribute) gets a vertex-colour copy, tagged for the thermal camera
+    const VCM = new Map();
+    function vcMat(m, geo, cat) {
+      if (!m || !geo.attributes.color || m.vertexColors) return m;
+      let c = VCM.get(m); if (!c) { c = m.clone(); c.vertexColors = true; if (m.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } c.userData = Object.assign({}, m.userData, { carCat: cat }); VCM.set(m, c); } return c;
+    }
+    const carMat = (cat, geo) => vcMat(carMats[cat], geo, cat);
+    const CARPL = {}, EMPTYG = new THREE.BufferGeometry(); EMPTYG.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); EMPTYG.setIndex([]);
+    const carPartsLo = kind => CARPL[kind] !== undefined ? CARPL[kind] : (CARPL[kind] = window.CARS_J && window.CARS_J[kind] && window.CARS_J[kind].lo ? carPartsJ(window.CARS_J[kind].lo) : null);
     function bodyProfile(S) {
       const s = new THREE.Shape(), L2 = S.L / 2, ar = S.R + 0.07, gY = S.R + 0.02, r0 = S.ride;
       s.moveTo(-L2 + 0.16, r0 + 0.02);
@@ -1844,6 +1872,8 @@
     }), true);
     plateTex.anisotropy = 4;
     const plateMat = new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.6, side: THREE.DoubleSide });
+    // rear plate: lit by the number-plate lamp at night (emissive copy of the plate texture, driven by polFlash() from the night factor)
+    const plateMatR = new THREE.MeshStandardMaterial({ map: plateTex, emissiveMap: plateTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.6, side: THREE.DoubleSide });
     function plateGeo(i) {
       const g = new THREE.PlaneGeometry(PLATE_W, PLATE_H), X = (i % 4) * 256 + 6, Y = Math.floor(i / 4) * 64 + 6;
       const u0 = X / 1024, u1 = (X + 244) / 1024, v1 = 1 - Y / 1024, v0 = 1 - (Y + 52) / 1024, uv = g.attributes.uv;
@@ -1863,8 +1893,8 @@
     }
     function plateItems(kind, carM) {
       const S = carDim(kind), i = plateIdx(kind), g = plateGeo(i), PM = window.CARS_J && window.CARS_J[kind] && window.CARS_J[kind].meta;
-      if (PM) return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
-      return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
+      if (PM) return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
+      return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
     }
     function placeCars(list) {
       const by = {}; list.forEach((c, i) => { if (c.kind === 'car') c.kind = ['car', 'hatch', 'suv', 'car', 'hatch', 'suv', 'car'][i % 7]; (by[c.kind] = by[c.kind] || []).push(c); });
@@ -1872,9 +1902,13 @@
         const parts = carParts(k), arr = by[k];
         const mats = arr.map(c => M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry));
         const cols = arr.map(c => lin(c.color));
-        for (const cat in parts) instanced(parts[cat], carMats[cat], mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null);
+        const lo = carPartsLo(k);
+        for (const cat in parts) instanced(parts[cat], carMat(cat, parts[cat]), mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined);
         arr.forEach(c => aoAdd(c.x, c.z, 2.6, 5.4, c.ry));
-        const pm = new THREE.Mesh(mergeGeos(arr.flatMap(c => plateItems(k, M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry)))), plateMat); worldGroup.add(pm);
+        if (k === 'police') ['bcnB', 'bcnR'].forEach(b => { const G = parts[b]; if (!G) return; G.computeBoundingBox(); const ce = G.boundingBox.getCenter(new THREE.Vector3());   // light-bar glow on parked patrol cars too
+          mats.forEach(m => { const sp = new THREE.Sprite(b === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(ce).applyMatrix4(m); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; worldGroup.add(sp); }); });
+        const PI = arr.flatMap(c => plateItems(k, M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry)));
+        [false, true].forEach(r => { const L = PI.filter(p => !!p.rear === r); if (L.length) worldGroup.add(new THREE.Mesh(mergeGeos(L), r ? plateMatR : plateMat)); });
         const D = carDim(k); arr.forEach(c => { const sw = Math.abs(Math.sin(c.ry)) > 0.7; colliders.push({ type: 'box', x: c.x, z: c.z, hx: sw ? D.L / 2 : D.W / 2, hz: sw ? D.W / 2 : D.L / 2, topY: terrainHeight(c.x, c.z) + D.roof + 0.1 }); });
       }
     }
@@ -2463,14 +2497,14 @@
       if (window.CARS_J && window.CARS_J.c172) {   // Cessna 172S built in Blender (cars.js → CARS_J.c172)
         const P = propMats(), g = new THREE.Group(), parts = carPartsJ(window.CARS_J.c172);
         const regTxt = '4X-C' + String.fromCharCode(65 + Math.floor(rnd() * 26)) + String.fromCharCode(65 + Math.floor(rnd() * 26)), rcol = col === 0xf4f5f6 ? '#1c3f8f' : '#2a2a2a';
-        const txt = toTex(cnv(512, 64, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = rcol; c.font = 'bold 56px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(regTxt, W / 2, H / 2 + 2); }), true);
+        const txt = toTex(cnv(256, 64, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = rcol; c.font = 'bold 58px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; const k = Math.min(1, (W - 8) / c.measureText(regTxt).width); c.setTransform(k, 0, 0, 1, W / 2 * (1 - k), 0); c.fillText(regTxt, W / 2, H / 2 + 2); }), true);   // 4:1, the registration fills the decal
         const M = {
           paint: new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: 0.38, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.12 }),
           stripe: new THREE.MeshPhysicalMaterial({ color: lin(col === 0xf4f5f6 ? 0x1c3f8f : 0x7c2d12), roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.12 }),
-          glass: P.glassT, dark: P.dark, steel: P.steel, blade: P.dark, light: new THREE.MeshBasicMaterial({ vertexColors: true }),
+          glass: carMats.glass, dark: P.dark, steel: P.steel, blade: P.dark, light: new THREE.MeshBasicMaterial({ vertexColors: true }),
           text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
         };
-        for (const k in parts) g.add(new THREE.Mesh(parts[k], M[k] || P.dark));
+        for (const k in parts) { const m = new THREE.Mesh(parts[k], vcMat(M[k] || P.dark, parts[k], k)); m.castShadow = k !== 'light' && k !== 'text' && k !== 'glass'; m.receiveShadow = true; g.add(m); }
         [-1, 1].forEach(sg => { [-0.08, 0.62].forEach(dz => part(g, BOX(0.14, 0.1, 0.12), P.yellow, sg * 1.25, 0.05, -0.25 + dz)); part(g, CYL(0.008, 0.008, 2.0, 4), P.tent2, sg * 3.6, 1.05, -1.4, 0, 0, sg * 0.15); });   // chocks, tie-downs
         putGroup(g, x, z, ry); boxCol(x, z, 5.5, 4.3, groundY(x, z) + 2.8); return;
       }
@@ -2533,15 +2567,17 @@
     // Airbus H125 built in Blender (cars.js → CARS_J.h125), Israel Police white/blue with "משטרה" painted on the boom
     function heliH125() {
       const P = propMats(), g = new THREE.Group(), parts = carPartsJ(window.CARS_J.h125);
-      const txt = toTex(cnv(512, 64, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#1b3c8c'; c.font = 'bold 54px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('משטרה', W / 2, H / 2 + 2); }), true);
+      const reg = (window.CARS_J.h125.meta && window.CARS_J.h125.meta.reg) || '4X-BMK';   // text atlas rows: blue / white 'משטרה', registration, 'POLICE'
+      const txt = toTex(cnv(512, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 50px Arial';
+        [['משטרה', '#1b3c8c'], ['משטרה', '#ffffff'], [reg, '#1b3c8c'], ['POLICE', '#ffffff']].forEach(([t, f], r) => { c.fillStyle = f; c.fillText(t, W / 2, r * 64 + 34); }); }), true);
       const M = {
         white: new THREE.MeshPhysicalMaterial({ color: lin(0xf3f4f5), roughness: 0.32, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
         blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1b3c8c), roughness: 0.34, metalness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
-        glass: P.glassT, dark: P.dark, steel: P.steel, blade: new THREE.MeshStandardMaterial({ color: lin(0x2a2c2f), roughness: 0.55, metalness: 0.3 }),
+        glass: carMats.glass, dark: P.dark, steel: P.steel, blade: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 }),   // dark grey + yellow tips come from vertex colours
         light: new THREE.MeshBasicMaterial({ vertexColors: true }),
         text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
       };
-      for (const k in parts) { const m = new THREE.Mesh(parts[k], M[k] || P.dark); m.castShadow = k !== 'light' && k !== 'text'; m.receiveShadow = true; g.add(m); }
+      for (const k in parts) { const m = new THREE.Mesh(parts[k], vcMat(M[k] || P.dark, parts[k], k)); m.castShadow = k !== 'light' && k !== 'text' && k !== 'glass'; m.receiveShadow = true; g.add(m); }
       return g;
     }
     function propHelicopter(x, z, ry) {
@@ -2999,29 +3035,26 @@
       rw.rotation.y = 0.45; rw.position.set(x + 230, gy + 0.08, z - 120); rw.receiveShadow = true; worldGroup.add(rw); mapRoads.push({ x0: x + 230 - Math.sin(0.45) * 700, z0: z - 120 - Math.cos(0.45) * 700, x1: x + 230 + Math.sin(0.45) * 700, z1: z - 120 + Math.cos(0.45) * 700, w: 60, rw: true });
       [[-260, 70, 0.3], [-330, 70, 0.3], [-400, 75, 0.3]].forEach(([dx, dz, r]) => lmAirliner(x + dx, z + dz, r));
     }
+    // Boeing 737-800 in El Al colours, built in Blender (cars.js → CARS_J.b738, 1:1 from Boeing's airport-planning data)
+    let B738G = null;
     function lmAirliner(x, z, ry) {
-      // narrow-body airliner (≈ 38 m, 35 m span) in white with a blue cheat-line and fin
-      const P = propMats(), g = new THREE.Group();
-      const prof = [[-19, 0.02], [-18.8, 0.7], [-18.2, 1.35], [-17.2, 1.8], [-15.5, 2.0], [12, 2.0], [15, 1.75], [17.5, 1.2], [19.2, 0.55], [19.6, 0.1]];
-      part(g, flipWinding(fuselageGeo(prof, 28, 0.04, zz => zz > 12 ? (zz - 12) * 0.14 : 0)), P.airliner, 0, 4.3, 0);
-      part(g, shellBand(2.015, -15.5, 12, Math.PI / 2 + 0.38, Math.PI / 2 + 0.5, 4.3), P.dark, 0, 0, 0); part(g, shellBand(2.015, -15.5, 12, 3 * Math.PI / 2 - 0.5, 3 * Math.PI / 2 - 0.38, 4.3), P.dark, 0, 0, 0);   // window rows
-      part(g, shellBand(2.02, -17, 13, Math.PI / 2 - 0.12, Math.PI / 2 + 0.18, 4.3), P.elal, 0, 0, 0); part(g, shellBand(2.02, -17, 13, 3 * Math.PI / 2 - 0.18, 3 * Math.PI / 2 + 0.12, 4.3), P.elal, 0, 0, 0);
-      part(g, shellBand(1.86, -17.6, -16.9, Math.PI / 2 + 0.5, 3 * Math.PI / 2 - 0.5, 4.3), P.dark, 0, 0.0, 0);   // cockpit glazing
-      [-1, 1].forEach(sg => {
-        part(g, wingGeo(16.5, 7.2, 1.6, 0.5, 0.11, 0.09, sg), P.airliner, sg * 1.2, 3.0, -2.5);
-        const wl = wingGeo(1.8, 1.3, 0.6, 0.6, 0.1, 0, 1); wl.rotateZ(sg > 0 ? Math.PI / 2 : Math.PI / 2); part(g, wl, P.airliner, sg * 17.6, 4.45 + 0.0, 5.6);
-        // engine nacelle + pylon under each wing
-        const nac = flipWinding(fuselageGeo([[-2.3, 0.85], [-2.1, 0.95], [-1, 1.0], [1.2, 0.85], [2.2, 0.45], [2.4, 0.05]], 20, 0, null)); part(g, nac, P.galv, sg * 5.6, 2.15, -3.2);
-        part(g, new THREE.CircleGeometry(0.86, 20).rotateY(Math.PI), P.dark, sg * 5.6, 2.15, -5.42);
-        part(g, rbox(0.3, 0.9, 3.0, 0.1), P.airliner, sg * 5.6, 2.95, -2.4);
-        part(g, wingGeo(6.2, 3.4, 1.3, 0.85, 0.09, 0.1, sg), P.airliner, sg * 0.8, 5.2, 15.4);
-        // main gear: two wheels + strut
-        part(g, CYL(0.18, 0.18, 2.3, 8), P.steel, sg * 2.9, 1.5, 0.5);
-        [-0.32, 0.32].forEach(dz => part(g, CYL(0.55, 0.55, 0.4, 16).rotateZ(Math.PI / 2), P.dark, sg * 2.9, 0.55, 0.5 + dz * 2));
-      });
-      const fin = wingGeo(7.2, 6.5, 2.3, 0.85, 0.1, 0, 1); fin.rotateZ(Math.PI / 2); part(g, fin, P.elal, 0, 5.6, 13.0);
-      part(g, CYL(0.12, 0.12, 2.2, 8), P.steel, 0, 1.3, -14.5); part(g, CYL(0.4, 0.4, 0.3, 14).rotateZ(Math.PI / 2), P.dark, 0, 0.4, -14.5);
-      putGroup(g, x, z, ry); boxCol(x, z, 18, 22, groundY(x, z) + 13);
+      if (!B738G) {
+        const P = propMats(), parts = carPartsJ(window.CARS_J.b738), reg = '4X-EK' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(rnd() * 26)];
+        const txt = toTex(cnv(1024, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#1c3f8f'; c.font = 'bold 92px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EL AL  אל על', W / 2, 68); c.fillStyle = '#20242a'; c.font = 'bold 96px Arial'; const r = (window.CARS_J.b738.meta && window.CARS_J.b738.meta.reg) || '4X-EKI', k = Math.min(1, (W / 2 - 16) / c.measureText(r).width); c.setTransform(k, 0, 0, 1, W / 4 * (1 - k), 0); c.fillText(r, W / 4, 196); c.setTransform(1, 0, 0, 1, 0, 0);
+          const fx = 768 - 88, fy = 128, fw = 176, fh = 128; c.fillStyle = '#ffffff'; c.fillRect(fx, fy, fw, fh); c.fillStyle = '#0038b8'; c.fillRect(fx, fy + 16, fw, 20); c.fillRect(fx, fy + fh - 36, fw, 20);   // Israeli flag
+          c.strokeStyle = '#0038b8'; c.lineWidth = 5; [0, Math.PI].forEach(o => { c.beginPath(); for (let q = 0; q < 4; q++) { const a = o - Math.PI / 2 + q * 2.0944; c[q ? 'lineTo' : 'moveTo'](768 + Math.cos(a) * 24, 192 + Math.sin(a) * 24); } c.stroke(); }); }), true);   // atlas: titles / registration | flag
+        const M = {
+          white: new THREE.MeshPhysicalMaterial({ color: lin(0xf4f5f6), roughness: 0.32, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
+          blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1c3f8f), roughness: 0.35, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
+          grey: new THREE.MeshStandardMaterial({ color: lin(0xc4c8cd), roughness: 0.45, metalness: 0.35 }),
+          glass: FM.darkGlass, dark: P.dark, steel: P.steel, light: new THREE.MeshBasicMaterial({ vertexColors: true }),
+          text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
+        };
+        B738G = new THREE.Group(); B738G.userData.reg = reg; B738G.userData.kind = 'b738';
+        for (const k in parts) { const m = new THREE.Mesh(parts[k], vcMat(M[k] || P.dark, parts[k], k)); m.castShadow = k !== 'light' && k !== 'text'; m.receiveShadow = true; B738G.add(m); }
+      }
+      const g = B738G.clone();
+      putGroup(g, x, z, ry); boxCol(x, z, 18, 20, groundY(x, z) + 12.5);
     }
     function lmAkko(x, z) {
       const P = propMats(), mat = new THREE.MeshStandardMaterial({ map: TX.sandstone, color: lin(0xd9c39a), roughness: 0.97 });
@@ -3458,8 +3491,8 @@
       if (o.tgt) return [35.5, 0];
       if (o.person) return [o.cloth ? 31 : 34.5, 0];
       const m = o.origMat, h = o.heat;
-      if (o.cat || m === carMats.grey || m === carMats.livery || m === carMats.paint || m === carMats.glass || m === carMats.dark || m === carMats.light || m === carMats.rim) {
-        const mv = o.hotJit !== undefined, k0 = o.cat || (m === carMats.dark ? 'dark' : m === carMats.glass ? 'glass' : m === carMats.light ? 'light' : m === carMats.rim ? 'rim' : 'paint'), k = k0 === 'rim' ? 'dark' : k0;
+      if (o.cat || (m && m.userData && m.userData.carCat) || m === carMats.grey || m === carMats.livery || m === carMats.paint || m === carMats.glass || m === carMats.dark || m === carMats.light || m === carMats.rim) {
+        const mv = o.hotJit !== undefined, k0 = o.cat || (m && m.userData && m.userData.carCat) || (m === carMats.dark ? 'dark' : m === carMats.glass ? 'glass' : m === carMats.light ? 'light' : m === carMats.rim ? 'rim' : 'paint'), k = k0 === 'rim' ? 'dark' : (k0 === 'bcnB' || k0 === 'bcnR' || k0 === 'text') ? (k0 === 'text' ? 'paint' : 'light') : k0;
         if (k === 'dark') return [a + (mv ? 26 + o.hotJit : sunny ? 8 : 1), sunny ? 4 : 0];
         if (k === 'light') return [a + (mv ? 14 : 0), 0];
         if (k === 'glass') return [a + (mv ? 5 : 0) + (sunny ? 3 : -2), sunny ? 3 : 0];
@@ -3607,8 +3640,15 @@
     const CARP = {};
     function carMesh(kind, color) {
       const parts = CARP[kind] || (CARP[kind] = carParts(kind)), g = new THREE.Group(), paint = skyRefl(carMats.paint.clone(), 0.05, 0.75, 'paint'); paint.color = lin(color);
-      plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, plateMat); m.applyMatrix4(p.m); g.add(m); if (p.num) g.userData.plate = p.num; });
-      for (const cat in parts) { const m = new THREE.Mesh(parts[cat], cat === 'paint' ? paint : carMats[cat]); m.castShadow = cat !== 'light'; g.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 1.0, cat, hotJit: Math.random() * 12 }); }
+      plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, p.rear ? plateMatR : plateMat); m.applyMatrix4(p.m); g.add(m); if (p.num) g.userData.plate = p.num; });
+      const lo = carPartsLo(kind), hot = Math.random() * 12, lod = lo ? new THREE.LOD() : null, hiG = lo ? new THREE.Group() : g, loG = lo ? new THREE.Group() : null;
+      if (parts.paint && parts.paint.attributes.color) paint.vertexColors = true;
+      const add = (P, G) => { for (const cat in P) { if (!P[cat].index || !P[cat].index.count) continue; const m = new THREE.Mesh(P[cat], cat === 'paint' ? paint : carMat(cat, P[cat])); m.castShadow = cat !== 'light'; G.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 1.0, cat, hotJit: hot }); } };
+      add(parts, hiG);
+      if (lo) { add(lo, loG); lod.addLevel(hiG, 0); lod.addLevel(loG, 45); g.add(lod); }
+      // police light bar glow (additive sprites over the blue / red lenses, flashing with them; strong at night)
+      ['bcnB', 'bcnR'].forEach(k => { const G = parts[k]; if (!G) return; G.computeBoundingBox(); const c = G.boundingBox.getCenter(new THREE.Vector3());
+        const sp = new THREE.Sprite(k === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(c); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; g.add(sp); });
       return g;
     }
     // ---------- animals: dogs in town, farm animals in the countryside ----------
@@ -11381,7 +11421,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function renderFrame() {
       try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
       const fgG = fgDecide();   // frame generation: true = no scene render this frame
-      if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); }
+      if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); } polFlash();
       g3Update(); try { losDepth(); } catch (e) { if (!losDepth.w) { losDepth.w = 1; console.warn('losDepth', e); } } if (!fgG) try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
       const spec = DRONE_SPECS[state.droneId], W = window.innerWidth, H = window.innerHeight;
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
