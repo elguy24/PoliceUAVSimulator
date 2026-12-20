@@ -3772,11 +3772,32 @@
     }
     // mission / scenario people: the real (ara3d) humans once people.js is in. The old code keeps driving dummy limbs and the 'body' group (attachments);
     // the human picks its clip from how fast it really moves and from the actor's pose, and a carried rifle is laid between its hands every frame
+    // HOUSESOLD1: military look for a real figure: camo shirt + trousers, olive belt/pouches, dark boots, helmet. Materials are cloned once per source material (shared by all soldiers).
+    function soldierize(H) {
+      const SM = soldierize.m || (soldierize.m = {});
+      if (!soldierize.tex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4e5a32'; x.fillRect(0, 0, 128, 128);
+        const cols = ['#3b4426', '#6b6a43', '#2f331f', '#7a6a47']; for (let i = 0; i < 70; i++) { x.fillStyle = cols[i % 4]; x.beginPath(); const px = Math.random() * 128, py = Math.random() * 128, rx = 6 + Math.random() * 14, ry = 4 + Math.random() * 9; x.ellipse(px, py, rx, ry, Math.random() * 3, 0, 6.3); x.fill(); }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4; if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; soldierize.tex = t; }
+      const camo = /uniform shirt|trousers|jeans|outfit|shorts/i, gear = /belt|pouch|buckle|vest/i, boots = /shoe|boot/i, drop = /badge|nameplate|earpiece|watch|epaulette|hat/i;
+      H.root.traverse(o => { if (!o.isMesh) return;
+        const one = m => { const k = m.uuid; if (SM[k]) return SM[k]; const n = m.name || ''; let r = m;
+          if (camo.test(n)) { r = m.clone(); r.map = soldierize.tex; r.color.setHex(0xffffff); r.roughness = 0.95; }
+          else if (gear.test(n)) { r = m.clone(); r.map = null; r.color.setHex(0x3d4128); r.roughness = 0.9; }
+          else if (boots.test(n)) { r = m.clone(); r.map = null; r.color.setHex(0x1c1a17); r.roughness = 0.8; }
+          else if (drop.test(n)) { r = m.clone(); r.map = null; r.color.setHex(0x2f331f); }
+          r.needsUpdate = true; return (SM[k] = r); };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
+      const hd = H.root.getObjectByName('Head'); if (hd) { const ws = new THREE.Vector3(); hd.getWorldScale(ws); const k = 1 / Math.max(1e-4, ws.x);
+        const hm = soldierize.hm || (soldierize.hm = new THREE.MeshStandardMaterial({ color: lin(0x4a5330), roughness: 0.75 })), g = new THREE.Group();
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.56), hm); dome.position.set(0, 0.07, 0.0); dome.castShadow = true; g.add(dome);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.135, 0.018, 14, 1, true), hm); rim.position.set(0, 0.075, 0); g.add(rim);
+        g.scale.setScalar(k); g.position.set(0, 0.03 * k, 0.015 * k); hd.add(g); H.helmet = g; }
+    }
     function realPerson(opt = {}) {
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-      const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm)), want = opt.police ? /Police_Officer|Security/ : null, idx = want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
+      const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm)), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
       const H = humanInstance(idx >= 0 ? idx : undefined); g.add(H.wrap);
-      H.lh = H.root.getObjectByName('LeftHand'); H.rh = H.root.getObjectByName('RightHand');
+      H.lh = H.root.getObjectByName('LeftHand'); H.rh = H.root.getObjectByName('RightHand'); if (opt.soldier) soldierize(H);
       const D = () => new THREE.Object3D(); g.userData = { limbs: [D(), D(), D(), D()], knees: [D(), D()], elbows: [D(), D()], chest: D(), head: D(), seed: Math.random() * 100, real: H };
       H.g = g; H.cur = 'idle'; H.lastP = null; H.v = 0; HUM.live.push(H); return g;
     }
@@ -13611,7 +13632,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         im.castShadow = im.receiveShadow = true; im.frustumCulled = false; missionGroup.add(im);
         D.boxes = B; D.par = 240; D.people = [];
         plan.forEach(q => {
-          const pm = personMesh([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0x7c3aed][Math.floor(Math.random() * 5)]); pm.position.set(q.x, H + q.fl + 0.02, q.z); pm.rotation.y = Math.random() * 6.28; missionGroup.add(pm);
+          const sa = polActor(0x4e5a32, { rifle: true, ak: true, soldier: true }), pm = sa.g; pm.position.set(q.x, H + q.fl + 0.02, q.z); pm.rotation.y = Math.random() * 6.28;   /* HOUSESOLD1 */
           D.people.push({ m: pm, x: q.x, y: H + q.fl + 1.2, z: q.z, found: false, label: q.label });
         });
         { const cmat = new THREE.MeshBasicMaterial({ color: 0xa16207, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }); curtains.forEach(([x, fl]) => { const c = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), cmat); c.rotation.y = Math.PI / 2; c.position.set(x, H + fl + dh / 2, zc); missionGroup.add(c); }); }
