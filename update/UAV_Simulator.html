@@ -16123,7 +16123,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (gimbalPivot && gimbalPivot.visible) gimbalPivot.getWorldPosition(_gp); else _gp.copy(craft.pos);
       gimbalCam.position.copy(_gp).add(_v3.set(0, -0.07 * S, 0));
       const g = state.dmg.gimbal, gRoll = g < 0.6 ? (1 - g) * 0.4 + Math.sin(performance.now() * 0.02) * (1 - g) * 0.03 : 0;
-      const jit = AU.vib * 0.0004 * 0.02 * (Math.random() - 0.5);   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
+      const jit = state.gimbalMode === 'fpv' ? AU.vib * 0.0004 * 0.02 * (Math.random() - 0.5) : 0;   // MTNRAND2: gimbal view completely steady   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
       // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
       let gYaw = yaw;
       if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 || Math.abs(dY) > 0.01 ? 20 : 0.4;   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
@@ -16138,11 +16138,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
         const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
-        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-14 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-14 * dt)); }
+        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-9 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-9 * dt)); }
         else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
         if (two) {   // the camera's position: velocity-predicted follow, so turbulence bobbing is removed without lagging behind the drone
           if (!SMG.pi || SMG.p.distanceTo(gimbalCam.position) > 2) { SMG.p.copy(gimbalCam.position); SMG.pi = true; }
-          else { SMG.p.addScaledVector(craft.vel, dt).lerp(gimbalCam.position, 1 - Math.exp(-3 * dt)); }
+          else { SMG.p.addScaledVector(craft.vel, dt).lerp(gimbalCam.position, 1 - Math.exp(-1.5 * dt)); }
           gimbalCam.position.copy(SMG.p);
         } else SMG.pi = false;
         if (!SMG.init || SMG.f.angleTo(fpvCam.quaternion) > 0.9) SMG.f.copy(fpvCam.quaternion); else SMG.f.slerp(fpvCam.quaternion, 1 - Math.exp(-kf * dt));
@@ -16852,7 +16852,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const el = typeof sunElev === 'number' ? sunElev : 0.5, day = el > 0.04, temp = state.temp ?? 25;
       const hot = (day ? THREE.MathUtils.clamp((temp - 8) / 25, 0.1, 1.3) * (0.35 + 0.65 * Math.min(1, el / 0.8)) : 0.12) * (['rain', 'storm'].includes(state.weather) ? 0.4 : 1);
       const graze = THREE.MathUtils.clamp(1 - Math.abs(state.gimbalPitch || 0) / 55, 0.15, 1);
-      const pxPerRad = H / THREE.MathUtils.degToRad(gimbalCam.fov), amp = Math.min(14, 45e-6 * hot * graze * pxPerRad);
+      const pxPerRad = H / THREE.MathUtils.degToRad(gimbalCam.fov), amp = 0;   // MTNRAND2: no mirage shimmer (steady picture)
       if (blk < 1.05 && amp < 0.35) return null;
       return { blk, amp, soft: Math.min(0.45, amp / 18 + (z > sp.optZoom ? 0.12 : 0)) };
     }
@@ -17431,7 +17431,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const g = new THREE.Group(); s.g = g;
         if (s.x !== undefined) {
           const gy = isMtn(state.map) ? scnGY(s.x, s.z) : terrainHeight(s.x, s.z); s.gyc = gy; g.position.set(s.x, gy, s.z);
-          if (s.t === 'wp' || s.t === 'hover') {
+          if (s.area) { /* MTNRAND2: the search area is described in words only: no beam, ring or number */ }
+          else if (s.t === 'wp' || s.t === 'hover') {
             const h = s.area ? 140 : s.alt + 8, bw = s.area ? s.r : s.r * 0.35, beam = new THREE.Mesh(new THREE.CylinderGeometry(bw, bw, h, s.area ? 48 : 20, 1, true), scnMats.todo); beam.position.y = h / 2; g.add(beam); s.beam = beam;
             const ring = new THREE.Mesh(new THREE.TorusGeometry(s.r, Math.max(0.15, s.r * 0.03), 8, 40).rotateX(Math.PI / 2), scnMats.todo); ring.position.y = s.alt; g.add(ring); s.ring = ring;
           } else if (s.t === 'land' || s.t === 'drop') {
@@ -17447,6 +17448,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             s.dirty = 1; s.cnt = 0;
           }
           if (s.x2 !== undefined) { const pts = [[s.x, s.z], ...((s.path && s.path.length ? s.path : [[s.x2, s.z2]]).map(p => scnFree(p[0], p[1])))], cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); s.mv = { pts, cum, ph: 0, dir: 1, len: Math.max(1, cum[cum.length - 1]) }; }
+          if (s.beh === 'go' && s.x2 === undefined && s.obj && s.t === 'watch') s.mv = { auto: 1, st: 'idle', t: 0, a: Math.random() * 6.28, sp: 0, x0: s.x, z0: s.z };   // TGTBEH1
           if (s.obj && !SCN_POLOBJ[s.obj]) {
             const list = s.obj === 'group' ? [0, 1, 2, 3] : [0];
             list.forEach(k => {
@@ -17458,7 +17460,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             s.ty = s.obj === 'person' || s.obj === 'group' ? 1 : 0.8;
           }
           if (s.obj && SCN_POLOBJ[s.obj]) { s.ty = SCN_POLOBJ[s.obj](g, R, s); }
-          if (s.t !== 'find' && !s.hid) { const num = numSprite(i + 1); num.position.y = (s.alt || 4) + 3; num.scale.setScalar(2.2); g.add(num); }
+          if (s.t !== 'find' && !s.hid && !s.area) { const num = numSprite(i + 1); num.position.y = (s.alt || 4) + 3; num.scale.setScalar(2.2); g.add(num); }
           missionGroup.add(g);
         }
         R.steps.push(s);
@@ -17468,8 +17470,39 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.inHub) showToast(R.rp ? R.rp.txt : `תרחיש: ${sc.name}`);
     }
     const scnTP = (s, dy) => { const p = s.mv ? s.g.position : { x: s.x, z: s.z }; return { x: p.x, y: (!s.mv && s.gyc !== undefined ? s.gyc : terrainHeight(p.x, p.z)) + dy, z: p.z }; };
+    // TGTBEH1: a tracked target that starts moving on its own once its step is active. Vehicle: sporadic stop-and-go driving. Person: flees from the drone, stopping now and then.
+    function scnAutoMove(R, s, si, m, dt) {
+      const person = SCN_PERSON.includes(s.obj) || s.obj === 'suspect', g = s.g; if (!g) return;
+      if (si > R.i) return;   // waits until its step is the current one (or already done)
+      const px = g.position.x, pz = g.position.z;
+      m.t -= dt;
+      if (m.t <= 0) {
+        if (m.st === 'go') { m.st = 'stop'; m.t = person ? 3 + Math.random() * 5 : 3 + Math.random() * 6; }
+        else {
+          m.st = 'go'; m.t = person ? 5 + Math.random() * 6 : 5 + Math.random() * 8; m.sp = person ? 3.6 + Math.random() * 1.6 : 7 + Math.random() * 7;
+          const away = Math.atan2(pz - craft.pos.z, px - craft.pos.x);
+          m.a = person ? away + (Math.random() - 0.5) * 1.6 : (m.first ? m.a + (Math.random() - 0.5) * 2.2 : m.a); m.first = 1;
+          if (Math.hypot(px - m.x0, pz - m.z0) > 450) m.a = Math.atan2(m.z0 - pz, m.x0 - px) + (Math.random() - 0.5) * 0.8;
+        }
+      }
+      let moving = false;
+      if (m.st === 'go') {
+        m.chk = (m.chk || 0) - dt;
+        if (m.chk <= 0) {   // look ahead for water / buildings / props and turn away
+          m.chk = 0.25; const la = Math.max(6, m.sp * 1.4), tx = px + Math.cos(m.a) * la, tz = pz + Math.sin(m.a) * la;
+          if (isWaterAt(tx, tz) || colliders.some(c => !c.mission && (c.type === 'box' ? Math.abs(tx - c.x) < c.hx + 2.5 && Math.abs(tz - c.z) < c.hz + 2.5 : Math.hypot(tx - c.x, tz - c.z) < c.r + 2))) m.a += (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 0.8);
+        }
+        const sp = m.sp * Math.min(1, m.t / 0.8 + 0.3); m.v = (m.v || 0) + (sp - (m.v || 0)) * Math.min(1, dt * 2.5);
+      } else m.v = Math.max(0, (m.v || 0) - dt * (person ? 8 : 5));
+      if (m.v > 0.05) {
+        moving = true; const x = px + Math.cos(m.a) * m.v * dt, z = pz + Math.sin(m.a) * m.v * dt, dx = Math.cos(m.a), dz = Math.sin(m.a);
+        g.position.set(x, terrainHeight(x, z), z);
+        const ry = person ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz); let d = ry - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * 4);
+      }
+      if (person) { m.w = (m.w || 0) + dt * (m.v || 0) * 4; s.g.children.forEach((c, k) => { const L = c.userData && c.userData.limbs; if (L) { const a = moving ? Math.sin(m.w + k) * 0.6 : 0; L[0].rotation.x = a; L[1].rotation.x = -a; if (L[2]) { L[2].rotation.x = -a * 0.7; L[3].rotation.x = a * 0.7; } } }); }
+    }
     function scnMove(R, dt) {
-      R.steps.forEach(s => { const m = s.mv; if (!m) return; const person = s.obj === 'person' || s.obj === 'group' || s.obj === 'armed' || s.obj === 'armedgrp' || s.obj === 'crowd', spd = s.spd || (person ? 1.4 : 8);
+      R.steps.forEach((s, si) => { const m = s.mv; if (!m) return; if (m.auto) { scnAutoMove(R, s, si, m, dt); return; } const person = s.obj === 'person' || s.obj === 'group' || s.obj === 'armed' || s.obj === 'armedgrp' || s.obj === 'crowd', spd = s.spd || (person ? 1.4 : 8);
         m.ph += m.dir * spd * dt / m.len; if (m.ph >= 1) { m.ph = 1; m.dir = -1; } else if (m.ph <= 0) { m.ph = 0; m.dir = 1; }
         const dd = m.ph * m.len; let k = 1; while (k < m.pts.length - 1 && m.cum[k] < dd) k++; const pa = m.pts[k - 1], pb = m.pts[k], sl = Math.max(0.01, m.cum[k] - m.cum[k - 1]), fr = Math.min(1, Math.max(0, (dd - m.cum[k - 1]) / sl)), x = pa[0] + (pb[0] - pa[0]) * fr, z = pa[1] + (pb[1] - pa[1]) * fr, dx = (pb[0] - pa[0]) * m.dir, dz = (pb[1] - pa[1]) * m.dir;
         s.g.position.set(x, terrainHeight(x, z), z); s.g.rotation.y = person ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz);
@@ -17527,7 +17560,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if ((state.lastShot || 0) > R.shot0) { R.shot0 = state.lastShot; const tp = scnTP(s, s.ty); if (state.view === 'gimbal' || gfx.pip) { if (scnInFrame(tp, s.dist)) scnStepDone(true); else showToast(`המטרה לא במרכז הפריים או רחוקה מ-${s.dist} מ׳ — נסה שוב`); } else showToast('עבור למצלמת הגימבל [2] וצלם את המטרה'); }
       }
       else if (s.t === 'watch') { if ((state.view === 'gimbal' || gfx.pip) && scnInFrame(scnTP(s, s.ty), s.dist)) { R.hold += dt; R.wHud = Math.floor(R.hold); if (R.hold >= s.sec) scnStepDone(true); } else R.hold = Math.max(0, R.hold - dt * 0.5); }
-      else if (s.t === 'find') { if (state.lens === 'thermal' && (state.view === 'gimbal' || gfx.pip) && scnInFrame(scnTP(s, 0.6), s.dist)) { R.hold += dt; if (R.hold > 1.5) scnStepDone(true); } else R.hold = 0; }
+      else if (s.t === 'find') { if (state.lens === 'thermal' && (state.view === 'gimbal' || gfx.pip) && scnInFrame(scnTP(s, 0.6), s.dist * Math.max(1, curZoom()))) { R.hold += dt; if (R.hold > 1.2) scnStepDone(true); } else R.hold = Math.max(0, R.hold - dt * 0.5); }   // MTNRAND2: range grows with the IR zoom; a brief slip does not reset the hold
       else if (s.t === 'drop') {
         if (drops.length < R.drops0) R.drops0 = 0;
         for (let k = R.drops0; k < drops.length; k++) { const d = drops[k]; if (d.landed && !d.scn) { d.scn = 1; const e = Math.hypot(d.at.x - s.x, d.at.z - s.z); if (e <= s.r) { scnStepDone(true, `דיוק ${e.toFixed(1)} מ׳`); break; } else showToast(`ההטלה נחתה ${e.toFixed(1)} מ׳ מהמטרה — נסה שוב`); } }
@@ -17618,6 +17651,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (s.sec !== undefined) f += `<label>שניות ${num('sec', s.sec, 3, 120)}</label>`;
         if (s.dist !== undefined) f += `<label>טווח ${num('dist', s.dist, 15, 300, 5)}</label>`;
         if (s.obj !== undefined) f += `<select data-k="obj" class="fld">${Object.entries(SCN_OBJ).map(([k, v]) => `<option value="${k}"${k === s.obj ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+        if (s.t === 'watch' && s.obj !== undefined && s.x2 === undefined) f += `<label title="המטרה עומדת במקום, או מתחילה לזוז מעצמה כשהשלב מתחיל">תנועת המטרה <select data-k="beh" class="fld"><option value=""${s.beh ? '' : ' selected'}>עומדת במקום</option><option value="go"${s.beh === 'go' ? ' selected' : ''}>${SCN_PERSON.includes(s.obj) ? 'בורח ועוצר לפרקים' : 'נסיעה ספורדית (עוצר וממשיך)'}</option></select></label>`;
         if (s.obj !== undefined && s.x2 !== undefined) f += `<label>↔ מהירות מ׳/שנ׳ ${num('spd', s.spd || (SCN_PERSON.includes(s.obj) ? 1.4 : 8), 0.5, 30, 0.5)}</label><button data-a="nopath" class="fld" style="cursor:pointer">בטל תנועה</button>`;
         f += `<label title="משקל בציון">משקל ${num('w', s.w || 1, 1, 5)}</label>`;
         f += `<details class="w-full" ${s.dl || s.to || s.opt ? 'open' : ''}><summary class="text-[11px] text-slate-400" style="cursor:pointer">⚙ תנאי התחלה וסיום</summary><div class="flex flex-wrap gap-2 items-center mt-1"><label title="המתנה לפני תחילת השלב, אחרי הקודם">⏳ השהיה ${num('dl', s.dl || 0, 0, 300)}</label><label title="0 = ללא הגבלה">⏱ זמן לשלב ${num('to', s.to || 0, 0, 900)}</label><label title="אם לא הושלם בזמן, השלב מדולג ולא פוסל את התרחיש"><input type="checkbox" data-k="opt" ${s.opt ? 'checked' : ''}> אופציונלי</label></div></details>`;
@@ -17626,7 +17660,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       box.querySelectorAll('.se-step').forEach(el => {
         const i = +el.dataset.i;
         el.addEventListener('click', e => { if (e.target.closest('input,select,button,summary,details')) return; ED.sel = i; const s = sc.steps[i]; if (s.x !== undefined) { ED.view.cx = s.x; ED.view.cz = s.z; } scnEdSteps(); scnEdDraw(); });
-        el.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.k; sc.steps[i][k] = k === 'opt' ? inp.checked : k === 'obj' ? inp.value : +inp.value; scnEdDraw(); }));
+        el.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.k; sc.steps[i][k] = k === 'opt' ? inp.checked : (k === 'obj' || k === 'beh') ? inp.value : +inp.value; if (k === 'beh' && !inp.value) delete sc.steps[i].beh; if (k === 'obj') { delete sc.steps[i].beh; scnEdSteps(); } scnEdDraw(); }));
         el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { const a = b.dataset.a; if (a === 'nopath') { delete sc.steps[i].x2; delete sc.steps[i].z2; delete sc.steps[i].spd; delete sc.steps[i].path; } else if (a === 'del') sc.steps.splice(i, 1); else if (a === 'dup') { edDup(i); return; } else { const j = a === 'up' ? i - 1 : i + 1; if (j >= 0 && j < sc.steps.length) [sc.steps[i], sc.steps[j]] = [sc.steps[j], sc.steps[i]]; } ED.sel = -1; scnEdSteps(); scnEdDraw(); }));
       });
       // events
@@ -19848,7 +19882,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (scnRT) {   // scenario: no-fly zones + step points (current one highlighted)
         (scnRT.sc.nfz || []).forEach(z => { const [x, y] = M(z.x, z.z); ctx.fillStyle = 'rgba(239,68,68,.25)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, z.r * sc, 0, 7); ctx.fill(); ctx.stroke(); });
-        scnRT.steps.forEach((st, i) => { if (st.x === undefined || i < scnRT.i || st.hid) return; const [x, y] = M(st.x, st.z); if (st.area) { ctx.strokeStyle = '#22c55e'; ctx.fillStyle = 'rgba(34,197,94,.14)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, st.r * sc, 0, 7); ctx.fill(); ctx.stroke(); } ctx.fillStyle = i === scnRT.i ? '#22c55e' : '#f59e0b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = 'bold 12px Arial'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y + 1); ctx.textBaseline = 'alphabetic'; });
+        scnRT.steps.forEach((st, i) => { if (st.x === undefined || i < scnRT.i || st.hid || st.area) return; const [x, y] = M(st.x, st.z); ctx.fillStyle = i === scnRT.i ? '#22c55e' : '#f59e0b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = 'bold 12px Arial'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y + 1); ctx.textBaseline = 'alphabetic'; });
       }
       missionTargets.forEach((t, i) => { const [x, z] = M(t.x, t.z); ctx.fillStyle = t.found ? '#22c55e' : (state.mission === 'rings' || isCourse() || isDrill()) && i === state.gateIdx ? '#22c55e' : ((isCourse() || isDrill()) && i < state.gateIdx) ? '#64748b' : '#f97316'; ctx.beginPath(); ctx.arc(x, z, 5, 0, 7); ctx.fill(); });
       if (state.lrf && state.lrf.p) { const [x, z] = M(state.lrf.p.x, state.lrf.p.z); ctx.fillStyle = '#f39222'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, z - 9); ctx.lineTo(x + 7, z); ctx.lineTo(x, z + 9); ctx.lineTo(x - 7, z); ctx.closePath(); ctx.fill(); ctx.stroke(); }
