@@ -2564,18 +2564,54 @@
       [-1, 1].forEach(sg => { [-0.62, -0.08].forEach(dz => part(g, BOX(0.14, 0.1, 0.12), P.yellow, sg * 1.25, 0.05, -0.35 + dz)); part(g, CYL(0.008, 0.008, 2.0, 4), P.tent2, sg * 3.6, 1.05, -1.4, 0, 0, sg * 0.15); });
       putGroup(g, x, z, ry); boxCol(x, z, 5.5, 4.3, groundY(x, z) + 2.8);
     }
-    // Airbus H125 built in Blender (cars.js → CARS_J.h125), Israel Police white/blue with "משטרה" painted on the boom
+    // Airbus H125 built in Blender (cars.js → CARS_J.h125), Israel Police livery: metallic royal blue front/cowling/fin + silver-grey, white pinstripes, 'POLICE ✪ משטרה' panel
+    // H125 livery atlas (1024 x 512, Israel Police): panel lettering, registration, flag, Airbus logo, fin emblem, fleet number, white patch
+    function h125Atlas(c, W, H, meta) {
+      const NAVY = '#15285c', reg = (meta && meta.reg) || '4X-BMN', fleet = (meta && meta.fleet) || '4';
+      c.clearRect(0, 0, W, H); c.direction = 'ltr'; c.lineJoin = 'round';
+      const star = (cx, cy, r, lw, col) => { c.strokeStyle = col; c.lineWidth = lw; [0, Math.PI].forEach(o => { c.beginPath(); for (let k = 0; k < 3; k++) { const a = o - Math.PI / 2 + k * 2.0944; c[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.stroke(); }); };
+      const emblem = (cx, cy, r, fg, bg, ring) => {   // Israel Police emblem: olive wreath round a Star of David
+        c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+        c.strokeStyle = ring || fg; c.lineWidth = r * 0.12; c.beginPath(); c.arc(cx, cy, r * 0.92, 0, 7); c.stroke();
+        c.fillStyle = fg; for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * 2 * Math.PI; if (Math.sin(a) > 0.9) continue; c.beginPath(); c.ellipse(cx + Math.cos(a) * r * 0.68, cy + Math.sin(a) * r * 0.68, r * 0.11, r * 0.05, a + Math.PI / 2 + 0.5, 0, 7); c.fill(); }
+        star(cx, cy, r * 0.42, r * 0.09, fg); c.fillStyle = fg; c.beginPath(); c.arc(cx, cy, r * 0.1, 0, 7); c.fill();
+      };
+      // row 0 (y 0..100): "POLICE (emblem) משטרה" - navy letters with a thin white outline, read left to right on both sides
+      c.save(); c.font = 'bold 116px Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
+      const t1 = 'POLICE', t2 = 'משטרה', w1 = c.measureText(t1).width, w2 = c.measureText(t2).width, er = 50, gap = 36, tot = w1 + w2 + 2 * er + 2 * gap, k = Math.min(1, (W - 20) / tot);
+      c.translate(W / 2, 54); c.scale(k, 1); let x = -tot / 2;
+      const txt = (t, x0) => { c.lineWidth = 16; c.strokeStyle = '#ffffff'; c.strokeText(t, x0, 0); c.fillStyle = NAVY; c.fillText(t, x0, 0); };
+      txt(t1, x); x += w1 + gap; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + er, -2, er + 3, 0, 7); c.fill(); emblem(x + er, -2, er, '#ffffff', NAVY); x += 2 * er + gap; txt(t2, x); c.restore();
+      // registration (x 512..768, y 104..168), dark navy
+      c.save(); c.font = 'bold 58px Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center'; const kr = Math.min(1, 244 / c.measureText(reg).width);
+      c.translate(640, 138); c.scale(kr, 1); c.fillStyle = NAVY; c.fillText(reg, 0, 0); c.restore();
+      // Israeli flag (x 0..132, y 176..272)
+      c.fillStyle = '#ffffff'; c.fillRect(0, 176, 132, 96); c.fillStyle = '#0038b8'; c.fillRect(0, 185, 132, 15); c.fillRect(0, 248, 132, 15); star(66, 224, 17, 4, '#0038b8');
+      // Airbus logo (x 150..450, y 176..272): white roundel + AIRBUS + HELICOPTERS, on the blue cowling
+      c.save(); c.fillStyle = '#ffffff'; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(186, 214, 26, 0, 7); c.fill(); c.fillStyle = '#1d3f9e'; c.beginPath(); c.arc(186, 214, 17, 0, 7); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(186, 214, 26, 7, -0.5, 0, 7); c.fill();
+      c.font = 'bold 50px Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('AIRBUS', 224, 214); c.font = 'bold 19px Arial, sans-serif'; c.fillText('HELICOPTERS', 226, 252); c.restore();
+      // fin emblem disc (x 460..556, y 176..272): light blue disc, navy ring, white emblem
+      c.fillStyle = '#15285c'; c.beginPath(); c.arc(508, 224, 47, 0, 7); c.fill(); emblem(508, 224, 41, '#ffffff', '#3d9fd0', '#e8eef5');
+      // fleet number (x 566..630, y 176..272)
+      c.save(); c.font = 'bold 84px Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = NAVY; c.fillText(fleet, 598, 228); c.restore();
+      // solid white patch (x 0..128, y 384..512): pinstripes, end plates, searchlight
+      c.fillStyle = '#ffffff'; c.fillRect(0, 384, 128, 128);
+    }
+    // H125 paint: metallic gunmetal grey and deep metallic royal blue (clear-coated)
+    function h125Paint(lin) {
+      return { silver: new THREE.MeshPhysicalMaterial({ color: lin(0x72777e), roughness: 0.36, metalness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.18 }),
+        blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1c3ca6), roughness: 0.32, metalness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.18 }) };
+    }
     // H125 canopy: dark blue-grey tint, nearly opaque (0.94) with a Fresnel sky reflection + sun glint (the cabin is barely visible)
     let _heliGlass = null;
     function heliGlass() { return _heliGlass || (_heliGlass = skyRefl(new THREE.MeshPhysicalMaterial({ color: lin(0x111a23), roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.94, envMapIntensity: 0.7 }), 0.08, 1.0, 'hglass')); }
     function heliH125() {
       const P = propMats(), g = new THREE.Group(), parts = carPartsJ(window.CARS_J.h125);
-      const reg = (window.CARS_J.h125.meta && window.CARS_J.h125.meta.reg) || '4X-BMK';   // text atlas rows: blue / white 'משטרה', registration, 'POLICE'
-      const txt = toTex(cnv(512, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 50px Arial';
-        [['משטרה', '#1b3c8c'], ['משטרה', '#ffffff'], [reg, '#1b3c8c'], ['POLICE', '#ffffff']].forEach(([t, f], r) => { c.fillStyle = f; c.fillText(t, W / 2, r * 64 + 34); }); }), true);
+      const meta = window.CARS_J.h125.meta || {}, txt = toTex(cnv(1024, 512, (c, W, H) => h125Atlas(c, W, H, meta)), true);
+      txt.wrapS = txt.wrapT = THREE.ClampToEdgeWrapping;
       const M = {
-        white: new THREE.MeshPhysicalMaterial({ color: lin(0xf3f4f5), roughness: 0.32, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
-        blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1b3c8c), roughness: 0.34, metalness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
+        ...h125Paint(lin),   // metallic gunmetal silver + metallic royal blue
         glass: heliGlass(), dark: P.dark, steel: P.steel, blade: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 }),   // dark grey + yellow tips come from vertex colours
         light: new THREE.MeshBasicMaterial({ vertexColors: true }),
         text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
