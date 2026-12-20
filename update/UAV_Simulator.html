@@ -5319,8 +5319,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
             <div id="hub-mbtns" class="flex flex-wrap gap-2 w-full"></div>
             <select id="hub-mission" class="fld hub-select" style="display:none">
               <option value="free">טיסה חופשית וסיור</option>
-              <option value="tut">🎓 טיסת היכרות מודרכת · למטיס חדש</option>
-              <option value="scn">📋 תרחישים מהמדריך</option>
+              <option value="tut">טיסת היכרות מודרכת · למטיס חדש</option>
+              <option value="scn">תרחישים שהמדריך בנה</option>
               <optgroup label="משימות משטרה — תצפית ותיעוד"><option value="shooters">איתור חמושים יורים</option><option value="cache">מעקב אחר הטמנת נשק</option></optgroup>
               <option value="screen">🎖 מבחן מיון — 3 משימות (מגרש בטון)</option>
               <option value="orient">🧭 מבחן תצ"א — תצלום אלכסוני ומפת לוויין</option>
@@ -5334,9 +5334,9 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
               <optgroup label="משימות">
                 
                 <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
-                <option value="buoy">גלגל הצלה לטובע</option>
-              <option value="night">חילוץ לילי בתרמית</option>
-              <option value="rescue">🛟 הטלת ערכות חילוץ (Matrice 400 / Sentinel G3)</option>
+                <option value="buoy">גלגל הצלה לטובע · M400 / G3</option>
+              <option value="night">חילוץ לילי בתרמית · M400 / G3</option>
+              <option value="rescue">הטלת ערכות חילוץ · M400 / G3</option>
               </optgroup>
             </select>
 
@@ -13042,7 +13042,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!document.getElementById('admin').classList.contains('hidden')) refreshAdmin();
     }
     let wasM = false;
-    const MNAMES = { tut: 'טיסת היכרות מודרכת', scn: 'תרחיש', shooters: 'איתור חמושים יורים', cache: 'מעקב אחר הטמנת נשק', protest: 'תיעוד מסיתים בהפגנה', screen: 'מבחן מיון', orient: 'מבחן תצ"א', rescue: 'הטלת ערכות חילוץ', buoy: 'גלגל הצלה לטובע', night: 'חילוץ לילי בתרמית', exam: 'מבחן הטסה', course1: 'חישוקים · רמה 1', course2: 'חישוקים · רמה 2', course3: 'חישוקים · רמה 3', course4: 'חישוקים · רמה 4', rings: 'מרוץ שערים', delivery: 'הטלת חבילה', search: 'חיפוש תרמי', free: 'טיסה חופשית' };
+    const MNAMES = { tut: 'טיסת היכרות מודרכת', scn: 'תרחיש', shooters: 'איתור חמושים יורים', cache: 'מעקב אחר הטמנת נשק', screen: 'מבחן מיון', orient: 'מבחן תצ"א', rescue: 'הטלת ערכות חילוץ', buoy: 'גלגל הצלה לטובע', night: 'חילוץ לילי בתרמית', exam: 'מבחן הטסה', course1: 'חישוקים · רמה 1', course2: 'חישוקים · רמה 2', course3: 'חישוקים · רמה 3', course4: 'חישוקים · רמה 4', rings: 'מרוץ שערים', delivery: 'הטלת חבילה', search: 'חיפוש תרמי', free: 'טיסה חופשית' };
     function missionBanner(ok, why) {
       let b = document.getElementById('m-banner');
       if (!b) { b = document.createElement('div'); b.id = 'm-banner'; b.style.cssText = 'position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:60;padding:18px 38px;border-radius:18px;font:800 32px Heebo,sans-serif;color:#fff;pointer-events:none;box-shadow:0 12px 44px #000a;transition:opacity .45s;text-align:center;white-space:nowrap'; document.body.appendChild(b); }
@@ -13228,7 +13228,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     // ==================== POLICE ISR MISSIONS: armed shooters · weapon cache · demonstration (observation & documentation only) ====================
-    const POL_M = ['shooters', 'cache', 'protest'];
+    const POL_M = ['shooters', 'cache'];   // NOPROTEST1: the protest mission was removed
     let POL = null;
     const polIs = () => POL_M.includes(state.mission);
     function polSpot(r0, r1, cx = 0, cz = 12) { for (let t = 0; t < 60; t++) { const a = Math.random() * 6.283, d = r0 + Math.random() * (r1 - r0), [x, z] = scnFree(cx + Math.sin(a) * d, cz - Math.cos(a) * d); if (Math.hypot(x - cx, z - cz) >= r0 * 0.7 && waterLevelAt(x, z) === null) return [x, z]; } return [cx + r0, cz]; }
@@ -13534,15 +13534,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         P.car = car; P.su = a; P.c = { x: c[0], z: c[1] }; P.ph = 'spot'; P.wait = 4; P.park = [sx, sz]; P.spotT = 0; P.det = 0; P.trackT = 0; P.trackIn = 0; P.docLoc = false; P.docPlate = false; P.carStart = [sx, sz];
         P.mm.push({ x: ax, z: az, r: 30, col: 'rgba(251,191,36,.3)', lb: 'רכב חשוד' });
         P.brief = 'מודיעין: רכב חשוד (טנדר לבן) נמצא באזור המסומן. אתר אותו במצלמה — המשימה מתחילה רק כשהרכב בפריים. החשוד יסע ממנו, יצא ויטמין נשק בשטח. עקוב אחריו בלי להתגלות (מרחק וגובה!), תעד בתמונה אחת את נקודת ההטמנה אחרי שיעזוב, וצלם מקרוב את לוחית הזיהוי של הרכב.';
-      } else if (P.m === 'protest') {
-        const [cx, cz] = polSpot(150, 240), N = Math.round(28 + 26 * Math.min(1, gfx.veg || 0.6)); P.cx = cx; P.cz = cz; P.cr = 16;
-        P.crowd = []; for (let i = 0; i < N; i++) { const a = polActor([0x1d4ed8, 0xdc2626, 0x16a34a, 0xf59e0b, 0xf8fafc, 0x111827, 0x7c3aed, 0x0891b2][i % 8], { sign: Math.random() < 0.22 }); const r = Math.sqrt(Math.random()) * P.cr, an = Math.random() * 6.28; polPlace(a, cx + Math.cos(an) * r, cz + Math.sin(an) * r); a.home = [a.x, a.z]; P.crowd.push(a); }
-        const dirA = Math.random() * 6.28, lx = cx + Math.cos(dirA) * (P.cr + 24), lz = cz + Math.sin(dirA) * (P.cr + 24); P.line = { x: lx, z: lz };
-        P.pol = []; for (let i = -4; i <= 4; i++) { const a = polActor(0x1e3a8a, { police: true }), px = lx - Math.sin(dirA) * i * 1.6, pz = lz + Math.cos(dirA) * i * 1.6; polPlace(a, px, pz); a.ry = Math.atan2(-(cx - px), -(cz - pz)); P.pol.push(a); }
-        P.inc = [0, 1, 2].map(k => { const a = P.crowd[k * 3 + 1]; a.inc = true; a.next = 6 + k * 5 + Math.random() * 6; a.doc = false; a.actUntil = 0; return a; });
-        P.stones = []; P.overT = 0;
-        P.mm.push({ x: cx, z: cz, r: P.cr + 6, col: 'rgba(59,130,246,.25)', lb: 'הפגנה' });
-        P.brief = 'הפגנה באזור המסומן. זהה את המסיתים — מי שמסית בקריאות או מיידה אבנים לעבר השוטרים — ותעד כל אחד בזמן המעשה, בזום שבו רואים אותו בבירור. אסור לרחף מעל הקהל בגובה נמוך מ-40 מ׳.';
+
       }
       if (!state.inHub) { showToast(P.brief); logEvent('משימה: ' + P.brief); }
     }
@@ -13595,36 +13587,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const tr = P.trackT ? Math.round(P.trackIn / P.trackT * 100) : 0;
         hud = `${{ spot: 'אתר את רכב החשוד במצלמה', arrive: 'רכב החשוד בתנועה', wait: 'החשוד יוצא מהרכב', walk: 'החשוד בתנועה', dig: 'החשוד חופר', back: 'החשוד רץ חזרה לרכב', flee: 'החשוד בורח', drive: 'הרכב עוזב', gone: 'הרכב עזב' }[P.ph]} · מעקב ${tr}% · סיכון גילוי <span style="color:${P.det > 0.6 ? '#f87171' : 'inherit'}">${Math.round(P.det * 100)}%</span> · נקודת הטמנה ${P.docLoc ? '✓' : '—'} · לוחית ${P.docPlate ? '✓' : '—'}`;
         if (P.burned && P.ph === 'gone') polEnd('החשוד זיהה את הרחפן'); else if (P.docLoc && (P.docPlate || P.ph === 'gone')) polEnd(''); else if (P.t > 600) polEnd('הזמן נגמר');
-      } else if (P.m === 'protest') {
-        P.crowd.forEach(a => {
-          a.t = (a.t || 0) + dt;
-          if (a.inc) {
-            a.next -= dt;
-            if (a.pose === 'throw') { a.pt += dt; if (a.pt > 0.45 && !a.thrown) { a.thrown = true; const s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), polMat(0x78716c)), o = new THREE.Vector3(a.x, terrainHeight(a.x, a.z) + 2, a.z), tg = new THREE.Vector3(P.line.x + (Math.random() - 0.5) * 6, terrainHeight(P.line.x, P.line.z) + 1, P.line.z + (Math.random() - 0.5) * 6), T = 1.3; s.position.copy(o); missionGroup.add(s); P.stones.push({ m: s, v: new THREE.Vector3((tg.x - o.x) / T, (tg.y - o.y) / T + 4.9 * T, (tg.z - o.z) / T) }); } if (a.pt > 1.2) { a.pose = ''; a.path = [a.home]; a.spd = 2; } }
-            else if (a.next <= 0 && !a.path.length) {
-              a.next = 12 + Math.random() * 12;
-              if (Math.random() < 0.5) { a.pose = 'shout'; a.actUntil = P.t + 6; a.act = 'הסתה בקריאות'; setTimeout(() => { if (a.pose === 'shout') a.pose = ''; }, 6000); }
-              else { const fx = P.cx + (P.line.x - P.cx) * (P.cr / (P.cr + 24)), fz = P.cz + (P.line.z - P.cz) * (P.cr / (P.cr + 24)); a.path = [[fx + (Math.random() - 0.5) * 4, fz + (Math.random() - 0.5) * 4]]; a.spd = 2.2; a.toThrow = true; }
-            }
-            if (a.toThrow && !a.path.length) { a.toThrow = false; a.pose = 'throw'; a.pt = 0; a.thrown = false; a.ry = Math.atan2(-(P.line.x - a.x), -(P.line.z - a.z)); a.actUntil = P.t + 3; a.act = 'יידוי אבנים'; }
-          } else if (!a.path.length && Math.random() < dt * 0.06) { a.path = [[a.home[0] + (Math.random() - 0.5) * 3, a.home[1] + (Math.random() - 0.5) * 3]]; a.spd = 0.7; }
-          polStep(a, dt);
-        });
-        P.pol.forEach(a => polStep(a, dt));
-        P.stones = P.stones.filter(s => { s.v.y -= 9.81 * dt; s.m.position.addScaledVector(s.v, dt); if (s.m.position.y < terrainHeight(s.m.position.x, s.m.position.z)) { missionGroup.remove(s.m); return false; } return true; });
-        if (shot) {   // which person is closest to the centre of the picture?
-          let best = null, bd = 1e9; const dir = new THREE.Vector3(); gimbalCam.getWorldDirection(dir);
-          P.crowd.forEach(a => { const to = polHead(a).sub(gimbalCam.position), an = dir.angleTo(to); if (an < bd) { bd = an; best = a; } });
-          if (best && bd < THREE.MathUtils.degToRad(Math.max(2.5, lensFov() * 0.3)) && polHead(best).distanceTo(gimbalCam.position) < 260) {
-            if (best.inc && P.t <= best.actUntil + 1.5 && polEffD(polHead(best)) < 45) { if (!best.doc) { best.doc = best.act; playTone(1174, 0.15); showToast(`📷 מסית תועד — ${best.act}`); logEvent(`מסית תועד: ${best.act}`, 'ok'); } }
-            else if (best.inc && P.t <= best.actUntil + 1.5) showToast('המסית רחוק מדי בתמונה — הגדל זום');
-            else if (best.inc) showToast('צלם אותו בזמן המעשה');
-            else { P.pen.push('תיעוד שגוי'); showToast('⚠ תיעוד שגוי — האדם בתמונה לא ביצע עבירה'); logEvent('תיעוד שגוי של משתתף בהפגנה', 'warn'); }
-          }
-        }
-        if (air && ddx(P.cx, P.cz) < P.cr + 10 && state.agl < 40) { P.overT += dt; if (P.overT > 4) { P.overT = -6; P.pen.push('ריחוף נמוך מעל קהל'); showToast('⚠ טיסה נמוכה מעל קהל — עלה מעל 40 מ׳'); logEvent('טיסה נמוכה מעל קהל', 'warn'); } } else P.overT = Math.max(0, P.overT);
-        const d = P.inc.filter(a => a.doc).length; hud = `מסיתים שתועדו: ${d}/3${P.pen.length ? ` · <span style="color:#f87171">${P.pen.length} חריגות</span>` : ''}`;
-        if (d === 3) polEnd(''); else if (P.t > 480) polEnd('הזמן נגמר');
+
       }
       const el = document.getElementById('crs-hud');
       if (!state.inHub) { const h = `<div class="ex-t">🚓 ${MNAMES[P.m]}</div><div class="ex-i">${hud}</div><div class="ex-m">${Math.floor(P.t)} שנ׳</div>`; if (el._h !== h) { el._h = h; el.innerHTML = h; } el.classList.remove('hidden'); el.classList.add('exam'); }
@@ -13634,7 +13597,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const P = POL; if (!P) return; const rows = []; let sc = 0;
       if (P.m === 'shooters') { P.sh.forEach((a, i) => { rows.push([`חמוש ${i + 1} — איתור`, !!a.found, a.found ? Math.round(a.found) + ' שנ׳' : '']); rows.push([`חמוש ${i + 1} — תיעוד`, a.doc, '']); sc += (a.found ? 20 : 0) + (a.doc ? 10 : 0); }); sc += P.pen.length ? 0 : 10; }
       else if (P.m === 'cache') { const tr = P.trackT ? P.trackIn / P.trackT : 0; rows.push(['מעקב רציף אחרי החשוד', tr > 0.6, Math.round(tr * 100) + '%'], ['לא התגלה', !P.burned, 'סיכון גילוי מרבי ' + Math.round((P.detMax || 0) * 100) + '%'], ['תיעוד נקודת ההטמנה בתמונה', P.docLoc, ''], ['צילום לוחית הרכב', P.docPlate, '']); sc = P.burned ? Math.round(tr * 20) : Math.round(tr * 40) + (P.docPlate ? 30 : 0) + (P.docLoc ? 30 : 0); }
-      else if (P.m === 'protest') { P.inc.forEach((a, i) => { rows.push([`מסית ${i + 1}`, !!a.doc, a.doc || '']); sc += a.doc ? 30 : 0; }); sc += P.pen.length ? 0 : 10; }
       sc = Math.max(0, sc - P.pen.length * 10); if (P.why === 'התרסקות') sc = Math.min(sc, 30);
       const pass = sc >= 70 && P.why !== 'התרסקות' && !P.burned;
       recordPerf({ m: P.m, d: DRONE_SPECS[state.droneId].name, s: sc, t: +P.t.toFixed(1), c: state.crashes || 0, pass, detail: rows.map(r => (r[1] ? '✓ ' : '✗ ') + r[0]).join(' · ') + (P.pen.length ? ' · חריגות: ' + P.pen.join(', ') : '') + (P.log.length ? ' · ' + P.log.join(' · ') : '') });
@@ -17707,7 +17669,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnHubList() {
       const box = document.getElementById('hub-scn'); if (!box) return;
       box.classList.toggle('hidden', state.mission !== 'scn');
-      const lib = scnLib().filter(s => (s.published || /^mtn_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
+      const lib = scnLib().filter(s => (s.published || /^(fc)?mtn_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
       sel.innerHTML = lib.length ? lib.map(s => `<option value="${s.id}"${s.id === state.scnId ? ' selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">אין תרחישים מפורסמים — המדריך יוצר אותם בדשבורד המנהל</option>';
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
@@ -17798,9 +17760,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       pursuit: { n: '🚗 מעקב אחר רכב חשוד', brief: 'רכב חשוד נע באזור. אתר אותו, שמור אותו במרכז התמונה ותעד אותו עד הגעת כוחות.', hour: 14, wx: 'clear', steps: [
         { t: 'takeoff', alt: 50 }, { t: 'wp', alt: 70, r: 10, x: 80, z: -50 }, { t: 'watch', obj: 'suspcar', dist: 160, sec: 25, x: 160, z: -110, x2: 330, z2: -40, path: [[230, -150], [290, -90], [330, -40]], spd: 7, w: 3 },
         { t: 'photo', obj: 'suspcar', dist: 120, x: 160, z: -110, x2: 330, z2: -40, path: [[230, -150], [290, -90], [330, -40]], spd: 7 }, { t: 'rth' }] },
-      protest: { n: '📣 תיעוד הפגנה', brief: 'התקהלות גדולה בכיכר. רחף מעל האזור בגובה בטוח, תעד את ההתקהלות ושמור מרחק מהקהל.', hour: 17, wx: 'partly', steps: [
-        { t: 'takeoff', alt: 60 }, { t: 'hover', alt: 70, r: 12, sec: 12, x: 80, z: -90 }, { t: 'photo', obj: 'crowd', dist: 150, x: 150, z: -150, w: 2 },
-        { t: 'watch', obj: 'crowd', dist: 180, sec: 20, x: 150, z: -150 }, { t: 'rth' }] },
       shooters: { n: '🔫 איתור חמושים', brief: 'דווח על ירי. אתר את החמושים, תעד אותם ואתר נשק מונח, ושמור על גובה.', hour: 11, wx: 'clear', steps: [
         { t: 'takeoff', alt: 50 }, { t: 'wp', alt: 60, r: 10, x: 70, z: -60 }, { t: 'find', obj: 'armed', dist: 140, x: 170, z: -140, w: 2 },
         { t: 'find', obj: 'armedgrp', dist: 140, x: 250, z: -60, w: 2 }, { t: 'photo', obj: 'weapon', dist: 90, x: 185, z: -150 }, { t: 'rth' }] },
@@ -20110,12 +20069,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', '🎓 טיסת היכרות מודרכת'], ['scn', 'mSearch', '📋 תרחישים'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי'], ['mtnj', 'mSearch', '🔎 חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', '🔎 חיפוש נעדר בהרי אילת'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ (M400 / G3)'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע (M400 / G3)'], ['night', 'mNight', 'חילוץ לילי בתרמית (M400 / G3)']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    function styleMissionBtns() { const cur = document.getElementById('hub-mission').value; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
-      if (/^mtn[je]$/.test(b.dataset.mission)) { const id = b.dataset.mission === 'mtnj' ? 'mtn_judea_1' : 'mtn_eilat_1'; if (s.value !== 'scn') { s.value = 'scn'; s.dispatchEvent(new Event('change')); } const sel = document.getElementById('hub-scn-sel'); if (sel && [...sel.options].some(o => o.value === id)) { sel.value = id; sel.dispatchEvent(new Event('change')); } return; }   // mountain search = the ready scenario
+      if (MSCN[b.dataset.mission]) { const id = MSCN[b.dataset.mission]; if (s.value !== 'scn') { s.value = 'scn'; s.dispatchEvent(new Event('change')); } const sel = document.getElementById('hub-scn-sel'); if (sel && [...sel.options].some(o => o.value === id)) { sel.value = id; sel.dispatchEvent(new Event('change')); } styleMissionBtns(); return; }   // mountain search = the ready scenario
       if (s.value === b.dataset.mission) return; s.value = b.dataset.mission; s.dispatchEvent(new Event('change')); }));
     document.querySelectorAll('[data-ico]').forEach(b => { b.innerHTML = b.id === 'btn-pv' ? ico(b.dataset.ico, '') : icoLabel(b.dataset.ico, b.textContent.trim()); });
     // ---------- Hub ----------
@@ -20131,7 +20091,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['avata2', 'FPV', '#e879f9', 'Avata 2', 'רחפן FPV למבנים', 'רחפן FPV לטיסה בתוך מבנים: סריקת חדרים, חניונים ומנהרות לפני כניסת כוח.<br>מוגן מדחפים ומוטס דרך משקפים; דורש מיומנות שליטה ידנית מלאה (מצב M).<br><span style="font-size:10px;opacity:.6" dir="ltr">3D model: Voxel3D_Nederland (Printables), CC BY-NC 4.0</span>', ['⚖ 0.38 ק"ג', '⏱ 23 דק׳', '🚀 97 קמ"ש'], 'מצלמה רחבה ⁦155°⁩ · משקפי Goggles 3']
     ];
     document.getElementById('hub-cards').innerHTML = CARDS.map(([id, tag, col, name, role, desc, chips, cams]) => `<div class="hub-card" style="--c:${col}"><div class="hub-img"><img id="thumb-${id}" alt="${name}"><span class="tag">${tag}</span>${DRONE_SPECS[id].dropper ? `<span class="kit-chip" data-kitchip="${id}"${kitOn(id) ? '' : ' style="display:none"'}>🟠 מערכת הטלה מותקנת</span>` : ''}</div><div class="hub-body"><div class="hub-name" dir="ltr" style="text-align:right">${name}</div><div class="hub-role">${role}</div><p class="hub-desc">${desc}</p><div class="hub-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div><div class="hub-cams">📷 ${cams}</div>${DRONE_SPECS[id].dropper ? `<label class="hub-kit"><input type="checkbox" data-kit="${id}"${kitOn(id) ? ' checked' : ''}><span class="sw"></span><span>המראה עם מערכת הטלה</span></label>` : ''}<button data-launch="${id}" class="hub-go">המרא עם ${name.replace('Matrice ', 'M').replace(' RTK', '')}</button></div></div>`).join('');
-    const MDESC = { tut: 'הדרכה שלב אחרי שלב למטיס חדש: הנעת מנועים, המראה, ריחוף, טיסה קדימה, סיבוב, עלייה לגובה, חזרה הביתה ונחיתה. ההוראות מופיעות בחלון בצד ימין.', shooters: 'דיווח על ירי. אתר מהאוויר 3 חמושים לפי הבזקי הלוע וקולות הירי (הצליל מגיע באיחור לפי המרחק), החזק כל אחד במרכז התמונה כדי לאתר ולקבל מיקום, ותעד בצילום בזום. אל תיכנס לטווח האש — פחות מ-40 מ׳ בגובה נמוך מ-30 מ׳.', cache: 'מעקב סמוי: חשוד יוצא מרכב עם תיק ארוך ומטמין נשק בשטח. עקוב אחריו במצלמה בלי להתגלות — טיסה נמוכה וקרובה מעלה את סיכון הגילוי. אחרי שיעזוב, תעד בתמונה אחת את נקודת ההטמנה (או סמן במד טווח), וצלם בזום את לוחית הזיהוי של הרכב לפני שייעלם.', protest: 'הפגנה מול קו שוטרים. רוב המשתתפים מפגינים כחוק — זהה את 3 המסיתים (קריאות הסתה מעל הקהל, יידוי אבנים) ותעד כל אחד בזמן המעשה ובזום שבו רואים אותו בבירור. תיעוד של משתתף שלא עשה דבר — חריגה. אסור לרחף נמוך מ-40 מ׳ מעל הקהל.', scn: 'תרחישים שהמדריך בנה או שהמערכת יצרה: מפה, מזג אוויר, שלבים ותקלות מוגדרים מראש. בחר תרחיש ברשימה, בחר רחפן והמרא.', buoy: 'Matrice 400 / Sentinel G3 · אדם נסחף במים באגם. הטל גלגל הצלה במעלה הזרם והרוח כך שייסחף אליו — לא עליו (מתחת ל-1.6 מ׳ זו סכנת פגיעה). 3 גלגלים; הצלחה כשהטובע תופס גלגל. לקריאת הזרם — עקוב אחרי הענפים הצפים.', night: 'Matrice 400 / Sentinel G3 · לילה. מטייל תקוע במרחק 200–400 מ׳ מהמנחת, בכיוון משוער. אתר אותו במצלמה התרמית והטל ערכת חילוץ 3–10 מ׳ ממנו — לא עליו. 3 ערכות.', screen: 'מבחן מיון במגרש בטון ריק, חיישני מכשולים כבויים: (1) מסלול 12 חישוקים ב-GPS ובמצלמת מרדף — כל נגיעה מורידה ניקוד, (2) ייצוב מעל עיגול עם לייזר: 8 שנ׳ כשהאף מופנה הרחק מהמטיס, סבסוב ב-180 מעלות ועוד 8 שנ׳ — ב-ATTI, במבט מהקרקע וברוח צד קבועה, (3) נחיתה על מנחת בקרון האחרון של רכבת נוסעת, 200 מ׳ מהמטיס, תוך 90 שנ׳ מההמראה. הציון מוצג רק במסך המנהל.', rescue: 'Matrice 400 / Sentinel G3 עם מתקן הטלה: הטל 6 קפסולות חילוץ לתוך העיגולים הירוקים ליד מטיילים תקועים — לא עליהם. נדרש 4 מתוך 6. מצלמת הטלה (A / C) מראה את נקודת הפגיעה הצפויה ואת הרוח.', exam: 'מבחן הטסה: (1) ריחוף יציב 8 שניות וסיבוב אף ⁦90°⁩ עד ⁦360°⁩, (2) ריבוע 50×50 מ׳, (3) מעגל אינדיאני עם האף למרכז. ציון ועובר/נכשל לכל תרגיל.', free: 'טיסה חופשית בלי מטרה — לתרגול חופשי ולסיור.', course1: 'חישוקים גדולים בגובה נמוך במסלול פשוט. ממריאים מהמנחת, עוברים בכל החישוקים לפי הסדר ונוחתים חזרה.', course2: 'סלאלום עם שינויי גובה וחישוקים בינוניים. המראה מהקרקע ונחיתה על המנחת בסיום.', course3: 'חישוקים קטנים, פניות חדות וחישוק אופקי שעוברים בו מלמטה כלפי מעלה.', course4: 'מסלול שמיניות צפוף עם חישוקים קטנים, נמוכים ואופקיים. מומלץ לכבות חיישני התנגשות (O).', rings: 'שערים גדולים באוויר — מרוץ נגד השעון.', delivery: 'טוס ליעד והטל את החבילה בעזרת מקש F.', search: 'אתר 3 מטרות בעזרת המצלמה התרמית (מקש 7).' };
+    const MDESC = { tut: 'הדרכה שלב אחרי שלב למטיס חדש: הנעת מנועים, המראה, ריחוף, טיסה קדימה, סיבוב, עלייה לגובה, חזרה הביתה ונחיתה. ההוראות מופיעות בחלון בצד ימין.', shooters: 'דיווח על ירי. אתר מהאוויר 3 חמושים לפי הבזקי הלוע וקולות הירי (הצליל מגיע באיחור לפי המרחק), החזק כל אחד במרכז התמונה כדי לאתר ולקבל מיקום, ותעד בצילום בזום. אל תיכנס לטווח האש — פחות מ-40 מ׳ בגובה נמוך מ-30 מ׳.', cache: 'מעקב סמוי: חשוד יוצא מרכב עם תיק ארוך ומטמין נשק בשטח. עקוב אחריו במצלמה בלי להתגלות — טיסה נמוכה וקרובה מעלה את סיכון הגילוי. אחרי שיעזוב, תעד בתמונה אחת את נקודת ההטמנה (או סמן במד טווח), וצלם בזום את לוחית הזיהוי של הרכב לפני שייעלם.', scn: 'תרחישים שהמדריך בנה או שהמערכת יצרה: מפה, מזג אוויר, שלבים ותקלות מוגדרים מראש. בחר תרחיש ברשימה, בחר רחפן והמרא.', buoy: 'Matrice 400 / Sentinel G3 · אדם נסחף במים באגם. הטל גלגל הצלה במעלה הזרם והרוח כך שייסחף אליו — לא עליו (מתחת ל-1.6 מ׳ זו סכנת פגיעה). 3 גלגלים; הצלחה כשהטובע תופס גלגל. לקריאת הזרם — עקוב אחרי הענפים הצפים.', night: 'Matrice 400 / Sentinel G3 · לילה. מטייל תקוע במרחק 200–400 מ׳ מהמנחת, בכיוון משוער. אתר אותו במצלמה התרמית והטל ערכת חילוץ 3–10 מ׳ ממנו — לא עליו. 3 ערכות.', screen: 'מבחן מיון במגרש בטון ריק, חיישני מכשולים כבויים: (1) מסלול 12 חישוקים ב-GPS ובמצלמת מרדף — כל נגיעה מורידה ניקוד, (2) ייצוב מעל עיגול עם לייזר: 8 שנ׳ כשהאף מופנה הרחק מהמטיס, סבסוב ב-180 מעלות ועוד 8 שנ׳ — ב-ATTI, במבט מהקרקע וברוח צד קבועה, (3) נחיתה על מנחת בקרון האחרון של רכבת נוסעת, 200 מ׳ מהמטיס, תוך 90 שנ׳ מההמראה. הציון מוצג רק במסך המנהל.', rescue: 'Matrice 400 / Sentinel G3 עם מתקן הטלה: הטל 6 קפסולות חילוץ לתוך העיגולים הירוקים ליד מטיילים תקועים — לא עליהם. נדרש 4 מתוך 6. מצלמת הטלה (A / C) מראה את נקודת הפגיעה הצפויה ואת הרוח.', exam: 'מבחן הטסה: (1) ריחוף יציב 8 שניות וסיבוב אף ⁦90°⁩ עד ⁦360°⁩, (2) ריבוע 50×50 מ׳, (3) מעגל אינדיאני עם האף למרכז. ציון ועובר/נכשל לכל תרגיל.', free: 'טיסה חופשית בלי מטרה — לתרגול חופשי ולסיור.', course1: 'חישוקים גדולים בגובה נמוך במסלול פשוט. ממריאים מהמנחת, עוברים בכל החישוקים לפי הסדר ונוחתים חזרה.', course2: 'סלאלום עם שינויי גובה וחישוקים בינוניים. המראה מהקרקע ונחיתה על המנחת בסיום.', course3: 'חישוקים קטנים, פניות חדות וחישוק אופקי שעוברים בו מלמטה כלפי מעלה.', course4: 'מסלול שמיניות צפוף עם חישוקים קטנים, נמוכים ואופקיים. מומלץ לכבות חיישני התנגשות (O).', rings: 'שערים גדולים באוויר — מרוץ נגד השעון.', delivery: 'טוס ליעד והטל את החבילה בעזרת מקש F.', search: 'אתר 3 מטרות בעזרת המצלמה התרמית (מקש 7).' };
     Object.assign(MDESC, DR_DESC);
     // mission explanation stays on screen until the motors are started
     function updMissionBrief() {
@@ -21163,14 +21123,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
     function accOpen(k, i) {
       try {
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^mtn[je]$/.test(i)) || (k === 'scn' && /^mtn_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je])$/.test(i)) || (k === 'scn' && /^(fc)?mtn_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
     const accMaps = () => [...document.querySelectorAll('.map-btn[data-map]')].map(b => [b.dataset.map, b.textContent.trim()]);
     const accMis = () => MBTN.filter(([v]) => v !== 'scn').map(([v, , t]) => [v, t]);
-    const accScn = () => scnLib().filter(s => s.published || /^mtn_/.test(s.id)).map(s => [s.id, s.name]);
+    const accScn = () => scnLib().filter(s => s.published || /^(fc)?mtn_/.test(s.id)).map(s => [s.id, s.name]);
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
     function accLaunchOk() {
       if (accAdmin() || window._scnTry) return true;   // the instructor (or the editor's ▶ / the dashboard's fly button, both behind the admin PIN) can always fly, also an unpublished draft — it used to bounce back to the menu
@@ -25633,7 +25593,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ותרחישים', ['free', 'tut', 'scn']], ['משימות משטרה', ['shooters', 'cache', 'protest']], ['חישוקים', ['course1', 'course2', 'course3', 'course4']], ['אימוני הטסה', ['dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['חיפוש וחילוץ', ['search', 'mtnj', 'mtne', 'rescue', 'buoy', 'night']]];
+  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient') { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';

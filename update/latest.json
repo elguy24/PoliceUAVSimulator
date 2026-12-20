@@ -1,16 +1,16 @@
 {
- "version": "1.9.234",
+ "version": "1.9.235",
  "html": "UAV_Simulator.html",
- "sha256": "1b221a9b67e040bacf6652f2d59f32d0ff6081ac86d14c34d7bae6551d32a613",
- "size": 75057369,
- "notes": "חשוד חמוש ששומע את הרחפן בטווח 120 מ׳ יורה זיקוק אדום (צליל + הודעה), וכל גילוי מוריד 10 נקודות",
+ "sha256": "8448f1dcba5a4aaf3a1806a3abd1dfb4ba65992b692563af00fef84537d63a82",
+ "size": 75051800,
+ "notes": "סדר חדש בתפריט המשימות: קטגוריית חילוץ, הצלה וסיוע עם משימות הפלייקארט, שמות אחידים, והסרת משימת ההפגנה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "744dc3aba8ddc89e84d51c98462a35a09b279ee49ef21ff7e46cab00006d16a8",
-    "size": 190856
+    "sha256": "ec0d0368c6f5d316a5a9ddb112bb869bbd0827d9fa7df8bf6ef654453418b829",
+    "size": 191005
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.82e3e7abfc.js",
-    "sha256": "82e3e7abfc1f534a6f295c4dd7bc02e57ba13e029c18903c0eb263b870d5f868",
-    "size": 2962898
+    "p": "f/app.768efac200.js",
+    "sha256": "768efac200e1fbfd76ed13754c809aa9b8d728e908e09d5b01ceb2617034ea59",
+    "size": 2957180
    },
    {
     "p": "f/cars.a5b9f11d66.js",
