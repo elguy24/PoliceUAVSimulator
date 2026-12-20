@@ -1,15 +1,15 @@
 {
- "version": "1.9.236",
+ "version": "1.9.237",
  "html": "UAV_Simulator.html",
- "sha256": "b73bc0b0a37f171358b4750eae70589d6c06d776e50b52d2b3eb8db91a6121ef",
- "size": 75051800,
- "notes": "מצלמת הגימבל מגיבה שוב מהר כמו ב-1.9.231, והתמונה נשארת יציבה בלי רעידות",
+ "sha256": "2eba899d6513a879fd26308f9fbcb8e9585f8cb02d7e254c34149eb15c325971",
+ "size": 75376644,
+ "notes": "חשבון הבעלים של גיא נכנס כמנהל ראשי ללא קוד מנהל (בדיקה בשרת); גימבל H30T של M400 יושב מדויק מתחת לחיבור; לחצני נעילת הסוללה ב-Mavic 3; צל רחפן כהה ויציב יותר במבט עין המטיס; תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "32608b8ab2b32675f47a23756593c22bc3ea6773fed2e15f1f32cb4d70e8ba59",
+    "sha256": "ac5478ecddece0a6b9cdf015782df000fd964e018d44bc48ec4793d2d521562d",
     "size": 191005
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a5f523645e.js",
-    "sha256": "a5f523645e1d5417ed6f80cdcd7d4f63fbe491b9d5af7e2a03eb91deb3321482",
-    "size": 2957180
+    "p": "f/app.59226ec3ee.js",
+    "sha256": "59226ec3eefe5e3e5e0ba60c1ddf7da328f714db2ecd33a36bec929836bad224",
+    "size": 2959372
    },
    {
     "p": "f/cars.a5b9f11d66.js",
@@ -48,14 +48,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.7b4bf020d8.js",
-    "sha256": "7b4bf020d889950b490cf51b1a86f84f3f0c6b75724a64e0e3f6635a780e6ec2",
-    "size": 2335382
+    "p": "f/hubart.a6c99e0b06.js",
+    "sha256": "a6c99e0b062eb1a2b3d0f5694c5deb6556b295d413398dcf08805e07efd8aac7",
+    "size": 2338902
    },
    {
-    "p": "f/models.aafad90ba1.js",
-    "sha256": "aafad90ba12daa84c7433ee09fb0f37b234a1e5a036c80a1cda4998eabe9fc2d",
-    "size": 30624861
+    "p": "f/models.97780ec4c4.js",
+    "sha256": "97780ec4c412dbb5721288825530bf486d5c5cbc5cbab6c5ebb5592b86e862bf",
+    "size": 30943993
    },
    {
     "p": "f/people.6dab62b129.js",

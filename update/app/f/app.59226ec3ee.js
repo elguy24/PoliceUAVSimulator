@@ -6264,7 +6264,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // coordinates below are the CAD frame in metres (x right, y forward, z up, ground at z = 0); three.js = (x, z, -y)
     const CAD = {
       m300: { bea: [0, -0.05, 0.423], aux: [-0.05, 0.255, 0.035], leds: { f: [0.393, 0.3, 0.279], r: [0.344, -0.323, 0.277] }, f: 'm300', prop: 'm300', R: 0.2644, motors: [[-0.363, 0.285, 0.212], [0.363, 0.285, 0.212], [-0.316, -0.307, 0.212], [0.316, -0.307, 0.212]], h20t: [0, 0.126, 0.223] },
-      m400: { bea: [0, -0.0316, 0.4568], aux: [0.11, 0.2263, 0.1033], leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1979, 0.3039] },
+      m400: { bea: [0, -0.0316, 0.4568], aux: [0.11, 0.2263, 0.1033], leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1707, 0.2786] },
       m30: { bea: [0, -0.05, 0.193], aux: [-0.05, 0.031, 0.03], leds: { f: [0.267, 0.171, 0.0865], r: [0.242, -0.287, 0.1305] }, f: 'm30t', prop: 'm30t', R: 0.2, motors: [[-0.267, 0.1495, 0.131], [0.267, 0.1495, 0.131], [-0.242, -0.2655, 0.117], [0.242, -0.2655, 0.117]], gim: [0, 0.2, 0.06] },
       avata2: { f: 'avata', prop: 'avata', R: 0.034, motors: [[-0.0572, 0.045, 0.029], [0.0603, 0.045, 0.029], [-0.0572, -0.045, 0.029], [0.0603, -0.045, 0.029]], gim: [0, 0.076, 0.043] },
       fc100: { bea: [0, 0.205, 0.275], aux: [0.28, 0.09, 0.1], leds: { f: [0.90, 0.80, -0.10], r: [0.894, -0.982, -0.10] }, f: 'fc100', prop: 'fc100', R: 0.8, coax: true, motors: [[0.834, -0.915, -0.133], [0.824, -0.903, 0.129], [0.834, 0.737, -0.135], [0.823, 0.727, 0.13], [-0.834, -0.915, -0.135], [-0.824, -0.903, 0.13], [-0.835, 0.738, -0.134], [-0.823, 0.727, 0.13]], gim: [0, 0.3, 0] },
@@ -6648,6 +6648,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // 'h20_box' = the camera box, its origin on the pitch-motor axis, so pitch turns only the box; yaw turns arm + box about the connector axis
         // Zenmuse H30T (M400): the same split model with the H30T front (cad/h30b/build.py: NIR light, big LRF window, germanium thermal), 170 x 145 x 165 mm
         const s = gK === 'evo4n_gim' ? k : (gK === 'h30t' ? 0.165 : 0.161) / 1.915 * k, h = CADM[gK].clone(); h.scale.setScalar(s);   // Fusion 4N GLB is in metres, origin on the pitch axis
+        if (gK === 'h30t') h.position.z -= 0.00563 * k;   /* M400GIMB1: the H30T connector axis is 5.6 mm off the GLB origin; put it on the pivot so it sits on the airframe port axis and yaws about it */
         gimbalPivot.add(h); h.traverse(o => { if (o.isMesh) droneHot.push(o); });
         gimbalPivot.userData.box = h.getObjectByName(gK === 'h30t' ? 'h30_box' : gK === 'evo4n_gim' ? 'evg_box' : 'h20_box') || null;
         gimbalPivot.position.copy(P(gK === 'evo4n_gim' ? C.evg : C[gK]));
@@ -7126,7 +7127,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (dsDirty) rebuildDroneShadow();
       const L = curSunDir, sunK = THREE.MathUtils.clamp((sunElev - 0.06) / 0.2, 0, 1);
       const wx = { clear: 1, partly: 0.85, dust: 0.6, overcast: 0.3, rain: 0.2, fog: 0.1, storm: 0.15 }[state.weather] ?? 1;
-      const op = 0.72 * sunK * wx * (1 - Math.min(1, agl / 60));
+      const los = state.view === 'los', op = (los ? 0.9 : 0.72) * sunK * wx * (1 - Math.min(1, agl / (los ? 160 : 60)));   /* LOSDEPTH1 */
       droneShadow.visible = !state.inHub && !thermalOn && op > 0.03 && L.y > 0.15 && !state.crashed;
       if (!droneShadow.visible) return;
       dsMat.opacity = op;
@@ -11011,7 +11012,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const U = q.material.uniforms; U.uC.value.set(cx + _dshL.x / _dshL.y * (_dshC.y - gy) * 0, 0, cz).set(_dshC.x, _dshC.y, _dshC.z);
       cam.matrixWorld.extractBasis(U.uR.value, U.uU.value, _dshL.clone());
       U.uBlur.value = 0.004 + Math.min(0.012, alt * 0.0003);
-      U.uOp.value = 0.55 * Math.min(1, Math.max(0, (sunElev - 0.03) / 0.22)) * Math.max(0.25, 1 - alt / 90);
+      U.uOp.value = (state.view === 'los' ? 0.75 : 0.55) * Math.min(1, Math.max(0, (sunElev - 0.03) / 0.22)) * Math.max(0.25, 1 - alt / 90);   /* LOSDEPTH1 */
     }
     const CFX = { tex: null, w: 0, h: 0, sz: new THREE.Vector2(), pos: new THREE.Vector2() };
     CFX.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
@@ -11338,11 +11339,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (m.emissive) { if (fade > 0 && sky) m.emissive.copy(sky).multiplyScalar(0.8 * fade); else m.emissive.setRGB(0, 0, 0); } });   // the outline melts into the sky colour with range
       const dK = los ? (1 - 0.85 * nk) * (1 - 0.9 * fade) : 1 - 0.8 * nk; state._propNK = (1 - 0.88 * nk) * (1 - 0.8 * fade);   /* NIGHTFIX3: discs almost invisible at night */   /* NIGHTFIX2: unlit prop discs dim in the dark in every outside view */ NV.discs.forEach(m => m.color.copy(m.userData.nv0).multiplyScalar(dK));
     }
+    // LOSDEPTH1: pilot-eye view: the soft contact shadow keeps a minimum on-screen size and is darker, so the shadow reads at 100+ m (no extra draw calls)
+        function losDepth() {
+      const on = !state.inHub && state.view === 'los' && !REP.on && !thermalOn && !state.crashed && droneGroup && droneGroup.visible;
+      const d = camera.position.distanceTo(craft.pos);
+      if (!on) return;
+      if (contact.visible) { const sz = Math.max(contact.scale.x, d * 0.05); contact.scale.set(sz, 1, sz); contact.material.opacity = Math.min(0.7, Math.max(contact.material.opacity, 0.12) * 2.2); }
+    }
     function renderFrame() {
       try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
       const fgG = fgDecide();   // frame generation: true = no scene render this frame
       if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); }
-      g3Update(); if (!fgG) try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
+      g3Update(); try { losDepth(); } catch (e) { if (!losDepth.w) { losDepth.w = 1; console.warn('losDepth', e); } } if (!fgG) try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
       const spec = DRONE_SPECS[state.droneId], W = window.innerWidth, H = window.innerHeight;
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
       const mainCam = state.inHub ? camera : state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera;
@@ -14875,8 +14883,25 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } catch (e) { return { ok: false, msg: 'בדיקת הקוד נכשלה' }; }
     }
     window.dailyPinSync = async function () { try { const j = await NET.api('/api/daily-code/offline'); if (j && Array.isArray(j.days)) { const t = ilDay(); localStorage.setItem('dji_pin_days', JSON.stringify(j.days.filter(x => x && x.date >= t).slice(0, 7))); } } catch (e) {} };
-    function askPin(cb) { window._pinCb = typeof cb === 'function' ? cb : null; document.getElementById('pin-input').value = ''; document.getElementById('pin-err').textContent = ''; openModal('modal-pin'); setTimeout(() => document.getElementById('pin-input').focus(), 50); }
+    function askPin(cb) {
+      window._pinCb = typeof cb === 'function' ? cb : null;   /* OWNERADM1 */
+      const show = () => { document.getElementById('pin-input').value = ''; document.getElementById('pin-err').textContent = ''; openModal('modal-pin'); setTimeout(() => document.getElementById('pin-input').focus(), 50); };
+      ownerCheck().then(ok => { if (ok) pinPass(true); else show(); }, show);
+    }
+    // Head admin: the server confirms the signed-in session belongs to the owner account (approved admin whose e-mail is the owner's). Offline / other users -> normal code.
+    async function ownerCheck() {
+      try { if (!(window.NETUSER && window.NETUSER() && window.NETAPI)) return false; const j = await window.NETAPI('/api/owner/check'); return !!(j && j.owner === true); } catch (e) { return false; }
+    }
+    function pinPass(owner) {
+      window._admPinT = Date.now(); LS.set('dji_pin_lock', { n: 0, until: 0 }); const errEl = document.getElementById('pin-err'); if (errEl) errEl.textContent = ''; closeModal('modal-pin');
+      if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; }
+      try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent(owner ? 'כניסת מנהל ראשי (חשבון בעלים)' : 'כניסת מנהל');
+    }
     let pinBusy = false;
+    // keep the 2 h admin window alive while the owner account is signed in (so no 'needs code' toast appears); drop it when the owner signs out
+    let ownerSet = false;
+    const ownerTick = () => ownerCheck().then(ok => { if (ok) { window._admPinT = Date.now(); ownerSet = true; } else if (ownerSet) { ownerSet = false; window._admPinT = 0; } });
+    setTimeout(ownerTick, 4000); setInterval(ownerTick, 120e3);
     async function tryPin() {
       if (pinBusy) return; const code = document.getElementById('pin-input').value.trim().toUpperCase(), errEl = document.getElementById('pin-err');
       if (!/^[A-Z0-9]{5}$/.test(code)) { errEl.textContent = 'הקוד בן 5 תווים (אותיות באנגלית וספרות)'; playTone(220, 0.15); return; }
@@ -14884,7 +14909,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (lk.until > Date.now()) { errEl.textContent = `יותר מדי ניסיונות שגויים. נסה שוב בעוד ${Math.ceil((lk.until - Date.now()) / 60e3)} דק׳`; playTone(220, 0.15); return; }
       pinBusy = true; errEl.textContent = 'בודק…'; let r; try { r = await pinVerify(code); } finally { pinBusy = false; }
       if (!r.ok && !r.msg) { lk.n = (lk.n || 0) + 1; if (lk.n >= 5) { lk.n = 0; lk.until = Date.now() + 10 * 60e3; r.msg = 'קוד שגוי. בגלל 5 ניסיונות שגויים הכניסה נעולה ל-10 דקות'; logEvent('5 קודי מנהל שגויים — הכניסה ננעלה ל-10 דקות', 'warn'); } LS.set('dji_pin_lock', lk); }
-      if (r.ok) { window._admPinT = Date.now(); LS.set('dji_pin_lock', { n: 0, until: 0 }); errEl.textContent = ''; closeModal('modal-pin'); if (window._pinCb) { const cb = window._pinCb; window._pinCb = null; cb(); return; } try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל'); }
+      if (r.ok) { pinPass(false); }
       else { errEl.textContent = r.msg || 'קוד שגוי'; playTone(220, 0.15); }
     }
     document.getElementById('pin-ok').addEventListener('click', tryPin);
