@@ -13,7 +13,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0;\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR };\n'];
 const root = path.dirname(FILE), entry = path.basename(FILE);
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
@@ -87,6 +87,12 @@ async function suiteLoad(b) {
     check('load: DJI RC by cable: tries the next port, reads smart-controller stick reports', r.src === 'DJI RC (USB)' && /מחובר בכבל/.test(r.st), JSON.stringify(r));
   }
   noErrors('load', errors); await ctx.close();
+  { // graphics settings saved by an older version still load: one "post" switch becomes the separate effects, 0 values from an old menu are repaired
+    const { p: q, ctx: c2, errors: e2 } = await page(b, { seed: { dji_sim_gfx: { vsync: 1, res: 0, shadow: 2048, sdist: 0, veg: 1, view: 1, post: true, fps: true } } });
+    const g = await q.evaluate(() => { const G = window.__phys.gfx; return { res: G.res, sdist: G.sdist, post: G.post, subs: ['pSsao', 'pBloom', 'pDof', 'pRays', 'pHaze', 'pLens'].every(k => G[k] === true), fps: G.fps }; });
+    check('load: older saved graphics settings still load', g.res > 0 && g.sdist > 0 && g.post === true && g.subs && g.fps === true, JSON.stringify(g));
+    noErrors('load (older settings)', e2); await c2.close();
+  }
 }
 
 async function suiteFlight(b) {
@@ -99,6 +105,40 @@ async function suiteFlight(b) {
     await p.waitForTimeout(12000); await p.keyboard.press('KeyT'); await p.waitForTimeout(6000);
     await p.keyboard.down('KeyW'); await p.keyboard.down('ArrowUp'); await p.waitForTimeout(3000); await p.keyboard.up('ArrowUp'); await p.keyboard.up('KeyW');
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(4000);
+  }
+  { // flight physics: the same stick input gives the same flight at 30 and 144 fps; ground effect only near the ground; a low battery climbs slower
+    await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
+    await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
+    await p.keyboard.press('KeyT'); await p.waitForTimeout(9000);
+    const r = await p.evaluate(() => { const X = window.__phys, S = window.__state, c = X.craft; if (!X) return { err: 'no hook' };
+      if (window.__envRemote) window.__envRemote({ wk: 0, wg: 0 }); S.auto = null;
+      S.armed = true; S.spoolUpTimer = 0; S.phase = 'air'; c.vel.set(0, 0, 0); X.stepPhysics(1 / 120); c.pos.y += 30 - (S.agl || 0); c.vel.set(0, 0, 0); c._holdY = null; X.stepPhysics(1 / 120);   // hovering at 30 m
+      const snap = () => { const o = {}; for (const k in c) { const v = c[k]; o[k] = v && v.clone ? v.clone() : (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v); } return [o, JSON.parse(JSON.stringify({ batt: S.batt, battery: S.battery, phase: S.phase, agl: S.agl }))]; };
+      const restore = ([o, s]) => { for (const k in o) { const v = o[k]; if (v && v.clone && c[k] && c[k].copy) c[k].copy(v); else c[k] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } Object.assign(S, s); };
+      const fly = (fps, sec, set) => { for (const k in X.keys) X.keys[k] = false; Object.assign(X.keys, set); const dt = 1 / fps; for (let f = 0; f < Math.round(sec * fps); f++) { const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n; for (X.PHYS.i = 0; X.PHYS.i < n; X.PHYS.i++) X.stepPhysics(h); X.PHYS.i = 0; } for (const k in X.keys) X.keys[k] = false; return { p: c.pos.clone(), v: c.vel.clone() }; };
+      X.stepBattery(0); const base = snap(); const y0 = c.pos.y, x0 = c.pos.clone();
+      const a = fly(30, 2, { ArrowUp: true }); restore(base); const b = fly(144, 2, { ArrowUp: true }); restore(base);
+      const da = a.p.distanceTo(x0), db = b.p.distanceTo(x0), dd = a.p.distanceTo(b.p);
+      const geHigh = (X.stepPhysics(1 / 120), X.AIR.ge);
+      const full = fly(60, 1.5, { KeyW: true }).p.y - y0; restore(base); S.batt = S.batt.map(() => 16); X.stepBattery(0);
+      const low = fly(60, 1.5, { KeyW: true }).p.y - y0, k = S.battClimbK; restore(base); X.stepBattery(0);
+      c.pos.y -= S.agl - 0.35; c.vel.set(0, 0, 0); X.stepPhysics(1 / 120); const geLow = X.AIR.ge; restore(base);
+      return { da: +da.toFixed(2), db: +db.toFixed(2), dd: +dd.toFixed(3), geHigh, geLow: +geLow.toFixed(2), full: +full.toFixed(2), low: +low.toFixed(2), k: +(k || 0).toFixed(2), agl: +(S.agl || 0).toFixed(1) }; });
+    check('physics: same flight at 30 and 144 fps (2 s forward stick)', r.da > 3 && r.dd < Math.max(0.15, r.da * 0.03), JSON.stringify(r));
+    check('physics: ground effect near the ground only', r.geHigh === 0 && r.geLow > 0.3, JSON.stringify(r));
+    check('physics: a low battery (16 %) climbs a little slower (voltage sag)', r.k < 0.9 && r.full > 3 && r.low < r.full * 0.95 && r.low > r.full * 0.6, JSON.stringify(r));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
+  }
+  { // graphics have one owner each: one shadow-casting sun, the pixel ratio comes from the one resolution controller, the shadow box leans toward the view
+    const r = await p.evaluate(async () => { const X = window.__phys; const ls = []; X.scene.traverse(o => { if (o.isLight && o.castShadow) ls.push(o.type); });
+      document.querySelector('[data-launch="m300"]').click(); await new Promise(r => setTimeout(r, 8000));
+      let boxes = 0, dup = 0; X.scene.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } });
+      const pr = X.renderer.getPixelRatio(), want = X.gfxPR(); return { boxes, dup, ls, sh: +X.gfx.shadow || 0, pr: +pr.toFixed(3), want: +want.toFixed(3), d: +X.SHR.d.length().toFixed(2) }; });
+    check('graphics: at most one shadow-casting light (the sun, when shadows are on)', r.ls.length === (r.sh > 0 ? 1 : 0) && r.ls.every(t => t === 'DirectionalLight'), JSON.stringify(r));
+    check('graphics: pixel ratio set by the one resolution controller', Math.abs(r.pr - r.want) < 0.01, JSON.stringify(r));
+    check('graphics: shadow box follows the view heading in flight', r.d > 0.5, JSON.stringify(r));
+    check('graphics: building boxes draw once per material, not once per face', r.boxes > 0 && r.dup === 0, JSON.stringify(r));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
   { // Matrice 400: the LiDAR read-outs are right-to-left label/value rows
     await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
