@@ -14639,8 +14639,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('map-zin').addEventListener('click', e => { e.stopPropagation(); mapZoomBy(1.5); });
     document.getElementById('map-zout').addEventListener('click', e => { e.stopPropagation(); mapZoomBy(1 / 1.5); });
     document.getElementById('p2-map').addEventListener('dblclick', e => { e.stopPropagation(); state.mapZoom = 1; drawMiniMap(); });
-    document.getElementById('map-size').addEventListener('click', e => { e.stopPropagation(); const k = Object.keys(MAPSZ); state.mapSize = k[(k.indexOf(state.mapSize || 'm') + 1) % k.length]; savePrefs(); applyMapSize(); showToast('גודל המפה: ' + MAPSZ[state.mapSize][2]); });
-    applyMapSize();
+    const mapPreMark = () => { const z = state.mapZoom || 1; document.getElementById('map-zlv').textContent = '×' + (+z.toFixed(1)); document.querySelectorAll('#map-zpre button').forEach(b => b.classList.toggle('on', Math.abs(z - +b.dataset.z) < 0.01)); document.querySelectorAll('#map-spre button').forEach(b => b.classList.toggle('on', (state.mapSize || 'm') === b.dataset.s)); };
+    const mapPreClose = () => document.querySelectorAll('.mappre').forEach(x => x.classList.remove('open'));
+    const mapPreToggle = (id, e) => { e.stopPropagation(); const el = document.getElementById(id), was = el.classList.contains('open'); mapPreClose(); if (!was) { el.classList.add('open'); mapPreMark(); } };
+    document.getElementById('map-zlv').addEventListener('click', e => mapPreToggle('map-zpre', e));
+    document.getElementById('map-size').addEventListener('click', e => mapPreToggle('map-spre', e), true);
+    document.getElementById('map-zpre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); state.mapZoom = +b.dataset.z; drawMiniMap(); showToast('זום מפה ×' + state.mapZoom); mapPreMark(); mapPreClose(); });
+    document.getElementById('map-spre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); state.mapSize = b.dataset.s; savePrefs(); applyMapSize(); showToast('גודל המפה: ' + MAPSZ[state.mapSize][2]); mapPreMark(); mapPreClose(); });
+    ['map-zin', 'map-zout'].forEach(i => document.getElementById(i).addEventListener('click', () => setTimeout(mapPreMark, 0)));
+    document.getElementById('p2-map').addEventListener('wheel', () => setTimeout(mapPreMark, 0), { passive: true, capture: true });
+    document.getElementById('p2-map').addEventListener('dblclick', () => setTimeout(mapPreMark, 0));
+    document.addEventListener('click', mapPreClose);
+    applyMapSize(); mapPreMark();
     document.getElementById('p2-pip').addEventListener('click', () => setView(state.view === 'gimbal' ? 'chase' : 'gimbal'));
 
 

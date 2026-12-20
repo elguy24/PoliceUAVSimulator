@@ -357,6 +357,10 @@
     .mapbtns { position: absolute; top: 6px; left: 6px; display: flex; gap: 4px; }
     .mapbtns button { width: 30px; height: 30px; border-radius: 8px; border: 0; background: #fffffff0; color: #3c4043; font-size: 15px; cursor: pointer; box-shadow: 0 1px 4px #0005; }
     .mapbtns button.on { background: #1a73e8; color: #fff; }
+    .mapbtns button#map-zlv { width: auto; min-width: 34px; padding: 0 5px; font-size: 12px; font-weight: 700; }
+    .mappre { position: absolute; top: 40px; left: 6px; display: none; flex-direction: column; gap: 2px; z-index: 3; } .mappre.open { display: flex; }
+    .mappre button { min-width: 64px; height: 22px; padding: 0 10px; border-radius: 7px; border: 0; background: #fffffff0; color: #3c4043; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px #0005; text-align: center; }
+    .mappre button.on { background: #1a73e8; color: #fff; }
     .p2-pfd { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
     .p2-pfd canvas { width: 200px; height: 200px; }
     .p2-num { font-weight: 700; color: #2fd27a; font-size: 42px; line-height: 1; }
