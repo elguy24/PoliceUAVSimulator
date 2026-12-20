@@ -260,6 +260,7 @@ async function suiteServer(b) {   // instructor logged in to the section server:
     if (P === '/api/admin/users') return J(r, { users: [{ id: 1, name: 'מדריך ראשי', role: 'admin', status: 'approved' }, { id: 2, name: 'יוסי מזרחי', unit: 'יס"מ דרום', role: 'pilot', status: 'approved' }] });
     if (P === '/api/admin/flights') return J(r, { flights: [{ id: 2, uid: 2, kind: 'mission', ts: NOW - 3000e3, drone: 'Matrice 30T', mission: 'buoy', dur: 300, score: 88, pass: 1, summary: {} }] });
     if (P === '/api/admin/daily-code') return J(r, { code: 'AB2CD', date: DAY });
+    if (P === '/api/owner/check') return J(r, { owner: !!SRV.owner });
     if (P === '/api/daily-code/offline') return J(r, { days: [{ date: DAY, salt: '00', iter: 1000, rounds: 25, h: 'x' }] });
     if (P === '/api/courses/mine') return J(r, { courses: [{ id: 'cS1', name: 'קורס שרת', req: ['buoy'] }] });
     if (P === '/api/admin/courses' && M === 'GET') return J(r, { courses: [...SRV.courses.values()] });
@@ -278,10 +279,16 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   check('server: only server pilots are sent', SRV.posts.length === 1 && JSON.stringify(SRV.posts[0].data.members) === '[2]', JSON.stringify(SRV.posts.map(q => q.data.members)));
   await p.click('[data-ihsel="cL1"]'); await p.waitForTimeout(400); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(200); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(2500);
   check('server: deleting a course here deletes it on the server', SRV.dels.join() === 'cL1', SRV.dels.join());
-  const na = await p.evaluate(() => { const b = document.getElementById('hub-net-admin'), pin = document.getElementById('modal-pin'); if (!b || !pin) return 'missing';
-    const vis = !b.classList.contains('hidden'); let opened = 0; const wo = window.open; window.open = () => { opened++; }; window._admPinT = 0; pin.classList.add('hidden'); b.click();
+  const na = await p.evaluate(async () => { const b = document.getElementById('hub-net-admin'), pin = document.getElementById('modal-pin'); if (!b || !pin) return 'missing';
+    const vis = !b.classList.contains('hidden'); let opened = 0; const wo = window.open; window.open = () => { opened++; }; window._admPinT = 0; pin.classList.add('hidden'); b.click(); await new Promise(r => setTimeout(r, 600));
     const asked = !pin.classList.contains('hidden'); pin.classList.add('hidden'); pin.classList.remove('flex'); window.open = wo; return [vis, asked, opened].join('/'); });
   check('server: central admin panel shown to admins but asks for the admin code', na === 'true/true/0', na);
+  // owner account (server says owner:true): no code asked, panel opens, instructor tools open without the code
+  SRV.owner = true;
+  const ow = await p.evaluate(async () => { const b = document.getElementById('hub-net-admin'), pin = document.getElementById('modal-pin'); let opened = 0; const wo = window.open; window.open = () => { opened++; }; window._admPinT = 0; pin.classList.add('hidden'); b.click(); await new Promise(r => setTimeout(r, 600));
+    const asked = !pin.classList.contains('hidden'); window.open = wo; return [asked, opened, !!window._admPinT].join('/'); });
+  check('server: owner account opens the central admin panel with no admin code', ow === 'false/1/true', ow);
+  SRV.owner = false;
   noErrors('server', errors); await ctx.close();
 }
 
