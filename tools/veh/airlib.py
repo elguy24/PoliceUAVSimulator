@@ -81,12 +81,12 @@ def mirror_obj(o, name=None):
     m.flip_normals(); o2.location = (-o.location[0], o.location[1], o.location[2]); return o2
 
 def tube(pts, r, name, cat, seg=10):
-    """Swept circular tube through 3D points."""
+    """Swept circular tube through 3D points (r: one radius, or one per point for a flared/tapered tube)."""
     Vt, F = [], []; P = [Vector(p) for p in pts]; n = len(P)
     for i, p in enumerate(P):
         d = (P[min(n - 1, i + 1)] - P[max(0, i - 1)]).normalized(); a = d.orthogonal().normalized(); b = d.cross(a)
         for k in range(seg):
-            t = 2 * math.pi * k / seg; Vt.append(p + (a * math.cos(t) + b * math.sin(t)) * r)
+            t = 2 * math.pi * k / seg; Vt.append(p + (a * math.cos(t) + b * math.sin(t)) * (r[i] if isinstance(r, (list, tuple)) else r))
     for i in range(n - 1):
         for k in range(seg): F.append((i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k))
     o = V.obj_from(Vt, F, name, cat); _outward(o); return o
@@ -223,3 +223,66 @@ def radial_cut(body, pts3d, c, shrink=0.01):
     me = body.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
     kill = [f for f in bm.faces if measure.points_in_poly([list(_ang(tuple(f.calc_center_median()), c))], P)[0]]
     bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free()
+
+# ---------------------------------------------------------------- multi-colour paint on one skin (no overlay decals)
+def paint_split(ob, cuts, fn):
+    """Two-tone paint without decals: cut the skin along planes so every colour boundary is a straight, clean edge, then give each
+    face the category fn(x, y, z) of its centre (one material group per colour, no extra triangles on top of the skin).
+    cuts: (plane_point, plane_normal, box_lo, box_hi) - only faces with a vertex inside the box (+5 cm) are cut."""
+    import bmesh
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me)
+    for co, no, lo, hi in cuts:
+        lo = np.array(lo) - 0.05; hi = np.array(hi) + 0.05
+        faces = [f for f in bm.faces if any(np.all((np.array(v.co) >= lo) & (np.array(v.co) <= hi)) for v in f.verts)]
+        if not faces: continue
+        edges = list({e for f in faces for e in f.edges}); verts = list({v for f in faces for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=verts + edges + faces, plane_co=co, plane_no=no, dist=1e-6)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(me); bm.free()
+    idx = {}
+    for p in me.polygons:
+        c = fn(*(ob.matrix_world @ p.center))
+        if c not in idx: idx[c] = V.add_cat_slot(ob, c)
+        p.material_index = idx[c]
+    return ob
+
+def const_uv(o, uv):
+    """Every corner of o samples one texel area of the text atlas (e.g. its solid white patch: white trim in the 'text' group)."""
+    l = o.data.uv_layers.new(name='uv')
+    for d in l.data: d.uv = uv
+    return o
+
+def round_open(pts, r, n=5):
+    """Round the inner corners of an open 2D polyline (end points kept)."""
+    if len(pts) < 3: return list(pts)
+    out = [tuple(pts[0])]
+    for i in range(1, len(pts) - 1):
+        a, b, c = (np.array(pts[k], float) for k in (i - 1, i, i + 1))
+        u = a - b; w = c - b; lu, lw = np.linalg.norm(u), np.linalg.norm(w); rr = min(r, 0.45 * lu, 0.45 * lw)
+        p0 = b + u / lu * rr; p1 = b + w / lw * rr
+        for t in np.linspace(0, 1, n): out.append(tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * b + t ** 2 * p1))
+    out.append(tuple(pts[-1])); return out
+
+def surface_normals(o, bvh, r=0.04, crease=0.75):
+    """Smooth shading normals taken from the (finer) source surface: each corner gets the average of the surface normals found
+    around its vertex (radius r), keeping only those that agree with its own face (so creases stay sharp). Removes the faint
+    terracing of marching-cubes skins in sharp reflections (metallic paint, glass) without moving a vertex."""
+    me = o.data; M = o.matrix_world; N3 = M.to_3x3().inverted().transposed()
+    samp = []
+    for v in me.vertices:
+        p = M @ v.co; n0 = (N3 @ v.normal).normalized(); t1 = n0.orthogonal().normalized(); t2 = n0.cross(t1); ns = []
+        for k in range(7):
+            q = p if k == 6 else p + (t1 * math.cos(k * 1.0472) + t2 * math.sin(k * 1.0472)) * r
+            h = bvh.find_nearest(q)
+            if h[0] is not None: ns.append(h[1] if h[1].dot(n0) >= 0 else -h[1])
+        samp.append(ns)
+    out = []
+    for p in me.polygons:
+        fn = (N3 @ p.normal).normalized()
+        for vi in p.vertices:
+            ok = [n for n in samp[vi] if n.dot(fn) > crease]
+            s = sum(ok, Vector()) if ok else fn
+            out.append(tuple((M.to_3x3().transposed() @ s).normalized()) if ok else tuple(p.normal))   # world -> object normal
+    for p in me.polygons: p.use_smooth = True
+    me.normals_split_custom_set(out)
+    return o
