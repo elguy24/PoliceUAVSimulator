@@ -2565,6 +2565,9 @@
       putGroup(g, x, z, ry); boxCol(x, z, 5.5, 4.3, groundY(x, z) + 2.8);
     }
     // Airbus H125 built in Blender (cars.js → CARS_J.h125), Israel Police white/blue with "משטרה" painted on the boom
+    // H125 canopy: dark blue-grey tint, nearly opaque (0.94) with a Fresnel sky reflection + sun glint (the cabin is barely visible)
+    let _heliGlass = null;
+    function heliGlass() { return _heliGlass || (_heliGlass = skyRefl(new THREE.MeshPhysicalMaterial({ color: lin(0x111a23), roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.94, envMapIntensity: 0.7 }), 0.08, 1.0, 'hglass')); }
     function heliH125() {
       const P = propMats(), g = new THREE.Group(), parts = carPartsJ(window.CARS_J.h125);
       const reg = (window.CARS_J.h125.meta && window.CARS_J.h125.meta.reg) || '4X-BMK';   // text atlas rows: blue / white 'משטרה', registration, 'POLICE'
@@ -2573,7 +2576,7 @@
       const M = {
         white: new THREE.MeshPhysicalMaterial({ color: lin(0xf3f4f5), roughness: 0.32, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
         blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1b3c8c), roughness: 0.34, metalness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
-        glass: carMats.glass, dark: P.dark, steel: P.steel, blade: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 }),   // dark grey + yellow tips come from vertex colours
+        glass: heliGlass(), dark: P.dark, steel: P.steel, blade: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 }),   // dark grey + yellow tips come from vertex colours
         light: new THREE.MeshBasicMaterial({ vertexColors: true }),
         text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
       };
@@ -3047,7 +3050,7 @@
           white: new THREE.MeshPhysicalMaterial({ color: lin(0xf4f5f6), roughness: 0.32, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
           blue: new THREE.MeshPhysicalMaterial({ color: lin(0x1c3f8f), roughness: 0.35, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
           grey: new THREE.MeshStandardMaterial({ color: lin(0xc4c8cd), roughness: 0.45, metalness: 0.35 }),
-          glass: FM.darkGlass, dark: P.dark, steel: P.steel, light: new THREE.MeshBasicMaterial({ vertexColors: true }),
+          glass: skyRefl(new THREE.MeshPhysicalMaterial({ color: lin(0x0f1720), roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.7 }), 0.08, 1.0, 'bglass'), dark: P.dark, steel: P.steel, light: new THREE.MeshBasicMaterial({ vertexColors: true }),   // flight-deck glass: dark blue-grey, opaque, reflective
           text: new THREE.MeshStandardMaterial({ map: txt, transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })
         };
         B738G = new THREE.Group(); B738G.userData.reg = reg; B738G.userData.kind = 'b738';

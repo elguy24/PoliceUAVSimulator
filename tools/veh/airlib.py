@@ -144,3 +144,82 @@ def sect_sdf(g, stations):
     out = (ys < Y[0]) | (ys > Y[-1])
     d[:, out, :] = 1.0
     return d
+
+# ---------------------------------------------------------------- radial (wrap-around) glazing
+def round_poly(poly, r, n=5):
+    """Round every corner of a 2D polygon with a circular-ish arc of radius ~r (n points per corner); r may be a list (one per corner)."""
+    R = list(r) if isinstance(r, (list, tuple)) else [r] * len(poly)
+    if max(R) <= 0: return [tuple(p) for p in poly]
+    P = np.array(poly, float); out = []
+    for i in range(len(P)):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
+        if R[i] <= 0: out.append(tuple(b)); continue
+        u = a - b; w = c - b; lu, lw = np.linalg.norm(u), np.linalg.norm(w)
+        rr = min(R[i], 0.45 * lu, 0.45 * lw); p0 = b + u / lu * rr; p1 = b + w / lw * rr
+        for t in np.linspace(0, 1, n):   # quadratic Bezier p0 -> b -> p1
+            out.append(tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * b + t ** 2 * p1))
+    return out
+
+def _ang(p, c):
+    d = np.array(p, float) - np.array(c, float)
+    return (math.atan2(d[0], d[1]), math.atan2(d[2], math.hypot(d[0], d[1])))   # (azimuth from +Y toward +X, elevation)
+
+def radial_project(V2, F, c, bvh, off):
+    """Map 2D (azimuth, elevation) vertices to the surface by casting rays outward from c."""
+    from mathutils import Vector
+    C = Vector(c); out = []
+    for az, el in V2:
+        d = Vector((math.cos(el) * math.sin(az), math.cos(el) * math.cos(az), math.sin(el)))
+        hit = bvh.ray_cast(C, d, 20.0)
+        if hit[0] is None: out.append(None); continue
+        n = hit[1] if hit[1].dot(d) > 0 else -hit[1]
+        out.append(hit[0] + n * off)
+    idx, V3 = {}, []
+    for i, p in enumerate(out):
+        if p is not None: idx[i] = len(V3); V3.append(p)
+    F3 = [tuple(idx[k] for k in f) for f in F if all(k in idx for k in f)]
+    return V3, F3
+
+def radial_decal(bvh, pts3d, c, cat, name='rdecal', off=0.006, h=0.02, round_r=0.0, grow=0.0, holes=()):
+    """Pane/frame that follows a wrap-around surface: outline given as approximate 3D points, triangulated in the
+    angular space seen from the interior point c and projected onto the skin (no planar stretching at the corners).
+    round_r / grow / h are in metres (converted with the mean distance from c)."""
+    from carbuild import offset_poly
+    A2 = [_ang(p, c) for p in pts3d]; R = float(np.mean([np.linalg.norm(np.array(p) - np.array(c)) for p in pts3d]))
+    poly = round_poly(A2, round_r / R) if round_r else A2
+    if grow: poly = offset_poly(poly, grow / R)
+    H = [offset_poly(round_poly([_ang(p, c) for p in hh], round_r / R) if round_r else [_ang(p, c) for p in hh], 0) for hh in holes]
+    V2, F = V.tri2d(poly, h / R, H)
+    V3, F3 = radial_project([(p[0], p[1]) for p in V2], F, c, bvh, off)
+    if not F3: return []
+    Cv = np.array(c); res = []
+    for f in F3:   # orient outward (away from c)
+        a, b, d = (np.array(V3[i]) for i in f); nrm = np.cross(b - a, d - a)
+        res.append(f if nrm.dot(a - Cv) >= 0 else f[::-1])
+    return [V.obj_from(V3, res, name, cat)]
+
+def radial_ring(bvh, pts3d, c, cat, w, name='rframe', off=0.005, h=0.02, round_r=0.0):
+    """Thin frame/outline around a radial pane (w metres wide, just outside the pane)."""
+    from carbuild import offset_poly
+    A2 = [_ang(p, c) for p in pts3d]; R = float(np.mean([np.linalg.norm(np.array(p) - np.array(c)) for p in pts3d]))
+    inner = round_poly(A2, round_r / R) if round_r else A2
+    outer = offset_poly(inner, w / R)
+    V2, F = V.tri2d(outer, h / R, [offset_poly(inner, -0.002 / R)])   # long thin triangles along the ring
+    V3, F3 = radial_project([(p[0], p[1]) for p in V2], F, c, bvh, off)
+    if not F3: return []
+    Cv = np.array(c); res = []
+    for f in F3:
+        a, b, d = (np.array(V3[i]) for i in f); nrm = np.cross(b - a, d - a)
+        res.append(f if nrm.dot(a - Cv) >= 0 else f[::-1])
+    return [V.obj_from(V3, res, name, cat)]
+
+def radial_cut(body, pts3d, c, shrink=0.01):
+    """Delete body faces seen from c inside the pane outline (opens the skin under see-through glazing)."""
+    import bmesh
+    from skimage import measure
+    from carbuild import offset_poly
+    A2 = [_ang(p, c) for p in pts3d]; R = float(np.mean([np.linalg.norm(np.array(p) - np.array(c)) for p in pts3d]))
+    P = np.array(offset_poly(A2, -shrink / R))
+    me = body.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    kill = [f for f in bm.faces if measure.points_in_poly([list(_ang(tuple(f.calc_center_median()), c))], P)[0]]
+    bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free()

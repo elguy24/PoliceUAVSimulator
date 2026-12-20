@@ -1,15 +1,15 @@
 {
- "version": "1.9.241",
+ "version": "1.9.242",
  "html": "UAV_Simulator.html",
- "sha256": "ca5979b2ae2529953e6ee76999d1808f0d01a33e0736cf17f80d47862df104a7",
- "size": 79974733,
- "notes": "Vehicles and aircraft rebuilt at 1:1 (Blender-scripted): Corolla, Tucson NX4, Hilux, Israel Police Corolla Cross with flashing lightbar and Hebrew markings, Airbus H125 police helicopter (faceted cockpit, Starflex hub), Cessna 172S with 4X- registration, El Al 737-800 (new nose, cockpit panes, cheat line, flag) replacing the procedural airliner; LOD for every model; rear plates lit at night; build scripts in tools/veh",
+ "sha256": "99fcb4aaff98cda39e9be686859385ce9d13a991f01a7084f37b4f329290c26e",
+ "size": 79922138,
+ "notes": "תאי הטייס של בואינג 737-800 (אל על) ומסוק H125 (משטרה) עוצבו מחדש לפי תמונות אמיתיות: ב-737 שלושה חלונות קוקפיט בכל צד עם עמוד מרכזי צר, שמשה קדמית נמוכה יותר, קו תחתון נמוך וישר יותר, מסגרות דקות וכהות וזגוגית צמודה לגוף; ב-H125 צורת התא קרובה למסוק הקודם עם מעט יותר זווית, שמשה מפוצלת עם חלונות סנטר, וחלונות הצד מעוגלים למעלה לפי קו הגג עם עמוד ברור בין חלון הדלת הקדמית לחלון הדלת האחורית; הזכוכית בשניהם כהה (כחול-אפור), כמעט אטומה ועם השתקפות שמיים, כך שהפנים כמעט לא נראה. עלות הציור (משולשים וקריאות ציור) כמו בגרסה הקודמת.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "21dcaacded5afeae66772299d9d9949f549aab441680dd04c026d8b4089094f4",
+    "sha256": "1f12b6a031bd4021a2436677e9aff7edcd91133f68bd498f3f3df21780aba0c3",
     "size": 191577
    },
    {
@@ -18,14 +18,14 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1e4ca38de0.js",
-    "sha256": "1e4ca38de0c411f41e3295446f719c647cbc07534a3811cc777bbd2fc23cfb07",
-    "size": 2972340
+    "p": "f/app.3ab55f795f.js",
+    "sha256": "3ab55f795f1f1c3ba95136432ec8595e2430a9b319c7be56158d6f5230935cf8",
+    "size": 2973009
    },
    {
-    "p": "f/cars.99136c4b21.js",
-    "sha256": "99136c4b21fb420db0f073965021ffb5d56cc4efc56455b46912b4a087a26108",
-    "size": 7662958
+    "p": "f/cars.2246496546.js",
+    "sha256": "22464965464162764d6f2ce9ec920bfc633fec5cddb283f69b952bf81e7d126c",
+    "size": 7609694
    },
    {
     "p": "f/fc100.fe7436dd22.js",
