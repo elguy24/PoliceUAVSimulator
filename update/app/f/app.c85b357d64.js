@@ -9063,6 +9063,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         }
         if (v.beam.parent) { v.beam.material.opacity = 0.28 * Math.min(1, camera.position.distanceTo(v.beam.position) / 60); }
       });
+      if (R.scn && !R.found && !FC.pax) return 'חפש את הנפגע באזור המסומן';   // FCMTN1: no homing until he is spotted
       // pilot guidance: the nearest casualty (or the safe zone with one aboard), bearing relative to the nose
       let tx, tz, lab;
       if (FC.pax) { tx = zone.x; tz = zone.z; lab = 'לאזור הבטוח'; }
@@ -11464,13 +11465,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       drop: { n: 'הטלה על מטרה', ico: '⬇', loc: true, p: { r: 6 } },
       land: { n: 'נחיתה בנקודה', ico: '🛬', loc: true, p: { r: 4 } },
       scan: { n: 'סריקת שטח', ico: '🗺', loc: true, p: { alt: 60, r: 60, pct: 75 } },
-      rth: { n: 'חזרה הביתה ונחיתה', ico: '🏠', loc: false, p: {} }
+      rth: { n: 'חזרה הביתה ונחיתה', ico: '🏠', loc: false, p: {} },
+      fcpick: { n: 'FlyCart: חילוץ נפגע בסל', ico: '🚁', loc: false, p: {} },   // FCMTN1
+      fcsafe: { n: 'FlyCart: פינוי לאזור הבטוח', ico: '🏥', loc: true, p: {} },
+      fcaid: { n: 'FlyCart: העברת ציוד לכוחות', ico: '📦', loc: true, p: { r: 10, cargo: 'sup' } }
     };
     const SCN_OBJ = { hiker: 'מטייל נעדר (שוכב ליד תיק גב)', person: 'אדם', car: 'רכב', pickup: 'טנדר', police: 'ניידת', group: 'קבוצת אנשים', armed: 'חמוש עם נשק (יורה)', armedgrp: 'חוליית חמושים', flashcar: 'רכב עם צ׳קלקה צהובה מהבהבת', suspcar: 'רכב חשוד עם נהג ונוסע', weapon: 'נשק מונח בשטח', cache: 'סליק / חפירה טרייה', crowd: 'התקהלות / הפגנה', fire: 'רכב בוער' };
     const SCN_PERSON = ['hiker', 'person', 'group', 'armed', 'armedgrp', 'crowd'];
     const SCN_MAPS = { airfield: 'עמק, מסלול ובסיס', urban: 'קומפלקס עירוני', desert: 'מדבר ודיונות', israel: 'מפת ישראל', judea: 'הרי יהודה', eilat: 'הרי אילת', range: 'מגרש מבחנים' };
     const SCN_WX = { clear: 'בהיר', partly: 'מעונן חלקית', overcast: 'מעונן', fog: 'ערפל', rain: 'גשם', storm: 'סערה', dust: 'אובך' };
-    const scnLib = () => { scnSeedMtn(); const l = LS.get('dji_scn_lib', []); return (Array.isArray(l) ? l : []).filter(s => s && s.id && Array.isArray(s.steps)).map(s => { if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; return s; }); };
+    const scnLib = () => { scnSeedMtn(); scnSeedFc(); const l = LS.get('dji_scn_lib', []); return (Array.isArray(l) ? l : []).filter(s => s && s.id && Array.isArray(s.steps)).map(s => { if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; return s; }); };
     // the two mountain search scenarios (added once to the local library; the instructor can edit or delete them)
     function scnSeedMtn() {   // MTNRAND1
       if (scnSeedMtn.done) return; scnSeedMtn.done = true;
@@ -11485,12 +11489,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_mtn1', 1); LS.set('dji_scn_seed_mtn2', 1);
       } catch (e) { console.warn('scnSeedMtn', e); }
     }
+    function scnSeedFc() {   // FCMTN1: four FlyCart 100 mountain missions
+      if (scnSeedFc.done) return; scnSeedFc.done = true;
+      try {
+        if (LS.get('dji_scn_seed_mtn3', 0)) return;
+        const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^fcmtn_/.test(x.id)));
+        const base = (id, name, map, hour, brief, wind, steps, rnd) => ({ id, name, brief, map, isr: null, drone: 'fc100', weather: 'clear', hour, wind, timeLimit: 1500, maxAlt: 150, diff: 3, published: false, events: [], nfz: [], rnd, steps });
+        const resc = [{ t: 'takeoff', alt: 50 }, { t: 'wp', alt: 60, r: 170, x: -300, z: 0, at: 'area', area: 1, w: 2 }, { t: 'fcpick', w: 3 }, { t: 'fcsafe', x: 30, z: 50, at: 'zone', w: 3 }, { t: 'rth' }];
+        const aid = (cargo, kg) => [{ t: 'takeoff', alt: 45 }, { t: 'fcaid', x: -300, z: 0, at: 'hiker', r: 10, cargo, kg, w: 4 }, { t: 'rth' }];
+        const RR = { r0: 250, r1: 620, areaR: 170, zone: 1 }, RA = { r0: 300, r1: 650, aid: 1 };
+        [base('fcmtn_resc_judea', 'FlyCart: חילוץ פצוע בהרי יהודה', 'judea', 15, 'מטייל נפל במדרון והוא פצוע ולא יכול ללכת. מרכז השליטה יודע רק את האזור הכללי שבו הוא נמצא (עיגול מסומן במפה ובשטח), והמיקום המדויק משתנה בכל משימה. טוס עם ה-FlyCart 100 לאזור, חפש אותו בעין (כשתתקרב הוא ינופף ויסמן בעשן כתום), הורד אליו את סל החילוץ בכבל (מקש ]), חכה שיעלה, הרם והבא אותו לאזור הבטוח הירוק ליד נקודת ההמראה. שים לב: הנפגע מוסיף משקל ועלול לנדנד את הסל, ובהרים יש רוחות. בלי מצלמה תרמית: החיפוש בעין.', { dir: 270, kn: 6, gust: 4 }, resc, RR),
+         base('fcmtn_resc_eilat', 'FlyCart: חילוץ פצוע בהרי אילת', 'eilat', 7, 'מטייל התייבש ונפצע בנפילה בהרי אילת ואינו יכול להמשיך. יש רק אזור חיפוש כללי (עיגול מסומן), והמיקום המדויק משתנה בכל משימה. טוס עם ה-FlyCart 100, אתר אותו בעין (יסמן בעשן כתום כשתתקרב), הורד את סל החילוץ, והבא אותו לאזור הבטוח ליד נקודת ההמראה. זהירות מרוחות במעברים הצרים והתחממות הבוקר.', { dir: 330, kn: 9, gust: 7 }, resc, RR),
+         base('fcmtn_aid_judea', 'FlyCart: העברת ציוד רפואי לכוחות בהרי יהודה', 'judea', 14, 'כוח חילוץ מתקדם בשטח הררי ללא דרך גישה לרכב ונזקק לציוד רפואי ואלונקה. מיקום הכוח משתנה בכל משימה ומסומן בטבעת כתומה בשטח. טוס עם ה-FlyCart 100 וערכת הרפואה (38 ק״ג) על הוו, התקרב, הורד את המטען על הכבל (מקש ]) והנח אותו בעדינות בתוך הטבעת, ושחרר (F). חזור לנקודת ההמראה ונחת.', { dir: 270, kn: 6, gust: 4 }, aid('med', 38), RA),
+         base('fcmtn_aid_eilat', 'FlyCart: העברת מים ומזון לכוחות בהרי אילת', 'eilat', 9, 'כוח מילואים במוצב הררי באילת נותר בלי מים וציוד. מיקומו משתנה בכל משימה ומסומן בטבעת כתומה. טוס עם משטח המים והמזון (60 ק״ג), הורד אותו על הכבל לתוך הטבעת ושחרר (F). שים לב לרוחות ולטמפרטורה, וחזור לנחיתה בנקודת ההמראה.', { dir: 330, kn: 9, gust: 7 }, aid('sup', 60), RA)].forEach(x => L.push(x));
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_mtn3', 1);
+      } catch (e) { console.warn('scnSeedFc', e); }
+    }
     const scnSave = lib => LS.set('dji_scn_lib', lib);
     const scnGet = id => scnLib().find(s => s.id === id);
     const scnNew = () => ({ id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: 'תרחיש חדש', brief: '', map: 'airfield', isr: null, drone: '', weather: 'clear', hour: 12, wind: { dir: 270, kn: 8, gust: 5 }, timeLimit: 0, maxAlt: 120, steps: [{ t: 'takeoff', alt: 30 }], events: [], nfz: [], published: false, diff: 1 });
     function stepText(s, i) {
       const D = SCN_STEPS[s.t], o = SCN_OBJ[s.obj] || '';
-      return s.txt ? s.txt : s.t === 'takeoff' ? `המרא לגובה ${s.alt} מ׳` : s.t === 'wp' ? `טוס לנקודה ${i + 1} בגובה ${s.alt} מ׳` : s.t === 'hover' ? `רחף מעל הנקודה ${s.sec} שנ׳ בגובה ${s.alt} מ׳` :
+      return s.txt ? s.txt : s.t === 'fcpick' ? 'אתר את הנפגע (הוא מנופף ומסמן בעשן כתום כשתתקרב), הורד אליו את סל החילוץ [ ] והמתן שיעלה' : s.t === 'fcsafe' ? 'הבא את הנפגע לאזור הבטוח הירוק ליד נקודת ההמראה והנח את הסל על הקרקע' : s.t === 'fcaid' ? `הורד את ${fcT(s.cargo || 'sup').n} אל הכוחות (עיגול כתום, רדיוס ${s.r} מ׳) על הכבל ושחרר [F]` : s.t === 'takeoff' ? `המרא לגובה ${s.alt} מ׳` : s.t === 'wp' ? `טוס לנקודה ${i + 1} בגובה ${s.alt} מ׳` : s.t === 'hover' ? `רחף מעל הנקודה ${s.sec} שנ׳ בגובה ${s.alt} מ׳` :
         s.t === 'photo' ? `צלם את ה${o} (מטרה מסומנת) ממרחק עד ${s.dist} מ׳` : s.t === 'find' ? `אתר ב-IR את ה${o} באזור המסומן ומרכז אותו בפריים` : s.t === 'watch' ? `שמור את ה${o} במרכז התמונה ${s.sec} שנ׳ (טווח עד ${s.dist} מ׳)` :
         s.t === 'drop' ? `הטל ערכה על המטרה (רדיוס ${s.r} מ׳)` : s.t === 'land' ? `נחת בנקודה המסומנת (רדיוס ${s.r} מ׳)` : s.t === 'scan' ? `סרוק ${s.pct}% מהאזור המסומן (רדיוס ${s.r} מ׳) בגובה עד ${s.alt} מ׳` : s.t === 'rth' ? 'חזור הביתה ונחת על המנחת' : D.n;
     }
@@ -11647,9 +11667,38 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!best) return null;
       const [hx, hz] = scnFree(best.x, best.z), R = rn.areaR || 170, oa = rr() * 6.2832, od = (0.2 + rr() * 0.55) * R, cx = Math.round(hx + Math.cos(oa) * od), cz = Math.round(hz + Math.sin(oa) * od);
       const dx = cx - HOME.x, dz = cz - HOME.z, br = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360, dir = ['צפון', 'צפון-מזרח', 'מזרח', 'דרום-מזרח', 'דרום', 'דרום-מערב', 'מערב', 'צפון-מערב'][Math.round(br / 45) % 8], dist = Math.max(50, Math.round(Math.hypot(dx, dz) / 50) * 50);
-      return { hx, hz, cx, cz, txt: `טוס לאזור החיפוש הכללי: כ-${dist} מ׳ ${dir} מנקודת ההמראה (עיגול מסומן, רדיוס ${R} מ׳). הנעדר איפשהו בתוכו — חפש בתרמית ובכריזה` };
+      let zx, zz;   // FCMTN1: safe zone (casualty collection point) near the pad
+      if (rn.zone) { for (let k = 0; k < 80; k++) { const a = rr() * 6.2832, d = 28 + rr() * 30, x = Math.round(HOME.x + Math.cos(a) * d), z = Math.round(HOME.z + Math.sin(a) * d); if (freeSpot(x, z, 11) && slopeAt(x, z) < 0.2) { zx = x; zz = z; break; } } if (zx === undefined) { zx = Math.round(HOME.x + 35); zz = Math.round(HOME.z); } }
+      let txt = `טוס לאזור החיפוש הכללי: כ-${dist} מ׳ ${dir} מנקודת ההמראה (עיגול מסומן, רדיוס ${R} מ׳). הנעדר איפשהו בתוכו — חפש בתרמית ובכריזה`;
+      if (rn.zone) txt = `טוס לאזור החיפוש הכללי: כ-${dist} מ׳ ${dir} מנקודת ההמראה (עיגול מסומן, רדיוס ${R} מ׳). הנפגע איפשהו בתוכו — חפש אותו בעין, הוא יסמן בעשן כתום כשתתקרב`;
+      if (rn.aid) { const fx = hx - HOME.x, fz = hz - HOME.z, fb = (Math.atan2(fx, -fz) * 180 / Math.PI + 360) % 360; txt = `הכוחות נמצאים כ-${Math.max(50, Math.round(Math.hypot(fx, fz) / 50) * 50)} מ׳ ${['צפון', 'צפון-מזרח', 'מזרח', 'דרום-מזרח', 'דרום', 'דרום-מערב', 'מערב', 'צפון-מערב'][Math.round(fb / 45) % 8]} מנקודת ההמראה (טבעת כתומה). הורד אליהם את הציוד על הכבל ושחרר`; }
+      return { hx, hz, cx, cz, zx, zz, txt };
     }
-    function scnRandSteps(sc, rp) { return !rp ? sc.steps : sc.steps.map(s0 => s0.at === 'hiker' ? { ...s0, x: rp.hx, z: rp.hz } : s0.at === 'area' ? { ...s0, x: rp.cx, z: rp.cz, txt: rp.txt } : s0); }
+    function fcmtnForces(g, s, gy) {   // FCMTN1: the forces on the ridge: four soldiers, a pickup, green signal smoke
+      [[1.6, 0.8], [-1.4, 1.8], [0.3, -1.9], [-2.2, -0.9]].forEach(([x, z]) => { const p = personMesh(0x4b5320); p.position.set(x, scnGY(s.x + x, s.z + z) - gy, z); p.rotation.y = Math.random() * 6.28; g.add(p); });
+      const v = carMesh('pickup', 0x4b5320); v.position.set(7, scnGY(s.x + 7, s.z - 3) - gy, -3); v.rotation.y = 0.6; g.add(v);
+      const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 2.2, 45, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); sm.position.set(3, 22, 3); g.add(sm);
+    }
+    function fcmtnVictim(R, pick) {   // FCMTN1: created when the flight starts (leaving the hub clears FC.R)
+      const FC = fcS(); fcRescueEnd();
+      {
+          const rp = R.rp, sf = R.steps.find(s => s.t === 'fcsafe'); let hx, hz, zx, zz;
+          if (rp) { hx = rp.hx; hz = rp.hz; } else { const a = Math.random() * 6.28; [hx, hz] = scnFree(Math.round(HOME.x + Math.cos(a) * 260), Math.round(HOME.z + Math.sin(a) * 260)); }
+          if (sf && sf.x !== undefined) { zx = sf.x; zz = sf.z; } else { zx = Math.round(HOME.x + 35); zz = Math.round(HOME.z); }
+          const gy = scnGY(hx, hz), g = personMesh(0x2563eb); g.position.set(hx, gy, hz); g.userData.actor = { pose: 'shout' }; scene.add(g);
+          const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(hx, gy + 32, hz); beam.visible = false; scene.add(beam);
+          FC.R = { vic: [{ g, beam, st: 'wait', kg: 68 + Math.round(Math.random() * 22), t: 0 }], zone: fcZoneMesh(zx, zz), saved: 0, t0: state.flightTime || 0, done: false, scn: 1, found: false };
+          R.fx.push(() => { const FR = fcS().R, v = FR && FR.scn && FR.vic[0]; if (!v || FR.found) return; if (Math.hypot(v.g.position.x - craft.pos.x, v.g.position.z - craft.pos.z) < 220) { FR.found = true; v.beam.visible = true; showToast('סימון עשן כתום באופק — הנפגע נמצא'); } });
+        }
+    }
+    function fcmtnInit(R) {   // FCMTN1: cargo on the hook at the start, victim + safe zone for the evacuation missions
+      const pick = R.steps.find(s => s.t === 'fcpick'), aid = R.steps.find(s => s.t === 'fcaid'); if (!pick && !aid) return;
+      try {
+        const FC = fcS(); fcRescueEnd(); R.fx = R.fx || [];
+        R.fx.push(() => { const F = fcS(); if (!R.fcI && state.droneId === 'fc100' && F.sw && F.crate && !state.inHub) { R.fcI = 1; if (pick) fcmtnVictim(R, pick); F.dropped.forEach(d => { if (d.mesh.parent) d.mesh.parent.remove(d.mesh); }); F.dropped = []; fcSetCargo(aid ? aid.cargo || 'sup' : 'resc', aid ? aid.kg : undefined); F.attached = true; F.crate.visible = true; F.L = 0; } });
+      } catch (e) { console.warn('fcmtnInit', e); }
+    }
+    function scnRandSteps(sc, rp) { return !rp ? sc.steps : sc.steps.map(s0 => s0.at === 'hiker' ? { ...s0, x: rp.hx, z: rp.hz } : s0.at === 'area' ? { ...s0, x: rp.cx, z: rp.cz, txt: rp.txt } : s0.at === 'zone' && rp.zx !== undefined ? { ...s0, x: rp.zx, z: rp.zz } : s0); }
     function buildScenario() {
       const sc = scnGet(state.scnId); scnRT = null; if (!sc) return;
       const R = scnRT = { sc, i: 0, t: 0, hold: 0, steps: [], pen: [], nfzIn: [], fired: new Set(), stepT0: 0, shot0: state.lastShot || 0, drops0: drops.length, done: false, altWarn: 0 };
@@ -11662,10 +11711,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           else if (s.t === 'wp' || s.t === 'hover') {
             const h = s.area ? 140 : s.alt + 8, bw = s.area ? s.r : s.r * 0.35, beam = new THREE.Mesh(new THREE.CylinderGeometry(bw, bw, h, s.area ? 48 : 20, 1, true), scnMats.todo); beam.position.y = h / 2; g.add(beam); s.beam = beam;
             const ring = new THREE.Mesh(new THREE.TorusGeometry(s.r, Math.max(0.15, s.r * 0.03), 8, 40).rotateX(Math.PI / 2), scnMats.todo); ring.position.y = s.alt; g.add(ring); s.ring = ring;
-          } else if (s.t === 'land' || s.t === 'drop') {
+          } else if (s.t === 'land' || s.t === 'drop' || s.t === 'fcaid') {
             const ring = new THREE.Mesh(new THREE.RingGeometry(s.r * 0.85, s.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: s.t === 'land' ? 0xfacc15 : 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })); ring.position.y = 0.12; g.add(ring);
             const x = new THREE.Mesh(new THREE.RingGeometry(0.2, s.r * 0.22, 24).rotateX(-Math.PI / 2), ring.material); x.position.y = 0.13; g.add(x);
           }
+          if (s.t === 'fcaid') fcmtnForces(g, s, gy);
           if (s.t === 'scan') {
             const N = 32, cv = document.createElement('canvas'); cv.width = cv.height = N; const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
             const geo = new THREE.PlaneGeometry(2 * s.r, 2 * s.r, 24, 24).rotateX(-Math.PI / 2), pa = geo.attributes.position; for (let v = 0; v < pa.count; v++) pa.setY(v, terrainHeight(s.x + pa.getX(v), s.z + pa.getZ(v)) - gy + 0.35);
@@ -11693,7 +11743,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         R.steps.push(s);
       });
       (sc.nfz || []).forEach(z => { const gy = terrainHeight(z.x, z.z), m = new THREE.Mesh(new THREE.CylinderGeometry(z.r, z.r, 160, 40, 1, true), scnMats.nfz); m.position.set(z.x, gy + 80, z.z); missionGroup.add(m); R.nfzIn.push(false); });
-      state.crashes = 0; scnMark();
+      state.crashes = 0; scnMark(); fcmtnInit(R);
       if (!state.inHub) showToast(R.rp ? R.rp.txt : `תרחיש: ${sc.name}`);
     }
     const scnTP = (s, dy) => { const p = s.mv ? s.g.position : { x: s.x, z: s.z }; return { x: p.x, y: (!s.mv && s.gyc !== undefined ? s.gyc : terrainHeight(p.x, p.z)) + dy, z: p.z }; };
@@ -11800,6 +11850,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (ch) s.dirty = 1; }
         R.scanT = (R.scanT || 0) + dt; if (s.dirty && R.scanT > 0.2) { R.scanT = 0; scnScanPaint(s); }
         if (s.cnt / s.tot * 100 >= s.pct) { scnScanPaint(s); scnStepDone(true, `כוסה ${Math.round(s.cnt / s.tot * 100)}%`); }
+      }
+      else if (s.t === 'fcpick') { if (fcS().pax) scnStepDone(true, 'הנפגע בסל'); }   // FCMTN1
+      else if (s.t === 'fcsafe') { const FR = fcS().R; if (FR && FR.vic.length && FR.vic.every(v => v.st === 'out' || v.st === 'safe')) scnStepDone(true, 'הנפגע בטוח'); }
+      else if (s.t === 'fcaid') {
+        const F = fcS(); (F.dropped || []).forEach(d => {
+          if (d.scn || d.type === 'resc' || R.steps[R.i] !== s) return; const gy = groundY(d.mesh.position.x, d.mesh.position.z) + (d.ch || 0.3) / 2; if (d.mesh.position.y > gy + 0.05 || d.vy) return;
+          d.scn = 1; const e = Math.hypot(d.mesh.position.x - s.x, d.mesh.position.z - s.z);
+          if (e <= s.r) scnStepDone(true, `הציוד נמסר ${e.toFixed(1)} מ׳ ממרכז הטבעת`); else showToast(`המטען נחת ${e.toFixed(0)} מ׳ מהכוחות — הורד את הוו אליו (עד 1.5 מ׳), לחץ «טען» בפאנל המטען והעבר אותו`);
+        });
       }
       else if (s.t === 'land') { if (landed && hd < s.r) scnStepDone(true, `דיוק ${hd.toFixed(1)} מ׳`); }
       else if (s.t === 'rth') { if (landed && Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 6) scnStepDone(true); }
@@ -11919,6 +11978,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (sc.steps.length && sc.steps[0].t !== 'takeoff') issues.push(['bad', 'השלב הראשון אינו המראה']);
       const last = sc.steps[sc.steps.length - 1]; if (last && last.t !== 'rth' && last.t !== 'land') issues.push(['bad', 'התרחיש לא מסתיים בנחיתה או חזרה הביתה']);
       if (sc.steps.some(s => s.t === 'drop') && sc.drone && DRONE_SPECS[sc.drone] && !DRONE_SPECS[sc.drone].dropper) issues.push(['err', 'שלב הטלה דורש Matrice 400 או Sentinel G3']);
+      if (sc.steps.some(s => /^fc(pick|safe|aid)$/.test(s.t)) && sc.drone !== 'fc100') issues.push(['err', 'שלבי FlyCart דורשים לבחור את הרחפן DJI FlyCart 100']);
       if (sc.timeLimit && tm > sc.timeLimit) issues.push(['bad', `הזמן המשוער (${Math.round(tm / 60)} דק׳) חורג ממגבלת הזמן`]);
       const mm = Math.floor(tm / 60), ss = Math.round(tm % 60);
       el.innerHTML = `<div>🧭 מסלול: <b>${dist >= 1000 ? (dist / 1000).toFixed(1) + ' ק״מ' : Math.round(dist) + ' מ׳'}</b> · זמן משוער: <b>${mm}:${String(ss).padStart(2, '0')}</b> דק׳ · ${sc.steps.length} שלבים</div>` +
