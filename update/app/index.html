@@ -1216,6 +1216,193 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #ax-d .kit .fcvar .seg button:hover{background:#22304e;color:#fff}
 #ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border-color:#ffb347}
 </style>
+<style id="ui-admin-skin">
+/* ADMIN SKIN (Guy 2026-12-21): admin dashboard + instructor centre in the hub's game-style language (skin A).
+   Square corners, orange/yellow accents, italic Rubik titles, no blur. CSS only: every id/handler is untouched. */
+#admin,#ihub{--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b;--pn:#121b30;--pn2:#0b1220;--ln:#2a3a5c;font-family:Heebo,sans-serif}
+#admin{background:rgba(5,7,12,.93)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#admin .adm-wrap{max-width:1080px!important;gap:12px}
+/* header */
+#admin .adm-head{top:-24px;border-radius:0;border:0;border-top:3px solid var(--o);background:linear-gradient(160deg,#16213a,#0b1220);box-shadow:none;padding:12px 18px}
+#admin .adm-head .font-extrabold,#admin .adm-head .font-bold,#admin .adm-head [class*=text-lg],#admin .adm-head [class*=text-xl]{font-family:Rubik,Heebo,sans-serif;font-style:italic;font-weight:800;letter-spacing:.2px}
+#admin .adm-head .adm-ico{background:var(--o);border:0;color:#1a0d00;transform:skewX(-8deg)}
+#admin .adm-head .adm-ico svg{transform:skewX(8deg)}
+#admin .adm-head small,#admin .adm-head .text-slate-400{color:#8fa3c4}
+/* tools strip: one compact bar */
+#admin #adm-px{border-radius:0!important;background:var(--pn2)!important;border:1px solid var(--ln)!important;border-right:4px solid var(--c)!important;padding:8px 12px!important;gap:6px!important}
+#admin #adm-px b{font:800 11px Rubik,Heebo,sans-serif!important;color:var(--c)!important;letter-spacing:.6px}
+/* buttons */
+#admin .adm-btn,#ihub .ih-btn{border-radius:0;background:#16213a;border:1px solid var(--ln);color:#e6edf8;font-weight:700;transition:background .1s,color .1s,transform .1s}
+#admin .adm-btn:hover,#ihub .ih-btn:hover{background:var(--o);border-color:var(--o);color:#1a0d00;transform:translateY(-1px)}
+#admin .adm-btn.go,#ihub .ih-btn.pri{background:linear-gradient(90deg,var(--o),#ffb347);border-color:transparent;color:#1a0d00;font-weight:800}
+#admin .adm-btn.go:hover,#ihub .ih-btn.pri:hover{filter:brightness(1.08);background:linear-gradient(90deg,var(--o),#ffb347)}
+#admin .adm-btn.on{background:#7f1d1d;border-color:var(--r);color:#fecaca}
+#admin .adm-head .adm-btn{transform:skewX(-8deg)} #admin .adm-head .adm-btn:hover{transform:skewX(-8deg) translateY(-1px)}
+#ihub .ih-btn.ok{background:#14532d;border-color:#22c55e}#ihub .ih-btn.bad{background:#7f1d1d;border-color:var(--r)}
+/* tabs: skewed game tabs */
+#admin .adm-tabs{border-radius:0;border:0;border-bottom:2px solid var(--ln);background:rgba(11,18,32,.97);padding:6px 6px 0;gap:6px;top:60px}
+#admin .adm-tab{border-radius:0;transform:skewX(-10deg);background:#16213a;border:0;color:#9db0cf;font:700 14px Heebo,sans-serif;padding:11px 16px;transition:background .1s,color .1s}
+#admin .adm-tab:hover{background:#22304f;color:#fff}
+#admin .adm-tab.on{background:var(--o);color:#1a0d00;box-shadow:none;font-weight:800}
+/* sections */
+#admin .adm-sec{border-radius:0;border:1px solid var(--ln);border-right:4px solid var(--c);background:linear-gradient(160deg,var(--pn),var(--pn2))}
+#admin .adm-sec[open]{border-color:var(--ln);border-right-color:var(--o)}
+#admin .adm-sec>summary{padding:12px 16px;background:rgba(255,255,255,.02)}
+#admin .adm-sec>summary:hover{background:rgba(255,255,255,.04)}
+#admin .adm-ico{border-radius:0;transform:skewX(-8deg);width:32px;height:32px}
+#admin .adm-ico svg{transform:skewX(8deg)}
+#admin .adm-st b{font:800 16px Rubik,Heebo,sans-serif;font-style:italic;color:#f1f5f9}
+#admin .adm-st small{color:#7f93b5;font-size:11.5px}
+#admin .adm-body{border-top:1px solid var(--ln);padding:14px 16px 16px}
+#admin .adm-card{border-radius:0;background:var(--pn2);border:1px solid var(--ln)}
+/* inner panels / rows that used to be rounded slate boxes */
+#admin [class*=rounded-lg],#admin [class*=rounded-xl],#admin [class*=rounded-2xl],#admin .pl-row,#admin .se-step,#admin .se-info,#admin .pl-chip{border-radius:0!important}
+#admin [class*=bg-slate-900],#admin [class*=bg-slate-950]{background-color:var(--pn2)!important}
+#admin [class*=border-slate-]{border-color:var(--ln)!important}
+#admin .pl-chip{background:#16213a;border-color:var(--ln)}
+#admin .se-tool,#admin .au-tab{border-radius:0;background:#16213a;border-color:var(--ln)}
+#admin .se-tool.on,#admin .au-tab.on{background:var(--o);border-color:var(--o);color:#1a0d00}
+#admin .se-step.on{border-color:var(--o)}
+/* form controls */
+#admin .fld,#admin select,#admin input[type=text],#admin input[type=number],#admin input[type=password],#admin textarea,#ihub .ih-in{border-radius:0!important;background:#0e1626;border:1px solid var(--ln);color:#f1f5f9}
+#admin .fld:focus,#admin select:focus,#admin input:focus,#admin textarea:focus,#ihub .ih-in:focus{outline:none;border-color:var(--o);box-shadow:none}
+#admin input[type=range],#admin input[type=checkbox],#admin input[type=radio]{accent-color:var(--o)}
+#admin .wp-btn{border-radius:0;background:#16213a;border-color:var(--ln);color:#cbd5e1}
+#admin .wp-btn:hover,#admin .wp-btn.on{background:var(--o);border-color:var(--o);color:#1a0d00}
+#admin .text-sky-300,#admin .text-sky-400,#admin .text-cyan-300,#admin .text-cyan-400{color:var(--c)!important}
+/* pilot grid cards */
+#admin .adm-sec[data-sec="pil"] .grid.md\:grid-cols-2>div{border-radius:0;background:var(--pn2);border:1px solid var(--ln);border-top:3px solid var(--o)}
+#admin .adm-sec[data-sec="pil"] .grid.md\:grid-cols-2>div>.font-bold{color:var(--y);font:800 15px Rubik,Heebo,sans-serif;font-style:italic;border-bottom-color:var(--ln)}
+/* instructor centre */
+#ihub{background:#070b13!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#ihub .ih-side{background:var(--pn2);border-left:1px solid var(--ln)}
+#ihub .ih-logo{border-radius:0;transform:skewX(-8deg);background:var(--o);box-shadow:none;color:#1a0d00}
+#ihub .ih-brand b{font:800 16px Rubik,Heebo,sans-serif;font-style:italic}
+#ihub .ih-nav{border-radius:0;color:#9db0cf;transition:background .1s}
+#ihub .ih-nav:hover{background:#16213a;color:#fff}
+#ihub .ih-nav.on{background:var(--o);color:#1a0d00;box-shadow:none;font-weight:800}
+#ihub .ih-nav.on .cnt{background:#1a0d0033;color:#1a0d00}
+#ihub .ih-top{border-bottom:2px solid var(--ln);background:linear-gradient(180deg,#16213a,#0b1220);border-top:3px solid var(--o)}
+#ihub .ih-top h2{font:800 22px Rubik,Heebo,sans-serif;font-style:italic}
+#ihub .ih-card{border-radius:0;background:linear-gradient(160deg,var(--pn),var(--pn2));border:1px solid var(--ln);border-right:4px solid var(--c);box-shadow:none}
+#ihub .ih-card h3{font:800 14px Rubik,Heebo,sans-serif;font-style:italic;color:var(--y)}
+#ihub .ih-code{background:none;-webkit-text-fill-color:var(--y);color:var(--y)}
+#ihub .ih-tbl td{background:var(--pn2);border-radius:0!important}
+#ihub .ih-tbl th{color:#7f93b5}
+/* GRAPHICS MENU, PC-game settings look (Guy 2026-12-21): wide two-column panel, rows = name + control, switches, big apply bar. CSS only. */
+#modal-gfx>div{max-width:920px!important;width:min(920px,96vw)!important;padding:0!important;display:grid!important;grid-template-columns:1fr 1fr;gap:0!important;align-content:start;overflow-y:auto;border-top:4px solid #ff8a1f!important;font-size:13px!important}
+#modal-gfx>div>*{grid-column:1/-1;margin:0!important}
+#modal-gfx>div>.flex.items-center.justify-between:first-child{padding:16px 24px;background:linear-gradient(90deg,#16213a,#0b1220);border-bottom:2px solid #2a3a5c;position:sticky;top:0;z-index:3}
+#modal-gfx h3{font:800 24px Rubik,Heebo,sans-serif!important;font-style:italic;letter-spacing:.3px;color:#fff}
+#modal-gfx h3:before{content:"";display:inline-block;width:10px;height:22px;background:#ff8a1f;transform:skewX(-14deg);margin-inline-end:12px;vertical-align:-3px}
+#modal-gfx [data-close]{width:36px;height:36px;background:#16213a;border:1px solid #2a3a5c;color:#9db0cf;line-height:1;font-size:22px;transition:background .1s}
+#modal-gfx [data-close]:hover{background:#ff3b3b;color:#fff;border-color:#ff3b3b}
+/* presets row */
+#modal-gfx #gfx-presets{padding:16px 24px 8px;gap:8px!important}
+#modal-gfx #gfx-presets .adm-btn{padding:12px 6px;font:800 15px Rubik,Heebo,sans-serif;transform:skewX(-8deg);text-align:center}
+#modal-gfx #gfx-presets .adm-btn:hover{transform:skewX(-8deg) translateY(-1px)}
+#modal-gfx #gfx-presets .adm-btn.on,#modal-gfx #gfx-presets .adm-btn.bg-sky-500{background:#ff8a1f;color:#1a0d00;border-color:#ff8a1f}
+#modal-gfx>div>.text-orange-300,#modal-gfx>div>[class*=text-orange],#modal-gfx>div>.text-xs:not(.grid):not(.flex):not(p){padding:0 24px}
+/* auto-tune / diagnose side by side */
+#modal-gfx #gfx-auto,#modal-gfx #gfx-diag{grid-column:auto;width:auto!important;min-width:0;padding:11px!important;font-weight:800}
+#modal-gfx .ig-sec{padding:10px 24px 0;margin:0!important;color:#ff8a1f}
+#modal-gfx #gfx-auto{margin:8px 24px 8px 6px!important;background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border-color:transparent}
+#modal-gfx #gfx-auto:hover{filter:brightness(1.08);background:linear-gradient(90deg,#ff8a1f,#ffb347)}
+#modal-gfx #gfx-diag{margin:8px 6px 8px 24px!important;border-style:solid!important;border-color:#22c8ff!important;color:#7be0ff}
+#modal-gfx #gfx-diag:hover{background:#22c8ff;color:#04111c}
+#modal-gfx #gfx-find{margin:6px 24px!important;width:auto;background:#0e1626;border:1px solid #2a3a5c;padding:9px 12px}
+#modal-gfx #gfx-sum{margin:6px 24px 10px!important;background:#0b1220!important;border:1px solid #2a3a5c!important;border-right:4px solid #22c8ff!important;color:#cfe3ff!important;font-size:12.5px}
+/* tabs */
+#modal-gfx .gfx-tabs{margin:0 24px!important;padding:0 0 0!important;border-bottom:2px solid #2a3a5c!important;gap:8px}
+#modal-gfx .gfx-tab{padding:11px 6px!important;font-size:15px!important}
+/* panes: rows */
+#modal-gfx .gfx-pane.on{grid-template-columns:1fr 1fr!important;gap:6px 22px!important;padding:16px 24px 8px!important;border-top:0!important}
+#modal-gfx label.space-y-1{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #1d2a47;margin:0!important}
+#modal-gfx label.space-y-1>span{color:#dbe6fa!important;font-weight:700;font-size:13px;flex:1}
+#modal-gfx label.space-y-1>select{width:46%!important;flex:none;padding:7px 8px;background:#0e1626;border:1px solid #2a3a5c;font-weight:700;color:#ffd21f}
+#modal-gfx label.space-y-1>select:focus{border-color:#ff8a1f;outline:none}
+#modal-gfx label.fld{padding:9px 0!important;background:none!important;border:0!important;border-bottom:1px solid #1d2a47!important;border-radius:0;color:#dbe6fa;font-weight:700;gap:12px;cursor:pointer}
+#modal-gfx label.fld:hover{color:#fff;background:rgba(255,138,31,.06)!important}
+/* checkbox -> game switch */
+#modal-gfx label.fld input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:42px;height:22px;margin:0;background:#0e1626;border:1px solid #3a4c74;position:relative;cursor:pointer;transform:skewX(-10deg);transition:background .12s,border-color .12s}
+#modal-gfx label.fld input[type=checkbox]:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#6b7fa5;transition:transform .12s,background .12s}
+#modal-gfx label.fld input[type=checkbox]:checked{background:#5a3207;border-color:#ff8a1f}
+#modal-gfx label.fld input[type=checkbox]:checked:after{transform:translateX(20px);background:#ff8a1f}
+#modal-gfx .col-span-full{padding:6px 0}
+#modal-gfx>div>p{padding:6px 24px;color:#7f93b5}
+#modal-gfx #upd-box{padding:8px 0}
+/* footer bar */
+#modal-gfx>div>.flex.justify-end:last-child{position:sticky;bottom:0;padding:12px 24px;background:linear-gradient(90deg,#0b1220,#16213a);border-top:2px solid #2a3a5c;z-index:3}
+#modal-gfx #gfx-apply{border-radius:0!important;background:linear-gradient(90deg,#ff8a1f,#ffb347)!important;color:#1a0d00!important;transform:skewX(-8deg);padding:11px 34px!important;font:800 16px Rubik,Heebo,sans-serif;font-style:italic}
+#modal-gfx #gfx-apply:hover{filter:brightness(1.08)}
+@media (max-width:700px){#modal-gfx .gfx-pane.on{grid-template-columns:1fr!important}#modal-gfx #gfx-auto,#modal-gfx #gfx-diag{grid-column:1/-1;margin:6px 24px!important}}
+/* ADMIN ORDER (Guy 2026-12-21): inside every admin section the details are grouped under small headings, one row = name + control, same widths everywhere. */
+#admin .adm-sub,#admin .adm-body .font-bold.text-slate-300,#admin .adm-body h3.text-sky-300{display:block;grid-column:1/-1;margin:18px 0 6px!important;padding:2px 10px 2px 0;border-right:4px solid #ff8a1f;font:800 13.5px Rubik,Heebo,sans-serif!important;font-style:italic;color:#ffd21f!important;letter-spacing:.3px}
+#admin .adm-body>.adm-sub:first-child,#admin .adm-body>:first-child.font-bold{margin-top:2px!important}
+#admin .adm-body .text-\[11px\],#admin .adm-body .text-xs.text-slate-400{color:#7f93b5!important;line-height:1.6}
+/* rows */
+#admin .adm-body label.flex.justify-between,#admin .adm-body label.flex.items-center.justify-between,#admin #ac-instr-row,#admin .adm-body label.flex.items-center.gap-2.text-xs{align-items:center;gap:14px;padding:9px 4px;border-bottom:1px solid #1d2a47;color:#dbe6fa;font-weight:600;font-size:13px;cursor:pointer;margin:0}
+#admin .adm-body label.flex.justify-between:hover,#admin .adm-body label.flex.items-center.justify-between:hover{background:rgba(255,138,31,.06)}
+#admin .adm-body label.flex.justify-between>input[type=number],#admin .adm-body label.flex.justify-between>select{width:150px!important;flex:none;color:#ffd21f;font-weight:700;padding:6px 8px}
+#admin .adm-body label.flex.justify-between>input[type=number]{text-align:center}
+#admin .adm-body label.flex>input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:42px;height:22px;margin:0;background:#0e1626;border:1px solid #3a4c74;position:relative;cursor:pointer;transform:skewX(-10deg);transition:background .12s,border-color .12s}
+#admin .adm-body label.flex>input[type=checkbox]:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#6b7fa5;transition:transform .12s,background .12s}
+#admin .adm-body label.flex>input[type=checkbox]:checked{background:#5a3207;border-color:#ff8a1f}
+#admin .adm-body label.flex>input[type=checkbox]:checked:after{transform:translateX(20px);background:#ff8a1f}
+#admin #ac-instr,#admin #ac-perm{order:2}
+/* name + select rows (management) */
+#admin .adm-body label.block:not(:has(input[type=range])){display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 4px;border-bottom:1px solid #1d2a47;color:#dbe6fa;font-weight:600}
+#admin .adm-body label.block:not(:has(input[type=range]))>select{width:55%!important;flex:none;margin:0!important;color:#ffd21f;font-weight:700}
+/* slider rows */
+#admin .adm-body label.block:has(input[type=range]){display:block;padding:9px 4px 6px;border-bottom:1px solid #1d2a47;color:#dbe6fa;font-weight:600}
+#admin .adm-body label.block:has(input[type=range]) b{color:#ffd21f!important;font:800 14px Rubik,Heebo,sans-serif;margin-inline:4px}
+#admin .adm-body label.block:has(input[type=range])>.text-slate-400{color:#dbe6fa!important}
+#admin .adm-body input[type=range]{margin-top:6px;height:6px}
+#admin .space-y-3>*{margin-top:0!important;margin-bottom:0!important}
+/* limits: two columns */
+#admin .adm-sec[data-sec="lim"] .adm-body{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}
+#admin .adm-sec[data-sec="lim"] .adm-body>*{margin:0!important}
+@media (max-width:760px){#admin .adm-sec[data-sec="lim"] .adm-body{grid-template-columns:1fr}}
+/* quick actions: uniform button grid */
+#admin .adm-sec[data-sec="mgmt"] .grid.grid-cols-2{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+#admin .adm-sec[data-sec="mgmt"] .grid.grid-cols-2 .adm-btn{text-align:center;padding:11px 6px;font-weight:800}
+@media (max-width:760px){#admin .adm-sec[data-sec="mgmt"] .grid.grid-cols-2{grid-template-columns:1fr 1fr!important}}
+/* wind */
+#admin #wind-live{background:#0b1220!important;border:1px solid #2a3a5c!important;border-right:4px solid #22c8ff!important;padding:8px 12px!important;margin:6px 0 4px}
+#admin #wind-presets{gap:6px!important}
+#admin #wind-presets .wp-btn{padding:7px 14px;font-weight:700;font-size:12.5px;transform:skewX(-8deg)}
+#admin .adm-sec[data-sec="wind"] .border-t{border-top:0!important;padding-top:0!important}
+#admin #hub-scrwind-wrap{padding:9px 4px;border-bottom:1px solid #1d2a47;font-size:13px!important}
+/* grids of cards (pilots) and bare lists */
+#admin .adm-body .max-h-80,#admin .adm-body .max-h-96,#admin .adm-body .max-h-56,#admin #adm-events,#admin #adm-log,#admin #adm-screen,#admin #scn-res{background:#0b1220!important;border:1px solid #2a3a5c;border-radius:0!important;padding:8px}
+#admin .adm-body .adm-note{color:#7f93b5;font-size:11.5px;margin-top:8px}
+</style>
+<script id="ui-admin-order-js">
+/* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
+(function(){function go(){try{
+ var A=document.getElementById('admin');if(!A||A.dataset.ord)return;A.dataset.ord='1';
+ function head(sel,txt){var e=A.querySelector(sel);if(!e)return;var t=e.closest('label,div.grid,div.space-y-3,div.flex')||e;if(t.id==='wind-presets'||sel==='#wind-presets')t=e;var h=document.createElement('div');h.className='adm-sub';h.textContent=txt;t.parentNode.insertBefore(h,t);}
+ // wind
+ head('#wind-presets','מצב מוכן');
+ head('#wind-dir','כיוון ועוצמה');
+ head('#wind-drift','התנהגות הרוח');
+ head('#wind-turb','מערבולות והשפעות על הכלי');
+ head('#hub-scrwind','רוח במבחן המיון');
+ // management
+ head('#adm-batt','מצב הרחפן');
+ var rep=A.querySelector('[data-adm=repair]');if(rep){var g=rep.parentNode,h=document.createElement('div');h.className='adm-sub';h.textContent='פעולות מהירות';g.parentNode.insertBefore(h,g);}
+ head('#adm-drone','החלפה ופקודות טיסה');
+ // limits
+ head('#adm-maxalt','גבולות טיסה');head('#adm-fs','בטיחות וחזרה הביתה');head('#adm-oa','מערכות והערכה');
+ // permissions
+ var sc=document.getElementById('ac-scope');if(sc){var d=sc.parentNode,h2=document.createElement('div');h2.className='adm-sub';h2.textContent='למי לפתוח';d.parentNode.insertBefore(h2,d);}
+ var ag=document.getElementById('ac-grid');if(ag){var h3=document.createElement('div');h3.className='adm-sub';h3.textContent='מה לפתוח';ag.parentNode.insertBefore(h3,ag);}
+ head('#ac-instr','מצבי מנהל בעמדה');
+ // log
+ head('#adm-events','אירועים אחרונים');head('#adm-log','יומן מערכת');
+}catch(e){console.warn('admin-order',e)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+</script>
 <style id="mobilefit1">
 /* MOBILEFIT1 (Guy 2026-12-21): on phones every menu, panel and dialog fits the screen or scrolls inside it.
    Desktop sizes are untouched: the height caps below only bite when a panel is taller than the window, and the
