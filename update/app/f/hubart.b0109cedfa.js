@@ -79,11 +79,20 @@ function vals(){
 // settings rows proxy the original buttons / slider
 function buildSettings(){
   const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
-  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['admin','כניסת מנהל','hub-admin','🔒']];
+  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒']];
   set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':'<b>'+r[3]+'</b>')+'</div>').join('');
   const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
-  try{refreshSettings()}catch(e){}
+  try{refreshSettings()}catch(e){} updRow();
+  const ub=$('upd-box'); if(ub&&!ub.dataset.rowObs){ub.dataset.rowObs='1'; const o=new MutationObserver(updRow); o.observe(ub,{attributes:true,attributeFilter:['class','data-st','data-nv']}); const uv=$('upd-ver'); if(uv)o.observe(uv,{childList:true,characterData:true,subtree:true})}
 }
+// WEBUPD2: settings row "עדכוני תוכנה" (web / phone copy and desktop app): shows the version and the state of #upd-box; a tap checks, or updates when a newer version was found
+function updRow(){ const set=ax.querySelector('#ax-s .set'), r=set&&set.querySelector('[data-s="upd"]'), box=$('upd-box'); if(!r)return;
+  const on=!!box&&!box.classList.contains('hidden'); r.style.display=on?'':'none'; if(!on)return;
+  const v=(($('upd-ver')||{}).textContent||'').replace(/^גרסה\s*/,''), st=box.dataset.st||'', nv=box.dataset.nv||'', b=r.querySelector('b');
+  const iso=t=>'\u2068'+t+'\u2069';   // version numbers as an LTR island inside the Hebrew text
+  b.textContent=st==='new'?(window.desktopApp?'הפעל מחדש ל-':'עדכן ל-')+iso(nv):st==='checking'?'בודק...':iso(v)+' · '+({latest:'עדכנית',offline:'אין חיבור',err:'הבדיקה נכשלה'}[st]||'בדוק עכשיו');
+  b.classList.toggle('on',st==='latest'); b.classList.toggle('new',st==='new'); }
+function updRowTap(){ const box=$('upd-box'), m=$('upd-msg'); if(!box)return; const nb=box.dataset.st==='new'&&m&&m.querySelector('button'); if(nb)nb.click(); else {const c=$('upd-check'); if(c)c.click()} }
 // top bar keeps only what the settings screen does not have (profile / login, central admin panel)
 function dedupeTop(){['hub-sound','hub-pad','hub-env','hub-gfx','hub-admin','hub-exit'].forEach(id=>{const e=$(id); if(e)e.style.display='none'}); const mv=$('hub-mvol'); if(mv){let w=mv; while(w.parentNode&&!w.parentNode.classList.contains('hub-tools'))w=w.parentNode; if(w.parentNode)w.style.display='none'}}
 function refreshSettings(){const set=ax.querySelector('#ax-s .set'); [['sound','hub-sound'],['pad','hub-pad']].forEach(([k,id])=>{const r=set.querySelector('[data-s="'+k+'"] b'),e=$(id); if(r&&e){r.textContent=(e.textContent.split(':')[1]||'').trim(); r.classList.toggle('on',/פעיל|מחובר/.test(r.textContent)); r.classList.toggle('off',/כבוי|לא מחובר/.test(r.textContent))}})}
@@ -144,7 +153,7 @@ ax.addEventListener('click',e=>{
   const tile=e.target.closest('.tile'); if(tile){cur=tile.dataset.id; drawDrone();return}
   const mt=e.target.closest('.mt'); if(mt){ if(mt.dataset.map){const b=ov.querySelector('.map-btn[data-map="'+mt.dataset.map+'"]'); if(b)b.click()} else {const t=mTabs()[+mt.dataset.tab]; if(t){t.click(); const g=mGrids()[+mt.dataset.tab]; if(g){const ms=[...g.querySelectorAll('[data-mission]')].filter(b=>b.style.display!=='none'&&b.dataset.lock!=='1'); if(ms.length&&![...g.querySelectorAll('[data-mission]')].some(b=>/bg-sky-500/.test(b.className)))ms[0].click()}}} setTimeout(()=>{drawMission();vals()},60); return}
   const ml=e.target.closest('.ml'); if(ml){const b=ov.querySelector('[data-mission="'+ml.dataset.mis+'"]'); if(b)b.click(); setTimeout(()=>{drawMission();vals()},60); return}
-  const r=e.target.closest('.srow'); if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
+  const r=e.target.closest('.srow'); if(r&&r.dataset.s==='upd'){updRowTap();return} if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
 });
 ax.querySelectorAll('.mb').forEach(b=>b.addEventListener('mouseenter',()=>{ax.querySelectorAll('.mb').forEach(x=>x.classList.toggle('act',x===b))}));
 document.addEventListener('keydown',e=>{ if(ov.classList.contains('hidden')||view==='hub')return; if(e.key!=='Escape')return;

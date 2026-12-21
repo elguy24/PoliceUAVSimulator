@@ -216,13 +216,25 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
   check('web: version meta and lazy file table', /^\d+\.\d+\.\d+/.test(m.ver || '') && m.search && m.lazy && m.lazy.length >= 7, JSON.stringify({ ver: m.ver, lazy: m.lazy }));
   check('web: every request stays on the page\'s own origin', m.got.every(u => !/^https?:/.test(u)), m.got.filter(u => /^https?:/.test(u)).join());
   check('web: hub is shown', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
+  { // WEBUPD2: settings row "עדכוני תוכנה" checks the folder's own version.json: same version -> up to date, newer -> offers the update
+    const row = async () => { await p.evaluate(() => { document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector('#ax-h [data-a="settings"]').click(); delete document.getElementById('upd-box').dataset.st; document.querySelector('#ax-s .srow[data-s="upd"]').click(); });
+      for (let i = 0; i < 20 && await p.evaluate(() => /^(checking)?$/.test(document.getElementById('upd-box').dataset.st || '')); i++) await p.waitForTimeout(500);
+      return p.evaluate(() => { const r = document.querySelector('#ax-s .srow[data-s="upd"]'), b = r.querySelector('b'), q = r.getBoundingClientRect();
+        return { shown: q.width > 0 && q.height > 0, text: b.textContent, cls: b.className, st: document.getElementById('upd-box').dataset.st, msg: document.getElementById('upd-msg').textContent, btn: !!document.querySelector('#upd-msg button') }; }); };
+    const same = await row();
+    check('web: settings row "עדכוני תוכנה" says the same version is up to date', same.shown && same.st === 'latest' && same.text.replace(/[\u2068\u2069]/g, '').startsWith(m.ver) && same.text.includes('עדכנית') && !same.btn, JSON.stringify(same));
+    await p.route(/\/version\.json(\?|$)/, r => J(r, { version: '99.0.0', commit: 'x' }));
+    const nw = await row(); await p.unroute(/\/version\.json(\?|$)/);
+    check('web: settings row reports a newer version and offers the update', nw.shown && nw.st === 'new' && nw.text.replace(/[\u2068\u2069]/g, '') === 'עדכן ל-99.0.0' && /new/.test(nw.cls) && nw.btn && nw.msg.includes('99.0.0'), JSON.stringify(nw));
+    await p.evaluate(() => document.querySelector('#ax .axs.on [data-a="hub"]')?.click());
+  }
   await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(12000);
   await p.keyboard.press('KeyT'); await p.waitForTimeout(3000); await p.keyboard.down('KeyW');   // auto take-off, then climb (the software renderer is slow: wait for height, not for time)
   for (let i = 0; i < 60 && await p.evaluate(() => (window.__state.agl || 0) < 3); i++) await p.waitForTimeout(1000);
   await p.keyboard.up('KeyW');
   const f = await p.evaluate(() => { const S = window.__state; return { phase: S.phase, agl: +(S.agl || 0).toFixed(1), hub: S.inHub, got: performance.getEntriesByType('resource').map(e => e.name.split('/').pop()) }; });
   check('web: a flight starts and the drone takes off', !f.hub && f.agl > 2, JSON.stringify({ phase: f.phase, agl: f.agl }));
-  const want = ['models', 'assets_city', 'assets_nature'], got = want.filter(k => f.got.some(n => n.startsWith(k + '.')));
+  const want = ['models', 'models3', 'assets_city', 'assets_nature'], got = want.filter(k => f.got.some(n => n.startsWith(k + '.')));
   check('web: heavy files were loaded on demand by their hashed names', got.length === want.length, got.join());
   const other = cons.filter(t => !/police-uav-sim|Content Security Policy|ERR_FAILED|net::/.test(t));
   check('web: no console errors apart from the blocked section server', !other.length, other.slice(0, 3).join(' | ') + (cons.length ? '  (blocked: ' + cons.length + ')' : ''));

@@ -6,6 +6,7 @@ Usage: python3 tools/build_web.py [--src update/UAV_Simulator.html] [--out out/w
 Same split as the desktop's update/app/ (tools/build_split.py: index.html + f/<name>.<hash>.js|css), then:
  - the heavy asset blocks (airframes, people, animals, gunshots, CC0 asset packs) are not loaded by index.html but on demand
    by the simulator's own loaders, which look the hashed file name up in window.LAZY (injected here);
+ - models.js is cut in two (CUT: the FC100 transport airframe goes to models3.js) so neither part nears the 32 MiB file limit;
  - index.html gets <meta name="sim-version">, <meta name="claude:search">, and the folder gets version.json {version, commit}
    and manifest.json [{path, sha256, size}] (the shape list_files returns, so a session can diff the two directly);
  - checks: every path relative, no script/style from another host (nothing on the network is needed to boot),
@@ -22,6 +23,9 @@ FILE_MAX, PAGE_MAX, BATCH_MAX = 32 * MiB, 16 * MiB, 60 * MiB
 # split-file name -> the name the simulator's lazy loader asks for (lazyURL in the app block)
 LAZY = {'models': 'models.js', 'fc100': 'models2.js', 'people': 'people.js', 'animals': 'animals.js', 'gunsfx': 'gunsfx.js',
         'assets_city': 'assets_city.js', 'assets_nature': 'assets_nature.js'}
+# lazy files cut in two here (32 MiB artifact limit): (lazy name, marker where the second file starts, its lazy name, its file prefix).
+# The simulator's cadLoad() asks for the second file only when what it holds is not there yet (window.CAD_GLB.fc100).
+CUT = [('models.js', '\n\nwindow.CAD_GLB.fc100="', 'models3.js', 'models3')]
 SEARCH = ('A 3D police drone flight simulator in Hebrew: pick a DJI drone and a map (city, desert, valley airfield, mountains, '
           'a map of Israel) and fly search, surveillance and rescue missions with a live camera view, thermal imaging and an on-screen HUD. '
           'It looks like a dark game hub with drone cards, then a full-screen 3D world. Also called a UAV or quadcopter training simulator.')
@@ -52,8 +56,16 @@ def build(src, out):
         miss = sorted(set(LAZY.values()) - set(lazy))
         if miss: sys.exit('lazy blocks not found in the split build: ' + ', '.join(miss))
         for g in gone: idx = idx.replace(g, '', 1)
-        if 'function lazyURL(' not in open(os.path.join(tmp, 'f', next(f for f in os.listdir(os.path.join(tmp, 'f')) if f.startswith('app.'))), encoding='utf-8').read():
+        app = open(os.path.join(tmp, 'f', next(f for f in os.listdir(os.path.join(tmp, 'f')) if f.startswith('app.'))), encoding='utf-8').read()
+        if 'function lazyURL(' not in app:
             sys.exit('the app block has no lazyURL(): the lazy files would be asked for under their plain names')
+        for name, mark, name2, pre in CUT:
+            if "lazyURL('%s')" % name2 not in app: print('warning: the app block does not load %s: %s is not cut' % (name2, name)); continue
+            p = os.path.join(tmp, lazy[name]); t = open(p, encoding='utf-8').read(); i = t.find(mark)
+            if i < 0: print('warning: %s has no %r: not cut' % (name, mark.strip())); continue
+            os.remove(p)
+            for nm, pf, body in ((name, os.path.basename(lazy[name]).split('.')[0], t[:i] + '\n'), (name2, pre, '/* cut out of %s by tools/build_web.py (artifact files are limited to 32 MiB) */\n%s' % (name, t[i:].lstrip('\n')))):
+                b = body.encode('utf-8'); fn = 'f/%s.%s.js' % (pf, sha(b)[:10]); open(os.path.join(tmp, fn), 'wb').write(b); lazy[nm] = fn
         head = '<meta charset="utf-8">\n<meta name="sim-version" content="%s">\n<script>window.LAZY=%s;window.WEB_BUILD=true;</script>' % (ver, json.dumps(lazy, separators=(',', ':')))
         idx, n = re.subn(r'<meta charset="utf-8">', lambda _: head, idx, count=1); assert n == 1
         idx, n = re.subn(r'(<title>[^<]*</title>)', lambda m: m.group(1) + '\n<meta name="claude:search" content="%s">' % SEARCH, idx, count=1); assert n == 1, 'no <title>'

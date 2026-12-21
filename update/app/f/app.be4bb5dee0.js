@@ -6963,6 +6963,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
+      .then(() => new Promise((ok, no) => { if (window.CAD_GLB.fc100) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models3.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }))   // models3.js: FC100 transport airframe, cut out of models.js by tools/build_web.py (32 MiB file limit); elsewhere it is already in models.js
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models2.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
       .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|^sp_/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
@@ -15383,13 +15384,42 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const box = document.getElementById('upd-box'), msg = document.getElementById('upd-msg'), auto = document.getElementById('upd-auto');
       box.classList.remove('hidden'); document.getElementById('upd-ver').textContent = 'גרסה ' + D.version; auto.checked = D.autoUpdate !== false;
       auto.addEventListener('change', () => D.setAutoUpdate(auto.checked));
-      const ready = i => { msg.innerHTML = ''; msg.textContent = 'גרסה ' + i.version + ' הורדה ותופעל בהפעלה הבאה. '; const b = document.createElement('button'); b.className = 'adm-btn text-[12px] px-2'; b.textContent = 'הפעל מחדש עכשיו'; b.onclick = () => D.relaunch(); msg.appendChild(b); };
+      const ready = i => { box.dataset.st = 'new'; box.dataset.nv = i.version; msg.innerHTML = ''; msg.textContent = 'גרסה ' + i.version + ' הורדה ותופעל בהפעלה הבאה. '; const b = document.createElement('button'); b.className = 'adm-btn text-[12px] px-2'; b.textContent = 'הפעל מחדש עכשיו'; b.onclick = () => D.relaunch(); msg.appendChild(b); };
       D.onUpdate(i => { ready(i); showToast('גרסה חדשה של הסימולטור (' + i.version + ') הורדה. היא תופעל בהפעלה הבאה' + (i.notes ? ': ' + i.notes : '')); });
       document.getElementById('upd-check').addEventListener('click', async () => {
-        msg.textContent = 'בודק...';
+        msg.textContent = 'בודק...'; box.dataset.st = 'checking';
         const r = await D.checkUpdate().catch(e => ({ state: 'offline' }));
+        if (r.state !== 'ready') box.dataset.st = r.state === 'latest' || r.state === 'offline' ? r.state : 'err';
         if (r.state === 'ready') ready(r); else msg.textContent = r.state === 'latest' ? 'יש לך את הגרסה האחרונה (' + r.version + ')' : r.state === 'offline' ? 'אין חיבור לאינטרנט. הסימולטור ממשיך לעבוד עם הגרסה המותקנת.' : 'הבדיקה נכשלה (' + (r.msg || '') + ')';
       });
+    })();
+    // ---------- updates in the web / phone copy (WEBUPD1): same box as the desktop app, version from the web build ----------
+    (() => {
+      if (window.desktopApp && window.desktopApp.checkUpdate) return;
+      const mv = document.querySelector('meta[name="sim-version"]'); if (!window.WEB_BUILD || !mv) return;
+      const cur = mv.content, box = document.getElementById('upd-box'), msg = document.getElementById('upd-msg'), auto = document.getElementById('upd-auto');
+      if (!box || !msg) return;
+      box.classList.remove('hidden'); document.getElementById('upd-ver').textContent = 'גרסה ' + cur;
+      if (auto) { auto.checked = true; auto.disabled = true; auto.parentNode.title = 'בגרסת הרשת כל פתיחה טוענת את הגרסה האחרונה'; }
+      const newer = (a, b) => { const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+      const latest = async () => {
+        // only the folder's own version.json: it is what a reload gets (GitHub's latest.json runs ahead of the published copy, and the artifact's CSP blocks other hosts)
+        const urls = [new URL('version.json', location.href).href];
+        let best = null;
+        for (const u of urls) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) continue; const j = await r.json(); if (j && j.version && (!best || newer(j.version, best))) best = j.version; } catch (e) {} }
+        return best;
+      };
+      const offer = v => { box.dataset.st = 'new'; box.dataset.nv = v; msg.innerHTML = ''; msg.textContent = 'גרסה ' + v + ' זמינה. '; const b = document.createElement('button'); b.type = 'button'; b.className = 'adm-btn text-[12px] px-2'; b.textContent = 'עדכן עכשיו'; b.onclick = () => { msg.textContent = 'טוען את הגרסה החדשה... אם הגרסה לא מתחלפת, סגור את הסימולטור ופתח אותו שוב.'; setTimeout(() => location.reload(), 300); }; msg.appendChild(b); };
+      // the state goes on #upd-box (data-st: checking / latest / new / offline, data-nv: the newer version) for the hub settings row "עדכוני תוכנה"
+      let busy = null;
+      const check = quiet => box.dataset.st === 'new' ? Promise.resolve() : busy ? (quiet ? busy : busy.then(() => check(false))) : (busy = (async () => {   // once offered, the offer stays; a tap during a quiet check waits for it, then checks again
+        if (!quiet) { msg.textContent = 'בודק...'; box.dataset.st = 'checking'; }
+        const v = await latest(); busy = null;
+        if (v && newer(v, cur)) { const was = box.dataset.st === 'new'; offer(v); if (quiet && !was) showToast('גרסה חדשה של הסימולטור (' + v + ') זמינה. לעדכון: הגדרות ← עדכוני תוכנה'); }
+        else if (!quiet) { box.dataset.st = v ? 'latest' : 'offline'; msg.textContent = v ? 'יש לך את הגרסה האחרונה (' + cur + ')' : 'לא ניתן לבדוק עכשיו (אין חיבור). הסימולטור ממשיך לעבוד בגרסה ' + cur + '.'; }
+      })());
+      document.getElementById('upd-check').addEventListener('click', () => check(false));
+      setTimeout(() => check(true), 20000); setInterval(() => check(true), 30 * 60 * 1000);
     })();
     // ---------- Environment modal ----------
     const envIn = (id, fn) => document.getElementById(id).addEventListener('input', e => fn(e.target));
