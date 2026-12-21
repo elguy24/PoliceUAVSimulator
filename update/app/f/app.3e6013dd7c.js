@@ -900,6 +900,7 @@
         const n = tfbm(u * 6, v * 6, 6, 5), g = tn(u * 200, v * 200, 200), seam = (x % 128 < 2 || y % 128 < 2) ? 0.72 : 1;
         const f = (0.78 + n * 0.25 + g * 0.1) * seam; return [168 * f, 166 * f, 160 * f];
       });
+      TX.concreteO = TX.concrete.clone(); TX.concreteO.needsUpdate = true;   // RANGECONC1: original generated concrete, kept for the test range (the photo replaces TX.concrete's image only)
       TX.asphalt = pixTex(512, (u, v) => { const n = tfbm(u * 5, v * 5, 5, 4), g = tn(u * 260, v * 260, 260), f = 0.75 + n * 0.3 + g * 0.25; return [50 * f, 52 * f, 56 * f]; });
       TX.roof = pixTex(256, (u, v) => { const n = tfbm(u * 4, v * 4, 4, 4), g = tn(u * 140, v * 140, 140), f = 0.7 + n * 0.3 + g * 0.2; return [128 * f, 126 * f, 120 * f]; });
       const wH = (u, v) => tfbm(u * 6, v * 6, 6, 4) * 0.7 + tn(u * 24, v * 24, 24) * 0.3;
@@ -2364,21 +2365,21 @@
         col[i * 3] = r * macro; col[i * 3 + 1] = gg * macro; col[i * 3 + 2] = b * macro; rk[i] = rock; sdA[i] = sand;
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aRock', new THREE.BufferAttribute(rk, 1)); g.setAttribute('aSand', new THREE.BufferAttribute(sdA, 1));
-      const base = map === 'desert' || map === 'eilat' ? TX.sand : map === 'urban' || map === 'range' ? TX.concrete : TX.grass;
-      const nmap = map === 'desert' || map === 'eilat' ? TX.sandN : TX.grassN;
+      const base = map === 'desert' || map === 'eilat' ? TX.sand : map === 'range' ? TX.concreteO : map === 'urban' ? TX.concrete : TX.grass;
+      const nmap = map === 'range' ? null : map === 'desert' || map === 'eilat' ? TX.sandN : TX.grassN;   // RANGECONC1
       const mat = new THREE.MeshStandardMaterial({ map: base, normalMap: nmap, normalScale: new THREE.Vector2(0.7, 0.7), vertexColors: true, roughness: 0.96, metalness: 0 });
       const rockMap = map === 'desert' || map === 'eilat' ? TX.sandstone : TX.gRock || TX.rock;
       mat.onBeforeCompile = sh => {
-        sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 };
+        sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 }; sh.uniforms.uMix = { value: base === TX.concreteO ? 0 : 0.5 };   /* RANGECONC1: slab joints stay straight (no anti-tiling overlay) */
         sh.vertexShader = 'attribute float aRock;\nattribute float aSand;\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = aRock;\nvSand = aSand;\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * normal);');
-        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nuniform float uMix;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
           `vec2 ruv = mat2(0.799, -0.602, 0.602, 0.799) * vUv * 0.31 + vec2(0.31, 0.17);
-           vec4 texelColor = mix(texture2D(map, vUv), texture2D(map, ruv), 0.5);
+           vec4 texelColor = mix(texture2D(map, vUv), texture2D(map, ruv), uMix);
            texelColor = mix(texelColor, mix(texture2D(sandMap, vUv), texture2D(sandMap, ruv), 0.5), vSand);
            vec3 bw = pow(abs(vWN), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
            vec4 rockC = texture2D(rockMap, vWP.zy * 0.055) * bw.x + texture2D(rockMap, vWP.xz * 0.055) * bw.y + texture2D(rockMap, vWP.xy * 0.055) * bw.z;
            // ground realism: fine detail near the camera, large dry / lush patches and bare-earth spots, slightly muted (olive) greens
-           vec3 gqD = texture2D(map, vUv * 4.3 + vec2(0.13, 0.71)).rgb; texelColor.rgb *= 0.82 + 0.36 * dot(gqD, vec3(0.33));
+           vec3 gqD = texture2D(map, vUv * 4.3 + vec2(0.13, 0.71)).rgb; texelColor.rgb *= mix(1.0, 0.82 + 0.36 * dot(gqD, vec3(0.33)), uMix * 2.0);
            if (uGrassy > 0.5) {
              float gq1 = texture2D(sandMap, vWP.xz * 0.0031).r, gq2 = texture2D(rockMap, vWP.xz * 0.0057 + 0.37).g;
              texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * vec3(1.14, 1.02, 0.74), smoothstep(0.42, 0.68, gq1) * 0.65);

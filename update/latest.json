@@ -1,15 +1,15 @@
 {
- "version": "1.9.246",
+ "version": "1.9.247",
  "html": "UAV_Simulator.html",
- "sha256": "3574782d5274f2dde176c8d1f4807304549374f54dca6bae9febe9c7859bf6a6",
- "size": 82556424,
- "notes": "Mavic 3T: ראש המצלמה מתוקן (חלון הזום וצורת הקופסה), תמונת תפריט מעודכנת",
+ "sha256": "a02ace6dfd2c898dda51068ea2d9bccd2dff99ca6706b6b602ac8ea5c7e525ba",
+ "size": 82556848,
+ "notes": "מגרש המבחנים: חזר הבטון המקורי (לוחות אפורים עם מישקים) במקום המראה החולי",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d9301c291a83c79cc738b959e967db13319ce7f969c85185b6b7c3862db64be7",
+    "sha256": "47da85f79eb3252624a445adf2f3dbd007312bd4ffcfe23ae1bee3805d260374",
     "size": 191625
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.19a9a0a8e2.js",
-    "sha256": "19a9a0a8e2eb17cc0257aa10e9a4d5cf7ba9e0b1cc52f13f5dbc71105f5b4615",
-    "size": 3051006
+    "p": "f/app.3e6013dd7c.js",
+    "sha256": "3e6013dd7c2f39f844e7f18dcbfdf125b280c2f083c6dccb9d07d4fa555d9448",
+    "size": 3051430
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
