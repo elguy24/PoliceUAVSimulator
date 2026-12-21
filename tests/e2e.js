@@ -1,36 +1,41 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight pin hub server mobile (default: all)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'pin', 'hub', 'server', 'mobile'];
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
+// E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
+const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()), NOW = Date.now(), D = 864e5;
 const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
+// test hooks: note which world features were built (landmarks ported from the web copy, city life)
+const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
+  .map(f => ['function ' + f + ' {', f.split('(')[0]]);
 const root = path.dirname(FILE), entry = path.basename(FILE);
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
   const f = path.normalize(path.join(root, p)); if (!f.startsWith(root) || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
   const ext = path.extname(f), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' }[ext] || 'application/octet-stream';
-  let body = fs.readFileSync(f); if (ext === '.html' || ext === '.js') { const t = body.toString('utf8'); if (t.includes(HOOK[0])) body = Buffer.from(t.replace(HOOK[0], HOOK[1])); }
-  s.writeHead(200, { 'content-type': type }); s.end(body);
+  let body = fs.readFileSync(f); if (ext === '.html' || ext === '.js') { const t = body.toString('utf8'); if (t.includes(HOOK[0])) { let u = t.replace(HOOK[0], HOOK[1]); for (const [a, k] of BUILT) u = u.replace(a, a + ` (window.__built = window.__built || []).push('${k}');`); body = Buffer.from(u); } }
+  const hd = { 'content-type': type }; if (CSP && ext === '.html') hd['content-security-policy'] = CSP; s.writeHead(200, hd); s.end(body);
 });
 
 const pbkdfChain = (code, salt, iter, rounds) => { let x = Buffer.from(code); for (let i = 0; i < rounds; i++) x = Buffer.from(crypto.pbkdf2Sync(x, salt, iter, 32, 'sha256').toString('hex')); return x.toString(); };
 const J = (r, o, st = 200) => r.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
 
-async function page(browser, { seed = {}, mock = null, touch = null } = {}) {
+async function page(browser, { seed = {}, mock = null, touch = null, onPage = null } = {}) {
   const ctx = await browser.newContext(touch
     ? { viewport: touch, hasTouch: true, isMobile: true, acceptDownloads: true }
     : { viewport: { width: 1500, height: 900 }, acceptDownloads: true });
-  const p = await ctx.newPage(), errors = [];
+  const p = await ctx.newPage(), errors = []; if (onPage) onPage(p);
   p.on('pageerror', e => errors.push((e.message || '') + ' ' + String(e.stack || '').split('\n')[1]));
   await p.route(/^https?:/, r => { const u = new URL(r.request().url());
     if (u.host === 'localhost:' + PORT) return r.continue();
@@ -173,6 +178,55 @@ async function suiteFlight(b) {
     check('flight: virtual joysticks stay hidden on a non-touch browser', on.every(v => v === false), JSON.stringify(on));
   }
   noErrors('flight', errors); await ctx.close();
+}
+
+async function suiteWorld(b) {   // map features ported from the web copy (1.9.188 + its own edits): CC0 asset packs, urban landmarks, desert khan / oasis, Israel-map façades and plazas
+  const open = ['urban', 'desert', 'israel'].map(i => ({ k: 'map', i, s: 'all' })).concat([{ k: 'map', i: 'airfield', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }]);
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }], dji_sim_access: open } });
+  const go = async (map, city) => {
+    await p.evaluate(([map, city]) => { window.__built = []; if (city) { const C = window.__world.ISR_CITIES.find(q => q[0] === city); window.__state.isr = { lat: C[1] + 0.0022, lon: C[2] + 0.0041, name: C[0] }; }
+      const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector(`.map-btn[data-map="${map}"]`).click(); }, [map, city]);
+    await p.waitForTimeout(4000); return p.evaluate(() => window.__built.slice());
+  };
+  const tex = await p.evaluate(() => ['asphalt_a.jpg', 'pavers_i.jpg', 'plaster_w.jpg', 'roof_b.jpg', 'roof_b_n.jpg', 'ground_rock.jpg'].filter(f => !(window.TEXDATA && /^data:image\/jpeg;base64,/.test(window.TEXDATA[f] || ''))));
+  check('world: the 6 photo textures of the web copy are embedded (TEXDATA)', !tex.length, tex.join());
+  const u = await go('urban'); await p.waitForTimeout(8000);
+  const ga = await p.evaluate(() => { const G = window.__world.GA, sc = window.__phys.scene, keys = ['trash_can', 'street_lamp', 'aircon', 'palm_straight', 'manhole', 'shutter_window'], used = {};
+    keys.forEach(k => { const gs = new Set((G.parts[k] || []).map(q => q.geo)); used[k] = 0; sc.traverse(o => { if (o.isInstancedMesh && (gs.has(o.geometry) || gs.has(o.geometry.userData.src))) used[k] += o.count; }); });
+    return { st: G.st, parts: Object.keys(G.parts).length, pending: G.req.length, used, packLeft: window.ASSET_GLB ? Object.keys(window.ASSET_GLB).length : 0 }; });
+  check('world: CC0 asset packs (city, nature) loaded and parsed', ga.st.city === 2 && ga.st.nature === 2 && ga.parts >= 25 && ga.packLeft === 0, JSON.stringify(ga));
+  check('world: urban props come from the asset packs, none left waiting on a built stand-in', ga.pending === 0 && Object.values(ga.used).every(n => n > 0), JSON.stringify(ga.used));
+  const cnt = (l, k) => l.filter(x => x === k).length;
+  check('world: urban landmarks built inside the street grid (stadium, 3 towers, clock square, Ferris-wheel park)', cnt(u, 'ulmStadium') === 1 && cnt(u, 'ulmTower') === 3 && cnt(u, 'ulmClockSquare') === 1 && cnt(u, 'ulmWheelPark') === 1, u.join());
+  check('world: city life (strollers, couples, groups) on the urban map', u.includes('urbanPeople'), u.join());
+  const d = await go('desert');
+  check('world: desert caravanserai (khan) and oasis', cnt(d, 'desKhan') === 1 && cnt(d, 'desOasis') === 1, d.join());
+  const i = await go('israel', 'רמת גן'); await p.waitForTimeout(3000);
+  const dc = await p.evaluate(() => { let boxes = 0, dup = 0; window.__phys.scene.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } }); return { boxes, dup }; });
+  check('world: Israel map city landmark gets its plaza and real façades', i.includes('lmPlaza') && i.includes('lmFacade'), i.join());
+  check('world: landmark façades draw once per material', dc.boxes > 0 && dc.dup === 0, JSON.stringify(dc));
+  noErrors('world', errors); await ctx.close();
+}
+
+async function suiteWeb(b) {   // the folder tools/build_web.py makes for the claude.ai artifact (run with E2E_CSP=1): boots offline, heavy files load on demand, a flight works
+  const cons = [];
+  const { p, ctx, errors } = await page(b, { onPage: q => q.on('console', m => { if (m.type() === 'error') cons.push(m.text().slice(0, 160)); }) });
+  const m = await p.evaluate(() => ({ ver: (document.querySelector('meta[name="sim-version"]') || {}).content, search: !!document.querySelector('meta[name="claude:search"]'), lazy: window.LAZY ? Object.keys(window.LAZY) : null,
+    got: performance.getEntriesByType('resource').map(e => e.name.replace(/^https?:\/\/[^/]+\//, '')) }));
+  check('web: version meta and lazy file table', /^\d+\.\d+\.\d+/.test(m.ver || '') && m.search && m.lazy && m.lazy.length >= 7, JSON.stringify({ ver: m.ver, lazy: m.lazy }));
+  check('web: every request stays on the page\'s own origin', m.got.every(u => !/^https?:/.test(u)), m.got.filter(u => /^https?:/.test(u)).join());
+  check('web: hub is shown', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
+  await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(12000);
+  await p.keyboard.press('KeyT'); await p.waitForTimeout(3000); await p.keyboard.down('KeyW');   // auto take-off, then climb (the software renderer is slow: wait for height, not for time)
+  for (let i = 0; i < 60 && await p.evaluate(() => (window.__state.agl || 0) < 3); i++) await p.waitForTimeout(1000);
+  await p.keyboard.up('KeyW');
+  const f = await p.evaluate(() => { const S = window.__state; return { phase: S.phase, agl: +(S.agl || 0).toFixed(1), hub: S.inHub, got: performance.getEntriesByType('resource').map(e => e.name.split('/').pop()) }; });
+  check('web: a flight starts and the drone takes off', !f.hub && f.agl > 2, JSON.stringify({ phase: f.phase, agl: f.agl }));
+  const want = ['models', 'assets_city', 'assets_nature'], got = want.filter(k => f.got.some(n => n.startsWith(k + '.')));
+  check('web: heavy files were loaded on demand by their hashed names', got.length === want.length, got.join());
+  const other = cons.filter(t => !/police-uav-sim|Content Security Policy|ERR_FAILED|net::/.test(t));
+  check('web: no console errors apart from the blocked section server', !other.length, other.slice(0, 3).join(' | ') + (cons.length ? '  (blocked: ' + cons.length + ')' : ''));
+  noErrors('web', errors); await ctx.close();
 }
 
 async function suiteMobile(b) {
@@ -336,7 +390,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
