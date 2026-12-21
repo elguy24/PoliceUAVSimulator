@@ -1,15 +1,15 @@
 {
- "version": "1.9.250",
+ "version": "1.9.251",
  "html": "UAV_Simulator.html",
- "sha256": "5339263e492b6eacfd371cb06874fb269342b99686ad99af96d597f6ed4e0d19",
- "size": 85320002,
- "notes": "שיפוץ חיישנים, ביקונים ופנסים ב-M300, M400 ו-M30T; תמונות תפריט מעודכנות",
+ "sha256": "1e3f4581b166eadc141e9c11715b7e680add2598924ce5fea8153c357267558c",
+ "size": 85323876,
+ "notes": "מבחן מיון: ניקוד הייצוב לפי יציאה מהעיגול וסטיות כיוון האף בלבד; חוות דעת סופית מורחבת",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1842cf369dac8e5281e4ced8454558c3813be08a9954cfb3ba1e1dd4dd09834f",
+    "sha256": "db6d7a94dc3b69f416d6911c20812097dd5bb2dc706a7384c0ef7469f6c7ea86",
     "size": 198629
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.fd4209ae4e.js",
-    "sha256": "fd4209ae4e6e361afe57b607a90db3a372e457f930cb1412668d2dc68243d93b",
-    "size": 3051720
+    "p": "f/app.8bc70ddc70.js",
+    "sha256": "8bc70ddc70ddc5f2ee6a7cb93037f63e9a86d4c93a025c5b83e58ae83c0d1efe",
+    "size": 3055594
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
