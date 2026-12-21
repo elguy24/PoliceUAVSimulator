@@ -1,15 +1,15 @@
 {
- "version": "1.9.247",
+ "version": "1.9.248",
  "html": "UAV_Simulator.html",
- "sha256": "a02ace6dfd2c898dda51068ea2d9bccd2dff99ca6706b6b602ac8ea5c7e525ba",
- "size": 82556848,
- "notes": "מגרש המבחנים: חזר הבטון המקורי (לוחות אפורים עם מישקים) במקום המראה החולי",
+ "sha256": "a5261b2339738db4af8f84b14e38e06a2bec70e781dbd87fae7f01c6e0cbc0ab",
+ "size": 82556380,
+ "notes": "Mavic 3: הכיתוב בזרוע השמאלית עבר לפנים הקדמיים של הזרוע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "47da85f79eb3252624a445adf2f3dbd007312bd4ffcfe23ae1bee3805d260374",
+    "sha256": "a025a171a820c0ab147d3e4c887117c6f1dda70ebe62fedabeb296845bf0fbb9",
     "size": 191625
    },
    {
@@ -63,9 +63,9 @@
     "size": 2339046
    },
    {
-    "p": "f/models.97780ec4c4.js",
-    "sha256": "97780ec4c412dbb5721288825530bf486d5c5cbc5cbab6c5ebb5592b86e862bf",
-    "size": 30943993
+    "p": "f/models.9a85836d9d.js",
+    "sha256": "9a85836d9dd52bc073ca17ea5094bc92aa5ac24633a25909e43bfbf91500a92a",
+    "size": 30943525
    },
    {
     "p": "f/people.6dab62b129.js",
