@@ -1,15 +1,15 @@
 {
- "version": "1.9.256",
+ "version": "1.9.257",
  "html": "UAV_Simulator.html",
- "sha256": "71e11092dd7dfa3c6d5c98af5602313312c95715a57857df61fbe9eda19e950a",
- "size": 85355049,
- "notes": "זרקור: אלומת אור גלויה (קונוס אחד, קל לגרפיקה): חזקה בלילה, עוקבת אחרי הגימבל וההגדרות",
+ "sha256": "289a024c8755129c698d8898af5397fc3edc26678530827f65a7ba95bec71c94",
+ "size": 85441150,
+ "notes": "M30T: עיני חיישנים מעודכנות (חזית ואחור); בלי עיניים כחולות על עדשות מצלמות הגימבל ב-M30T וב-M4T; תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d944a62079ad67ffa80d2d5e371479e0b5256b180591cf987f2cb1a44b1d1817",
+    "sha256": "d7708e7ce0cfdd2686d270778ec927cd10c65fc7cc8560517d802e61118356ea",
     "size": 217497
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.7ae56f6e30.js",
-    "sha256": "7ae56f6e30be18ca69adbfce450a446c204224962d11be4e4d68a56054acf86d",
-    "size": 3066292
+    "p": "f/app.e5197c9c65.js",
+    "sha256": "e5197c9c65ba28a9c0dd0147b61e9b491f0237752ad3d69a25b74d04fe9e3aec",
+    "size": 3066673
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.88f4f85b2b.js",
-    "sha256": "88f4f85b2b6e9f5a9231db938bb3ede141ee1ecbccc2f98f6f6792414dac48a3",
-    "size": 2339625
+    "p": "f/hubart.4c4587ab5a.js",
+    "sha256": "4c4587ab5a4a0adf207004038f5142cf1ba813e7d9a1a05c9fcae24ef5362e85",
+    "size": 2339509
    },
    {
-    "p": "f/models.7edc145fb9.js",
-    "sha256": "7edc145fb98649a13bd7c968f9a874f3f2b1ff4039aec26243a9184f3a091731",
-    "size": 33251453
+    "p": "f/models.a432722cbf.js",
+    "sha256": "a432722cbfd38e1c6d62e53082751af4aed9aa68d1955244ad2482f1ad2ad230",
+    "size": 33337289
    },
    {
     "p": "f/people.6dab62b129.js",
