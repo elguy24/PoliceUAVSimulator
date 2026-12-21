@@ -6174,7 +6174,21 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       m30: { kind: 'top', p: [0, 0.082, -0.035] }, mavic3t: { kind: 'top', p: [0, 0.03, -0.0572] }, m4t: { kind: 'top', p: [0, 0.05, -0.0534] }
     };
     const SPOT_MASS = { m30: 3.77, mavic3t: 0.92, m4t: 1.219 };   // kg, take-off weight with batteries (DJI specs)
-    let spotRoot = null, spotHead = null, spotGlass = null, spotAnc = null, spotDgc = null;
+    let spotRoot = null, spotHead = null, spotGlass = null, spotAnc = null, spotDgc = null, spotCone = null;
+    // SPOTCONE1 (Guy, Dec 21): visible light shaft, ONE additive unlit cone (1 draw call, no extra lights/shadows), only while the lamp is on; stronger at night
+    const SPOTCONE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false,
+      uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 0.97, 0.88) } },
+      vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying vec3 vN; varying vec3 vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(1.0 - vT, 1.6) * smoothstep(0.0, 0.55, e) * smoothstep(0.0, 0.04, vT); gl_FragColor = vec4(uCol * a, a); }' });
+    let SPOTCONE_GEO = null;
+    function spotConeSet(d, deg, on, lvl) {
+      if (!spotCone) return;
+      spotCone.visible = !!on && lvl > 0.01; if (!spotCone.visible) return;
+      const rk = DRONE_SPECS[state.droneId].realK || 1, L = Math.min(d.dist, 55) * rk, r = Math.tan(THREE.MathUtils.degToRad(Math.max(deg, 5) / 2)) * L;
+      spotCone.scale.set(r, r, L);
+      const nk = typeof sunElev === 'number' ? 1 - THREE.MathUtils.smoothstep(sunElev, -0.12, 0.1) : 1;
+      SPOTCONE_MAT.uniforms.uOp.value = lvl * (0.07 + 0.26 * nk);
+    }
     function spotLoad() { if (!state.spotM) { try { state.spotM = JSON.parse(localStorage.getItem('dji_spotmount')) || {}; } catch (e) { state.spotM = {}; } } return state.spotM; }
     function spotKey(id) { id = id || state.droneId; const k = spotLoad()[id]; return k && SPOTS[k] && SPOTS[k].drones.includes(id) ? k : null; }
     function spotDef(id) { const k = spotKey(id); return k ? SPOTS[k] : null; }
@@ -6291,16 +6305,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       spotlight.angle = THREE.MathUtils.degToRad(deg / 2 * 1.35); spotlight.penumbra = 0.5; spotlight.distance = d.dist; spotlight.decay = 1.1;
       const on = !!state.spotlight && spotReady(), pulse = state.spotStrobe ? ((performance.now() / 1000 * 5) % 1 < 0.5 ? 1 : 0) : 1, bri = (state.spotBri == null ? 100 : state.spotBri) / 100;
       spotlight.intensity = on ? d.inten * (mode === 'high' ? 1.8 : mode === 'both' && d.beams.high ? 1.35 : 1) * pulse * bri : 0;
+      spotConeSet(d, deg, on, pulse * bri);
       if (spotGlass) { const gb = 0.3 + 0.7 * bri; spotGlass[0].emissiveIntensity = on ? 2.4 * pulse * gb : 0; spotGlass[1].emissiveIntensity = on ? 1.6 * pulse * gb : 0; spotGlass[2].emissiveIntensity = on ? 4 * pulse * gb : 0.0; }
     }
     function spotPlace() {   // (re)create the model from the stored anchor; called after every airframe build and when a mount job changes it
-      if (spotRoot) { spotRoot.parent && spotRoot.parent.remove(spotRoot); if (spotHead && spotlight.parent === spotHead) droneGroup.add(spotlight, spotTarget); spotRoot = spotHead = spotGlass = null; }
+      if (spotRoot) { spotRoot.parent && spotRoot.parent.remove(spotRoot); if (spotHead && spotlight.parent === spotHead) droneGroup.add(spotlight, spotTarget); spotRoot = spotHead = spotGlass = spotCone = null; }
       const k = state.spotJob ? (state.spotJob.phase === 'out' ? state.spotJob.from : state.spotJob.to) : spotKey();
       if (!k || !spotAnc || state.inHub) { spotBeam(); return; }
       const rk = DRONE_SPECS[state.droneId].realK || 1;
       spotRoot = spotBuild(k); spotRoot.scale.setScalar(1 / rk); spotRoot.userData.k = k; spotHead = spotRoot.userData.head; spotGlass = spotRoot.userData.glow;
       droneGroup.add(spotRoot); spotRoot.position.copy(spotAnc.pos); spotRoot.userData.p0 = spotRoot.position.clone();
       spotHead.add(spotlight, spotTarget); spotlight.position.set(0, 0, -0.055 * 0); spotTarget.position.set(0, 0, -30);
+      if (!SPOTCONE_GEO) { SPOTCONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true); SPOTCONE_GEO.rotateX(-Math.PI / 2); SPOTCONE_GEO.translate(0, 0, -0.5); }   // apex at origin, opens along -z
+      spotCone = new THREE.Mesh(SPOTCONE_GEO, SPOTCONE_MAT); spotCone.frustumCulled = false; spotCone.renderOrder = 5; spotCone.visible = false; spotCone.userData.noMerge = true; spotHead.add(spotCone);
       spotlight.target = spotTarget; spotBeam();
     }
     function spotCamShift(on) {   // dual-port airframes: the camera slides to the left port while a spotlight hangs on the right one
