@@ -7104,11 +7104,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // box top and the whole top-left is lower (2.6 mm, soft 3 mm edge); the edge rises in an S curve to full height at the zoom housing.
       const zC = 4.5 * mm, RT = 5.6 * mm, RB = 7.6 * mm, bf = 2.8 * mm, yL = BT - 2.6 * mm, xa = X(455), xb = X(530), kr = 3.0 * mm, hz = BD * mm / 2, zc0 = -hz;
       const ss = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, yF = x => yL + (BT + 4 * mm - yL) * ss((x - xa) / (xb - xa));   // top of the box: 2.6 mm lower left of the zoom housing, S curve up to it
-      const sdf = (x, y, z) => { const r = (y > 0 ? RT : RB) - bf, qx = Math.abs(x) - (W / 2 - bf) + r, qy = Math.abs(y) - (H / 2 - bf) + r;
-        const d2 = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r, dz = Math.abs(z - zc0) - (hz - bf);
-        const db = Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0)) - bf, dc = y - yF(x);
-        const h = Math.max(kr - Math.abs(db - dc), 0) / kr; return Math.max(db, dc) + h * h * kr * 0.25; };
-      const backG = new THREE.BoxGeometry(W + 2 * mm, H + 2 * mm, BD * mm + 2 * mm, 64, 64, 40); backG.translate(0, 0, zc0);
+      /* M3TTAPER1: face plate FPD deep with a crisp front edge EF (the lip), then the body widens over LT back to the full box */
+      const TX = 2.0, TB = 2.0, TT = 0.6, FPD = 1.0, LT = 6.0, EF = 0.55 * mm, tp = z => z >= -FPD * mm ? 1 : ss((z + (FPD + LT) * mm) / (LT * mm));
+      const sdf = (x, y, z) => { const t = tp(z), R = y > 0 ? RT : RB, e = z > zc0 ? EF : bf, gv = 0.45 * mm * Math.max(0, 1 - Math.abs(z + FPD * mm) / (0.45 * mm)), hw = W / 2 - TX * mm * t - gv, hh = H / 2 - (y > 0 ? TT : TB) * mm * t - gv;
+        const qx = Math.abs(x) - hw + R, qy = Math.abs(y) - hh + R, d2 = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - R, dz = Math.abs(z - zc0) - hz;
+        const a = d2 + e, b = dz + e, db = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - e, dc = y - yF(x) + TT * mm * t;
+        const kk = kr + (0.8 * mm - kr) * ss((z + (FPD + 0.45) * mm) / (0.45 * mm)), h = Math.max(kk - Math.abs(db - dc), 0) / kk; return Math.max(db, dc) + h * h * kk * 0.25; };
+      const backG = new THREE.BoxGeometry(W + 2 * mm, H + 2 * mm, BD * mm + 2 * mm, 112, 112, 72); backG.translate(0, 0, zc0);
+      { const A = backG.attributes.position, z0b = zc0 - hz - mm, z1b = zc0 + hz + mm; for (let i = 0; i < A.count; i++) { const u = (A.getZ(i) - z0b) / (z1b - z0b); A.setZ(i, z0b + (1 - Math.pow(1 - u, 2.2)) * (z1b - z0b)); } }   // M3TTAPER1: rows packed toward the face so the lip and plate edge are smooth
       { const A = backG.attributes.position, Nn = new Float32Array(A.count * 3), e = 0.01 * mm; let x, y, z, gx, gy, gz;
         const grad = () => { gx = (sdf(x + e, y, z) - sdf(x - e, y, z)) / (2 * e); gy = (sdf(x, y + e, z) - sdf(x, y - e, z)) / (2 * e); gz = (sdf(x, y, z + e) - sdf(x, y, z - e)) / (2 * e); };
         for (let i = 0; i < A.count; i++) { x = A.getX(i); y = A.getY(i); z = A.getZ(i);
@@ -7154,8 +7157,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       lathe([[47, 1.8], [52, 2.0], [58, 2.3], [64, 2.4]], blk2, WC[0], WC[1]);   // photo: dark inner wall, then a thin light ring round a small glass
       lathe([[39, 1.55], [41, 1.6], [44, 1.7], [47, 1.8]], gry, WC[0], WC[1]); lens('glass', 39.5, WC[0], WC[1], 1.53);
       // zoom: raised rounded frame around a recessed glass window with the lens barrel behind it
-      const fo = rrP(new THREE.Shape(), ZW[0], ZW[1], ZW[2], ZW[3], 24); fo.holes.push(rrP(new THREE.Path(), ZI[0], ZI[1], ZI[2], ZI[3], 10, true));
-      const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(fo, { depth: 1.6 * mm, bevelEnabled: true, bevelThickness: 0.3 * mm, bevelSize: 0.3 * mm, bevelSegments: 4, curveSegments: 10 }), blk); smoothN(fr.geometry, 50); fr.position.z = -0.1 * mm; F.add(fr);
+      /* M3TZWIN1: zoom window edges as in the photos: the opening (ZI, corners r 1 mm) is a well 3 mm deep in the face, edged by a body-coloured lip 1.2 mm wide
+         with a rounded top 0.65 mm proud that rolls down into the well (was a black frame standing 1.9 mm off the face) */
+      const WD = 3.0, LW = 0.9, LB = 0.4, pxm = v => v * mm / k, pym = v => v * mm / ky, rI = 1.2;
+      const ZO = [ZW[0], ZW[1], ZW[2], ZW[3]], ZG = [ZI[0], ZI[1], ZI[2] - pxm(1.0), ZI[3] - pym(0.4)];   // opening = the old frame outline, glass the old window size less the sloped walls
+      { const I = backG.index, P = backG.attributes.position, keep = [], x0 = X(ZO[0] - ZO[2]) - 0.3 * mm, x1 = X(ZO[0] + ZO[2]) + 0.3 * mm, y0 = Y(ZO[1] + ZO[3]) - 0.3 * mm, y1 = Y(ZO[1] - ZO[3]) + 0.3 * mm;
+        for (let t = 0; t < I.count; t += 3) { let cx = 0, cy = 0, cz = 0; for (let j = 0; j < 3; j++) { const v = I.getX(t + j); cx += P.getX(v) / 3; cy += P.getY(v) / 3; cz += P.getZ(v) / 3; }
+          if (!(cz > -1 * mm && cx > x0 && cx < x1 && cy > y0 && cy < y1)) keep.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
+        backG.setIndex(keep); }   // open the face where the well goes (the lip below covers the cut edge)
+      const lipS = rrP(new THREE.Shape(), ZO[0], ZO[1], ZO[2] + pxm(LW - LB), ZO[3] + pym(LW - LB), pxm(rI + LW - LB));
+      lipS.holes.push(rrP(new THREE.Path(), ZO[0], ZO[1], ZO[2] + pxm(LB), ZO[3] + pym(LB), pxm(rI + LB), true));
+      const lip = new THREE.Mesh(new THREE.ExtrudeGeometry(lipS, { depth: 0.05 * mm, bevelEnabled: true, bevelThickness: LB * mm, bevelSize: LB * mm, bevelSegments: 6, curveSegments: 12 }), bodyM);
+      smoothN(lip.geometry, 60); lip.position.z = (LB - 0.3) * mm; F.add(lip);
+      // the well narrows from the opening to the glass (photos: sloped walls, glass ~0.63 x the opening's width): a loft between two rounded rectangles
+      const rrPts = (hw, hh, r, n) => { const out = [], L = [2 * (hw - r), 2 * (hh - r)], per = 2 * (L[0] + L[1]) + 2 * Math.PI * r;
+        for (let i = 0; i < n; i++) { let d = per * i / n; const seg = [[L[1], 0], [Math.PI * r / 2, 1], [L[0], 2], [Math.PI * r / 2, 3], [L[1], 4], [Math.PI * r / 2, 5], [L[0], 6], [Math.PI * r / 2, 7]];
+          for (const [len, id] of seg) { if (d > len) { d -= len; continue; } const a = d / (r || 1e-9);
+            const p = [[hw, -hh + r + d], [hw - r + r * Math.cos(a), hh - r + r * Math.sin(a)], [hw - r - d, hh], [-hw + r - r * Math.sin(a), hh - r + r * Math.cos(a)],
+              [-hw, hh - r - d], [-hw + r - r * Math.cos(a), -hh + r - r * Math.sin(a)], [-hw + r + d, -hh], [hw - r + r * Math.sin(a), -hh + r - r * Math.cos(a)]][id]; out.push(p); break; } } return out; };
+      const NW = 96, A = rrPts(ZO[2] * k, ZO[3] * ky, rI * mm, NW), B = rrPts(ZG[2] * k, ZG[3] * ky, 0.6 * mm, NW), wp = [], wi = [];
+      for (let i = 0; i < NW; i++) { wp.push(X(ZO[0]) + A[i][0], Y(ZO[1]) + A[i][1], 0.1 * mm, X(ZG[0]) + B[i][0], Y(ZG[1]) + B[i][1], -WD * mm); const a0 = 2 * i, a1 = 2 * ((i + 1) % NW); wi.push(a0, a1, a0 + 1, a1, a1 + 1, a0 + 1); }
+      const wellG = new THREE.BufferGeometry(); wellG.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wellG.setIndex(wi); wellG.computeVertexNormals();
+      const well = new THREE.Mesh(wellG, new THREE.MeshStandardMaterial({ color: srgb(0x070809), roughness: 0.95, envMapIntensity: 0.25, side: THREE.DoubleSide })); F.add(well);   // matte black inner walls (in shade in the photos)
       const zc = document.createElement('canvas'); zc.width = 256; zc.height = 146; const z = zc.getContext('2d');
       let gr = z.createLinearGradient(0, 0, 0, 146); gr.addColorStop(0, '#15191e'); gr.addColorStop(1, '#040506'); z.fillStyle = gr; z.fillRect(0, 0, 256, 146);   // photos: dark glass, the zoom optics faintly behind it
       gr = z.createRadialGradient(132, 80, 3, 132, 80, 64); gr.addColorStop(0, '#26364a'); gr.addColorStop(0.3, '#121b26'); gr.addColorStop(0.8, '#080b0f'); gr.addColorStop(1, '#0d0f12'); z.fillStyle = gr; z.beginPath(); z.arc(132, 80, 64, 0, Math.PI * 2); z.fill();
@@ -7163,9 +7186,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       z.strokeStyle = 'rgba(150,90,200,0.22)'; z.lineWidth = 3; z.beginPath(); z.arc(132, 80, 52, 3.7, 4.5); z.stroke();
       z.fillStyle = 'rgba(255,255,255,0.06)'; z.fillRect(0, 0, 256, 10); z.fillStyle = 'rgba(255,255,255,0.22)'; z.beginPath(); z.ellipse(110, 56, 16, 5, -0.35, 0, Math.PI * 2); z.fill();
       const zt = new THREE.CanvasTexture(zc); zt.encoding = THREE.sRGBEncoding; const zm = new THREE.MeshStandardMaterial({ map: zt, roughness: 0.05 }); if (typeof skyRefl === 'function') skyRefl(zm, 0.06, 0.9, 'm4lens');
-      const zgG = new THREE.ShapeGeometry(rrP(new THREE.Shape(), ZI[0], ZI[1], ZI[2], ZI[3], 10), 8), zu = zgG.attributes.uv, zq = zgG.attributes.position;
-      for (let i = 0; i < zu.count; i++) zu.setXY(i, (zq.getX(i) - X(ZI[0])) / (2 * ZI[2] * k) + 0.5, (zq.getY(i) - Y(ZI[1])) / (2 * ZI[3] * ky) + 0.5);
-      const zg = new THREE.Mesh(zgG, zm); zg.position.z = zp + 0.1 * mm; zg.userData.m4lens = 1; F.add(zg);   // 1 mm behind the frame lip: from below the frame no longer hides the glass
+      const zgG = new THREE.ShapeGeometry(rrP(new THREE.Shape(), ZG[0], ZG[1], ZG[2], ZG[3], pxm(0.6)), 8), zu = zgG.attributes.uv, zq = zgG.attributes.position;
+      for (let i = 0; i < zu.count; i++) zu.setXY(i, (zq.getX(i) - X(ZG[0])) / (2 * ZG[2] * k) + 0.5, (zq.getY(i) - Y(ZG[1])) / (2 * ZG[3] * ky) + 0.5);
+      const zg = new THREE.Mesh(zgG, zm); zg.position.z = (-WD + 0.02) * mm;   /* M3TZWIN1: glass at the bottom of the well */ zg.userData.m4lens = 1; F.add(zg);   // 1 mm behind the frame lip: from below the frame no longer hides the glass
       // cooling fins under the box (16 ribs across the middle of the bottom edge) and the black warning sticker on top
       const fin = new THREE.BoxGeometry(0.75 * mm, 1.7 * mm, 4.2 * mm);
       for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(fin, blk); f.position.set(X(PL + (0.2 + 0.6 * i / 15) * (PR - PL)), BB - 0.2 * mm, -zC - 2.5 * mm); F.add(f); }   // under the box, behind the bottom chamfer
@@ -7173,7 +7196,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       st.fillStyle = '#f2c500'; st.beginPath(); st.moveTo(10, 22); st.lineTo(22, 2); st.lineTo(34, 22); st.closePath(); st.fill(); st.fillStyle = '#f2c500'; st.font = 'bold 15px Arial'; st.fillText('DO NOT', 40, 18); st.fillStyle = '#bfc1c3'; st.font = '8px Arial';
       for (let r = 0; r < 3; r++) st.fillRect(8 + (r ? 0 : 120), 28 + r * 6, r ? 236 : 120, 2);
       const stT = new THREE.CanvasTexture(sc2); stT.encoding = THREE.sRGBEncoding;
-      const stk = new THREE.Mesh(new THREE.PlaneGeometry(196 * k, 2.6 * mm), new THREE.MeshStandardMaterial({ map: stT, roughness: 0.35 })); stk.rotation.x = -Math.PI / 2; stk.position.set(X(700), BT + 0.06 * mm, -2.6 * mm); F.add(stk);
+      const stk = new THREE.Mesh(new THREE.PlaneGeometry(196 * k, 2.6 * mm), new THREE.MeshStandardMaterial({ map: stT, roughness: 0.35 })); stk.rotation.x = -Math.PI / 2; stk.position.set(X(700), BT + 0.06 * mm - TT * mm * tp(-2.6 * mm), -2.6 * mm); F.add(stk);
       F.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     }
     function applyCad(spec) {
