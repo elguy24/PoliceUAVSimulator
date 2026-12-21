@@ -1,0 +1,29 @@
+name: phone-apk
+# Publishes the Android phone app (android/phone/, package com.policeuav.sim) as the "mobile-app" GitHub Release asset.
+# Same pattern as rc-apk.yml: the APK is never committed to main; it is pushed (split, in case it ever passes GitHub's
+# 100 MB file limit) with its SHA-256 and release notes to a phone-apk-upload/* branch; this job joins the parts, checks
+# the SHA-256, replaces the release asset and deletes the branch.
+on:
+  push:
+    branches: ['phone-apk-upload/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: join parts and verify
+        run: |
+          cat phone-apk/PoliceUAVSimulator-Phone.apk.part* > PoliceUAVSimulator-Phone.apk
+          echo "$(cat phone-apk/sha256)  PoliceUAVSimulator-Phone.apk" | sha256sum -c -
+      - name: upload to the mobile-app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mobile-app >/dev/null 2>&1 || gh release create mobile-app --title "אפליקציית הטלפון (Android) - סימולטור משטרה" --notes "אפליקציית אנדרואיד לטלפון. הסימולטור עצמו מורד ומתעדכן באפליקציה." --target main
+          gh release upload mobile-app PoliceUAVSimulator-Phone.apk --clobber
+          gh release edit mobile-app --notes "$(cat phone-apk/notes.txt)"
+      - name: delete the upload branch
+        if: always()
+        run: git push origin --delete "${GITHUB_REF_NAME}"

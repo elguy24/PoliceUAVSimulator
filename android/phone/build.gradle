@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+// Phone app (package com.policeuav.sim): the simulator in a WebView that updates itself from GitHub (see SimStore.java).
+// Signing: release builds use the phone app's own key, kept OUT of git. Point -PphoneKeystore=<dir> (or the default
+// /home/user/phone-keystore) at a folder holding keystore.properties (storeFile, storePassword, keyAlias, keyPassword).
+// Without it, release builds stop with an error: a phone with the app installed accepts updates only with the same key.
+def ksDir = file(project.findProperty('phoneKeystore') ?: '/home/user/phone-keystore')
+def ks = new Properties(); def ksf = new File(ksDir, 'keystore.properties'); if (ksf.exists()) ksf.withInputStream { ks.load(it) }
+// The newest released split build (update/app/ + its version) is bundled as the first-run copy, so a fresh install
+// opens without a download and later updates fetch only the changed files. -PnoSimBundle leaves it out.
+def simApp = rootProject.file('../update/app'), simGen = layout.buildDirectory.dir('simassets')
+def bundleSim = tasks.register('bundleSim') {
+  inputs.dir(simApp).optional(true); inputs.file(rootProject.file('../update/latest.json')).optional(true); outputs.dir(simGen)
+  doLast {
+    def out = simGen.get().asFile; project.delete(out); def d = new File(out, 'sim'); d.mkdirs()
+    if (project.hasProperty('noSimBundle') || !new File(simApp, 'index.html').exists()) return
+    project.copy { from simApp; into d }
+    def v = new groovy.json.JsonSlurper().parse(rootProject.file('../update/latest.json')).version
+    new File(d, 'version.txt').text = v
+  }
+}
+android {
+  namespace 'com.policeuav.sim'
+  compileSdk 35
+  defaultConfig { applicationId 'com.policeuav.sim'; minSdk 24; targetSdk 34; versionCode 8; versionName '2.0' }
+  signingConfigs {
+    phone { if (ksf.exists()) { storeFile new File(ksDir, ks.getProperty('storeFile')); storePassword ks.getProperty('storePassword'); keyAlias ks.getProperty('keyAlias'); keyPassword ks.getProperty('keyPassword') } }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig ksf.exists() ? signingConfigs.phone : null } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs += simGen.get().asFile } }
+}
+tasks.named('preBuild') { dependsOn bundleSim }
+gradle.taskGraph.whenReady { g ->
+  if (!ksf.exists() && g.allTasks.any { it.project == project && it.name == 'assembleRelease' })
+    throw new GradleException("phone: no signing key at ${ksf} (see android/README.md). The published app must always be signed with the same key.")
+}
