@@ -13062,6 +13062,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         body.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; let n = o.material.name; if (n === 'navW' && /^nav[FR][LR]$/.test(o.name)) { n = o.name[3] === 'F' ? 'ledR' : 'ledG'; cl[n[3]].color.setHex(0x9a9a9a); }   /* EVO Max 4N: the light-grey nav-light windows on the legs are its real LEDs */
           if (n === 'ledR' || n === 'ledG') { o.material = cl[n[3]]; o.castShadow = false; hit = true; } });
         if (hit) { cadLed = cl; ledFront.forEach(l => { l.cad = cl.R; }); ledRear.forEach(l => { if (!l.front) l.cad = cl.G; }); }
+        if (C.f === 'g3' || C.f === 'fc100') {   /* NAVLED1: physical arm lights. G3 (Guy): front only, red left / green right; FlyCart 100: the DJI scheme (front red steady, rear green blinking) */
+          const g3 = C.f === 'g3', rr = (g3 ? 0.009 : 0.02) * k, fnd = l => droneGroup.children.find(c => c.material === l.mat);
+          if (g3) { ledRear.forEach(l => { l.glow.visible = false; if (l.glow.parent) l.glow.parent.remove(l.glow); const i = ledGlows.indexOf(l.glow); if (i >= 0) ledGlows.splice(i, 1); const me = fnd(l); if (me) droneGroup.remove(me); }); ledRear.length = 0; }
+          const mk = () => new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.25, metalness: 0, emissive: 0x000000, emissiveIntensity: 1.5 });
+          const nl = { R: mk(), G: mk() }, wg = new THREE.SphereGeometry(rr, 14, 10); wg.scale(1, 0.62, 1);
+          const place = (l, mat) => { const me = fnd(l); if (!me) return; const w = new THREE.Mesh(wg, mat); w.position.copy(me.position); w.castShadow = false; droneGroup.add(w); l.cad = mat; };
+          ledFront.forEach(l => { const me = fnd(l); if (g3 && me && me.position.x > 0) { l.hex = 0x22ff55; place(l, nl.G); } else place(l, nl.R); });
+          ledRear.forEach(l => place(l, nl.G));
+          cadLed = nl;
+        }
         if (hit && C.f === 'm4t') {   /* M4TLED1: leg-tip ledR/ledG faces -> dark feet; lit LED windows on the motor pods (DJI M4 manual 4.2) */
           const foot = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.7, metalness: 0 });
           body.traverse(o => { if (o.isMesh && (o.material === cl.R || o.material === cl.G)) o.material = foot; });
@@ -13216,7 +13226,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         batLeds.forEach((m, i) => { if (!m) return; const on = !state.stealth && i < lit && blink, hex = lowB ? 0xff2a1a : 0x2aff60; m.color.setHex(on ? hex : 0x0b0b0b); m.emissive.setHex(on ? hex : 0x000000); });
       }
       const setL = (L, hex, on) => { on = on && !state.stealth; L.mat.color.setHex(on ? hex : 0x111111); if (L.cad) L.cad.emissive.setHex(on ? hex : 0x000000); L.glow.visible = on && !(ledOcc && !LST.add) && (L.glow.userData.dirF ?? 1) > 0.02; L.glow.material.color.setHex(hex); };
-      ledFront.forEach(L => setL(L, spec.id === 'm400' && state.armed && !state.crashed && ((t * 1.0) % 1) >= 0.5 ? 0x22ff55 : state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));   /* M400 manual: front LEDs solid red with motors off, red / green alternating once the motors start */
+      ledFront.forEach(L => setL(L, L.hex ? L.hex : spec.id === 'm400' && state.armed && !state.crashed && ((t * 1.0) % 1) >= 0.5 ? 0x22ff55 : state.ledStyle === 'halo' ? 0xff2020 : 0xff0000, (!state.crashed || fast) && (state.armLeds || !state.armed || state.crashed)));   /* M400 manual: front LEDs solid red with motors off, red / green alternating once the motors start */
       ledRear.forEach(L => {
         if (L.front) return setL(L, 0x22ff55, state.armed);
         if (state.crashed || (state.dmg && state.dmg.severe)) setL(L, 0xff2020, fast);
