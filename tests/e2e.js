@@ -31,7 +31,7 @@ const server = http.createServer((q, s) => {
 const pbkdfChain = (code, salt, iter, rounds) => { let x = Buffer.from(code); for (let i = 0; i < rounds; i++) x = Buffer.from(crypto.pbkdf2Sync(x, salt, iter, 32, 'sha256').toString('hex')); return x.toString(); };
 const J = (r, o, st = 200) => r.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
 
-async function page(browser, { seed = {}, mock = null, touch = null, onPage = null } = {}) {
+async function page(browser, { seed = {}, mock = null, touch = null, onPage = null, init = null } = {}) {
   const ctx = await browser.newContext(touch
     ? { viewport: touch, hasTouch: true, isMobile: true, acceptDownloads: true }
     : { viewport: { width: 1500, height: 900 }, acceptDownloads: true });
@@ -41,6 +41,7 @@ async function page(browser, { seed = {}, mock = null, touch = null, onPage = nu
     if (u.host === 'localhost:' + PORT) return r.continue();
     if (mock && u.host.includes('police-uav-sim')) return mock(r, u);
     return r.abort(); });
+  if (init) await p.addInitScript(init);
   if (touch) await p.addInitScript(() => { window.__MOBILE = true; });   // the phone UI is only built inside the phone app (TOUCHSPLIT1)
   await p.addInitScript(sd => { if (sessionStorage.getItem('e2e-seeded')) return; sessionStorage.setItem('e2e-seeded', '1'); for (const k in sd) localStorage.setItem(k, JSON.stringify(sd[k])); }, seed);
   await p.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p.waitForTimeout(LOAD_MS);
@@ -270,6 +271,55 @@ async function suiteMobile(b) {
   }
   noErrors('mobile', errors); await ctx.close();
   await suiteMobileFit(b);
+  await suiteMobileApk(b);
+}
+
+// APKEXIT1 / APKUPD1: inside the Android phone app (window.AndroidApk, android/phone/), "יציאה" closes the app and the software-update UI drives the app's updater
+const FAKE_APK = () => { window.__apkCalls = []; let auto = true;
+  window.AndroidApk = { apk: () => true, exit: () => window.__apkCalls.push('exit'), version: () => '1.9.300', appVersion: () => '2.0', staged: () => '',
+    checkUpdate: () => window.__apkCalls.push('check'), relaunch: () => window.__apkCalls.push('relaunch'),
+    getAutoUpdate: () => auto, setAutoUpdate: v => { auto = !!v; window.__apkCalls.push('auto:' + auto); } }; };
+async function suiteMobileApk(b) {
+  const { p, ctx, errors } = await page(b, { touch: { width: 844, height: 390 }, init: FAKE_APK });
+  check('mobile app: the phone UI is on with window.AndroidApk', await p.evaluate(() => navigator.maxTouchPoints > 0 && !!window.AndroidApk));
+  { // APKUPD1: the "עדכוני תוכנה" settings row / #upd-box use the app's updater: version from AndroidApk.version(), auto checkbox, check -> callback, ready -> relaunch
+    const r = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector('#ax-h [data-a="settings"]').click(); await w(300);
+      const row = document.querySelector('#ax-s .srow[data-s="upd"]'), txt = () => row.querySelector('b').textContent.replace(/[\u2068\u2069]/g, ''), box = document.getElementById('upd-box');
+      o.shown = row.getBoundingClientRect().height > 0; o.ver = document.getElementById('upd-ver').textContent; o.auto = document.getElementById('upd-auto').checked;
+      const au = document.getElementById('upd-auto'); au.checked = false; au.dispatchEvent(new Event('change'));
+      window.__apkCalls.length = 0; row.click(); await w(200); o.afterTap = window.__apkCalls.join(); o.checking = box.dataset.st;
+      window.__apkUpdate({ state: 'latest', version: '1.9.300' }); await w(200); o.latest = [box.dataset.st, txt(), document.getElementById('upd-msg').textContent];
+      document.getElementById('upd-check').click(); await w(100); window.__apkUpdate({ state: 'offline' }); await w(200); o.offline = [box.dataset.st, document.getElementById('upd-msg').textContent];
+      window.__apkUpdate({ state: 'ready', version: '1.9.400', notes: 'בדיקה' }); await w(200); o.ready = [box.dataset.st, txt(), !!document.querySelector('#upd-msg button')];
+      window.__apkCalls.length = 0; row.click(); await w(200); o.afterReadyTap = window.__apkCalls.join();
+      document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); return o; });
+    check('mobile app: update row shows the app\'s simulator version and auto-update setting', r.shown && r.ver === 'גרסה 1.9.300' && r.auto === true, JSON.stringify(r));
+    check('mobile app: tapping the update row calls AndroidApk.checkUpdate (auto-update toggle reaches the app)', /auto:false/.test(await p.evaluate(() => 'auto:' + window.AndroidApk.getAutoUpdate())) && r.afterTap === 'check' && r.checking === 'checking', JSON.stringify(r));
+    check('mobile app: "latest" and "offline" answers are shown', r.latest[0] === 'latest' && r.latest[1].includes('עדכנית') && r.latest[2].includes('הגרסה האחרונה') && r.offline[0] === 'offline' && r.offline[1].includes('אין חיבור'), JSON.stringify(r));
+    check('mobile app: a "ready" callback offers restart, and tapping it calls AndroidApk.relaunch()', r.ready[0] === 'new' && r.ready[1] === 'הפעל מחדש ל-1.9.400' && r.ready[2] && r.afterReadyTap === 'relaunch', JSON.stringify(r));
+  }
+  { // the app's Back button (BACK_JS in android/phone/.../MainActivity.java): closes an open window, goes back from a menu screen, and only on the main menu asks to leave the app
+    const src = path.join(__dirname, '..', 'android', 'phone', 'src', 'main', 'java', 'com', 'policeuav', 'sim', 'MainActivity.java');
+    const m = fs.existsSync(src) && fs.readFileSync(src, 'utf8').match(/BACK_JS = ([\s\S]*?);\n/), BACK = m && eval(m[1]);
+    if (BACK) {
+      const back = async () => { const v = await p.evaluate(BACK); await p.waitForTimeout(400); return v; };
+      const r = {};
+      r.main = await back();
+      await p.evaluate(() => document.getElementById('hub-gfx').click()); await p.waitForTimeout(400);
+      r.modal = await back(); r.modalClosed = await p.evaluate(() => document.getElementById('modal-gfx').classList.contains('hidden'));
+      await p.evaluate(() => document.querySelector('#ax-h [data-a="settings"]').click()); await p.waitForTimeout(400);
+      r.sub = await back(); r.subBack = await p.evaluate(() => document.querySelector('#ax .axs.on').id);
+      r.again = await back();
+      check('mobile app: Back closes a window, returns from a menu screen, exits only from the main menu', r.main === 'exit' && r.modal === 'ok' && r.modalClosed && r.sub === 'ok' && r.subBack === 'ax-h' && r.again === 'exit', JSON.stringify(r));
+    } else check('mobile app: Back script found in MainActivity.java', false, src);
+  }
+  { // "יציאה" (main menu) calls AndroidApk.exit() instead of the browser's "close the tab yourself" screen
+    const r = await p.evaluate(async () => { const x = document.querySelector('#ax [data-a="exit"]'); (x || document.getElementById('hub-exit')).click(); await new Promise(r => setTimeout(r, 300));
+      return { calls: window.__apkCalls.join(), screen: !!document.getElementById('exit-screen'), via: x ? 'menu' : 'hub-exit' }; });
+    check('mobile app: יציאה calls AndroidApk.exit() and closes the app', /\bexit\b/.test(r.calls) && !r.screen, JSON.stringify(r));
+  }
+  noErrors('mobile app', errors); await ctx.close();
 }
 
 // MOBILEFIT1: on a small phone held sideways (667x375) every menu either fits or scrolls with a finger, and its last button can be reached and tapped

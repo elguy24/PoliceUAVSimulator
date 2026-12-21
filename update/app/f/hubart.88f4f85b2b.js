@@ -90,7 +90,7 @@ function updRow(){ const set=ax.querySelector('#ax-s .set'), r=set&&set.querySel
   const on=!!box&&!box.classList.contains('hidden'); r.style.display=on?'':'none'; if(!on)return;
   const v=(($('upd-ver')||{}).textContent||'').replace(/^גרסה\s*/,''), st=box.dataset.st||'', nv=box.dataset.nv||'', b=r.querySelector('b');
   const iso=t=>'\u2068'+t+'\u2069';   // version numbers as an LTR island inside the Hebrew text
-  b.textContent=st==='new'?(window.desktopApp?'הפעל מחדש ל-':'עדכן ל-')+iso(nv):st==='checking'?'בודק...':iso(v)+' · '+({latest:'עדכנית',offline:'אין חיבור',err:'הבדיקה נכשלה'}[st]||'בדוק עכשיו');
+  b.textContent=st==='new'?(window.desktopApp||window.AndroidApk?'הפעל מחדש ל-':'עדכן ל-')+iso(nv):st==='checking'?'בודק...':iso(v)+' · '+({latest:'עדכנית',offline:'אין חיבור',err:'הבדיקה נכשלה'}[st]||'בדוק עכשיו');
   b.classList.toggle('on',st==='latest'); b.classList.toggle('new',st==='new'); }
 function updRowTap(){ const box=$('upd-box'), m=$('upd-msg'); if(!box)return; const nb=box.dataset.st==='new'&&m&&m.querySelector('button'); if(nb)nb.click(); else {const c=$('upd-check'); if(c)c.click()} }
 // top bar keeps only what the settings screen does not have (profile / login, central admin panel)

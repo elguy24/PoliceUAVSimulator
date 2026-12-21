@@ -15406,6 +15406,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- updates in the web / phone copy (WEBUPD1): same box as the desktop app, version from the web build ----------
     (() => {
       if (window.desktopApp && window.desktopApp.checkUpdate) return;
+      if (window.AndroidApk && typeof window.AndroidApk.checkUpdate === 'function') return;   // the phone app updates itself (APKUPD1 below)
       const mv = document.querySelector('meta[name="sim-version"]'); if (!window.WEB_BUILD || !mv) return;
       const cur = mv.content, box = document.getElementById('upd-box'), msg = document.getElementById('upd-msg'), auto = document.getElementById('upd-auto');
       if (!box || !msg) return;
@@ -15430,6 +15431,30 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       })());
       document.getElementById('upd-check').addEventListener('click', () => check(false));
       setTimeout(() => check(true), 20000); setInterval(() => check(true), 30 * 60 * 1000);
+    })();
+    // ---------- updates in the Android phone app (APKUPD1, android/phone/): the app downloads new versions itself (window.AndroidApk); same box and settings row ----------
+    (() => {
+      const A = window.AndroidApk; if (!A || typeof A.checkUpdate !== 'function' || (window.desktopApp && window.desktopApp.checkUpdate)) return;
+      const box = document.getElementById('upd-box'), msg = document.getElementById('upd-msg'), auto = document.getElementById('upd-auto');
+      if (!box || !msg) return;
+      let cur = ''; try { cur = A.version() || ''; } catch (e) {}
+      box.classList.remove('hidden'); document.getElementById('upd-ver').textContent = 'גרסה ' + cur;
+      if (auto) { try { auto.checked = A.getAutoUpdate() !== false; } catch (e) { auto.checked = true; } auto.addEventListener('change', () => { try { A.setAutoUpdate(!!auto.checked); } catch (e) {} }); }
+      const ready = i => { box.dataset.st = 'new'; box.dataset.nv = i.version || ''; msg.innerHTML = ''; msg.textContent = 'גרסה ' + i.version + ' הורדה ותופעל בהפעלה הבאה. '; const b = document.createElement('button'); b.type = 'button'; b.className = 'adm-btn text-[12px] px-2'; b.textContent = 'הפעל מחדש עכשיו'; b.onclick = () => { msg.textContent = 'מפעיל מחדש...'; try { A.relaunch(); } catch (e) {} }; msg.appendChild(b); };
+      let asked = false;
+      // the app answers checkUpdate() here; its own automatic checks (start, every 30 min) call it only when a new version was downloaded
+      window.__apkUpdate = i => { i = i || {};
+        if (i.state === 'ready') { const was = box.dataset.st === 'new' && box.dataset.nv === i.version; ready(i); if (!asked && !was) showToast('גרסה חדשה של הסימולטור (' + i.version + ') הורדה. להפעלה: הגדרות ← עדכוני תוכנה' + (i.notes ? ': ' + i.notes : '')); asked = false; return; }
+        if (!asked) return; asked = false;
+        box.dataset.st = i.state === 'latest' || i.state === 'offline' ? i.state : 'err';
+        msg.textContent = i.state === 'latest' ? 'יש לך את הגרסה האחרונה (' + (i.version || cur) + ')' : i.state === 'offline' ? 'אין חיבור לאינטרנט. הסימולטור ממשיך לעבוד עם הגרסה המותקנת.' : 'הבדיקה נכשלה (' + (i.msg || '') + ')';
+      };
+      document.getElementById('upd-check').addEventListener('click', () => {
+        if (box.dataset.st === 'checking') return;
+        asked = true; box.dataset.st = 'checking'; msg.textContent = 'בודק, ומוריד אם יש גרסה חדשה...';
+        try { A.checkUpdate(); } catch (e) { asked = false; box.dataset.st = 'err'; msg.textContent = 'הבדיקה נכשלה (' + e.message + ')'; }
+      });
+      try { const st = A.staged && A.staged(); if (st) ready({ version: st }); } catch (e) {}   // downloaded before this page loaded
     })();
     // ---------- Environment modal ----------
     const envIn = (id, fn) => document.getElementById(id).addEventListener('input', e => fn(e.target));
@@ -15700,6 +15725,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('pin-ok').addEventListener('click', tryPin);
     document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
     document.getElementById('hub-exit').addEventListener('click', () => {
+      // APKEXIT1: inside the Android phone app, "יציאה" closes the whole app (the page cannot close itself there)
+      if (window.AndroidApk && typeof window.AndroidApk.exit === 'function') { try { window.AndroidApk.exit(); return; } catch (e) {} }
       cancelAnimationFrame(raf); raf = null; try { audioCtx && audioCtx.close(); } catch (e) {} audioCtx = null;
       try { window.close(); } catch (e) {}
       const o = document.createElement('div'); o.id = 'exit-screen';
