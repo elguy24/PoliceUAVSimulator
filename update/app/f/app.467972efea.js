@@ -647,7 +647,7 @@
       const rs = gfx.res > 0 ? gfx.res : 1, base = Math.min(gfx.dyn !== false ? 2 : 3, (window.devicePixelRatio || 1) * rs);
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
       // scaled up by CSS; the HUD / text stay sharp because they are HTML. Raise "res" in the graphics menu for a sharper (slower) picture.
-      const cap = Math.sqrt((WEAK_GPU ? 1.4e6 : 3.7e6) * rs * rs /   // PERF: integrated GPUs are fill-bound (measured: res 60% = +55% fps on a Radeon 680M), so they get a ~1.4 Mpx cap
+      const cap = Math.sqrt(((WEAK_GPU && !window.__BIGGPU) ? 1.4e6 : 3.7e6) * rs * rs /   // PERF: integrated GPUs are fill-bound (measured: res 60% = +55% fps on a Radeon 680M), so they get a ~1.4 Mpx cap
          Math.max(1, window.innerWidth * window.innerHeight));
       if (typeof state !== 'undefined' && state.inHub) return Math.max(0.3, Math.min(base, cap) * (WEAK_GPU ? 0.4 : 0.5));   // PERF: the menu background sits under a dark blurred overlay
       return Math.max(0.5, Math.min(base, cap) * (gfx.dyn !== false ? DYN.k : 1));
@@ -8980,7 +8980,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const bw = Array.from({ length: Math.max(17, W.nb || 0) }, (_, i) => { const on = !!((W.bits >>> i) & 1); return { pressed: on, value: on ? 1 : 0 }; });
         return { id: 'DJI ' + (W.model || 'RC') + (W.via === 'app' ? ' (App)' : ' (Wi-Fi)'), connected: true, axes: W.a.slice(), buttons: bw, dial: W.dial || 0 };
       }
-      const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
+      if (window.__vpad && window.__vpad.on()) return window.__vpad.pad(); const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
       // presented like an Xbox pad (left stick = axes 0/1, right stick = axes 2/3, up = negative) so the default Mode-2 mapping applies
       // RC-N3 buttons as the community script maps them: A, RT, X, RB (standard Gamepad indices 0, 7, 2, 5)
       const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), set = (i, on) => { b[i] = { pressed: !!on, value: on ? 1 : 0 }; };
@@ -9040,7 +9040,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (keys['ArrowUp']) pit -= 1; if (keys['ArrowDown']) pit += 1;
       if (keys['ArrowLeft']) rol += 1; if (keys['ArrowRight']) rol -= 1;
       if (keys['KeyQ']) gimb += 1; if (keys['KeyE']) gimb -= 1;
-      if (isTouchDev) { thr += TOUCH_RC.ly; yaw += TOUCH_RC.lx; pit += TOUCH_RC.ry; rol += TOUCH_RC.rx; gimb += TOUCH_RC.gimb; }
+      if (isTouchDev && !window.__MOBILE) { thr += TOUCH_RC.ly; yaw += TOUCH_RC.lx; pit += TOUCH_RC.ry; rol += TOUCH_RC.rx; gimb += TOUCH_RC.gimb; }
       const gps = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = djiRcPad() || (gpIdx !== null ? gps[gpIdx] : Array.from(gps || []).find(g => g && g.connected));
       if (gp && gp.dial !== undefined && Math.abs(gp.dial) > 0.08) gimb += gp.dial;
@@ -15171,6 +15171,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // slow, perfectly smooth 360 turn of each aircraft on the start-screen cards: rendered live (a small second WebGL view, ~30 fps, only cards on screen)
     const HUBLIVE = {};
+    window.__MST = state; window.__MGFX = { gfx, applyGfx, PRESETS: GFX_PRESETS, fillGfx: () => { try { fillGfx(gfx); } catch (e) {} }, gpu: GPU_INFO };
     window.__HL = { HUBLIVE, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
     (function hubSpin() {
       const cvs = {}; let R2 = null, T = null, last = 0;

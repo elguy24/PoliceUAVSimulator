@@ -1,6 +1,298 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
-<head>
+<head><script>/* Police UAV Simulator — phone layer (Android APK). Injected into the full simulator page; adds virtual sticks and a phone graphics preset. */
+(function () {
+  'use strict';
+  // phone app only: the Android app defines window.AndroidApk before the page runs (?phone=1 forces it for testing on a PC)
+  if (!window.AndroidApk && !window.__MOBILE && !/[?&]phone=1/.test(location.search)) return;
+  window.__MOBILE = true;
+  // --- phone graphics preset on first run (the sim's own auto-tune/pixel cap still apply) ---
+  try {
+    if (!localStorage.getItem('dji_sim_gfx')) {
+      localStorage.setItem('dji_sim_gfx', JSON.stringify({ aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 50, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: false, fx: false, post: false, dyn: true, fps: false }));
+    }
+  } catch (e) {}
+
+  // first run on the phone: no pre-flight checklist popup over the picture (the ☰ menu can turn it back on)
+  try { if (!localStorage.getItem('mob_init')) { localStorage.setItem('mob_init', '1'); localStorage.setItem('dji_pfc_off', 'true'); } } catch (e) {}
+  try { if (localStorage.getItem('mob_biggpu') === '1') window.__BIGGPU = true; } catch (e) {}
+  const V = { lx: 0, ly: 0, rx: 0, ry: 0, dial: 0, used: 0, held: 0 };
+  window.__vpad = {
+    on: () => V.held > 0 || V.dial !== 0 || performance.now() - V.used < 1200,   // a finger resting on a stick must keep control (no events fire while it holds still)
+    pad() {
+      const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+      return { id: 'Touch sticks', connected: true, axes: [V.lx, -V.ly, V.rx, -V.ry], buttons: b, dial: V.dial };
+    }
+  };
+
+  const css = document.createElement('style');
+  css.textContent = `
+  #mob{position:fixed;inset:0;z-index:60;pointer-events:none;direction:ltr;-webkit-user-select:none;user-select:none;touch-action:none}
+  #mob.hid{display:none}
+  .mstick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:min(34vh,190px);height:min(34vh,190px);border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+  .mstick i{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21%;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.9)}
+  .mstick b{position:absolute;left:0;right:0;top:-1.3em;text-align:center;font:600 11px sans-serif;color:#fff;opacity:.7}
+  #msL{left:max(22px,env(safe-area-inset-left))} #msR{right:max(22px,env(safe-area-inset-right))}
+  .mbtn{pointer-events:auto;touch-action:none;position:absolute;min-width:44px;height:44px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 14px sans-serif;display:flex;align-items:center;justify-content:center}
+  .mbtn:active,.mbtn.dn{background:rgba(59,130,246,.75)}
+  #mbRow{position:absolute;left:50%;top:54px;transform:translateX(-62%);display:flex;gap:6px;pointer-events:none}
+  #mbRow .mbtn{position:static;height:38px;min-width:40px;padding:0 9px;font-size:13px;background:rgba(15,23,42,.6)}
+  #mbRow #mbArm{min-width:64px;background:rgba(21,128,61,.75)}
+  #msL{left:max(70px,calc(env(safe-area-inset-left) + 62px))!important} #msR{right:max(70px,calc(env(safe-area-inset-right) + 62px))!important}
+  #mbFs{left:50%;top:6px;transform:translateX(-50%);opacity:.6;height:32px}
+  button,.p2-lbtn,.p2-ic{touch-action:manipulation}
+  .p2-map{left:auto!important;right:84px!important;top:54px!important;bottom:auto!important;width:150px!important;height:96px!important;opacity:.85}
+  #p2-lenstabs{margin-left:128px;margin-bottom:-42px}
+  .p2-left{scale:.86;transform-origin:top left;max-height:calc(100dvh - 62px)!important}
+  .p2-lenstabs{max-height:calc(100dvh - 130px)!important;top:100px!important;left:60px!important;scale:.82;transform-origin:top left}
+  .p2-views,.p2-pip{display:none!important}
+  .p2-pfd{scale:.68;transform-origin:50% 100%}
+  .mapbtns button:not(#map-size){display:none!important}
+  #los-zoom{left:50%!important;right:auto!important;top:100px!important;bottom:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;width:auto!important;height:auto!important;padding:4px 8px!important;gap:4px!important;align-items:center}
+  #los-zoom button{min-width:34px!important;height:30px!important;font-size:12px!important;margin:0!important}
+  .mstick{width:min(32vh,150px)!important;height:min(32vh,150px)!important;background:rgba(15,23,42,.22)!important}
+  `;
+  document.head.appendChild(css);
+
+  function key(code) { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); }
+  function mkStick(id, label, cb) {
+    const el = document.createElement('div'); el.className = 'mstick'; el.id = id; el.innerHTML = '<b>' + label + '</b><i></i>';
+    const knob = el.firstChild.nextSibling; let pid = null, cx = 0, cy = 0, R = 1;
+    const upd = e => {
+      let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      knob.style.transform = `translate(${dx * R * 0.9}px,${dy * R * 0.9}px)`; cb(dx, -dy); V.used = performance.now();
+    };
+    el.addEventListener('pointerdown', e => { if (pid !== null) return; pid = e.pointerId; V.held++; el.setPointerCapture(pid); const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width / 2; upd(e); e.preventDefault(); try { window.initAudio && initAudio(); } catch (x) {} });
+    el.addEventListener('pointermove', e => { if (e.pointerId === pid) upd(e); });
+    const end = e => { if (e.pointerId !== pid) return; pid = null; V.held = Math.max(0, V.held - 1); knob.style.transform = ''; cb(0, 0); V.used = performance.now(); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    return el;
+  }
+  function mkBtn(id, text, down, up) {
+    const b = document.createElement('div'); b.className = 'mbtn'; b.id = id; b.textContent = text;
+    b.addEventListener('pointerdown', e => { b.classList.add('dn'); b.setPointerCapture(e.pointerId); e.preventDefault(); down && down(); });
+    const u = () => { b.classList.remove('dn'); up && up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u);
+    return b;
+  }
+
+  // ===== device scan: measures real FPS at several graphics levels and keeps the best one that holds the display refresh rate =====
+  const LV = [
+    { n: 'נמוכה', p: 'low', big: 0 }, { n: 'בינונית-נמוכה', p: 'laptop', big: 0 }, { n: 'בינונית', p: 'med', big: 1 }, { n: 'גבוהה', p: 'high', big: 1 }
+  ];
+  const raf = () => new Promise(r => requestAnimationFrame(r));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function measure(ms) {
+    const t = []; let last = await raf(); const t0 = last;
+    while (last - t0 < ms) { const n = await raf(); t.push(n - last); last = n; }
+    const avg = t.reduce((a, b) => a + b, 0) / t.length, s = t.slice().sort((a, b) => b - a), w = s.slice(0, Math.max(1, Math.floor(s.length * 0.02)));
+    return { fps: 1000 / avg, low: 1000 / (w.reduce((a, b) => a + b, 0) / w.length) };
+  }
+  async function refreshRate() { const m = await measure(1000); const r = m.fps; return [30, 48, 60, 72, 90, 120, 144].reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); }
+  function box(html) { let b = document.getElementById('mscan'); if (!b) { b = document.createElement('div'); b.id = 'mscan'; b.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(2,6,23,.92);border:1px solid #38bdf8;border-radius:14px;padding:14px 18px;color:#fff;font:600 14px/1.5 sans-serif;direction:rtl;text-align:right;max-width:86vw;max-height:88vh;overflow:auto;pointer-events:auto'; document.body.appendChild(b); } b.innerHTML = html; return b; }
+  let scanning = false;
+  async function scan() {
+    const G = window.__MGFX, S = window.__MST; if (!G || !S || scanning) return;
+    if (S.inHub) { box('<b>סריקת יכולות</b><br>התחל טיסה (כפתור "טוס!") ואז הפעל שוב את הסריקה מהכפתור 📊 בתוך הטיסה.<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>').querySelector('#mscx').onclick = () => document.getElementById('mscan').remove(); return; }
+    scanning = true; const gfx = G.gfx, saved = JSON.parse(JSON.stringify(gfx)), res = [];
+    const info = { gpu: G.gpu || '?', cores: navigator.hardwareConcurrency || '?', mem: navigator.deviceMemory || '?', dpr: devicePixelRatio, scr: screen.width + 'x' + screen.height };
+    box('<b>סריקת יכולות הטלפון</b><br>אל תיגע במסך ואל תזיז את הרחפן (כחצי דקה)...');
+    gfx.dyn = false; gfx.fps = true; gfx.fgen = false;
+    await sleep(500); const hz = await refreshRate(), target = hz * 0.9; let best = -1;
+    for (let i = 0; i < LV.length; i++) {
+      window.__BIGGPU = !!LV[i].big;
+      Object.assign(gfx, { aa: false, post: false, fgen: false }, G.PRESETS[LV[i].p]); gfx.dyn = false;
+      box('<b>סריקת יכולות</b><br>בודק רמה: ' + LV[i].n + ' (' + (i + 1) + '/' + LV.length + ')');
+      try { G.applyGfx(true); } catch (e) { console.warn(e); }
+      await sleep(1500); const m = await measure(3000); res.push({ n: LV[i].n, fps: m.fps, low: m.low });
+      if (m.fps >= target && m.low >= target * 0.7) best = i; else if (best >= 0 || i >= 1) break;
+    }
+    const pick = Math.max(0, best), L = LV[pick];
+    Object.assign(gfx, { aa: false, post: false, fgen: false }, G.PRESETS[L.p]); gfx.dyn = true; gfx.fps = false; window.__BIGGPU = !!L.big;
+    try { localStorage.setItem('mob_biggpu', L.big ? '1' : '0'); localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); localStorage.setItem('mob_scan', JSON.stringify({ info, hz, res, pick: L.n })); } catch (e) {}
+    try { G.applyGfx(true); G.fillGfx(); } catch (e) {}
+    scanning = false;
+    const rows = res.map(r => r.n + ': ' + Math.round(r.fps) + ' FPS (מינימום ' + Math.round(r.low) + ')').join('<br>');
+    const b = box('<b>סריקה הסתיימה</b><br>GPU: ' + info.gpu + '<br>ליבות: ' + info.cores + ' · זיכרון: ' + info.mem + ' GB · מסך: ' + info.scr + ' · רענון: ' + hz + ' Hz<br><br>' + rows + '<br><br><b>נבחרה רמה: ' + L.n + '</b> (נשמרה; אפשר לשנות בתפריט הגרפיקה)<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>');
+    b.querySelector('#mscx').onclick = () => b.remove();
+  }
+  window.__mobScan = scan;
+
+  // ===== scrollable menus on the phone screen (modal cards, in-flight ☰, DJI ••• menus, admin) =====
+  const scss = document.createElement('style');
+  scss.textContent = `
+  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*="max-h"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  #menu,#djim>*,.dji-dd,.dji-menu,[id$="-menu"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+  .axs{overflow-y:auto;touch-action:pan-y}
+  #mscan{touch-action:pan-y}
+  `;
+  document.head.appendChild(scss);
+
+  // ===== HUD editor: drag to move, − / + or pinch to resize, hide, reset; saved in LS mob_hud =====
+  const HK = 'mob_hud'; let HL = {};
+  try { HL = JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) { HL = {}; }
+  const hst = document.createElement('style'); hst.id = 'mhud-st'; document.head.appendChild(hst);
+  const esc = v => (window.CSS && CSS.escape) ? CSS.escape(v) : v;
+  function keyOf(el) {
+    if (el.id) return '#' + esc(el.id);
+    const parts = []; let q = el;
+    while (q && !q.id && q !== document.body) {
+      const par = q.parentElement; if (!par) break;
+      const cls = (q.classList[0] && /^[a-z][\w-]*$/i.test(q.classList[0])) ? '.' + esc(q.classList[0]) : '';
+      parts.unshift(q.tagName.toLowerCase() + cls + ':nth-child(' + ([...par.children].indexOf(q) + 1) + ')'); q = par;
+    }
+    return (q && q.id ? '#' + esc(q.id) : 'body') + ' > ' + parts.join(' > ');
+  }
+  function hudCss() {
+    let t = '';
+    for (const k in HL) {
+      const v = HL[k]; if (!v) continue;
+      t += k + '{translate:' + (v.x || 0).toFixed(1) + 'px ' + (v.y || 0).toFixed(1) + 'px!important;scale:' + (v.s || 1).toFixed(3) + '!important}\n';
+      if (v.h) t += 'body:not(.mhud-edit) ' + k + '{visibility:hidden!important}\nbody.mhud-edit ' + k + '{opacity:.35!important}\n';
+    }
+    hst.textContent = t;
+  }
+  function hudSave() { try { localStorage.setItem(HK, JSON.stringify(HL)); } catch (e) {} hudCss(); }
+  hudCss();
+  const FIXED = ['#msL', '#msR', '#mbRow', '#emg-fab'];
+  function candidates() {
+    const out = [], seen = new Set();
+    const ok = el => { if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.width < innerWidth * 0.95 && r.height < innerHeight * 0.95; };
+    const walk = (el, d) => {
+      for (const c of el.children) {
+        if (c.tagName === 'SCRIPT' || c.tagName === 'CANVAS' || c.tagName === 'STYLE' || !c.getClientRects().length) continue;
+        const cs = getComputedStyle(c);
+        if ((cs.position === 'absolute' || cs.position === 'fixed') && ok(c)) { out.push(c); continue; }
+        if (d < 6) walk(c, d + 1);
+      }
+    };
+    const hud = document.getElementById('hud'); if (hud) walk(hud, 0);
+    for (const s of FIXED) { const e = document.querySelector(s); if (ok(e)) out.push(e); }
+    return out.filter(e => { const k = keyOf(e); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  const NAMES = { msL: 'ג׳ויסטיק שמאל', msR: 'ג׳ויסטיק ימין', mbRow: 'שורת כפתורים', 'emg-fab': 'חירום', 'p2-map': 'מפה', 'p2-lenstabs': 'עדשות', 'p2-views': 'תצוגות', 'p2-time': 'זמן טיסה', 'mission-brief': 'תדריך' };
+  function nameOf(el) {
+    if (el.id && NAMES[el.id]) return NAMES[el.id];
+    const c = el.classList[0] || ''; const m = { 'p2-left': 'עמודה שמאלית', 'p2-rightcol': 'עמודה ימנית', 'p2-pfd': 'מחוונים', msgc: 'הודעות' };
+    return m[c] || el.id || c || el.tagName.toLowerCase();
+  }
+  const E = { on: false, layer: null, bar: null, boxes: [], sel: null, raf: 0, t: 0 };
+  function cur(k) { return HL[k] || (HL[k] = { x: 0, y: 0, s: 1, h: 0 }); }
+  function zoomOf(el, k) {   // CSS px in the element's own space per screen px (ancestor zoom/UI scale)
+    const r = el.getBoundingClientRect(), w = el.offsetWidth || r.width; const s = cur(k).s || 1;
+    const z = r.width / (w * s); return (z > 0.2 && z < 5) ? z : 1;
+  }
+  function selBox(b) {
+    E.sel = b; E.boxes.forEach(x => x.d.classList.toggle('on', x === b));
+    E.bar.querySelector('#mhN').textContent = b ? nameOf(b.el) : 'גע ברכיב כדי לבחור אותו';
+    E.bar.querySelectorAll('.mhs').forEach(x => x.style.display = b ? '' : 'none');
+    if (b) E.bar.querySelector('#mhH').textContent = cur(b.k).h ? '👁 הצג' : '🚫 הסתר';
+  }
+  function rebuild() {
+    const els = candidates(); const keep = [];
+    for (const el of els) {
+      const k = keyOf(el); let b = E.boxes.find(x => x.k === k);
+      if (!b) {
+        const d = document.createElement('div'); d.className = 'mhb'; d.innerHTML = '<span></span>'; d.firstChild.textContent = nameOf(el);
+        b = { el, k, d, pts: new Map(), st: null }; wireBox(b); E.layer.appendChild(d);
+      }
+      b.el = el; keep.push(b);
+    }
+    E.boxes.filter(x => !keep.includes(x)).forEach(x => x.d.remove());
+    E.boxes = keep; if (E.sel && !keep.includes(E.sel)) selBox(null);
+  }
+  function place() {
+    for (const b of E.boxes) {
+      const r = b.el.getBoundingClientRect();
+      Object.assign(b.d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    }
+  }
+  function wireBox(b) {
+    const d = b.d;
+    d.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); d.setPointerCapture(e.pointerId); selBox(b);
+      b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) };
+    });
+    d.addEventListener('pointermove', e => {
+      if (!b.pts.has(e.pointerId) || !b.st) return; b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const v = cur(b.k), s0 = b.st, ids = [...b.pts.keys()];
+      if (ids.length >= 2 && s0.pts.size >= 2) {   // pinch
+        const a0 = s0.pts.get(ids[0]), b0 = s0.pts.get(ids[1]), a1 = b.pts.get(ids[0]), b1 = b.pts.get(ids[1]);
+        if (a0 && b0) { const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y); if (d0 > 10) v.s = Math.min(2.5, Math.max(0.35, s0.v.s * d1 / d0)); }
+      } else {
+        const p0 = s0.pts.get(e.pointerId); if (!p0) return;
+        v.x = s0.v.x + (e.clientX - p0.x) / s0.z; v.y = s0.v.y + (e.clientY - p0.y) / s0.z;
+      }
+      hudCss(); place();
+    });
+    const up = e => { if (!b.pts.has(e.pointerId)) return; b.pts.delete(e.pointerId); const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) }; hudSave(); };
+    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+  }
+  function hudEdit(on) {
+    if (on === E.on) return; E.on = on;
+    document.body.classList.toggle('mhud-edit', on);
+    if (on) {
+      E.layer = document.createElement('div'); E.layer.id = 'mhud';
+      E.bar = document.createElement('div'); E.bar.id = 'mhbar';
+      E.bar.innerHTML = '<b id="mhN"></b><div class="mbtn mhs" id="mhM">−</div><div class="mbtn mhs" id="mhP">+</div><div class="mbtn mhs" id="mhH"></div><div class="mbtn mhs" id="mhR">↺</div><div class="mbtn" id="mhA">איפוס הכל</div><div class="mbtn" id="mhD" style="background:rgba(21,128,61,.85)">✓ סיום</div>';
+      const bt = (id, f) => E.bar.querySelector(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
+      const sc = m => { if (!E.sel) return; const v = cur(E.sel.k); v.s = Math.min(2.5, Math.max(0.35, Math.round((v.s * m) * 100) / 100)); hudSave(); place(); };
+      bt('#mhM', () => sc(1 / 1.1)); bt('#mhP', () => sc(1.1));
+      bt('#mhH', () => { if (!E.sel) return; const v = cur(E.sel.k); v.h = v.h ? 0 : 1; hudSave(); selBox(E.sel); });
+      bt('#mhR', () => { if (!E.sel) return; delete HL[E.sel.k]; hudSave(); place(); selBox(E.sel); });
+      bt('#mhA', () => { if (!confirm('לאפס את כל המיקומים והגדלים של ה-HUD?')) return; HL = {}; hudSave(); place(); selBox(E.sel); });
+      bt('#mhD', () => hudEdit(false));
+      E.layer.addEventListener('pointerdown', e => { if (e.target === E.layer) selBox(null); });
+      document.body.appendChild(E.layer); document.body.appendChild(E.bar);
+      rebuild(); place(); selBox(null);
+      const loop = t => { if (!E.on) return; if (t - E.t > 1000) { E.t = t; rebuild(); } place(); E.raf = requestAnimationFrame(loop); };
+      E.raf = requestAnimationFrame(loop);
+    } else {
+      cancelAnimationFrame(E.raf); E.layer && E.layer.remove(); E.bar && E.bar.remove(); E.boxes = []; E.sel = null; hudSave();
+    }
+  }
+  window.__mobHud = { edit: hudEdit, get layout() { return HL; } };
+  addEventListener('keydown', e => { if (E.on && (e.code === 'Escape' || e.key === 'Escape')) { e.stopImmediatePropagation(); e.preventDefault(); hudEdit(false); } }, true);
+  const ecss = document.createElement('style');
+  ecss.textContent = `
+  #mhud{position:fixed;inset:0;z-index:96;background:rgba(2,6,23,.25);touch-action:none}
+  .mhb{position:fixed;border:2px dashed rgba(56,189,248,.9);border-radius:8px;background:rgba(56,189,248,.08);touch-action:none;box-sizing:border-box}
+  .mhb span{position:absolute;left:2px;top:2px;font:700 10px sans-serif;color:#e0f2fe;background:rgba(2,6,23,.7);padding:1px 4px;border-radius:4px;white-space:nowrap;pointer-events:none;direction:rtl}
+  .mhb.on{border:2px solid #facc15;background:rgba(250,204,21,.14)}
+  .mhb.on span{background:#a16207}
+  #mhbar{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(2,6,23,.92);border:1px solid #38bdf8;direction:rtl;touch-action:none;max-width:96vw;flex-wrap:wrap;justify-content:center}
+  #mhbar b{color:#fff;font:700 13px sans-serif;padding:0 6px;white-space:nowrap}
+  #mhbar .mbtn{position:static;height:36px;min-width:40px;font-size:13px}
+  body.mhud-edit #mob{display:block!important}
+  `;
+  document.head.appendChild(ecss);
+  function build() {
+    const root = document.createElement('div'); root.id = 'mob'; root.className = 'hid';
+    // Mode 2: left = throttle (up/down) + yaw, right = pitch (up/down) + roll
+    root.appendChild(mkStick('msL', 'גובה / סיבוב', (x, y) => { V.lx = x; V.ly = y; }));
+    root.appendChild(mkStick('msR', 'קדימה / צד', (x, y) => { V.rx = x; V.ry = y; }));
+    const row = document.createElement('div'); row.id = 'mbRow'; root.appendChild(row);
+    row.appendChild(mkBtn('mbScan', '📊', () => scan()));
+    row.appendChild(mkBtn('mbHud', '✏️ HUD', () => hudEdit(!E.on)));
+    row.appendChild(mkBtn('mbV', 'VIEW', () => key('KeyV')));
+    row.appendChild(mkBtn('mbArm', 'ARM', () => key('Space')));
+    row.appendChild(mkBtn('mbR', 'RESET', () => key('KeyR')));
+    row.appendChild(mkBtn('mbGd', '🎥▼', () => { V.dial = -1; V.used = performance.now(); }, () => { V.dial = 0; }));
+    row.appendChild(mkBtn('mbGu', '🎥▲', () => { V.dial = 1; V.used = performance.now(); }, () => { V.dial = 0; }));
+    document.body.appendChild(root);
+    setInterval(() => {
+      let inHub = true; try { inHub = !window.__MST || !!window.__MST.inHub; } catch (e) {}
+      const openM = ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg', 'djim', 'menu', 'admin', 'gallery'].some(i => { const el = document.getElementById(i); return el && !el.classList.contains('hidden') && el.getClientRects().length > 0; });
+      root.classList.toggle('hid', (inHub || openM) && !E.on);
+      if (V.dial === 0 && V.lx === 0 && V.ly === 0 && V.rx === 0 && V.ry === 0) V.used = V.used; // sticks centred: pad stays on for 1.2 s then keyboard resumes
+    }, 250);
+  }
+  // fullscreen on first touch (the APK is already immersive; this helps in a normal browser)
+  addEventListener('pointerdown', function f() { removeEventListener('pointerdown', f, true); try { if (!window.AndroidApk && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} }, true);
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', build); else build();
+})();
+</script>
 <script id="ideas-errlog">
 (function(){
   var KEY='dji_sim_errs',MAX=40;
@@ -44,7 +336,7 @@
 </script>
 
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סימולטור מדור כטב"מ</title>
   <meta name="claude:search" content="A 3D drone flight simulator for police UAV pilot training, with a Hebrew interface. The trainee picks a map, a mission and a DJI-style enterprise drone, then flies it with keyboard, gamepad or remote controller through a realistic camera HUD. Includes weather, wind, thermal camera, emergencies, people, vehicles, animals and an instructor dashboard.">
   <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.visible{visibility:visible}.invisible{visibility:hidden}.collapse{visibility:collapse}.static{position:static}.\!fixed{position:fixed!important}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-2{bottom:.5rem}.left-2{left:.5rem}.right-2{right:.5rem}.top-2{top:.5rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[200\]{z-index:200}.z-\[65\]{z-index:65}.z-\[70\]{z-index:70}.z-\[72\]{z-index:72}.col-span-2{grid-column:span 2/span 2}.col-span-full{grid-column:1/-1}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.-mt-1{margin-top:-.25rem}.mb-1{margin-bottom:.25rem}.mb-3{margin-bottom:.75rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-2{height:.5rem}.h-28{height:7rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-28{max-height:7rem}.max-h-56{max-height:14rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.max-h-96{max-height:24rem}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0}.min-h-4{min-height:1rem}.min-h-\[300px\]{min-height:300px}.w-1\/2{width:50%}.w-14{width:3.5rem}.w-16{width:4rem}.w-24{width:6rem}.w-36{width:9rem}.w-5{width:1.25rem}.w-72{width:18rem}.w-\[110px\]{width:110px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[200px\]{min-width:200px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-none{flex:none}.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.border-collapse{border-collapse:collapse}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\[1fr_110px\]{grid-template-columns:1fr 110px}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252/var(--tw-border-opacity,1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.border-slate-700\/70{border-color:rgba(51,65,85,.7)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-fuchsia-400{--tw-bg-opacity:1;background-color:rgb(232 121 249/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-800\/70{background-color:rgba(30,41,59,.7)}.bg-slate-800\/80{background-color:rgba(30,41,59,.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pl-1{padding-left:.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-3{line-height:.75rem}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-\[0\.5em\]{letter-spacing:.5em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.grayscale{--tw-grayscale:grayscale(100%)}.grayscale,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.\[out\:json\]{out:json}.\[timeout\:120\]{timeout:120}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/50:hover{background-color:rgba(30,41,59,.5)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
@@ -5004,7 +5296,7 @@ else
     #p2.tele-off .p2-pfd, #p2.tele-off .p2-expo, #p2.tele-off .p2-map, #p2.tele-off #p2-rtk, #p2.tele-off .p2-sat, #p2.tele-off #p2-rc, #p2.tele-off #p2-batt, #p2.tele-off #lidar-panel, #p2.tele-off #p2-ztxt, #p2.tele-off #p2-lrf { visibility: hidden !important; }
     #btn-tele.on { background: rgba(16,185,129,.35); }
   </style>
-</head>
+<style>.vjoy-wrap,.vgimb-wrap,#rotate-prompt{display:none!important}</style></head>
 <body>
 <div id='boot' style='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#13243b 0%,#070b12 70%);color:#f8fafc;font-family:Rubik,Heebo,sans-serif;direction:rtl;text-align:center;transition:opacity .6s'>
 <div style='font-size:14px;color:#7dd3fc;font-weight:700;letter-spacing:.04em'>משטרת ישראל · מדור כטב&quot;מ</div>
@@ -6460,7 +6752,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const rs = gfx.res > 0 ? gfx.res : 1, base = Math.min(gfx.dyn !== false ? 2 : 3, (window.devicePixelRatio || 1) * rs);
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
       // scaled up by CSS; the HUD / text stay sharp because they are HTML. Raise "res" in the graphics menu for a sharper (slower) picture.
-      const cap = Math.sqrt((WEAK_GPU ? 1.4e6 : 3.7e6) * rs * rs /   // PERF: integrated GPUs are fill-bound (measured: res 60% = +55% fps on a Radeon 680M), so they get a ~1.4 Mpx cap
+      const cap = Math.sqrt(((WEAK_GPU && !window.__BIGGPU) ? 1.4e6 : 3.7e6) * rs * rs /   // PERF: integrated GPUs are fill-bound (measured: res 60% = +55% fps on a Radeon 680M), so they get a ~1.4 Mpx cap
          Math.max(1, window.innerWidth * window.innerHeight));
       if (typeof state !== 'undefined' && state.inHub) return Math.max(0.3, Math.min(base, cap) * (WEAK_GPU ? 0.4 : 0.5));   // PERF: the menu background sits under a dark blurred overlay
       return Math.max(0.5, Math.min(base, cap) * (gfx.dyn !== false ? DYN.k : 1));
@@ -14793,7 +15085,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const bw = Array.from({ length: Math.max(17, W.nb || 0) }, (_, i) => { const on = !!((W.bits >>> i) & 1); return { pressed: on, value: on ? 1 : 0 }; });
         return { id: 'DJI ' + (W.model || 'RC') + (W.via === 'app' ? ' (App)' : ' (Wi-Fi)'), connected: true, axes: W.a.slice(), buttons: bw, dial: W.dial || 0 };
       }
-      const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
+      if (window.__vpad && window.__vpad.on()) return window.__vpad.pad(); const R = state.djiRc; if (!R || performance.now() - R.t > 600) return null;
       // presented like an Xbox pad (left stick = axes 0/1, right stick = axes 2/3, up = negative) so the default Mode-2 mapping applies
       // RC-N3 buttons as the community script maps them: A, RT, X, RB (standard Gamepad indices 0, 7, 2, 5)
       const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), set = (i, on) => { b[i] = { pressed: !!on, value: on ? 1 : 0 }; };
@@ -14853,7 +15145,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (keys['ArrowUp']) pit -= 1; if (keys['ArrowDown']) pit += 1;
       if (keys['ArrowLeft']) rol += 1; if (keys['ArrowRight']) rol -= 1;
       if (keys['KeyQ']) gimb += 1; if (keys['KeyE']) gimb -= 1;
-      if (isTouchDev) { thr += TOUCH_RC.ly; yaw += TOUCH_RC.lx; pit += TOUCH_RC.ry; rol += TOUCH_RC.rx; gimb += TOUCH_RC.gimb; }
+      if (isTouchDev && !window.__MOBILE) { thr += TOUCH_RC.ly; yaw += TOUCH_RC.lx; pit += TOUCH_RC.ry; rol += TOUCH_RC.rx; gimb += TOUCH_RC.gimb; }
       const gps = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = djiRcPad() || (gpIdx !== null ? gps[gpIdx] : Array.from(gps || []).find(g => g && g.connected));
       if (gp && gp.dial !== undefined && Math.abs(gp.dial) > 0.08) gimb += gp.dial;
@@ -20984,6 +21276,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // slow, perfectly smooth 360 turn of each aircraft on the start-screen cards: rendered live (a small second WebGL view, ~30 fps, only cards on screen)
     const HUBLIVE = {};
+    window.__MST = state; window.__MGFX = { gfx, applyGfx, PRESETS: GFX_PRESETS, fillGfx: () => { try { fillGfx(gfx); } catch (e) {} }, gpu: GPU_INFO };
     window.__HL = { HUBLIVE, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
     (function hubSpin() {
       const cvs = {}; let R2 = null, T = null, last = 0;
