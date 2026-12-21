@@ -257,6 +257,70 @@ async function suiteMobile(b) {
     check('mobile: dragging the left stick moves its knob (feeds the flight input)', after !== before && /translate/.test(after), JSON.stringify({ before, after }));
   }
   noErrors('mobile', errors); await ctx.close();
+  await suiteMobileFit(b);
+}
+
+// MOBILEFIT1: on a small phone held sideways (667x375) every menu either fits or scrolls with a finger, and its last button can be reached and tapped
+async function suiteMobileFit(b) {
+  const { p, ctx, errors } = await page(b, { touch: { width: 667, height: 375 }, seed: hubSeed() });
+  const cdp = await ctx.newCDPSession(p);
+  const drag = async (x, y0, y1) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+    for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * i / 10 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(250); };
+  // swipe up inside the scroller until it stops moving; then is its bottom-most button on screen and the thing a tap there hits?
+  const reach = async (scSel, btnSel) => {
+    const box = await p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), t = Math.max(r.top, 0), bt = Math.min(r.bottom, innerHeight);
+      return { x: Math.round(r.left + r.width / 2), y0: Math.round(bt - 20), y1: Math.round(t + 20), sh: e.scrollHeight, ch: e.clientHeight }; }, scSel);
+    let top = -1, top0 = await p.evaluate(s => document.querySelector(s).scrollTop, scSel);
+    for (let i = 0; i < 14; i++) { await drag(box.x, box.y0, box.y1); const t = await p.evaluate(s => document.querySelector(s).scrollTop, scSel); if (t === top) break; top = t; }
+    const r = await p.evaluate(([s, bs]) => { const sc = document.querySelector(s), bl = [...sc.querySelectorAll(bs)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
+      const last = bl.sort((a, c) => a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom).pop(); if (!last) return { none: true };
+      const q = last.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, hit = document.elementFromPoint(cx, cy);
+      return { label: (last.id || last.textContent.trim()).slice(0, 30), onScreen: q.top >= 0 && q.bottom <= innerHeight + 1 && q.left >= 0 && q.right <= innerWidth + 1, hit: !!hit && (hit === last || last.contains(hit)) }; }, [scSel, btnSel]);
+    return Object.assign(r, { fits: box.sh <= box.ch + 1, scrolled: top > top0, sh: box.sh, ch: box.ch });
+  };
+  const ok = r => !r.none && r.onScreen && r.hit && (r.fits || r.scrolled);
+  await drag(330, 200, 190);   // the first touch only starts full screen
+  { // main menu screens: the scaled stage fits the screen
+    const r = await p.evaluate(async () => { const out = {}; for (const a of ['settings', 'mission', 'drone']) { document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector(`#ax-h [data-a="${a}"]`).click(); await new Promise(r => setTimeout(r, 400));
+      const s = document.querySelector('#ax .axs.on'); out[a] = [...s.querySelectorAll('button,.srow,.mt,.tile,.ml')].filter(e => e.getClientRects().length).every(e => { const q = e.getBoundingClientRect(); return q.bottom <= innerHeight + 1 && q.right <= innerWidth + 1 && q.left >= -1 && q.top >= -1; }); }
+      document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); return out; });
+    check('mobile 667x375: main-menu settings, mission and drone screens fit the screen', Object.values(r).every(Boolean), JSON.stringify(r));
+  }
+  { // settings window (graphics): longer than the screen, scrolls with a finger, its last button is reachable
+    await p.evaluate(() => document.getElementById('hub-gfx').click()); await p.waitForTimeout(500);
+    const r = await reach('#modal-gfx > .dji-card', 'button'); await p.evaluate(() => document.querySelector('#modal-gfx [data-close]').click());
+    check('mobile 667x375: graphics settings scroll and their bottom-most button is reachable', ok(r), JSON.stringify(r));
+  }
+  { // controller window: the longest settings window
+    await p.evaluate(() => { const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); m.classList.add('flex'); }); await p.waitForTimeout(400);
+    const hd = await p.evaluate(() => { const c = document.querySelector('#modal-rc [data-close]'); c.closest('.dji-card').scrollTop = 99999; const q = c.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === c; });
+    await p.evaluate(() => { document.querySelector('#modal-rc > .dji-card').scrollTop = 0; });
+    const r = await reach('#modal-rc > .dji-card', 'button,select'); await p.evaluate(() => document.querySelector('#modal-rc [data-close]').click());
+    check('mobile 667x375: controller settings scroll to their last control, the ✕ stays on screen', ok(r) && hd, JSON.stringify(Object.assign(r, { closeVisible: hd })));
+  }
+  { // admin dashboard (PIN), every section open
+    await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
+    await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
+    await p.evaluate(() => document.querySelectorAll('#admin details').forEach(d => { d.open = true; }));
+    const r = await reach('#admin', 'button,select,input:not([type=hidden]),summary');
+    check('mobile 667x375: admin dashboard scrolls and its bottom-most control is reachable', ok(r), JSON.stringify(r));
+    await p.evaluate(() => document.getElementById('adm-close').click()); await p.waitForTimeout(300);
+    check('mobile 667x375: closing the dashboard still ends instructor mode', await p.evaluate(() => document.getElementById('admin').classList.contains('hidden') && !document.getElementById('ac-instr').checked));
+  }
+  { // in flight: the ☰ simulator menu is taller than the screen, so it scrolls
+    await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
+    await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(9000);
+    await p.evaluate(() => { ['tut-offer', 'rcv-offer'].forEach(id => document.getElementById(id)?.remove()); document.querySelector('#mission-brief .mb-ok')?.click(); });
+    await p.tap('#p2-sim'); await p.waitForTimeout(500);
+    const r = await reach('#menu', 'button');
+    check('mobile 667x375: in-flight menu (over the pre-flight checklist) scrolls and its last item is reachable', ok(r) && r.scrolled, JSON.stringify(r));
+    const top = await p.evaluate(() => { const r = document.getElementById('p2-more').getBoundingClientRect(); return r.right <= innerWidth && r.left >= 0; });
+    check('mobile 667x375: the ••• drone-settings button stays on screen', top);
+    const on = await p.evaluate(() => ['vjoy-l', 'vjoy-r', 'vgimb'].map(id => document.getElementById(id).classList.contains('on')));
+    check('mobile 667x375: virtual sticks still shown while flying', on.every(Boolean), JSON.stringify(on));
+  }
+  noErrors('mobile 667x375', errors); await ctx.close();
 }
 
 async function suitePin(b) {

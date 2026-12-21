@@ -1216,6 +1216,95 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #ax-d .kit .fcvar .seg button:hover{background:#22304e;color:#fff}
 #ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#ff8a1f,#ffb347);color:#1a0d00;border-color:#ffb347}
 </style>
+<style id="mobilefit1">
+/* MOBILEFIT1 (Guy 2026-12-21): on phones every menu, panel and dialog fits the screen or scrolls inside it.
+   Desktop sizes are untouched: the height caps below only bite when a panel is taller than the window, and the
+   compact layouts live in short-screen (max-height:500px) / narrow-screen (max-width:700px) media queries. */
+:root{--mf-t:env(safe-area-inset-top,0px);--mf-b:env(safe-area-inset-bottom,0px);--mf-l:env(safe-area-inset-left,0px);--mf-r:env(safe-area-inset-right,0px)}
+/* every scrolling body: momentum scrolling on touch, and the scroll never leaks to the page or the flight view */
+.fixed.inset-0>.dji-card,.fixed.inset-0>div.rounded-2xl,#menu,#pfc,#pal-pick,#m4-spk,#spot-panel,#fcx-dlg .bx,#fcx-menu,#scr-brief,#mission-brief,#modal-debrief>div,#phone-dlg>div,.scu,
+#djim-tabs,#djim-content,.ih-body,#admin,#modal-pilot,#gallery,#modal-scn,#ax-m .brief,#emg-list,#ac-list,#db-ev{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.fixed.inset-0>.dji-card,.fixed.inset-0>div.rounded-2xl{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem - var(--mf-t) - var(--mf-b))}
+/* in-flight ☰ menu (opens under its button, ~47px from the top): never taller than the screen below it */
+#menu{max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px - var(--mf-b));overflow-y:auto;overflow-x:hidden}
+/* on a small screen the open ☰ menu sits above the pre-flight checklist that shares its corner */
+@media (max-width:900px),(max-height:500px){#menu{z-index:46}}
+/* pre-flight checklist, palette picker, speaker panel, spotlight panel, FlyCart dialog, screening brief, mission brief */
+#pfc{max-height:calc(100vh - 72px)!important;max-height:calc(100dvh - 72px - var(--mf-b))!important;overflow-y:auto!important}
+#pal-pick{max-width:calc(100vw - 80px)}
+#m4-spk{max-width:calc(100vw - 210px);max-height:calc(100vh - 168px);max-height:calc(100dvh - 168px - var(--mf-b));overflow-y:auto}
+#spot-panel{max-height:calc(84vh - 8px);max-height:calc(84dvh - 8px - var(--mf-b));overflow-y:auto}
+#fcx-dlg .bx{max-width:94vw;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px - var(--mf-t) - var(--mf-b));overflow-y:auto}
+#scr-brief{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px - var(--mf-t) - var(--mf-b));overflow-y:auto}
+#mission-brief{max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow-y:auto}
+/* the scenario editor's map: dragging it pans the map, the page scrolls from anywhere else */
+#se-map-c{touch-action:none}
+
+/* ---------- short screens (a phone held sideways): compact dialogs, sticky headers, HUD columns that fit ---------- */
+@media (max-height:500px){
+  [id^=modal-].fixed.inset-0,#net-gate,#score-card{padding:max(8px,var(--mf-t)) max(8px,var(--mf-r)) max(8px,var(--mf-b)) max(8px,var(--mf-l))!important}
+  .fixed.inset-0>.dji-card,.fixed.inset-0>div.rounded-2xl{max-height:calc(100dvh - 16px - var(--mf-t) - var(--mf-b))}
+  [id^=modal-]>div,#net-gate>div{padding:12px 14px!important}
+  [id^=modal-] h3{font-size:16px!important}
+  [id^=modal-]>.dji-card.space-y-4>:not([hidden])~:not([hidden]),[id^=modal-]>.dji-card.space-y-3>:not([hidden])~:not([hidden]){margin-top:.55rem}
+  /* the dialog's title row with its ✕ stays on top while the body scrolls */
+  [id^=modal-]>.dji-card>div:first-child:has(>[data-close]){position:sticky;top:-12px;z-index:3;margin:-12px -14px 0;padding:12px 14px 6px;background:#121b30}
+  #emg-list{max-height:none!important;overflow:visible!important}
+  #admin{padding:max(8px,var(--mf-t)) max(8px,var(--mf-r)) max(8px,var(--mf-b)) max(8px,var(--mf-l))}
+  #modal-pilot{padding:8px}
+  #scr-brief{top:50%;transform:translate(-50%,-50%);padding:14px 18px}
+  #menu.ig .ig-t{padding:8px 14px 4px;font-size:15px}
+  #menu.ig .ig-h{padding:5px 14px 2px}
+  #menu.ig button{padding:6px 14px}
+  /* flight HUD: the side button columns start under the top bar and scroll instead of running under the map or off the screen */
+  .p2-left{top:54px;gap:5px;max-height:calc(100dvh - 60px - var(--mf-map,200px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto}
+  .p2-left .p2-lbtn{width:40px;height:40px;flex:none}
+  .p2-map{width:210px;height:132px}
+  .p2-lenstabs{bottom:auto;top:54px;max-height:calc(100dvh - 60px - var(--mf-map,200px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto}
+  .p2-lenstabs>*{flex:none}
+  .p2-lenstabs::-webkit-scrollbar{display:none}
+  .p2-rightcol{top:54px;gap:8px;max-height:calc(100dvh - 62px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto}
+  .p2-rightcol>*{flex:none}
+  .p2-left::-webkit-scrollbar,.p2-rightcol::-webkit-scrollbar{display:none}
+  #pal-pick{top:54px;max-height:calc(100dvh - 54px - 136px)}
+  #m4-spk{top:54px;max-height:calc(100dvh - 62px)}
+  #mission-brief{max-height:calc(100dvh - 60px)}
+}
+/* narrow phones: the right column must also stop above the virtual sticks */
+@media (max-height:500px) and (max-width:720px){ .p2-rightcol{max-height:calc(100dvh - 54px - 136px)} }
+/* flight top bar on a narrow screen: the status text gives way so the ☰ and ••• buttons stay on screen */
+@media (max-width:900px){
+  .p2-top{gap:6px}
+  .p2-right{gap:8px;flex:none}
+  .p2-status{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .p2-warntxt{max-width:22vw}
+}
+/* flight debrief on a narrow screen: the map and the replay controls take the full width, the side panel goes below */
+@media (max-width:760px){ #modal-debrief [style*="grid-template-columns:minmax(0,1fr) 300px"]{grid-template-columns:minmax(0,1fr)!important} }
+/* scenario editor on a short or narrow screen: the whole editor scrolls as one page (map, then the steps panel) */
+@media (max-height:500px),(max-width:700px){
+  #modal-scn{overflow-y:auto;align-items:flex-start}
+  #modal-scn>div{flex:none;min-height:100%}
+  #modal-scn>div>.grid{flex:none}
+  #modal-scn>div>.grid>div{min-height:auto;overflow:visible}
+  #modal-scn>div>.grid>div:first-child{align-self:start}
+}
+@media (max-width:700px){
+  #modal-scn>div>.grid{grid-template-columns:minmax(0,1fr)!important}
+  /* admin dashboard rows wrap instead of running out of their card */
+  #admin .flex.items-center{flex-wrap:wrap}
+  #admin .adm-wrap{max-width:100%}
+}
+</style>
+<script>
+/* MOBILEFIT1: on a short screen the HUD's left button column ends above the mini-map, whatever map size the pilot picked (the map's size is set inline) */
+(function () {
+  const m = document.getElementById('p2-map'); if (!m) return;
+  const set = () => { if (innerHeight > 500) return; const r = m.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--mf-map', Math.max(0, Math.round(innerHeight - r.top + 6)) + 'px'); };
+  try { new ResizeObserver(set).observe(m); } catch (e) {}
+  addEventListener('resize', set); addEventListener('orientationchange', () => setTimeout(set, 300));
+})();
+</script>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
 <script src="f/hubart.e9703077fa.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
