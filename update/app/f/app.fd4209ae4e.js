@@ -6945,9 +6945,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- real airframes: decimated CAD meshes (GLB, meshopt) replace the procedural body when loaded ----------
     // coordinates below are the CAD frame in metres (x right, y forward, z up, ground at z = 0); three.js = (x, z, -y)
     const CAD = {
-      m300: { bea: [0, -0.05, 0.423], aux: [-0.05, 0.255, 0.035], leds: { f: [0.393, 0.3, 0.279], r: [0.344, -0.323, 0.277] }, f: 'm300', prop: 'm300', R: 0.2644, motors: [[-0.363, 0.285, 0.212], [0.363, 0.285, 0.212], [-0.316, -0.307, 0.212], [0.316, -0.307, 0.212]], h20t: [0, 0.126, 0.223] },
-      m400: { bea: [0, -0.0316, 0.4568], aux: [0.11, 0.2263, 0.1033], leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1707, 0.2786] },
-      m30: { bea: [0, -0.05, 0.193], aux: [-0.05, 0.031, 0.03], leds: { f: [0.267, 0.171, 0.0865], r: [0.242, -0.287, 0.1305] }, f: 'm30t', prop: 'm30t', R: 0.2, motors: [[-0.267, 0.1495, 0.131], [0.267, 0.1495, 0.131], [-0.242, -0.2655, 0.117], [0.242, -0.2655, 0.117]], gim: [0, 0.2, 0.06] },
+      m300: { bea: [0, -0.0251, 0.423], aux: [-0.0888, 0.2545, 0.025], auxMe: 0.3, beaMe: 0.2, leds: { f: [0.393, 0.3, 0.279], r: [0.344, -0.323, 0.277] }, f: 'm300', prop: 'm300', R: 0.2644, motors: [[-0.363, 0.285, 0.212], [0.363, 0.285, 0.212], [-0.316, -0.307, 0.212], [0.316, -0.307, 0.212]], h20t: [0, 0.126, 0.223] },
+      m400: { bea: [0, -0.0316, 0.4568], aux: null /* M400LAMP1 */, leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1707, 0.2786] },
+      m30: { bea: [0, -0.018, 0.2035], aux: [-0.041, 0.0395, 0.0265], auxMe: 0.35, beaMe: 0.25, /* M30LAMP1 */ leds: { f: [0.267, 0.171, 0.0865], r: [0.242, -0.287, 0.1305] }, f: 'm30t', prop: 'm30t', R: 0.2, motors: [[-0.267, 0.1495, 0.131], [0.267, 0.1495, 0.131], [-0.242, -0.2655, 0.117], [0.242, -0.2655, 0.117]], gim: [0, 0.2, 0.06] },
       avata2: { f: 'avata', prop: 'avata', R: 0.034, motors: [[-0.0572, 0.045, 0.029], [0.0603, 0.045, 0.029], [-0.0572, -0.045, 0.029], [0.0603, -0.045, 0.029]], gim: [0, 0.076, 0.043] },
       fc100: { bea: [0, 0.205, 0.275], aux: [0.28, 0.09, 0.1], leds: { f: [0.90, 0.80, -0.10], r: [0.894, -0.982, -0.10] }, f: 'fc100', prop: 'fc100', R: 0.8, coax: true, motors: [[0.834, -0.915, -0.133], [0.824, -0.903, 0.129], [0.834, 0.737, -0.135], [0.823, 0.727, 0.13], [-0.834, -0.915, -0.135], [-0.824, -0.903, 0.13], [-0.835, 0.738, -0.134], [-0.823, 0.727, 0.13]], gim: [0, 0.3, 0] },
       g3: { aux: [0.085, 0.203, 0.04], leds: { f: [0.419, 0.419, 0.318], r: [0.419, -0.419, 0.318] }, f: 'g3', prop: 'g3', R: 0.368, skin: true, motors: [[-0.4, 0.4, 0.37], [0.4, 0.4, 0.37], [-0.4, -0.4, 0.37], [0.4, -0.4, 0.37]], gim: [0, 0.160, 0.216], kit: [0, -0.021, 0.2036] },   // G3 v6 CAD from Guy's photos (drones/g3/cad_v6): motors on the measured 0.8 m square, NextVision Raptor under the nose
@@ -6995,6 +6995,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (M4L.tex[kind] = t);
     }
     function m4tLenses(body, C) {
+      if (C && C.f === 'm400') return;   /* M400NODISC1: the overlay discs floated beside the shoulder pods; the STEP glass domes (M400SV) stay */
       const m30 = C && C.f === 'm30t', gen = C && !/^(m4t|m30t)$/.test(C.f), LM = m30 ? /^(glass|lensc)$/ : gen ? /^(glass|mglass)$/ : /^(glass|lensG)$/;   // M30T: zoom / IR / wide windows are 'glass' + 'lensc' in its CAD
       body.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), isl = [];
       const bb = new THREE.Box3(); body.traverse(o => { if (o.isMesh && o.material && /^(shell)$/.test([].concat(o.material)[0].name)) { if (!o.geometry.boundingBox) return; bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
@@ -7311,7 +7312,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         lamps.forEach(([L, dir, me]) => {
           const q = dir > 0 ? C.bea : C.aux; if (!q) { droneGroup.remove(me); droneGroup.remove(L.glow); return; }
           const at = dir > 0 ? P(q) : P([(sx.a++ % 2 ? 1 : -1) * q[2], q[0], q[1]]);
-          me.position.copy(at).y += dir * 0.002; if (C.auxMe && dir < 0) { me.scale.set(C.auxMe, 0.25, C.auxMe); me.position.y = at.y - 0.0013 * k; }  /* M4TLED2: the live aux LED chip is the small centre of the belly lamp */ L.glow.position.copy(at).y += dir * 0.03 * k;
+          me.position.copy(at).y += dir * 0.002; if (C.beaMe && dir > 0) me.scale.setScalar(C.beaMe); /* M300LAMP1 */ if (C.auxMe && dir < 0) { me.scale.set(C.auxMe, 0.25, C.auxMe); me.position.y = at.y - 0.0013 * k; }  /* M4TLED2: the live aux LED chip is the small centre of the belly lamp */ L.glow.position.copy(at).y += dir * 0.03 * k;
           if (dir < 0 && C.R) { const auxGlowR = Math.max(0.06, 0.55 * C.R) * k; L.glow.scale.setScalar(auxGlowR); L.glow.userData.base = auxGlowR; }
           if (dir > 0 && C.f === 'm3e') { let lm = null; body.traverse(o => { if (o.isMesh && o.material && o.material.name === 'mlamp') lm = o; }); if (lm) { const em = lm.material.clone(); em.emissive = new THREE.Color(0); em.emissiveIntensity = 4; lm.material = em; L.em = em; me.visible = false; } }   /* M3ERESTORE1: the Mavic 3T beacon is its own top lamp window */
           (dir > 0 ? kept.b : kept.a).push(L);
