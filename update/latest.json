@@ -1,15 +1,15 @@
 {
- "version": "1.9.281",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.281.html",
- "sha256": "070e4fbe6e6258013a20c6d6bd2e9d471957e04623e73f7bbc0477534d1cd8a0",
- "size": 95249425,
- "notes": "Matrice 5T: מיזוג תרמי ורגיל (Fusion), זום מסונכרן, מצלמות סביבה (Vision Assist), שמירת גובה מעל השטח (Terrain Follow) וסימון נקודות (PinPoint). מד הטווח בכל רחפן מודד עד הטווח האמיתי שלו",
+ "version": "1.9.282",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.282.html",
+ "sha256": "c8867713dc657a505da2a75d4833b289e4e9f66e88cd258d01a0ea53c9329b2b",
+ "size": 99420453,
+ "notes": "Autel EVO Max 4N: דגם חדש ומדויק (גוף, זרועות, רגליים, מנועים, חיישנים, גחון וסוללה), מצלמה וגימבל חדשים בגימור ניקל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4c5c7fc486993b857c083896a9ea16dc10559337f3c413fd88b392b03768737d",
+    "sha256": "beb5a2f50b37a5c04a9a4c23957d31ee60244908ed05abe925f913cf0af16204",
     "size": 242244
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1044ae2b86.js",
-    "sha256": "1044ae2b868d2ec23f98d7baade205c2b81af916273622511b830eb7a354179c",
-    "size": 3150297
+    "p": "f/app.10a8320451.js",
+    "sha256": "10a8320451f7c142f4f3e5df6c572069029f7dcadba8f5c63b8d1a72e1bb6eee",
+    "size": 3150425
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.f33875b9a1.js",
-    "sha256": "f33875b9a1ab5b3d8c70589b57c759bb7fde218fdf8c648d9ac913a4067ebed3",
-    "size": 24800314
+    "p": "f/fc100.f93013a430.js",
+    "sha256": "f93013a4304c8a551b089f52d87367256681f82b67af063086ad9771fe906491",
+    "size": 28977082
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.27e8c4885c.js",
-    "sha256": "27e8c4885c414c5a6a08e8caec7e07dc7d9d8db0bb39d1bcb0c265a0b163605b",
-    "size": 2525310
+    "p": "f/hubart.c410b10893.js",
+    "sha256": "c410b108935010ea27c8b1dd8b36b8d582a30dd2da94f9fe488e85dada588908",
+    "size": 2519442
    },
    {
     "p": "f/models.86685638af.js",
