@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight hiend world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'hiend', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
@@ -17,7 +17,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, drone: () => state.droneId, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -257,6 +257,38 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
   const other = cons.filter(t => !/police-uav-sim|Content Security Policy|ERR_FAILED|net::/.test(t));
   check('web: no console errors apart from the blocked section server', !other.length, other.slice(0, 3).join(' | ') + (cons.length ? '  (blocked: ' + cons.length + ')' : ''));
   noErrors('web', errors); await ctx.close();
+}
+
+const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
+const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
+  await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
+async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b)]); }
+async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
+  const a = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), ta = sp.querySelector('textarea'), o = {};
+    const say = t => { ta.value = t; sp.querySelector('[data-sp="say"]').click(); };
+    o.n = window.VOX_CLIPS.length; o.opts = sel.options.length - 1; o.quiet = V.range();
+    o.pre = []; for (const x of sp.querySelectorAll('[data-sp="pre"]')) { x.click(); await z(500); o.pre.push(!!V.VOICE.src); }
+    o.loud = V.range() > 0; o.dur = Object.values(V.pcm()).map(x => +x.duration.toFixed(1)); o.peak = Object.values(V.pcm()).every(x => x.getChannelData(0).some(v => Math.abs(v) > 0.3));
+    sp.querySelector('[data-sp="stop"]').click(); o.stopped = !V.VOICE.on && !V.MX4.spk.on && !V.range();
+    sel.selectedIndex = 5; sel.dispatchEvent(new Event('change')); await z(500); o.list = !!V.VOICE.src && ta.value === window.VOX_CLIPS[4][0]; V.voxStop();
+    say('הרימו ידיים'); await z(6000); o.ended = !V.VOICE.on && !V.MX4.spk.on; o.sysBefore = window.__said.length;
+    say('טקסט חופשי לבדיקה'); await z(200); o.free = window.__said.join('|'); o.freeOn = V.range() > 0; await z(1500); o.freeEnd = !V.VOICE.on;
+    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); await z(4500); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
+  check('voice AS1: every ready message has a clip and is in the list', a.n >= 12 && a.opts === a.n && a.pre.length === 4 && a.pre.every(Boolean) && a.list, JSON.stringify(a));
+  check('voice AS1: clips have sound and a sane length', a.peak && a.dur.every(d => d > 1 && d < 9), a.dur.join());
+  check('voice AS1: heard by people in the scene only while speaking', a.quiet === 0 && a.loud && a.stopped && a.ended, JSON.stringify(a));
+  check('voice AS1: free text goes to the computer voice, ready text does not', a.sysBefore === 0 && a.free === 'טקסט חופשי לבדיקה' && a.freeOn && a.freeEnd, JSON.stringify(a));
+  check('voice AS1: repeat works and stop ends it', a.rep >= 2 && a.repStop, JSON.stringify(a));
+  noErrors('voice AS1', errors); await ctx.close();
+}
+async function suiteVoiceLp12(b) {
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm30'); await p.evaluate(() => { window.__state.spotM = { m30: 'lp12' }; });   // every flight starts with no kit mounted (NOPAYLOAD1)
+  const l = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), P = document.getElementById('spot-panel'), o = { key: V.spotKey() };
+    P.querySelector('[data-sp="say"]').click(); await z(600); o.def = !!V.VOICE.src; o.r = V.range(); const e = document.getElementById('spp-vox'); o.opts = e.options.length - 1; e.selectedIndex = 9; e.dispatchEvent(new Event('change')); await z(600); o.list = !!V.VOICE.src && document.getElementById('spp-msg').value === window.VOX_CLIPS[8][0];
+    o.sys = window.__said.length; V.voxStop(); o.r0 = V.range(); return o; });
+  check('voice LP12: ready messages play and are heard in the scene', l.key === 'lp12' && l.def && l.list && l.opts >= 12 && l.r > 0 && l.r0 === 0 && l.sys === 0, JSON.stringify(l));
+  noErrors('voice LP12', errors); await ctx.close();
 }
 
 async function suiteMobile(b) {
@@ -533,7 +565,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
