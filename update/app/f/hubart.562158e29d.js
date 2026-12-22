@@ -184,9 +184,9 @@ const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings()
 
 // ===== keep HUD panels from covering each other (3 checks a second, only in flight) =====
 (function hudGuard(){
-  const R=[['.msgc','#m4-bar,#ks-ctl','down'],['#lidar-panel','.p2-pfd,.p2-pip,.p2-map,.p2-rightcol,#emg-fab,#los-zoom,#fcx-ops,#ks-ctl','fit'],['#mission-brief','.p2-pfd,.p2-map,#lidar-panel,#ks-ctl','up'],['#los-zoom','#fcx-ops,#fcx-menu','left'],['#emg-fab','#ks-ctl,#fcx-ops,#los-zoom,#fcx-menu','up']];
+  const R=[['.msgc','#m4-bar,#ks-ctl','down'],['#lidar-panel','.p2-pip,.p2-map,.p2-rightcol,#emg-fab,#los-zoom,#fcx-ops,#ks-ctl','fit'],['#mission-brief','.p2-pfd,.p2-map,#lidar-panel,#ks-ctl','up'],['#los-zoom','#fcx-ops,#fcx-menu','left'],['#emg-fab','#ks-ctl,#fcx-ops,#los-zoom,#fcx-menu','up']];
   const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
-  setInterval(()=>{ if(!ov.classList.contains('hidden')||document.hidden)return;
+  setInterval(()=>{ if(!ov.classList.contains('hidden')){ const sp=document.getElementById('spot-panel'); if(sp&&!sp.classList.contains('hidden')){ sp.classList.add('hidden'); const pb=document.getElementById('btn-psdk'); if(pb)pb.classList.remove('on'); } } if(!ov.classList.contains('hidden')||document.hidden)return;
     R.forEach(([m,obs,dir])=>document.querySelectorAll(m).forEach(el=>{ const old=el.style.translate; el.style.translate=''; if(!vis(el))return;
       const a=el.getBoundingClientRect(); let d=0;
       if(dir==='fit'){ const O=[...document.querySelectorAll(obs)].filter(o=>o!==el&&vis(o)).map(o=>o.getBoundingClientRect());
