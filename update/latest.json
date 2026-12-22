@@ -1,15 +1,15 @@
 {
- "version": "1.9.279",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.279.html",
- "sha256": "6452756ddc1f52e81f79aca66d17a9bfbba83a93760eb757edc561d6f8155581",
- "size": 93948044,
- "notes": "שינוי פנימי: נתוני הדגמים נשמרים בקבצים נפרדים (מגבלת 100 MB של GitHub). הסימולטור עצמו לא השתנה",
+ "version": "1.9.280",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.280.html",
+ "sha256": "5725c2588269c3ef267f04077b27ea7ef4f3c1d770cf361b0176bb0ef0401478",
+ "size": 95221819,
+ "notes": "זרקורים חדשים ומדויקים: CZI LP12 (זרקור ורמקול) ל-Matrice 30T ו-CZI GL60 Plus ל-Matrice 300 ו-400",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c859c3655bb677d088c44ed2b60d836518d1c45d9f8f30b739f2b5bb7b29096a",
+    "sha256": "218cb8e4f98294df69bbdedcaaa3ed60705a9d0234a5f41ae9c475f7072b9c45",
     "size": 241409
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.f3b2a66ae0.js",
-    "sha256": "f3b2a66ae0f0c87a2d0d555e0a83111e38947a508937b4d678b379a679678221",
-    "size": 3125692
+    "p": "f/app.01172259f4.js",
+    "sha256": "01172259f4dc78b7f01cdcf78d2accb3f52729f91e365976d6ae412742edc96d",
+    "size": 3125743
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.0779d74855.js",
-    "sha256": "0779d7485590f9edfe43463dabf83691bbfb625125780218c4953a2ea63dd0d4",
-    "size": 23526590
+    "p": "f/fc100.f33875b9a1.js",
+    "sha256": "f33875b9a1ab5b3d8c70589b57c759bb7fde218fdf8c648d9ac913a4067ebed3",
+    "size": 24800314
    },
    {
     "p": "f/fonts.76a2445492.css",
