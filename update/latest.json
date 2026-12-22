@@ -1,15 +1,15 @@
 {
- "version": "1.9.276",
+ "version": "1.9.277",
  "html": "UAV_Simulator.html",
- "sha256": "7ee68e408d49c290822daabdd5e143ddb02c0a4c49c461852b84c9d8e0b130e4",
- "size": 83912526,
- "notes": "זרקורים חדשים ומדויקים: DJI AL1, ‏CZI GL10, ‏CZI GL60 Mini ו-DJI Zenmuse S1; נקודות ההרכבה על הרחפנים דויקו",
+ "sha256": "fae2c7d7213017e9d334e27580bf5be7b102990b3e49bdd7f11c77ec05dfac91",
+ "size": 84089983,
+ "notes": "Sentinel G3: גוף חדש ומדויק (זרועות, מפרק קיפול, תא מטען קצר יותר, בטן, כיפה ומדחפים); תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6fc407064420702fe93b2d6b3030ddf7eff48e02095bd6a242065ccf2d06fc03",
+    "sha256": "84b706791ad5ae7365c9e76ac252fb2297ad70bb04f973ec1354b3a67d594f89",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.ef9f0b3657.js",
-    "sha256": "ef9f0b36575db5b037fa4fe149612ff3e8a2c388724f8d39288294cba4a5b9b3",
-    "size": 3118233
+    "p": "f/app.2dd0b70616.js",
+    "sha256": "2dd0b706161d78e29b01527510938c8227a0e523ace83bbc6cbc352a129c2d80",
+    "size": 3118234
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.2d63dc0ecf.js",
-    "sha256": "2d63dc0ecfd30046022ddf131a5eec3f7a607b534c3f2c7b91f5c353b554f84b",
-    "size": 2382928
+    "p": "f/hubart.09f008ce94.js",
+    "sha256": "09f008ce94ee9e51b7d7d6e9a123bf90a9c5ada9e3bec2f68ab57ad564620040",
+    "size": 2384344
    },
    {
-    "p": "f/models.c3d32cd3b9.js",
-    "sha256": "c3d32cd3b9533d3c72de977f18e09410ec492e46d6af90cd7629994fb3312980",
-    "size": 31390309
+    "p": "f/models.f79988aa51.js",
+    "sha256": "f79988aa516e5b90d72db46977f829a0aca2d0582564e04028cdb952497e9b93",
+    "size": 31566349
    },
    {
     "p": "f/people.6dab62b129.js",
