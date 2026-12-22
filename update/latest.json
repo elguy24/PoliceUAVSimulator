@@ -1,15 +1,15 @@
 {
- "version": "1.9.270",
+ "version": "1.9.271",
  "html": "UAV_Simulator.html",
- "sha256": "aadf4b45e5482d74fb5a610e326bf4cb422b6bce9c1f03392305e58a3f0488d6",
- "size": 85626877,
- "notes": "שמי לילה מציאותיים: הרבה פחות כוכבים, קטנים וחדים, מעט מעל העיר ויותר במדבר ובהרים; תיקון צורת הירח",
+ "sha256": "18e7ecafc9dfbbe8b6cd2e52e7d43b092a6a803ecef28ecd308b0e6517adcdce",
+ "size": 85627023,
+ "notes": "זמן הסוללה שנותר (למעלה מימין) מודגש: קו מתאר לבן וגופן גדול יותר",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1dc5148f4ce9cd7b70c44c42588ded7ec22bf11fd8f611897e0c561fe2948862",
+    "sha256": "aff9056fb08357c22c65c46cd0607e590893472f342880ba321fdacd529c654f",
     "size": 241370
    },
    {
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.e000fe24bc.css",
-    "sha256": "e000fe24bc48c43a13b9a9bea22663923ccd60d444a47888535f5d1eb7525979",
-    "size": 67029
+    "p": "f/ui.b31ad0d1fb.css",
+    "sha256": "b31ad0d1fb486b612c5df791d69dcb0f6594f449323aeb4ef228083ce68c7380",
+    "size": 67175
    }
   ]
  }
