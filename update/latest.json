@@ -1,15 +1,15 @@
 {
- "version": "1.9.263",
+ "version": "1.9.264",
  "html": "UAV_Simulator.html",
- "sha256": "832514917f3c82aa4409e3c3323c244d0057fc01e9f15313286752d1fe2fa7ec",
- "size": 85495317,
- "notes": "מפת ישראל: ״מפה אמיתית״ נטענת מהר בהרבה (בניית ההולכים ברגל ירדה מחצי דקה לכמה שניות), ושרת בניינים איטי כבר לא תוקע את הטעינה",
+ "sha256": "297665f385947028eb8e53b3459f1855c57a3741eacdbab6e3fadcab3f8ecabb",
+ "size": 85550328,
+ "notes": "עדשות חדשות עם עומק והשתקפויות במצלמות רחפני DJI; תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "542a66b31914d615c7497ece2b6ea46f5985e21d87be4ea03032602c9516713c",
+    "sha256": "15b0d326d40c272c5fadee06e34ec8cfb503a5cb382ac4c7360bd2b0c03b91bb",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.46cd73a7ad.js",
-    "sha256": "46cd73a7adfa72da147942f3f205d48fbefbd843b5bf138f9085aa8663e158ae",
-    "size": 3096967
+    "p": "f/app.2270dc1d19.js",
+    "sha256": "2270dc1d19ecb72c3ce836585e1ce905e80766b5f6b5b9bd0234f9a6220f73a9",
+    "size": 3115202
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.4c4587ab5a.js",
-    "sha256": "4c4587ab5a4a0adf207004038f5142cf1ba813e7d9a1a05c9fcae24ef5362e85",
-    "size": 2339509
+    "p": "f/hubart.0b42d7b7de.js",
+    "sha256": "0b42d7b7dea484924500c194c146cba9f901a6c490f67336d22ee81d85c117d0",
+    "size": 2344689
    },
    {
-    "p": "f/models.a432722cbf.js",
-    "sha256": "a432722cbfd38e1c6d62e53082751af4aed9aa68d1955244ad2482f1ad2ad230",
-    "size": 33337289
+    "p": "f/models.bc70e09308.js",
+    "sha256": "bc70e09308638bdecbb96aae7b1de7e6ca81dfb0132d9f34bc614ea2d2b919d7",
+    "size": 33368885
    },
    {
     "p": "f/people.6dab62b129.js",

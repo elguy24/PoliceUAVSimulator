@@ -7013,6 +7013,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models2.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
       .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|^sp_/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
+        try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
         CADM[f] = g.scene; ok();
       }, no); })))).then(() => { try { let n = 0; for (const k in window.CAD_GLB) n += window.CAD_GLB[k].length; localStorage.setItem('thumb_mlen', String(n)); } catch (e) {} window.CAD_GLB = null;
         cadState = 2;
@@ -7092,7 +7093,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const mat = new THREE.MeshStandardMaterial({ map: m4LensTex(kind), roughness: kind === 'nir' ? 0.6 : kind === 'ir' ? 0.18 : 0.08, metalness: kind === 'ir' ? 0.15 : 0, transparent: false });
         if (kind !== 'nir' && typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');
         const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nLoc); d.position.copy(cLoc).addScaledVector(nLoc, r * 0.03); d.castShadow = false; d.userData.m4lens = 1; host.add(d); };
-      const gimW = i => { if (m30) { for (let q = i.o; q; q = q.parent) if (/^m30_(box|yaw)/.test(q.name || '')) return true; return false; } return !gen && !!ir && (i === ir || (Math.abs(i.bc.clone().sub(ir.bc).dot(ir.bn)) < 0.006 && i.bc.distanceTo(ir.bc) < 0.05)); };   /* NOEYESGIM1: no eye faces on gimbal camera lenses (Guy) */
+      const gimW = i => { if (m30) { for (let q = i.o; q; q = q.parent) if (/^m30_(box|yaw)/.test(q.name || '')) return true; return false; } return !gen && !!ir && (i === ir || (Math.abs(i.bc.clone().sub(ir.bc).dot(ir.bn)) < 0.009 && i.bc.distanceTo(ir.bc) < 0.05)); };   /* NOEYESGIM1: no eye faces on gimbal camera lenses (Guy) */
       isl.forEach(i => { if (gimW(i)) return; const kind = i.kind === 'ir' ? 'ir' : head.length >= 3 && i === head[2] ? 'nir' : 'glass'; i.dd = i.sg > 0 ? i.e.dp : i.e.dm; mk(i.o, i.e.c.clone().addScaledVector(i.ln, i.dd), i.ln, i.e.r * (i.kind === 'ir' ? 0.98 : 0.9), kind); });
       if (false /* NOEYESGIM1 */ && ir && !m30 && !gen && head.length >= 2) {   // 3x zoom: upper-right window, mirrored across from the thermal lens (photo: 7x→wide spacing ×1.12)
         const lat = head[1].bc.clone().sub(head[0].bc), pB = ir.bc.clone().add(new THREE.Vector3(-0.0239, -0.0007, 0.0021));   /* M4T3XFLOAT1: window centre / floor measured on the CAD depth map (was thermal + lat*1.12: ~3 mm off centre and 8 mm in front of the pocket floor) */
@@ -7100,6 +7101,171 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const cL = pB.applyMatrix4(toL), nn = ir.bn.clone().applyMatrix3(nL).normalize();
         mk(ir.o, cL, nn, ir.e.r * 0.76, 'glass');
       }
+    }
+    // ---------- LENSKIT1: gimbal-camera lenses with real depth (all DJI cameras) ----------
+    // One disc or window per lens. The fragment shader follows the view ray into the barrel: stepped rings and threads (a profile turned round the axis), coated glass elements
+    // that each mirror the live sky / ground / sun, and the dark pupil. Everything moves with the viewing angle, at a cost of two triangles fans per lens and no textures.
+    // Units inside a lens are mm; z runs INTO the camera from the window plane.
+    const LENSK = { NP: 20, NE: 5, pool: {} };
+    LENSK.frag = `
+      #define NP ${LENSK.NP}
+      #define NE ${LENSK.NE}
+      uniform vec3 uSkT, uSkH, uSkG, uSkS, uSkC; uniform float uSkN, uSkK; uniform mat4 modelMatrix;
+      uniform vec4 uP[NP];                       // barrel profile: radius, depth, material (0..5), fine thread
+      uniform vec4 uE[NE]; uniform vec4 uT[NE];  // glass: depth, curvature radius (+ bulges out, - hollow, 0 flat), aperture, reflectance; tint, light passed on
+      uniform vec3 uM[6]; uniform vec4 uW, uNt; uniform vec2 uOff; uniform int uNP, uNE;   // uW: window radius (0 = polygon), ambient reach, gloss, spare; uNt: notches r0, r1, half width, count
+      varying vec3 vP; varying vec3 vD;
+      vec3 wdir(vec3 d) { return normalize(mat3(modelMatrix) * vec3(d.xy, -d.z)); }
+      vec3 envL(vec3 d, float sun, float sf) {    // sf: how soft the horizon is in this reflection
+        vec3 R = wdir(d), g = mix(uSkG, uSkH, 0.18) * mix(0.42, 0.62, smoothstep(-0.5, -0.02, R.y));
+        vec3 s = mix(uSkH, uSkT, pow(max(R.y, 0.0), 0.5)); s = mix(s, vec3(dot(s, vec3(0.33))), uSkK * 0.4);
+        vec3 c = mix(g, s, smoothstep(-sf, sf, R.y + sf * 0.35 * sin(R.x * 7.0)));
+        float a = max(dot(R, normalize(uSkS)), 0.0), day = (1.0 - uSkN) * (1.0 - uSkK * 0.8);
+        return c + uSkC * sun * day * (pow(a, 2200.0) * 26.0 + pow(a, 90.0) * 0.55);
+      }
+      vec3 trace(vec3 o, vec3 d) {
+        float tb = 1e6; vec3 nb = vec3(0.0, 0.0, -1.0); float mb = -1.0, th = 0.0;
+        float A = dot(d.xy, d.xy), B = dot(o.xy, d.xy), Cc = dot(o.xy, o.xy);
+        for (int i = 0; i < NP - 1; i++) { if (i >= uNP - 1) break;
+          vec4 a = uP[i], b = uP[i + 1]; float dz = b.y - a.y;
+          if (abs(dz) < 0.002) { float t = a.y / d.z; float r = length(o.xy + d.xy * t);
+            if (t > 1e-3 && t < tb && r >= min(a.x, b.x) && r <= max(a.x, b.x)) { tb = t; nb = vec3(0.0, 0.0, -1.0); mb = b.z; th = b.w; } }
+          else { float k = (b.x - a.x) / dz, q = a.x - k * a.y;    // r = q + k z
+            float a2 = A - k * k * d.z * d.z, b2 = B - k * d.z * q, c2 = Cc - q * q, D = b2 * b2 - a2 * c2;
+            if (D > 0.0 && abs(a2) > 1e-7) { D = sqrt(D);
+              for (int s = 0; s < 2; s++) { float t = (-b2 + (s == 0 ? -D : D)) / a2, z = d.z * t; if (t < 1e-3 || t > tb || z < min(a.y, b.y) || z > max(a.y, b.y)) continue;
+                vec2 p = o.xy + d.xy * t; float r = q + k * z; if (r <= 0.0) continue;
+                tb = t; nb = normalize(vec3(-p / r, k)); if (dot(nb, d) > 0.0) nb = -nb; mb = b.z; th = b.w; } } } }
+        vec3 col = vec3(0.0), T = vec3(1.0);
+        for (int i = 0; i < NE; i++) { if (i >= uNE) break;
+          vec4 e = uE[i]; float t; vec3 n;
+          if (e.y == 0.0) { t = e.x / d.z; n = vec3(0.0, 0.0, -1.0); }
+          else { vec3 c = vec3(0.0, 0.0, e.x + e.y), oc = o - c; float b = dot(oc, d), D = b * b - dot(oc, oc) + e.y * e.y; if (D < 0.0) continue; D = sqrt(D);
+            t = e.y > 0.0 ? -b - D : -b + D; n = (o + d * t - c) / abs(e.y); if (dot(n, d) > 0.0) n = -n; }
+          if (t < -0.5 || t > tb) continue; vec3 p = o + d * t; float r = length(p.xy); if (r > e.z) continue;
+          float ct = clamp(-dot(n, d), 0.0, 1.0), F = e.w + (1.0 - e.w) * pow(1.0 - ct, 5.0) * 0.8;
+          float ed = smoothstep(1.0, 0.94, r / e.z);
+          vec3 tint = mix(uT[i].rgb, vec3(1.0), pow(1.0 - ct, 2.0) * 0.6);
+          vec3 L = envL(reflect(d, n), 1.0, e.w > 0.3 ? 0.07 : 0.22);
+          if (e.w < 0.3) L = mix(L, vec3(dot(L, vec3(0.3, 0.5, 0.2))), 0.72);    // the anti-reflection coating decides the colour, not the sky
+          col += T * F * tint * L * mix(0.35, 1.0, ed);
+          T *= (1.0 - F) * uT[i].w * mix(vec3(1.0), vec3(1.0) - 0.25 * uT[i].rgb, 0.5) * mix(0.45, 1.0, ed);
+        }
+        if (mb >= 0.0) { vec3 p = o + d * tb; float r = length(p.xy); int m = int(mb + 0.5);
+          vec3 alb = m == 0 ? uM[0] : m == 1 ? uM[1] : m == 2 ? uM[2] : m == 3 ? uM[3] : m == 4 ? uM[4] : uM[5];
+          float gl = m == 0 ? 0.10 : m == 1 ? 0.35 : m == 2 ? 0.8 : 0.3;
+          if (th > 0.0) { float px = length(fwidth(vP.xy)) + 1e-4, w = sin((p.z + r * 0.31) * 6.2831 / th) * smoothstep(th * 0.8, th * 0.2, px); nb = normalize(nb + vec3(0.0, 0.0, 0.75 * w)); }
+          if (uNt.w > 0.0 && r > uNt.x && r < uNt.y) { float a = atan(p.y, p.x) * uNt.w / 6.28318, f = abs(fract(a + 0.5) - 0.5) * 6.28318 / uNt.w * r; float px = fwidth(vP.x) + 1e-4; alb *= mix(0.12, 1.0, smoothstep(uNt.z - px, uNt.z + px, f)); }
+          float R0 = uW.x > 0.0 ? uW.x : uW.y, vis = R0 * R0 / (R0 * R0 + 1.4 * p.z * p.z);
+          vec3 nw = wdir(nb), amb = mix(uSkG * 0.35, mix(uSkH, uSkT, 0.35), 0.5 + 0.5 * nw.y) * vis; amb = mix(amb, vec3(dot(amb, vec3(0.33))), 0.65);
+          vec3 sl = normalize(uSkS) * mat3(modelMatrix); sl = normalize(vec3(sl.xy, -sl.z));   // sun in lens space
+          float day = (1.0 - uSkN) * (1.0 - uSkK * 0.75), lit = 0.0;
+          if (sl.z < -0.02) { vec2 q = p.xy + sl.xy * (p.z / -sl.z); lit = smoothstep(R0, R0 * 0.93, length(q)) * max(dot(nb, sl), 0.0); }
+          vec3 h = reflect(d, nb), c = alb * (amb * 0.9 + uSkC * lit * day * 1.5);
+          c += gl * 0.22 * envL(h, 0.25, 0.3) * vis * (0.25 + 0.75 * smoothstep(-0.1, 0.5, -h.z)) * mix(vec3(1.0), alb * 3.0, 0.5);
+          col += T * c; }
+        return col;
+      }
+      void main() {
+        vec3 d = normalize(vD), o = vec3(vP.xy - uOff, 0.0); d.z = max(d.z, 0.02); d = normalize(d);
+        vec2 ax = dFdx(vP.xy) * 0.25, ay = dFdy(vP.xy) * 0.25;
+        vec3 c = trace(o + vec3(ax + ay * 0.5, 0.0), d) + trace(o + vec3(-ax * 0.5 + ay, 0.0), d) + trace(o + vec3(-ax - ay * 0.5, 0.0), d) + trace(o + vec3(ax * 0.5 - ay, 0.0), d);
+        gl_FragColor = vec4(c * 0.25, 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`;
+    LENSK.vert = `varying vec3 vP; varying vec3 vD;
+      void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vec3 v = (w.xyz - cameraPosition) * mat3(modelMatrix); vD = vec3(v.xy, -v.z); gl_Position = projectionMatrix * viewMatrix * w; }`;
+    // S: { r | poly:[[u,v]..], off:[u,v] optic axis, p:[[r,z,mat,thread]..], e:[[z,R,ap,refl,[r,g,b],pass]..], m:{0:hex..}, nt:[r0,r1,half,count] }
+    function lensMat(key, S) {
+      if (LENSK.pool[key]) return LENSK.pool[key];
+      const pad = (a, n) => { a = a.slice(); while (a.length < n) a.push(new THREE.Vector4()); return a; }, P = S.p || [], E = S.e || [];
+      const col = Object.assign({ 0: 0x0b0b0c, 1: 0x1a1b1d, 2: 0x6a6d71, 3: 0x34363a, 4: 0x4a4c50, 5: 0x120d18 }, S.m || {});
+      const m = new THREE.ShaderMaterial({ vertexShader: LENSK.vert, fragmentShader: LENSK.frag, extensions: { derivatives: true }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, side: THREE.DoubleSide, uniforms: {
+        uSkT: skyU.uTop, uSkH: skyU.uHor, uSkG: skyU.uGnd, uSkS: skyU.uSun, uSkC: skyU.uSunCol, uSkN: skyU.uNight, uSkK: skyU.uCloud,
+        uP: { value: pad(P.map(a => new THREE.Vector4(a[0], a[1], a[2] || 0, a[3] || 0)), LENSK.NP) }, uE: { value: pad(E.map(a => new THREE.Vector4(a[0], a[1], a[2], a[3])), LENSK.NE) },
+        uT: { value: pad(E.map(a => new THREE.Vector4(...(a[4] || [1, 1, 1]), a[5] == null ? 1 : a[5])), LENSK.NE) }, uNP: { value: P.length }, uNE: { value: E.length },
+        uM: { value: [0, 1, 2, 3, 4, 5].map(i => new THREE.Color(col[i]).convertSRGBToLinear()) }, uW: { value: new THREE.Vector4(S.poly ? 0 : S.r, S.reach || 6, 0, 0) },
+        uNt: { value: new THREE.Vector4(...(S.nt || [0, 0, 0, 0])) }, uOff: { value: new THREE.Vector2(...(S.off || [0, 0])) } } });
+      m.name = 'lensk'; return (LENSK.pool[key] = m);
+    }
+    function lensGeo(S) {
+      if (!S.poly) return new THREE.CircleGeometry(S.r, 72);
+      const q = S.poly, n = q.length, R = S.cr || 0.8, s = new THREE.Shape(), at = (i, j) => { const a = q[(i + n) % n], b = q[(j + n) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = Math.min(R / l, 0.49); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+      s.moveTo(...at(0, 1)); for (let i = 1; i <= n; i++) { s.lineTo(...at(i, i - 1)); s.quadraticCurveTo(...q[i % n], ...at(i, i + 1)); } return new THREE.ShapeGeometry(s, 8);
+    }
+    // put lens `key` on host: c = centre in host units, n = outward normal, up = image up, k = host units per mm
+    function putLens(host, key, S, c, n, up, k) {
+      const me = new THREE.Mesh(lensGeo(S), lensMat(key, S)), Z = new THREE.Vector3(...n).normalize(), X = new THREE.Vector3(...up).cross(Z).normalize(), Y = Z.clone().cross(X);
+      me.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); me.position.set(...c); me.scale.setScalar(k); me.castShadow = me.receiveShadow = false; me.name = 'lens_' + key; me.userData.m4lens = 1; host.add(me); return me;
+    }
+    // Lens tables, measured on DJI's own product photos (px -> mm through a known diameter). z = depth behind the window.
+    const LENSD = {
+      h20zoom: { r: 21.7, p: [[21.7, 0], [21.5, 1.1, 1], [20.9, 1.2, 3], [20.7, 2.6, 1], [20.0, 2.7, 3], [19.7, 4.2, 1], [18.9, 4.4, 2], [18.5, 6.4, 1], [17.4, 6.5, 3], [17.1, 11, 1, 1.2], [14.8, 11.1, 3], [14.5, 16, 1, 1.0], [12.0, 16.1, 3], [11.6, 21, 1, 0.9], [8.8, 21.1, 3], [8.5, 26, 1], [5.5, 26.1, 1], [5.2, 31], [0, 31]],
+        e: [[2.0, 55, 19.0, 0.042, [0.80, 1.0, 0.82], 0.95], [11.5, -36, 14.6, 0.065, [0.70, 0.95, 0.68], 0.92], [17, 21, 11.6, 0.06, [0.92, 0.75, 0.95], 0.92], [22, -15, 8.5, 0.07, [0.8, 1.0, 0.8], 0.9]] },
+      h20ir: { r: 12.5, p: [[12.5, 0], [12.3, 1.6], [10.9, 1.7, 1], [10.6, 2.6, 1], [8.9, 2.7, 1], [8.6, 4.0], [7.4, 4.1, 1], [7.1, 5.4], [6.4, 5.5, 1], [6.0, 8], [0, 8]], e: [[4.3, 11, 6.3, 0.44, [0.98, 0.86, 0.30], 0.06]], nt: [8.9, 10.6, 0.55, 3] },
+      h20wide: { r: 5.5, p: [[5.5, 0], [5.3, 0.4], [3.9, 0.5, 1], [3.6, 1.3, 1], [2.7, 1.9, 2], [2.4, 3.0, 1], [1.9, 3.1], [1.6, 5], [0, 5]], e: [[0.25, 0, 5.4, 0.035, [0.9, 0.95, 1.0], 0.97], [1.7, 3.6, 2.5, 0.10, [0.75, 0.95, 0.85], 0.85], [3.3, -3.5, 1.7, 0.10, [0.9, 0.85, 1.0], 0.8]] },
+      // countersunk screw: wall, head, hex socket
+      screw: { r: 1, p: [[1, 0, 3], [0.94, 0.5, 3], [0.90, 0.52, 1], [0.86, 0.42, 3], [0.46, 0.40, 3], [0.40, 0.44, 0], [0.36, 1.1, 0], [0, 1.1, 0]], e: [], m: { 3: 0x26272a } },
+      h20lrf: { poly: [[2.75, 5.95], [28.95, 5.95], [28.95, 24.05], [2.75, 24.05]], cr: 2.2, off: [15.8, 15], p: [[60, 2, 0], [0, 2, 0]], e: [[0.02, 0, 60, 0.36, [0.97, 0.98, 1.0], 0.25]] },
+      // Matrice 30T (straight-on DJI close-ups, 0.070 mm / px)
+      m30zoom: { r: 13.87, m: { 4: 0x2a2c2f }, p: [[13.87, 0.01, 4], [13.0, 0.01, 4], [12.7, 0.5, 4], [11.9, 0.6, 4], [11.65, 1.5, 4], [11.4, 1.6, 0], [11.2, 2.1, 0], [11.1, 2.15, 3], [9.7, 2.9, 3], [9.5, 3.1, 0], [8.7, 5.0, 1, 0.7], [7.5, 5.1, 1], [7.3, 9, 1, 0.8], [6.0, 9.1, 1], [5.8, 14, 0], [0, 14]],
+        e: [[2.95, 38, 9.5, 0.05, [0.95, 0.56, 0.92], 0.95], [6, -30, 7.4, 0.065, [1.0, 0.74, 0.86], 0.92], [10, 16, 5.9, 0.06, [0.70, 0.80, 1.0], 0.9]] },
+      m30ir: { r: 9.7, p: [[9.7, 0], [9.5, 1.8], [9.4, 1.9, 3], [6.9, 2.1, 3], [6.7, 2.8], [5.4, 2.9, 1], [5.1, 4.2, 1], [4.5, 4.3, 1], [4.3, 6], [0, 6]], nt: [6.8, 9.5, 0.5, 4], e: [[3.3, 9, 5.0, 0.38, [0.86, 0.86, 0.92], 0.05]] },
+      m30wide: { r: 5.87, p: [[5.87, 0], [5.6, 0.9], [4.3, 1.0, 1], [4.2, 1.02, 4], [3.2, 1.3, 4], [3.15, 1.3, 2], [2.3, 1.7, 2], [2.15, 2.3], [1.6, 2.4, 1], [1.4, 4], [0, 4]], e: [[0.3, 0, 5.7, 0.03, [0.9, 0.95, 1.0], 0.97], [1.5, 3.4, 2.25, 0.10, [0.55, 1.0, 0.35], 0.85], [2.7, -3.2, 1.5, 0.09, [0.7, 1.0, 0.6], 0.8]] },
+      // Matrice 4T (straight-on DJI photo; window outlines traced on the CAD)
+      m4ir: { r: 8.42, m: { 4: 0x3b3c3e }, p: [[8.42, 0.01, 4], [7.35, 0.01, 4], [7.3, 0.7], [7.05, 0.7], [7.0, 0.15, 3], [6.3, 0.2, 3], [6.0, 1.2, 1], [5.4, 1.3, 1], [5.2, 2.0], [4.8, 2.1, 3], [4.65, 3.4], [0, 3.4]], e: [[1.3, 8.5, 4.7, 0.48, [0.72, 1.0, 0.86], 0.05]] },
+      m4t3x: { poly: [[1.4, 78.0], [17.4, 78.0], [20.6, 74.2], [20.6, 63.2], [4.7, 63.2]], cr: 1.3, off: [12.9, 70.4], p: [[60, 1.5], [6.4, 1.5, 1], [6.3, 0.9, 1], [5.6, 1.0, 1], [5.5, 1.5, 3], [4.6, 1.8, 3], [4.5, 2.2, 1], [3.9, 2.4, 1], [3.7, 5], [0, 5]], e: [[0.02, 0, 60, 0.035, [0.9, 0.95, 1.0], 0.97], [2.0, 9, 3.9, 0.075, [0.35, 1.0, 0.45], 0.9], [3.6, -7, 3.5, 0.07, [0.5, 1.0, 0.6], 0.85]] },
+      m4t7x: { poly: [[-17.7, 55.9], [-0.7, 60.3], [3.8, 39.8], [-16.2, 39.8]], cr: 1.6, off: [-7.1, 48.0], p: [[60, 1.4], [8.2, 1.4, 1], [8.1, 0.9, 1], [7.7, 0.95, 3], [7.5, 2.4, 1], [6.4, 2.6, 1], [6.2, 6, 1, 0.8], [5, 6.1, 1], [4.8, 10], [0, 10]], e: [[0.02, 0, 60, 0.035, [0.9, 0.95, 1.0], 0.97], [1.3, 20, 7.6, 0.045, [0.30, 0.95, 0.66], 0.93], [4, -16, 6.2, 0.07, [0.35, 1.0, 0.72], 0.9], [7, 11, 4.9, 0.06, [0.7, 0.8, 1.0], 0.88]] },
+      m4wide: { r: 8.5, m: { 4: 0x3b3c3e }, p: [[8.5, 0.01, 4], [8.0, 0.05, 4], [6.2, 0.8, 4], [6.05, 0.9], [5.7, 2.6], [3.6, 2.7, 1], [3.5, 1.9, 2], [3.05, 2.0, 2], [2.95, 2.7], [2.3, 3.0, 1], [2.1, 5], [0, 5]], e: [[1.3, 0, 5.9, 0.03, [0.9, 0.95, 1.0], 0.97], [2.1, 5, 3.0, 0.09, [0.45, 1.0, 0.78], 0.88], [3.6, -4, 2.2, 0.08, [0.8, 0.9, 1.0], 0.85]] },
+      m4lrf: { poly: [[-21.25, 36.65], [1.65, 36.65], [1.65, 26.95], [-21.25, 26.95]], cr: 0.9, off: [-9.8, 31.8], p: [[60, 2], [0, 2]], e: [[0.02, 0, 60, 0.42, [0.96, 1.0, 0.99], 0.25]] },
+      m4nir: { r: 6.05, p: [[6.05, 0], [5.95, 1.5, 1], [0, 1.6, 1]], e: [[0.02, 0, 7, 0.42, [0.96, 1.0, 0.99], 0.4]] },
+      // Avata 2: flat rim, thin bright ring, big green-coated front window, wide-angle lens deep inside
+      avcam: { r: 7.75, p: [[7.75, 0.01, 2], [7.4, 0.15, 2], [7.3, 0.7], [7.0, 2.4, 1], [5.6, 3.4, 1], [5.4, 4.4], [4.0, 4.6, 1], [3.8, 5.4, 1], [3.0, 5.5, 3], [2.8, 6.4], [1.9, 6.5, 1], [1.7, 9], [0, 9]], e: [[0.3, 48, 7.35, 0.05, [0.46, 1.0, 0.68], 0.95], [2.8, 8, 5.3, 0.05, [0.50, 1.0, 0.74], 0.93], [5.2, 4.5, 2.9, 0.09, [0.40, 1.0, 0.72], 0.9], [6.6, -4, 1.9, 0.10, [0.6, 1.0, 0.8], 0.85]] },
+      m30lrf: { poly: [[-14.5, 10.5], [14.5, 10.5], [14.5, -10.5], [-14.5, -10.5]], cr: 2.2, p: [[60, 2], [0, 2]], e: [[0.02, 0, 60, 0.40, [0.96, 0.98, 1.0], 0.25]] },
+      // FlyCart 100: small wide-angle camera under the nose, looking 45 degrees down
+      fccam: { r: 6.3, p: [[6.3, 0], [6.0, 0.5], [5.4, 0.6, 1], [5.2, 1.3], [4.2, 1.6, 1], [4.0, 2.6], [2.7, 2.8, 3], [2.5, 3.4], [1.9, 3.5, 1], [1.7, 6], [0, 6]], e: [[0.2, 15, 5.9, 0.045, [0.62, 0.88, 1.0], 0.95], [1.8, 5.5, 4.0, 0.07, [0.5, 1.0, 0.8], 0.9], [3.6, -4, 2.4, 0.09, [0.85, 0.8, 1.0], 0.85]] },
+      // Mavic 3T (sizes from the straight-on flight photo, 0.059 mm / px)
+      m3ir: { r: 3.42, p: [[3.42, 0], [3.35, 0.5], [0, 0.5]], e: [[0.12, 11, 3.35, 0.46, [0.90, 0.93, 1.0], 0.05]] },
+      m3wide: { r: 2.36, p: [[2.36, 0], [2.2, 0.5], [1.65, 0.6, 1], [1.6, 0.9], [1.2, 1.0, 3], [1.05, 1.5], [0.8, 1.6, 1], [0.7, 3], [0, 3]], e: [[0.08, 11, 2.3, 0.045, [0.70, 0.86, 1.0], 0.95], [0.9, 2.4, 1.6, 0.08, [0.45, 1.0, 0.78], 0.9], [1.7, -2.4, 1.0, 0.09, [0.9, 0.7, 1.0], 0.85]] },
+      m3zoom: { poly: [[-4.75, 2.92], [4.75, 2.92], [4.75, -2.92], [-4.75, -2.92]], cr: 0.6, off: [0.15, -0.15], p: [[60, 0.9], [2.75, 0.9, 1], [2.7, 0.5, 1], [2.45, 0.55, 3], [2.35, 1.4, 1], [1.8, 1.6, 3], [1.7, 3], [1.2, 3.1, 1], [1.1, 5], [0, 5]], e: [[0.02, 0, 60, 0.04, [0.88, 0.94, 1.0], 0.97], [0.8, 8, 2.4, 0.07, [0.55, 0.78, 1.0], 0.92], [2.0, -6, 1.8, 0.07, [0.9, 0.6, 1.0], 0.9], [3.3, 4, 1.2, 0.07, [0.5, 1.0, 0.8], 0.88]] }
+    };
+    // Where each camera's lenses sit. A frame is: O = origin on the camera face, R / U / N = image right, up and outward (GLB units), k = GLB units per mm; lens entries are [key, u, v, w(, scale)].
+    const LENSF = {
+      h20t: { host: 'h20_box', t: [-0.0316, -1.4744, -0.7748], n: [0, -0.0962, -0.9954], mm: 84.07,
+        put: [['h20zoom', -20.2, -9.2, 5.0], ['h20ir', 19, -13.8, -9.2], ['h20wide', -6.4, 21, 1.2], ['h20lrf', 0, 0, 4.9], ['screw', -38.6, 24.3, 1.1, 2.1], ['screw', -38.6, -28.8, 1.1, 2.1], ['screw', 34.4, -31, 1.1, 2.1], ['screw', 33.7, 21.2, 1.6, 2.1], ['screw', 33.7, 9.6, 1.6, 2.1]] },
+      m30t: { host: 'm30_box', t: [0, 0, 0], n: [0, 0, -1], mm: 1000,
+        put: [['m30zoom', -8.85, 72.87, 130.42], ['m30ir', 19.847, 71.387, 125.1], ['m30wide', 21.7, 99.784, 126.2], ['m30lrf', -5.91, 99.756, 127.12], ['screw', -25.5, 111.6, 119.4, 2.35], ['screw', 32.1, 111.6, 119.4, 2.35], ['screw', -25.5, 58.7, 119.4, 2.35], ['screw', 32.1, 58.6, 119.4, 2.35]], hide: /^mlrf$/,
+        ring: [[-8.85, 72.87, 'gimbal', [[12.7, 130.3], [12.8, 130.72], [13.0, 130.86], [13.75, 130.86], [14.0, 130.72], [14.4, 130.25]]], [19.847, 71.387, 'gimbal', [[9.6, 125.05], [9.72, 127.35], [10.45, 127.79], [11, 127.79]]], [21.7, 99.784, 'gimbal', [[5.72, 126.15], [5.84, 127.6], [6.65, 128.4], [7.1, 128.4]]]].concat([[-25.5, 111.6], [32.1, 111.6], [-25.5, 58.7], [32.1, 58.6]].map(c => [c[0], c[1], 'gimbal', [[2.3, 118], [2.32, 124.5], [2.5, 124.75], [3.1, 124.75], [3.3, 124.5], [3.35, 114]]])) },
+      m4t: { t: [0, 0, 0], n: [0, 0, -1], mm: 1000, hide: /^P_(nir|lensG)$/,
+        put: [['m4ir', -12.8, 71.15, 141.1], ['m4t3x', 0, 0, 137.98], ['m4t7x', 0, 0, 143.68], ['m4wide', 16.33, 50, 147.57], ['m4lrf', 0, 0, 137.98], ['m4nir', 16.4, 31.81, 135.52]],
+        ring: [[16.33, 50, 'gimbal', [[7.8, 147.5], [7.6, 148.8], [8.5, 149.62], [9.0, 149.74], [9.9, 149.74], [10.2, 149.55], [10.7, 147.6]]]] },
+      avata: { t: [0, 0, 0], n: [0, 0, -1], mm: 1000, cut: [[/^cam$/, -1.57, 43.08, 8.5, 82, 95]], put: [['avcam', -1.57, 43.08, 88.0]],
+        ring: [[-1.57, 43.08, 'cam', [[7.5, 87.8], [7.58, 88.2], [7.8, 88.28], [9.7, 88.36], [10.1, 88.6], [10.4, 88.76], [11.0, 88.76], [11.35, 88.5], [11.55, 87]]]] },
+      fc100: { t: [0, -0.09456, -0.28220], n: [0, -0.7071, -0.7071], mm: 1000, cut: [[/^fcblack$/, 0, 0, 6.6, -2.5, 4]], put: [['fccam', 0, 0, 0.1]],
+        ring: [[0, 0, 'fcblack', [[6.1, 0.05], [6.2, 0.3], [6.5, 0.25], [6.8, -0.6], [8.0, -0.65], [8.5, -1.0], [9.2, -2.45], [9.8, -3.2], [10.6, -3.85], [11.6, -4.2], [12, -4.5]]]] }
+    };
+    function lensFrame(F) { const N = new THREE.Vector3(...F.n).normalize(), U = new THREE.Vector3(0, 1, 0); U.addScaledVector(N, -U.dot(N)).normalize(); return new THREE.Matrix4().makeBasis(U.clone().cross(N), U, N).scale(new THREE.Vector3(1 / F.mm, 1 / F.mm, 1 / F.mm)).setPosition(...F.t); }
+    // hang the lenses of camera `key` on its CAD model; call it on the model at rest (before pitch / yaw are applied)
+    function putCam(root, key) {
+      const F = LENSF[key], host = F && (F.host ? root.getObjectByName(F.host) : root); if (!host) return null;
+      root.updateMatrixWorld(true); const inv = lensFrame(F).multiplyMatrices(lensFrame(F).invert(), new THREE.Matrix4().copy(root.matrixWorld).invert()), mats = {};
+      root.traverse(o => { if (!o.isMesh || o.userData.m4lens) return; const mn = o.material.name || ''; mats[mn] = mats[mn] || o.material;
+        if (F.hide && (F.hide.test(o.name) || F.hide.test(mn))) o.visible = false;
+        (F.cut || []).forEach(([re, u, v, r, w0, w1]) => { if (!re.test(mn) || !o.geometry.index) return;   // drop the CAD's own solid glass where a lens with depth goes
+          const A = o.geometry.attributes.position, q = A.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[A.array.constructor.name] || 1) : 1, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), P = new Uint8Array(A.count), t = new THREE.Vector3(), I = o.geometry.index, keep = [];
+          for (let i = 0; i < A.count; i++) { t.set(A.getX(i) * q, A.getY(i) * q, A.getZ(i) * q).applyMatrix4(M); P[i] = Math.hypot(t.x - u, t.y - v) < r && t.z > w0 && t.z < w1 ? 1 : 0; }
+          for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); if (!(P[a] && P[b] && P[c])) keep.push(a, b, c); }
+          if (keep.length < I.count) { o.geometry = o.geometry.clone(); o.geometry.setIndex(keep); } }); });
+      const g = new THREE.Group(), m = lensFrame(F); for (let o = host; o && o !== root; o = o.parent) { o.updateMatrix(); m.premultiply(o.matrix.clone().invert()); }
+      m.decompose(g.position, g.quaternion, g.scale); g.name = 'lenses'; g.userData.m4lens = 1;
+      F.put.forEach(([k, u, v, w, s, d]) => putLens(g, k, LENSD[k], [u, v, w], d || [0, 0, 1], [0, 1, 0], s || 1));
+      const flat = (geo, mt, a) => { const me = new THREE.Mesh(geo, mt); me.position.set(a[0], a[1], a[2]); me.userData.m4lens = 1; g.add(me); return me; };
+      (F.ring || []).forEach(([u, v, mn, pr]) => { const me = flat(new THREE.LatheGeometry(pr.map(a => new THREE.Vector2(a[0], a[1])), 72), mats[mn], [u, v, 0]); me.rotation.x = Math.PI / 2; });   // smooth rim over a faceted CAD one
+      if (F.dot) flat(new THREE.CircleGeometry(F.dot[3], 20), new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc01818).convertSRGBToLinear(), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), F.dot);
+      if (F.text) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 64; x.font = '600 50px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#8a8d91'; x.fillText(F.text[0], 128, 34); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        flat(new THREE.PlaneGeometry(F.text[4] * 1.5, F.text[4] * 1.5 / 4), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), F.text.slice(1)).rotation.z = -Math.PI / 2; }
+      host.add(g); return g;
     }
     function m3tFace(body) {   // Mavic 3T camera head (Guy's photos, Dec 2026). The CAD is the Mavic 3E (tele over a big 4/3 wide, a taller box): its camera box is cut out
       // and a 3T box is built in its place between the 3E yoke motors. Real 3T, from the front: zoom window (raised frame) top-centre-right, small round wide lens against
@@ -7184,28 +7350,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const blk = new THREE.MeshStandardMaterial({ color: srgb(0x121315), roughness: 0.66, side: THREE.DoubleSide }), blk2 = new THREE.MeshStandardMaterial({ color: srgb(0x141517), roughness: 0.42, side: THREE.DoubleSide }),
         gry = new THREE.MeshStandardMaterial({ color: srgb(0x9a9ea4), roughness: 0.28, metalness: 0.4, side: THREE.DoubleSide });
       const lathe = (pts, mat, cx, cy, zo = 0) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * k, y * mm)), 64), mat); m.rotation.x = Math.PI / 2; m.position.set(X(cx), Y(cy), zp + zo); F.add(m); return m; };
-      const glassTex = (kind) => { const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), h = N / 2;
-        const circ = (rr, f) => { g.beginPath(); g.arc(h, h, rr * h, 0, Math.PI * 2); g.fillStyle = f; g.fill(); };
-        if (kind === 'ir') {   // germanium (photos): near-black, mirror-like; the scene shows through the sky reflection added below
-          circ(1, '#0a0b0c'); const gr = g.createRadialGradient(h * 0.9, h * 0.85, 4, h, h, h * 0.95); gr.addColorStop(0, '#2a2d31'); gr.addColorStop(0.6, '#15171a'); gr.addColorStop(1, '#0b0c0e'); circ(0.94, gr);
-          g.strokeStyle = 'rgba(0,0,0,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(h, h, 0.94 * h, 0, Math.PI * 2); g.stroke();
-          g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(h * 0.7, h * 0.62, h * 0.2, h * 0.09, -0.6, 0, Math.PI * 2); g.fill(); }
-        else {   // wide (photos): dark glass with a faint coating tint, small inner element, one small white highlight
-          circ(1, '#060708'); const gr = g.createRadialGradient(h * 0.85, h * 0.8, 2, h, h, h); gr.addColorStop(0, '#1c2530'); gr.addColorStop(0.55, '#0b0f14'); gr.addColorStop(1, '#040506'); circ(0.96, gr);
-          g.lineWidth = h * 0.04; [['rgba(70,200,150,0.28)', 0.66, 3.6, 4.6], ['rgba(170,90,210,0.24)', 0.74, 0.4, 1.5]].forEach(([col, rr, a0, a1]) => { g.strokeStyle = col; g.beginPath(); g.arc(h, h, rr * h, a0, a1); g.stroke(); });
-          circ(0.4, '#07090c'); g.strokeStyle = 'rgba(110,118,128,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(h, h, 0.4 * h, 0, Math.PI * 2); g.stroke();
-          g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(h * 0.66, h * 0.6, h * 0.11, h * 0.06, -0.6, 0, Math.PI * 2); g.fill(); }
-        const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
-      const lens = (kind, r, cx, cy, z, zo = 0) => { const mat = new THREE.MeshStandardMaterial({ map: glassTex(kind), roughness: kind === 'ir' ? 0.06 : 0.06, metalness: kind === 'ir' ? 0.5 : 0 }); if (typeof skyRefl === 'function') skyRefl(mat, 0.06, 0.9, 'm4lens');   // same F0 as every 'm4lens' material: they share one compiled program
-        const d = new THREE.Mesh(new THREE.CircleGeometry(r * k, 56), mat); d.position.set(X(cx), Y(cy), zp + zo + z * mm); d.userData.m4lens = 1; F.add(d); };
       // thermal (photo: boss Ø ≈ 0.53 × face width): broad raised boss → barrel rim → five ribs stepping down → germanium window
       const th = [[167, -1.7], [164, -0.05], [160, 0.7], [152, 1.15], [140, 1.25], [137, 1.9], [131, 2.35], [124, 2.4], [119, 2.0], [117, 1.4]];
       for (let i = 0; i < 5; i++) { const r = 113 - i * 10.5, z = 1.15 - i * 0.48; th.push([r, z], [r - 2.5, z + 0.22], [r - 5, z - 0.12]); }
-      th.push([60, -1.35], [57, -1.45]); lathe(th.reverse(), blk, TC[0], TC[1], 0.6 * mm); lens('ir', 57, TC[0], TC[1], -1.42, 0.6 * mm);   // boss 0.6 mm prouder: the germanium sits just in front of the face
+      th.push([60, -1.35], [57, -1.45]); lathe(th.reverse(), blk, TC[0], TC[1], 0.6 * mm); putLens(F, 'm3ir', LENSD.m3ir, [X(TC[0]), Y(TC[1]), zp - 0.82 * mm], [0, 0, 1], [0, 1, 0], mm);   // boss 0.6 mm prouder: the germanium sits just in front of the face
       // wide (Ø ≈ 0.31 × width, touching the left edge): tall cylinder, black front rim, recessed light-grey ring, lens
       lathe([[64, 2.4], [70, 3.15], [74, 3.35], [88, 3.35], [93, 3.0], [95, 2.2], [96, 0], [97, -1.1]].reverse(), blk, WC[0], WC[1]);
       lathe([[47, 1.8], [52, 2.0], [58, 2.3], [64, 2.4]], blk2, WC[0], WC[1]);   // photo: dark inner wall, then a thin light ring round a small glass
-      lathe([[39, 1.55], [41, 1.6], [44, 1.7], [47, 1.8]], gry, WC[0], WC[1]); lens('glass', 39.5, WC[0], WC[1], 1.53);
+      lathe([[39, 1.55], [41, 1.6], [44, 1.7], [47, 1.8]], gry, WC[0], WC[1]); putLens(F, 'm3wide', LENSD.m3wide, [X(WC[0]), Y(WC[1]), zp + 1.53 * mm], [0, 0, 1], [0, 1, 0], mm);
       // zoom: raised rounded frame around a recessed glass window with the lens barrel behind it
       /* M3TZWIN1: zoom window edges as in the photos: the opening (ZI, corners r 1 mm) is a well 3 mm deep in the face, edged by a body-coloured lip 1.2 mm wide
          with a rounded top 0.65 mm proud that rolls down into the well (was a black frame standing 1.9 mm off the face) */
@@ -7229,16 +7381,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < NW; i++) { wp.push(X(ZO[0]) + A[i][0], Y(ZO[1]) + A[i][1], 0.1 * mm, X(ZG[0]) + B[i][0], Y(ZG[1]) + B[i][1], -WD * mm); const a0 = 2 * i, a1 = 2 * ((i + 1) % NW); wi.push(a0, a1, a0 + 1, a1, a1 + 1, a0 + 1); }
       const wellG = new THREE.BufferGeometry(); wellG.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wellG.setIndex(wi); wellG.computeVertexNormals();
       const well = new THREE.Mesh(wellG, new THREE.MeshStandardMaterial({ color: srgb(0x070809), roughness: 0.95, envMapIntensity: 0.25, side: THREE.DoubleSide })); F.add(well);   // matte black inner walls (in shade in the photos)
-      const zc = document.createElement('canvas'); zc.width = 256; zc.height = 146; const z = zc.getContext('2d');
-      let gr = z.createLinearGradient(0, 0, 0, 146); gr.addColorStop(0, '#15191e'); gr.addColorStop(1, '#040506'); z.fillStyle = gr; z.fillRect(0, 0, 256, 146);   // photos: dark glass, the zoom optics faintly behind it
-      gr = z.createRadialGradient(132, 80, 3, 132, 80, 64); gr.addColorStop(0, '#26364a'); gr.addColorStop(0.3, '#121b26'); gr.addColorStop(0.8, '#080b0f'); gr.addColorStop(1, '#0d0f12'); z.fillStyle = gr; z.beginPath(); z.arc(132, 80, 64, 0, Math.PI * 2); z.fill();
-      z.strokeStyle = 'rgba(95,105,118,0.35)'; z.lineWidth = 4; z.beginPath(); z.arc(132, 80, 64, 0, Math.PI * 2); z.stroke(); z.strokeStyle = 'rgba(80,90,105,0.22)'; z.lineWidth = 2; z.beginPath(); z.arc(132, 80, 42, 0, Math.PI * 2); z.stroke();
-      z.strokeStyle = 'rgba(150,90,200,0.22)'; z.lineWidth = 3; z.beginPath(); z.arc(132, 80, 52, 3.7, 4.5); z.stroke();
-      z.fillStyle = 'rgba(255,255,255,0.06)'; z.fillRect(0, 0, 256, 10); z.fillStyle = 'rgba(255,255,255,0.22)'; z.beginPath(); z.ellipse(110, 56, 16, 5, -0.35, 0, Math.PI * 2); z.fill();
-      const zt = new THREE.CanvasTexture(zc); zt.encoding = THREE.sRGBEncoding; const zm = new THREE.MeshStandardMaterial({ map: zt, roughness: 0.05 }); if (typeof skyRefl === 'function') skyRefl(zm, 0.06, 0.9, 'm4lens');
-      const zgG = new THREE.ShapeGeometry(rrP(new THREE.Shape(), ZG[0], ZG[1], ZG[2], ZG[3], pxm(0.6)), 8), zu = zgG.attributes.uv, zq = zgG.attributes.position;
-      for (let i = 0; i < zu.count; i++) zu.setXY(i, (zq.getX(i) - X(ZG[0])) / (2 * ZG[2] * k) + 0.5, (zq.getY(i) - Y(ZG[1])) / (2 * ZG[3] * ky) + 0.5);
-      const zg = new THREE.Mesh(zgG, zm); zg.position.z = (-WD + 0.02) * mm;   /* M3TZWIN1: glass at the bottom of the well */ zg.userData.m4lens = 1; F.add(zg);   // 1 mm behind the frame lip: from below the frame no longer hides the glass
+      putLens(F, 'm3zoom', LENSD.m3zoom, [X(ZG[0]), Y(ZG[1]), (-WD + 0.02) * mm], [0, 0, 1], [0, 1, 0], mm);   /* M3TZWIN1 + LENSKIT1: glass at the bottom of the well */
       // cooling fins under the box (16 ribs across the middle of the bottom edge) and the black warning sticker on top
       const fin = new THREE.BoxGeometry(0.75 * mm, 1.7 * mm, 4.2 * mm);
       for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(fin, blk); f.position.set(X(PL + (0.2 + 0.6 * i / 15) * (PR - PL)), BB - 0.2 * mm, -zC - 2.5 * mm); F.add(f); }   // under the box, behind the bottom chamfer
