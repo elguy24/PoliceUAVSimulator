@@ -4090,9 +4090,10 @@
     }
     function setThermal() {}
     const thQuadMat = new THREE.ShaderMaterial({
-      uniforms: { tHeat: { value: thRT.texture }, tLut: { value: LUTS.whitehot }, uLo: { value: 0.3 }, uHi: { value: 0.5 }, uRes: { value: new THREE.Vector2(640, 512) }, uTime: { value: 0 }, uIso: { value: 0 }, uIsoLo: { value: 0.43 }, uIsoHi: { value: 0.5 } },
+      uniforms: { tHeat: { value: thRT.texture }, tLut: { value: LUTS.whitehot }, uLo: { value: 0.3 }, uHi: { value: 0.5 }, uRes: { value: new THREE.Vector2(640, 512) }, uTime: { value: 0 }, uIso: { value: 0 }, uIsoLo: { value: 0.43 }, uIsoHi: { value: 0.5 }, tVis: { value: null }, uFus: { value: 0 }, uVpx: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tHeat; uniform sampler2D tLut; uniform float uLo, uHi, uTime, uIso, uIsoLo, uIsoHi; uniform vec2 uRes; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tVis; uniform float uFus; uniform vec2 uVpx; float vl(vec2 u) { return dot(texture2D(tVis, u).rgb, vec3(0.299, 0.587, 0.114)); }
+        uniform sampler2D tHeat; uniform sampler2D tLut; uniform float uLo, uHi, uTime, uIso, uIsoLo, uIsoHi; uniform vec2 uRes; varying vec2 vUv;
         float rn(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
         void main() {
           vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) / uRes;
@@ -4102,6 +4103,7 @@
           vec3 c = texture2D(tLut, vec2(v, 0.5)).rgb;
           if (uIso > 0.5) { c = vec3(v * 0.85); if (h >= uIsoLo && h <= uIsoHi) c = mix(vec3(1.0, 0.12, 0.0), vec3(1.0, 0.95, 0.25), (h - uIsoLo) / max(0.001, uIsoHi - uIsoLo)); }
           c *= 1.0 - 0.16 * smoothstep(0.45, 0.95, length(vUv - 0.5) * 1.35);
+          if (uFus > 0.5) { vec2 o = uVpx * 3.0; float l = vl(vUv), b = (vl(vUv + vec2(o.x, 0.0)) + vl(vUv - vec2(o.x, 0.0)) + vl(vUv + vec2(0.0, o.y)) + vl(vUv - vec2(0.0, o.y)) + vl(vUv + o) + vl(vUv - o) + vl(vUv + vec2(o.x, -o.y)) + vl(vUv + vec2(-o.x, o.y))) * 0.125; c = clamp(mix(c, texture2D(tVis, vUv).rgb, 0.35) + (l - b) * 0.8, 0.0, 1.0); }   /* fusion: heat colours over the visible picture, its edges kept sharp */
           gl_FragColor = vec4(c, 1.0);
         }`, depthTest: false, depthWrite: false, toneMapped: false });
     const thQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), thQuadMat); thQuad.frustumCulled = false;
@@ -4122,7 +4124,7 @@
     function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
     function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3'); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
-      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1)));   // IR digital zoom crops the 640/1280 px sensor
+      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
       if (thRT.width !== tw || thRT.height !== rh) thRT.setSize(tw, rh);
       thQuadMat.uniforms.uRes.value.set(tw, rh);
@@ -4147,7 +4149,7 @@
     function updateThermalAGC(dt) {
       TH.readT -= dt; TH.freeze -= dt;
       if (TH.tLo !== null) { const k = Math.min(1, dt * 2.5); TH.lo += (TH.tLo - TH.lo) * k; TH.hi += (TH.tHi - TH.hi) * k; }
-      const live = !state.inHub && state.lens === 'thermal' && (state.view === 'gimbal' || gfx.pip);
+      const live = !state.inHub && (state.lens === 'thermal' || M5F.fus && m5FusMode()) && (state.view === 'gimbal' || gfx.pip);
       if (live && TH.ffcAuto) { TH.ffcT -= dt; if (TH.ffcT <= 0) { TH.ffcT = 60 + Math.random() * 60; TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } }
     }
     function drawThBar() {
@@ -5491,6 +5493,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function mx4Cancel(msg) { if (state.auto === 'flyto' || state.auto === 'poi') state.auto = null; MX4.fly = null; MX4.poi = null; if (msg) showToast(msg); }
     // ---- toolbar actions ----
     function mx4Act(a) {
+      if (m5Act(a)) return;
       const spec = DRONE_SPECS[state.droneId], air = state.phase === 'air' && state.agl > 0.5;
       if (a === 'ai') { MX4.ai = !MX4.ai; MX4.aiSeen.clear(); showToast(MX4.ai ? 'זיהוי AI פעיל: אנשים · רכבים · כלי שיט · לחיצה על ריבוע = Smart Track' : 'זיהוי AI כבוי'); }
       else if (a === 'sbs') {   // Pilot 2 side-by-side: IR on the left, the visible camera at the same framing on the right
@@ -5563,6 +5566,196 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } else if (t === 'look') { MX4.look = { x: P.x, y: P.y, z: P.z }; showToast('Look At: נעול על הנקודה'); }
       djiBeep([[1175, 0.06, 0], [1568, 0.08, 90]]); mx4Ui();
     }, true);
+    // ==================== M5TFN1: Matrice 5T camera / flight functions (user manual v1.0 + enterprise.dji.com/matrice-5t/faq) ====================
+    // Fusion PIP: thermal window inside the visible view, the two views merge by themselves once the zoom passes the thermal camera's 32x; Overlay: merged from 2x visible zoom.
+    // Link Zoom keeps the zoom and thermal cameras at the same framing. Vision Assist follows the flight direction, arrows look elsewhere for a moment, a long press locks.
+    // Terrain Follow holds a set height above ground; the throttle changes it only while pushed. PinPoint marks the point in the middle of the picture.
+    // Not published by DJI (estimates): size of the PIP window, how strongly Overlay blends, how long an arrow stays before Vision Assist goes back, height limits of manual Terrain Follow.
+    const M5F = { fus: 0, link: false, va: { on: false, big: false, dir: 'f', tmp: 0, lock: null, rt: null, n: 0, cam: null, scene: null, qc: null, mat: null, el: null }, tf: { on: false, h: 50, act: false, g: 0, tr: null, ui: 0 }, pins: [], sel: -1, seq: 0, tex: null, w: 0, h: 0, v2: new THREE.Vector2(), sz: new THREE.Vector2(), err: {} };
+    const M5_PIPK = 0.45, M5_TF = [10, 200];
+    const m5On = () => !state.inHub && !!(DRONE_SPECS[state.droneId] || {}).m5f;
+    const m5Tan = f => Math.tan(THREE.MathUtils.degToRad(f) / 2), m5Fov = t => THREE.MathUtils.radToDeg(2 * Math.atan(t));
+    const m5Near = (L, v) => { let b = 0; L.forEach((z, i) => { if (Math.abs(Math.log(z / v)) < Math.abs(Math.log(L[b] / v))) b = i; }); return b; };
+    function m5Match(to, fov) {   // Link Zoom: bring the other camera to the zoom step closest to this field of view
+      const s = DRONE_SPECS[state.droneId];
+      if (to === 'thermal') state.irZoomIdx = m5Near(s.irZoom, m5Tan(irV(s.irDfov)) / m5Tan(fov)); else if (to === 'zoom') state.zoomIdx = Math.max(1, m5Near(s.zoomLevels, m5Tan(d2v(s.wideDfov)) / m5Tan(fov)));
+    }
+    function m5FusMode() {   // what is on the screen now: null / 'pip' / 'over'
+      if (!M5F.fus || !m5On() || state.view !== 'gimbal' || state.lens === 'thermal' || state.dropCam) return null;
+      const s = DRONE_SPECS[state.droneId];
+      if (M5F.fus === 1) return m5Tan(irV(s.irDfov)) / (m5Tan(gimbalCam.fov) * M5_PIPK) > s.irZoom[s.irZoom.length - 1] ? 'over' : 'pip';
+      return curZoom() >= 2 ? 'over' : null;
+    }
+    function m5Fusion(W, H) {   // called after the visible picture is on the screen
+      const m = m5FusMode(); if (!m) return;
+      const s = DRONE_SPECS[state.droneId], f0 = gimbalCam.fov, a0 = gimbalCam.aspect, U = thQuadMat.uniforms, zm = s.irZoom[s.irZoom.length - 1], irz = f => THREE.MathUtils.clamp(m5Tan(irV(s.irDfov)) / m5Tan(f), 1, zm);
+      if (m === 'pip') {
+        const w = Math.round(W * M5_PIPK), h = Math.round(H * M5_PIPK), f = m5Fov(m5Tan(f0) * M5_PIPK);
+        gimbalCam.fov = f; gimbalCam.updateProjectionMatrix(); TH.fz = irz(f);
+        const ac = renderer.autoClear; renderer.setScissorTest(true); renderer.setScissor((W - w) >> 1, (H - h) >> 1, w, h);
+        try { renderThermal(gimbalCam, (W - w) >> 1, (H - h) >> 1, w, h); } finally { TH.fz = 0; renderer.autoClear = ac; renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); gimbalCam.fov = f0; gimbalCam.aspect = a0; gimbalCam.updateProjectionMatrix(); }
+      } else {
+        renderer.getDrawingBufferSize(M5F.sz); const w = M5F.sz.x | 0, h = M5F.sz.y | 0;
+        if (!M5F.tex || M5F.w !== w || M5F.h !== h) { if (M5F.tex) M5F.tex.dispose(); M5F.tex = new THREE.DataTexture(null, w, h, THREE.RGBFormat); M5F.tex.minFilter = M5F.tex.magFilter = THREE.LinearFilter; M5F.tex.generateMipmaps = false; M5F.w = w; M5F.h = h; }
+        renderer.setRenderTarget(null); renderer.copyFramebufferToTexture(M5F.v2.set(0, 0), M5F.tex);
+        U.tVis.value = M5F.tex; U.uVpx.value.set(1 / w, 1 / h); U.uFus.value = 1; TH.fz = irz(f0);
+        try { renderThermal(gimbalCam, 0, 0, W, H); } finally { TH.fz = 0; U.uFus.value = 0; renderer.setViewport(0, 0, W, H); }
+      }
+    }
+    // ---- Vision Assist ----
+    function m5VaEl() {
+      const V = M5F.va; if (V.el) return V.el;
+      const d = document.createElement('div'); d.id = 'm5-va'; d.className = 'pe hidden';
+      d.innerHTML = '<span class="lb"></span><b data-v="f" style="left:50%;top:2px;margin-left:-14px">⌃</b><b data-v="b" style="left:50%;bottom:2px;margin-left:-14px">⌄</b><b data-v="l" style="left:2px;top:50%;margin-top:-14px">‹</b><b data-v="r" style="right:2px;top:50%;margin-top:-14px">›</b>';
+      document.getElementById('p2').appendChild(d); V.el = d;
+      let t = 0, held = false;
+      d.querySelectorAll('[data-v]').forEach(b => {
+        b.addEventListener('pointerdown', e => { e.stopPropagation(); held = false; clearTimeout(t); t = setTimeout(() => { held = true; V.lock = b.dataset.v; V.dir = V.lock; V.tmp = 0; showToast('Vision Assist: הכיוון נעול'); }, 550); });
+        b.addEventListener('pointerup', e => { e.stopPropagation(); clearTimeout(t); if (held) return; V.lock = null; V.dir = b.dataset.v; V.tmp = 3; });
+        b.addEventListener('pointerleave', () => clearTimeout(t)); b.addEventListener('click', e => e.stopPropagation());
+      });
+      d.addEventListener('click', e => { e.stopPropagation(); V.big = !V.big; });
+      return d;
+    }
+    function m5VisionAssist(W, H) {
+      const V = M5F.va, ok = V.on && m5On() && (state.view === 'gimbal' || state.view === 'fpv') && state.phase === 'air' && !state.linkVid && !state.emg.video && !document.body.classList.contains('hud-min') && !state.dropCam, el = V.el || (V.on ? m5VaEl() : null);
+      if (!el) return; el.classList.toggle('hidden', !ok); if (V.bb !== (ok && V.big)) document.body.classList.toggle('m5vb', V.bb = ok && V.big); if (!ok) return;
+      let x, y, w, h;
+      if (V.big) { x = 0; y = 0; w = W; h = H; }
+      else {
+        const vr = document.getElementById('p2-views').getBoundingClientRect(), lr = document.getElementById('p2-lenstabs').getBoundingClientRect(), t0 = vr.height ? vr.bottom + 8 : 80, b0 = lr.height ? lr.top - 8 : H - 220;
+        w = Math.min(300, Math.max(160, W * 0.2)); h = Math.min(w * 0.5625 | 0, b0 - t0); if (h < 60) { el.classList.add('hidden'); return; }
+        w = Math.round(h / 0.5625); x = Math.round(vr.height ? vr.left : 70); y = Math.round(b0 - h);
+      }
+      const k = [x, y, w, h].join(); if (V.k !== k) { V.k = k; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; el.classList.toggle('big', V.big); }
+      const yaw = euler.setFromQuaternion(craft.quat, 'YXZ').y, vf = -craft.vel.x * Math.sin(yaw) - craft.vel.z * Math.cos(yaw), vr = craft.vel.x * Math.cos(yaw) - craft.vel.z * Math.sin(yaw);
+      if (!V.lock && V.tmp <= 0 && Math.hypot(vf, vr) > 0.6) V.dir = Math.abs(vf) >= Math.abs(vr) * (V.dir === 'l' || V.dir === 'r' ? 1.2 : 0.83) ? (vf >= 0 ? 'f' : 'b') : (vr >= 0 ? 'r' : 'l');
+      const a = { f: 0, l: Math.PI / 2, b: Math.PI, r: -Math.PI / 2 }[V.dir];
+      if (!V.cam) { V.cam = new THREE.PerspectiveCamera(59, 16 / 9, 0.2, 1500); V.scene = new THREE.Scene(); V.qc = new THREE.Camera(); V.mat = PIPS.mat.clone(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), V.mat); q.frustumCulled = false; V.scene.add(q); }
+      const rw = V.big ? 960 : 480, rh = Math.round(rw * h / w);
+      if (!V.rt || V.rt.width !== rw || V.rt.height !== rh) { if (V.rt) V.rt.dispose(); V.rt = new THREE.WebGLRenderTarget(rw, rh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); V.rt.texture.encoding = renderer.outputEncoding; V.rt.texture.isRenderTargetTexture = true; V.n = 0; }
+      if (V.n++ % 3 === 0) {   // the vision sensors' stream is slower and softer than the main camera
+        V.cam.aspect = w / h; V.cam.fov = m5Fov(h / w); V.cam.updateProjectionMatrix();   // 90 deg horizontally
+        V.cam.position.copy(craft.pos); V.cam.quaternion.copy(craft.quat).multiply(tq.setFromAxisAngle(_v3.set(0, 1, 0), a)); V.cam.updateMatrixWorld();
+        const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false; droneParts(true);
+        try { renderer.setRenderTarget(V.rt); renderer.clear(); renderer.render(scene, V.cam); } finally { renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = au; decoGroup.visible = dg; droneParts(false); }
+      }
+      V.mat.uniforms.t.value = V.rt.texture; const ac = renderer.autoClear; renderer.autoClear = false; renderer.setViewport(x, H - y - h, w, h); renderer.render(V.scene, V.qc); renderer.autoClear = ac; renderer.setViewport(0, 0, W, H);
+      const lb = el.firstChild, t = 'Vision Assist · ' + { f: 'Front', b: 'Rear', l: 'Left', r: 'Right' }[V.dir] + (V.lock ? ' 🔒' : ''); if (lb.textContent !== t) lb.textContent = t;
+      el.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === V.dir));
+    }
+    // ---- Terrain Follow ----
+    function m5TfBlock() { return mx4Dark() ? 'תאורה חלשה' : ['rain', 'storm', 'fog', 'snow', 'dust'].includes(state.weather) ? 'מזג אוויר' : null; }   // manual: the vision system cannot follow in low light, rain, snow or fog
+    function m5TfVy(spec, inp, ap, asc, desc, dt) {   // vertical speed that keeps the set height above the ground ahead; null = not in charge
+      const T = M5F.tf; T.act = false; if (!T.on) return null;
+      if (!m5On() || state.phase !== 'air' || state.flightMode === 'ATTI') { if (state.phase !== 'air' || !m5On()) T.on = false; return null; }
+      if (state.auto || ap.vy !== null || state.track) return null;
+      const g0 = terrainHeight(craft.pos.x, craft.pos.z), y = craft.pos.y - spec.groundClearance; T.g = y - g0;
+      if (T.g > M5_TF[1] + 20) { T.on = false; showToast('Terrain Follow כבוי: מעבר לטווח חיישני הראייה (200 מ׳)'); return null; }
+      const wl = waterLevelAt(craft.pos.x, craft.pos.z); if (wl !== null && !T.wat) { T.wat = true; showToast('Terrain Follow מעל מים: המרחק לא אמין'); } else if (wl === null) T.wat = false;
+      if (Math.abs(inp.thr) >= 0.05) return null;   // the pilot changes the height for now; released = back to the set height
+      T.act = true; let v = -1e9;
+      for (let i = 0; i <= 8; i++) { const t = i * 0.5, need = terrainHeight(craft.pos.x + craft.vel.x * t, craft.pos.z + craft.vel.z * t) + T.h - y; v = Math.max(v, t < 0.6 ? need * 0.9 : need / t); }   // climb early for rising ground, never early for falling ground
+      return THREE.MathUtils.clamp(v, -Math.min(desc, 5), asc);
+    }
+    function m5TfSlow(spec, inp) {   // slope too steep for the climb rate: fly forward only as fast as the aircraft can climb over it
+      const T = M5F.tf; if (!T.on || !T.act) return; const v = Math.hypot(craft.vel.x, craft.vel.z); if (v < 0.5) return;
+      const y = craft.pos.y - spec.groundClearance, asc = (spec.ascent[state.flightMode] || 5) * 0.85, vm = spec.maxSpeed[state.flightMode] || 15; let lim = 99;
+      for (let d = 6; d <= 90; d += 6) { const c = terrainHeight(craft.pos.x + craft.vel.x / v * d, craft.pos.z + craft.vel.z / v * d) + T.h * 0.85 - y; if (c > 0) lim = Math.min(lim, d * asc / c); }
+      const st = Math.hypot(inp.pit, inp.rol), k = lim / vm; if (st > k) { const q = Math.max(0.03, k) / st; inp.pit *= q; inp.rol *= q; }
+    }
+    // ---- PinPoint ----
+    function m5PinAdd() {
+      const P = mx4Ray(innerWidth / 2, innerHeight / 2); if (!P) { showToast('PinPoint: אין נקודה על הקרקע במרכז התמונה'); return; }
+      M5F.pins.push({ n: 'PinPoint ' + (++M5F.seq), p: P, asl: homeASL() + P.y - terrainHeight(HOME.x, HOME.z), ll: toLatLon(P.x, P.z) }); M5F.sel = M5F.pins.length - 1;
+      djiBeep([[1319, 0.06, 0]]); logEvent(M5F.pins[M5F.sel].n + ' סומן'); m5Panels(true);
+    }
+    function m5Act(a) {   // buttons of the smart bar; true = handled here
+      if (a === 'poi' && m5On() && state.auto !== 'poi' && M5F.pins[M5F.sel] && state.phase === 'air' && state.agl > 0.5) {   // manual: POI circles the selected PinPoint
+        const P = M5F.pins[M5F.sel].p, r = Math.max(10, Math.hypot(craft.pos.x - P.x, craft.pos.z - P.z)); if (state.track) stopTrack();
+        MX4.tool = null; MX4.fly = null; MX4.poi = { x: P.x, y: P.y, z: P.z, r, spd: Math.min(5, Math.max(2, r * 0.06)), dir: 1 }; state.auto = 'poi'; showToast(`POI סביב ${M5F.pins[M5F.sel].n} · רדיוס ${Math.round(r)} מ׳`); logEvent('POI הופעל'); mx4Ui(); return true;
+      }
+      if (a === 'sbs') M5F.fus = 0;
+      if (!/^m5/.test(a)) return false; if (!m5On()) return true;
+      const s = DRONE_SPECS[state.droneId], T = M5F.tf;
+      if (a === 'm5fus') {
+        M5F.fus = (M5F.fus + 1) % 3; MX4.sbs = false;
+        if (M5F.fus && state.lens === 'thermal') { m5Match('zoom', lensFov()); state.lens = 'zoom'; buildLensTabs(); setView('gimbal'); }
+        showToast(['Fusion כבוי', 'Fusion · PIP: חלון תרמי בתוך התמונה הרגילה', 'Fusion · Overlay: התמונות מתמזגות מזום 2× ומעלה'][M5F.fus]);
+      } else if (a === 'm5link') { M5F.link = !M5F.link; showToast(M5F.link ? 'Link Zoom: הזום התרמי והרגיל מסונכרנים' : 'Link Zoom כבוי'); }
+      else if (a === 'm5va') { const V = M5F.va; V.on = !V.on; V.big = false; V.lock = null; if (V.on && state.phase !== 'air') showToast('Vision Assist יופיע אחרי ההמראה'); }
+      else if (a === 'm5tf') {
+        if (T.on) { T.on = false; showToast('Terrain Follow כבוי'); }
+        else if (state.phase !== 'air' || state.agl < 1) showToast('המרא קודם');
+        else if (m5TfBlock()) showToast('Terrain Follow לא זמין: ' + m5TfBlock());
+        else { T.h = Math.round(THREE.MathUtils.clamp(craft.pos.y - s.groundClearance - terrainHeight(craft.pos.x, craft.pos.z), M5_TF[0], M5_TF[1])); T.on = true; showToast(`Terrain Follow: שומר ${T.h} מ׳ מעל הקרקע`); logEvent('Terrain Follow הופעל'); }
+      } else if (a === 'm5pin') m5PinAdd();
+      mx4Ui(); return true;
+    }
+    function m5Ui() {
+      const bar = document.getElementById('m4-bar'), on = m5On(); if (!bar) return;
+      bar.classList.toggle('m5', on); bar.querySelectorAll('[data-m5]').forEach(b => { b.style.display = on ? '' : 'none'; }); if (!on) return;
+      const S = (k, v, l) => { const b = bar.querySelector(`[data-m4="${k}"]`); b.classList.toggle('on', !!v); b.querySelector('small').textContent = l || ''; };
+      S('m5fus', M5F.fus, ['', 'PIP', 'OVL'][M5F.fus]); S('m5link', M5F.link); S('m5va', M5F.va.on); S('m5tf', M5F.tf.on); S('m5pin', M5F.pins.length, M5F.pins.length || '');
+    }
+    function m5Panels(force) {   // upper-left panels: Terrain Follow height, selected PinPoint
+      let d = document.getElementById('m5-pn');
+      if (!d) {
+        d = document.createElement('div'); d.id = 'm5-pn'; d.className = 'pe hidden'; document.getElementById('p2').appendChild(d);
+        d.innerHTML = '<div class="tf"><b>Terrain Follow</b><span><button data-p="dn">−</button><i></i><button data-p="up">+</button></span><small></small><canvas width="380" height="110"></canvas></div><div class="pp"><b></b><small></small><span><button data-p="prev">‹</button><button data-p="look">Look At</button><button data-p="del">🗑</button><button data-p="next">›</button></span></div>';
+        d.addEventListener('pointerdown', e => e.stopPropagation());
+        d.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-p]'); if (!b) return; const a = b.dataset.p, T = M5F.tf, n = M5F.pins.length;
+          if (a === 'up' || a === 'dn') T.h = THREE.MathUtils.clamp(T.h + (a === 'up' ? 5 : -5), M5_TF[0], M5_TF[1]);
+          else if (a === 'del') { M5F.pins.splice(M5F.sel, 1); M5F.sel = Math.min(M5F.sel, M5F.pins.length - 1); }
+          else if (a === 'look') { const P = M5F.pins[M5F.sel].p; MX4.look = MX4.look ? null : { x: P.x, y: P.y, z: P.z }; }
+          else M5F.sel = (M5F.sel + (a === 'next' ? 1 : n - 1)) % n;
+          m5Panels(true); mx4Ui(); });
+      }
+      const T = M5F.tf, P = M5F.pins[M5F.sel], on = m5On() && (state.view === 'gimbal' || state.view === 'fpv') && !M5F.va.bb; d.classList.toggle('hidden', !(on && (T.on || P))); if (!on) return;
+      { const v = M5F.va.el, r = v && !v.classList.contains('hidden') && !M5F.va.big ? v.getBoundingClientRect() : null, px = (r && r.top < d.offsetTop + d.offsetHeight + 6 ? Math.max(204, Math.round(r.right) + 8) : 204) + 'px'; if (d.style.left !== px) d.style.left = px; }   // low screens: beside Vision Assist, not over it
+      const tf = d.children[0], pp = d.children[1]; tf.style.display = T.on ? '' : 'none'; pp.style.display = P ? '' : 'none';
+      if (T.on) {
+        const y = craft.pos.y - DRONE_SPECS[state.droneId].groundClearance, agl = y - terrainHeight(craft.pos.x, craft.pos.z);
+        tf.querySelector('i').textContent = T.h + ' m'; tf.querySelector('small').textContent = `AGL ${agl.toFixed(1)} m`;
+        const c = tf.querySelector('canvas'), x = c.getContext('2d'), W = c.width, H = c.height, v = Math.hypot(craft.vel.x, craft.vel.z), yaw = euler.setFromQuaternion(craft.quat, 'YXZ').y, dx = v > 1 ? craft.vel.x / v : -Math.sin(yaw), dz = v > 1 ? craft.vel.z / v : -Math.cos(yaw), L = 150;
+        const hs = []; for (let i = 0; i <= 40; i++) hs.push(terrainHeight(craft.pos.x + dx * L * i / 40, craft.pos.z + dz * L * i / 40));
+        const lo = Math.min(...hs), hi = Math.max(y, Math.max(...hs) + T.h) + 4, Y = q => H - 6 - (q - lo) / (hi - lo) * (H - 14), X = i => 14 + i / 40 * (W - 20);
+        x.clearRect(0, 0, W, H); x.beginPath(); x.moveTo(X(0), H); hs.forEach((q, i) => x.lineTo(X(i), Y(q))); x.lineTo(X(40), H); x.closePath(); x.fillStyle = '#8a6a3c88'; x.fill();
+        x.lineWidth = 3; x.strokeStyle = '#d9a441'; x.beginPath(); hs.forEach((q, i) => i ? x.lineTo(X(i), Y(q)) : x.moveTo(X(i), Y(q))); x.stroke();
+        x.strokeStyle = '#2fd27a'; x.setLineDash([8, 6]); x.beginPath(); hs.forEach((q, i) => i ? x.lineTo(X(i), Y(q + T.h)) : x.moveTo(X(i), Y(y))); x.stroke(); x.setLineDash([]);
+        x.fillStyle = '#fff'; x.beginPath(); x.arc(X(0), Y(y), 6, 0, 7); x.fill();
+      }
+      if (P) { pp.querySelector('b').textContent = `${P.n} · ${Math.round(Math.hypot(P.p.x - craft.pos.x, P.p.z - craft.pos.z))} m`; pp.querySelector('small').textContent = `${P.ll[0].toFixed(6)}, ${P.ll[1].toFixed(6)} · ${P.asl.toFixed(0)} m`; pp.querySelector('[data-p="look"]').classList.toggle('on', !!MX4.look); }
+    }
+    function m5Hud(dt) {
+      if (state.inHub) { if (M5F.pins.length || M5F.tf.on || M5F.va.on || M5F.fus) { M5F.pins = []; M5F.sel = -1; M5F.seq = 0; M5F.tf.on = false; M5F.va.on = false; M5F.fus = 0; } }
+      const on = m5On(), V = M5F.va; if (V.tmp > 0) V.tmp -= dt;
+      if (M5F.tf.on && m5TfBlock()) { M5F.tf.on = false; showToast('Terrain Follow כבוי: ' + m5TfBlock()); }
+      let cv = document.getElementById('m5-cv'); if (!on && !cv) return;
+      if (!cv) { cv = document.createElement('canvas'); cv.id = 'm5-cv'; const r = document.getElementById('m4-cv'); r.parentNode.insertBefore(cv, r); }
+      const f = m5FusMode(), show = on && !V.bb && (state.view === 'gimbal' || state.view === 'fpv') && (M5F.pins.length > 0 || f === 'pip'); cv.style.display = show ? 'block' : 'none';
+      M5F.tf.ui -= dt; if (M5F.tf.ui <= 0) { M5F.tf.ui = 0.2; m5Panels(); m5Ui(); }
+      if (!show) return;
+      const W = innerWidth, H = innerHeight, x = cv.getContext('2d'); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } x.clearRect(0, 0, W, H);
+      if (f === 'pip') { const w = Math.round(W * M5_PIPK), h = Math.round(H * M5_PIPK); x.strokeStyle = '#ffffffc0'; x.lineWidth = 1.5; x.strokeRect((W - w) / 2, (H - h) / 2, w, h); x.fillStyle = '#fff'; x.font = '600 12px "Roboto Condensed", Arial'; x.textAlign = 'left'; x.fillText('IR ' + THREE.MathUtils.clamp(m5Tan(irV(DRONE_SPECS[state.droneId].irDfov)) / (m5Tan(gimbalCam.fov) * M5_PIPK), 1, 32).toFixed(1) + 'x', (W - w) / 2 + 6, (H - h) / 2 + 15); }
+      const cam = state.view === 'fpv' ? fpvCam : gimbalCam; x.textAlign = 'center';
+      M5F.pins.forEach((P, i) => {
+        const d = P.p.distanceTo(cam.position), q = _ksP.copy(P.p).project(cam), hid = q.z > 1, sel = i === M5F.sel; let sx = (q.x + 1) / 2 * W, sy = (1 - q.y) / 2 * H, off = hid || sx < 20 || sx > W - 20 || sy < 60 || sy > H - 20;
+        if (off) { if (!sel) return; let ax = hid ? W / 2 - sx : sx - W / 2, ay = hid ? H / 2 - sy : sy - H / 2; const k = Math.min((W / 2 - 100) / Math.max(1, Math.abs(ax)), (H / 2 - 175) / Math.max(1, Math.abs(ay))); sx = W / 2 + ax * k; sy = H / 2 + ay * k; const an = Math.atan2(ay, ax);
+          x.fillStyle = '#2f8cff'; x.save(); x.translate(sx + Math.cos(an) * 20, sy + Math.sin(an) * 20); x.rotate(an); x.beginPath(); x.moveTo(8, 0); x.lineTo(-3, -6); x.lineTo(-3, 6); x.fill(); x.restore(); }
+        const r = THREE.MathUtils.clamp(900 / Math.max(40, d), 6, 15);   // big when near, small when far
+        x.fillStyle = '#2f8cff'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - r); x.lineTo(sx + r, sy); x.lineTo(sx, sy + r); x.lineTo(sx - r, sy); x.closePath(); x.fill(); x.stroke();
+        if (sel) { x.strokeStyle = '#ffd43b'; x.strokeRect(sx - r - 5, sy - r - 5, 2 * r + 10, 2 * r + 10); }
+        if (MX4.poi && MX4.poi.x === P.p.x && MX4.poi.z === P.p.z) return;   // the POI marker carries the label
+        x.font = '600 13px "Roboto Condensed", Arial'; x.lineWidth = 3; x.strokeStyle = '#000a'; const t = `${P.n} · ${Math.round(Math.hypot(P.p.x - craft.pos.x, P.p.z - craft.pos.z))} m`; x.strokeText(t, sx, sy - r - 9); x.fillStyle = '#fff'; x.fillText(t, sx, sy - r - 9);
+      });
+    }
+    function m5Map(c, M) { if (!m5On()) return; M5F.pins.forEach((P, i) => { const [x, y] = M(P.p.x, P.p.z); c.fillStyle = '#2f8cff'; c.strokeStyle = i === M5F.sel ? '#ffd43b' : '#fff'; c.lineWidth = i === M5F.sel ? 4 : 2; c.beginPath(); c.moveTo(x, y - 11); c.lineTo(x + 11, y); c.lineTo(x, y + 11); c.lineTo(x - 11, y); c.closePath(); c.fill(); c.stroke(); }); }
+    function m5Pfd(c, hdg, R) {   // Navigation Display: direction, name and horizontal distance of the selected PinPoint
+      const P = m5On() && M5F.pins[M5F.sel]; if (!P) return; const dx = P.p.x - craft.pos.x, dz = P.p.z - craft.pos.z, a = Math.atan2(dx, -dz) - hdg * Math.PI / 180, d = Math.hypot(dx, dz), r = Math.min(R - 28, 30 + d * 0.8), x = Math.sin(a) * r, y = -Math.cos(a) * r;
+      c.fillStyle = '#2f8cff'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 13, y); c.lineTo(x, y + 13); c.lineTo(x - 13, y); c.closePath(); c.fill(); c.stroke();
+      c.font = 'bold 20px Roboto Condensed'; c.textAlign = 'center'; c.fillStyle = '#7cc0ff'; c.fillText(`${P.n.replace('PinPoint', 'PIN')} ${Math.round(d)}m`, 0, 74);
+    }
     // ---- AS1 speaker: text-to-speech and siren through the aircraft ----
     function mx4Say(txt) {
       if (!txt) return; const S = window.speechSynthesis; if (!S) { showToast('הדפדפן לא תומך בהקראת טקסט'); return; }
@@ -5669,6 +5862,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (MX4.tool && MX4.tool !== 'meas') { x.fillStyle = '#000a'; x.fillRect(W / 2 - 110, H * 0.22, 220, 24); x.fillStyle = '#fde047'; x.font = 'bold 13px Heebo'; x.textAlign = 'center'; x.fillText({ flyto: 'FlyTo · לחץ על היעד', poi: 'POI · לחץ על מרכז ההקפה', look: 'Look At · לחץ על הנקודה' }[MX4.tool], W / 2, H * 0.22 + 16); x.textAlign = 'left'; }
       const ip = mx4FxParams(); const lab = document.getElementById('m4-mode'); const t = [];
       if (ip && ip.grey) t.push(MX4.nir ? 'B&W · NIR' : 'B&W'); else if (ip && ip.gain > 1) t.push('NIGHT ' + ['', 'L', 'M', 'H'][MX4.night]); if (ip && ip.haze) t.push('DEHAZE ' + ['', 'L', 'M', 'H'][MX4.dehaze]);
+      { const f = m5FusMode(); if (f) t.push(f === 'pip' ? 'FUSION · PIP' : 'FUSION · OVERLAY'); if (M5F.link && m5On()) t.push('LINK ZOOM'); }
       if (MX4.uhr && state.lens === 'thermal') t.push(state.droneId === 'm5t' ? 'UHR 2560×2048' : 'UHR 1280×1024');
       lab.textContent = t.join(' · '); lab.classList.toggle('hidden', !t.length);
     }
@@ -5712,7 +5906,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (a === 'x') sp.classList.add('hidden');
         mx4Ui(); });
       sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (MX4.spk.siren) MX4.spk.siren.g.gain.value = 0.12 * MX4.spk.vol; }); }
-    if (DRONE_SPECS.m4t) Object.assign(DRONE_SPECS.m4t, { uhr: true, m4x: true }); if (DRONE_SPECS.m5t) Object.assign(DRONE_SPECS.m5t, { uhr: true, m4x: true });   // M4T: UHR infrared 1280×1024 + Pilot 2 smart features
+    if (DRONE_SPECS.m4t) Object.assign(DRONE_SPECS.m4t, { uhr: true, m4x: true }); if (DRONE_SPECS.m5t) Object.assign(DRONE_SPECS.m5t, { uhr: true, m4x: true, m5f: true });   // M4T: UHR infrared 1280×1024 + Pilot 2 smart features
     // ---------- Sentinel G3 · Kfir EO/IR payload: Sentinel GCS video overlay ----------
     // Aero Sentinel data: dual EO/IR turret, ×20 optical + ×2 digital, HFOV 60° → 3° (1.5° digital), thermal 1280×720 (white / black hot),
     // pitch −45°…+135°, pan 360°, EO/IR object tracking, geolocation of the line of sight, licence-plate reading, recording with GPS metadata.
@@ -10712,7 +10906,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const spec = DRONE_SPECS[state.droneId];
       const inpRaw = readInputs(); state._yawStick = inpRaw.yaw;
       let inp = Object.assign({}, inpRaw);
-      m4Cruise(inp, dt);
+      m4Cruise(inp, dt); m5TfSlow(spec, inp);
       const bottomY = craft.pos.y - spec.groundClearance;
       const wlB = waterLevelAt(craft.pos.x, craft.pos.z), gyB = surfaceHeight(craft.pos.x, craft.pos.z, bottomY);
       const gy = gyB + spec.groundClearance;   // physical floor (the lake bed under water)
@@ -10857,6 +11051,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         let accel = new THREE.Vector3(), tiltAcc;
         const asc = spec.ascent[md] || 5, desc = spec.descent[md] || 3;
         let targetVy = ap.vy !== null ? ap.vy : (inp.thr >= 0 ? expo(inp.thr) * asc : expo(inp.thr) * desc);
+        { const tv = m5TfVy(spec, inp, ap, asc, desc, dt); if (tv !== null) targetVy = tv; }
         if (targetVy < 0 && state.phase === 'air' && state.agl < 5 && LAND_PADS.some(p => hyp(craft.pos.x - p.x, craft.pos.z - p.z) < p.r + 1.5)) {
           const lim = state.agl > 3 ? 1.5 + (state.agl - 3) * 1.8 : 0.5 + THREE.MathUtils.clamp((state.agl - 0.3) / 2.7, 0, 1);   // over a landing pad: brake into ~1.5 m/s by 3 m, then ease to 0.5 m/s at touchdown
           if (-targetVy > lim) targetVy = -lim;
@@ -10930,7 +11125,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         targetVy -= defSum * 0.8;
         targetVy -= vrsSink;
         // barometric / vision altitude hold: with the throttle centred the aircraft keeps its height against thermals, slope lift and gusts
-        if (ap.vy === null && Math.abs(inp.thr) < 0.05 && !state.auto && state.agl > 1.2) { if (craft._holdY == null && Math.abs(craft.vel.y) < 0.25) craft._holdY = craft.pos.y; if (craft._holdY != null) { const ey = craft._holdY - craft.pos.y; if (Math.abs(ey) > 15) craft._holdY = null; else targetVy += THREE.MathUtils.clamp(ey * 0.9, -2, 2); } } else craft._holdY = null;
+        if (ap.vy === null && Math.abs(inp.thr) < 0.05 && !state.auto && state.agl > 1.2 && !M5F.tf.act) { if (craft._holdY == null && Math.abs(craft.vel.y) < 0.25) craft._holdY = craft.pos.y; if (craft._holdY != null) { const ey = craft._holdY - craft.pos.y; if (Math.abs(ey) > 15) craft._holdY = null; else targetVy += THREE.MathUtils.clamp(ey * 0.9, -2, 2); } } else craft._holdY = null;
         craft.vel.x = velH.x; craft.vel.z = velH.z;
         craft.vel.y = THREE.MathUtils.lerp(craft.vel.y, targetVy, 1 - Math.exp(-(targetVy > craft.vel.y && state.agl < 3 ? 2.2 : 4.5) * dt)) + ((curWind.y - W.wyF) + W.wyF * 0.15) * 1.3 * dt;   // vertical air: sudden up/down-draughts push the aircraft, the altitude hold (below) flies it back
         if (state.agl < 0.5 && craft.vel.y < targetVy) craft.vel.y = THREE.MathUtils.lerp(craft.vel.y, targetVy, 1 - Math.exp(-14 * dt)); // firm flare in the last 50 cm
@@ -11245,6 +11440,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function setLens(l) {
       const spec = DRONE_SPECS[state.droneId];
       if (l === 'thermal' && !spec.hasThermal) return; if (l === 'zoom' && !spec.hasZoom) return;
+      if (M5F.link && m5On() && l !== state.lens && l !== 'wide' && state.lens !== 'wide') m5Match(l, lensFov());   // Link Zoom
       state.lens = l; if (l === 'zoom' && state.zoomIdx < 1) state.zoomIdx = Math.min(1, spec.zoomLevels.length - 1);
       if (state.view === 'gimbal') state.camMode = l;
       buildLensTabs(); setView(state.view);
@@ -12563,7 +12759,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         renderer.setScissorTest(true); renderer.setScissor(hw, 0, W - hw, H); renderer.setViewport(hw, 0, W - hw, H);
         const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, gimbalCam); renderer.shadowMap.autoUpdate = au;
         renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); gimbalCam.aspect = asp; gimbalCam.updateProjectionMatrix();
-      } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
+      } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } if (M5F.fus && !gDead) try { m5Fusion(W, H); } catch (e) { if (!M5F.err.f) { M5F.err.f = 1; console.warn('m5 fusion', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
       const showPip = !state.inHub && gfx.pip && spec.osd === 'p2';
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
@@ -12582,7 +12778,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           droneParts(!dVis);
         }
       }
-      renderDropCam(W, H); try { fcxRenderVA(W, H); } catch (e) { if (!FCX.vaErr) { FCX.vaErr = 1; console.warn('fcx va', e); } } droneParts(false);
+      renderDropCam(W, H); try { fcxRenderVA(W, H); } catch (e) { if (!FCX.vaErr) { FCX.vaErr = 1; console.warn('fcx va', e); } } try { m5VisionAssist(W, H); } catch (e) { if (!M5F.err.v) { M5F.err.v = 1; console.warn('m5 va', e); } } droneParts(false);
     }
 
     // ---------- DJI-style laser rangefinder ----------
@@ -12599,16 +12795,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       lrfT -= dt; if (lrfT > 0) return; lrfT = 0.1;
       if (!lrfTargets) lrfTargets = worldGroup.children.filter(o => (o.isMesh || o.isInstancedMesh) && !o.userData.terrain);
       const o = gimbalCam.position, dir = _v3.set(0, 0, -1).applyQuaternion(gimbalCam.quaternion).clone();
-      let best = Infinity, prev = 3;
-      for (let t = 3; t <= 1200; t += Math.max(1, t * 0.02)) {
+      let best = Infinity, prev = 3; const lmx = Math.min(2600, spec.lrf ? spec.lrf[1] : 1200);
+      for (let t = 3; t <= lmx; t += Math.max(1, t * 0.02)) {
         const px = o.x + dir.x * t, py = o.y + dir.y * t, pz = o.z + dir.z * t;
         if (py <= terrainHeight(px, pz)) { let a = prev, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (o.y + dir.y * m <= terrainHeight(o.x + dir.x * m, o.z + dir.z * m)) b = m; else a = m; } best = b; break; }
         prev = t;
       }
-      raycaster.set(o, dir); raycaster.far = Math.min(best, 1200); raycaster.near = 0;
+      raycaster.set(o, dir); raycaster.far = Math.min(best, lmx); raycaster.near = 0;
       const hits = raycaster.intersectObjects(lrfTargets, false);
       if (hits.length && hits[0].distance >= 3) best = hits[0].distance;
-      if (best <= 1200) { const p = o.clone().addScaledVector(dir, best); state.lrf = { d: best, p, asl: homeASL() + p.y - terrainHeight(HOME.x, HOME.z), ll: toLatLon(p.x, p.z) }; }
+      if (best <= lmx) { const p = o.clone().addScaledVector(dir, best); state.lrf = { d: best, p, asl: homeASL() + p.y - terrainHeight(HOME.x, HOME.z), ll: toLatLon(p.x, p.z) }; }
       else state.lrf = { d: null };
     }
 
@@ -15179,6 +15375,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     function updateHud(dt) {
+      try { m5Hud(dt); } catch (e) { if (!M5F.err.h) { M5F.err.h = 1; console.warn('m5hud', e); } }
       try { mx4Hud(dt); } catch (e) { if (!MX4.herr) { MX4.herr = 1; console.warn('m4hud', e); } }
       hudT -= dt; if (hudT > 0) return; hudT = 0.066;
       try { auHud(); } catch (e) { if (!AUH.err) { AUH.err = 1; console.warn('autel hud', e); } }
@@ -15292,6 +15489,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // home point & pilot (RC)
       const hb = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) * 180 / Math.PI, rel = (hb - hdg) * Math.PI / 180, hr = Math.min(R - 28, 30 + dist * 0.8);
       c.fillStyle = '#f6b73c'; c.beginPath(); c.arc(Math.sin(rel) * hr, -Math.cos(rel) * hr, 14, 0, 7); c.fill(); c.fillStyle = '#111'; c.font = 'bold 18px Roboto Condensed'; c.fillText('H', Math.sin(rel) * hr, -Math.cos(rel) * hr + 1);
+      try { m5Pfd(c, hdg, R); } catch (e) {}
       // aircraft
       c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -28); c.lineTo(18, 22); c.lineTo(0, 12); c.lineTo(-18, 22); c.closePath(); c.fill();
       c.restore();
@@ -15379,6 +15577,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const [px, pz] = M(HOME.x, HOME.z + 6); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
       ctx.fillStyle = '#f6b73c'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(hx0, hz0, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 13px Arial'; ctx.fillText('H', hx0, hz0 + 4.5);
       try { fcxMap(ctx, M); } catch (e) {}
+      try { m5Map(ctx, M); } catch (e) {}
       euler.setFromQuaternion(craft.quat, 'YXZ');
       ctx.save(); ctx.translate(w / 2, h / 2);
       ctx.rotate(-euler.y); ctx.fillStyle = 'rgba(26,115,232,0.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46, -Math.PI / 2 - 0.4, -Math.PI / 2 + 0.4); ctx.closePath(); ctx.fill();

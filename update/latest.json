@@ -1,16 +1,16 @@
 {
- "version": "1.9.280",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.280.html",
- "sha256": "5725c2588269c3ef267f04077b27ea7ef4f3c1d770cf361b0176bb0ef0401478",
- "size": 95221819,
- "notes": "זרקורים חדשים ומדויקים: CZI LP12 (זרקור ורמקול) ל-Matrice 30T ו-CZI GL60 Plus ל-Matrice 300 ו-400",
+ "version": "1.9.281",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.281.html",
+ "sha256": "070e4fbe6e6258013a20c6d6bd2e9d471957e04623e73f7bbc0477534d1cd8a0",
+ "size": 95249425,
+ "notes": "Matrice 5T: מיזוג תרמי ורגיל (Fusion), זום מסונכרן, מצלמות סביבה (Vision Assist), שמירת גובה מעל השטח (Terrain Follow) וסימון נקודות (PinPoint). מד הטווח בכל רחפן מודד עד הטווח האמיתי שלו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "218cb8e4f98294df69bbdedcaaa3ed60705a9d0234a5f41ae9c475f7072b9c45",
-    "size": 241409
+    "sha256": "4c5c7fc486993b857c083896a9ea16dc10559337f3c413fd88b392b03768737d",
+    "size": 242244
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.01172259f4.js",
-    "sha256": "01172259f4dc78b7f01cdcf78d2accb3f52729f91e365976d6ae412742edc96d",
-    "size": 3125743
+    "p": "f/app.1044ae2b86.js",
+    "sha256": "1044ae2b868d2ec23f98d7baade205c2b81af916273622511b830eb7a354179c",
+    "size": 3150297
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.31a2736997.css",
-    "sha256": "31a2736997edf4670ff8e2e1a84d4bd20e94dd7e07753ac669c70592454d2323",
-    "size": 67253
+    "p": "f/ui.f49182712c.css",
+    "sha256": "f49182712c3f7cfed7a7fa7647c167e2953be77aef42c40972ba949f96028313",
+    "size": 69470
    }
   ]
  }
