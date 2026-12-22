@@ -1,16 +1,16 @@
 {
- "version": "1.9.279",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.279.html",
- "sha256": "6452756ddc1f52e81f79aca66d17a9bfbba83a93760eb757edc561d6f8155581",
- "size": 93948044,
- "notes": "שינוי פנימי: נתוני הדגמים נשמרים בקבצים נפרדים (מגבלת 100 MB של GitHub). הסימולטור עצמו לא השתנה",
+ "version": "1.9.282",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.282.html",
+ "sha256": "c8867713dc657a505da2a75d4833b289e4e9f66e88cd258d01a0ea53c9329b2b",
+ "size": 99420453,
+ "notes": "Autel EVO Max 4N: דגם חדש ומדויק (גוף, זרועות, רגליים, מנועים, חיישנים, גחון וסוללה), מצלמה וגימבל חדשים בגימור ניקל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c859c3655bb677d088c44ed2b60d836518d1c45d9f8f30b739f2b5bb7b29096a",
-    "size": 241409
+    "sha256": "beb5a2f50b37a5c04a9a4c23957d31ee60244908ed05abe925f913cf0af16204",
+    "size": 242244
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.f3b2a66ae0.js",
-    "sha256": "f3b2a66ae0f0c87a2d0d555e0a83111e38947a508937b4d678b379a679678221",
-    "size": 3125692
+    "p": "f/app.10a8320451.js",
+    "sha256": "10a8320451f7c142f4f3e5df6c572069029f7dcadba8f5c63b8d1a72e1bb6eee",
+    "size": 3150425
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.0779d74855.js",
-    "sha256": "0779d7485590f9edfe43463dabf83691bbfb625125780218c4953a2ea63dd0d4",
-    "size": 23526590
+    "p": "f/fc100.f93013a430.js",
+    "sha256": "f93013a4304c8a551b089f52d87367256681f82b67af063086ad9771fe906491",
+    "size": 28977082
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.27e8c4885c.js",
-    "sha256": "27e8c4885c414c5a6a08e8caec7e07dc7d9d8db0bb39d1bcb0c265a0b163605b",
-    "size": 2525310
+    "p": "f/hubart.c410b10893.js",
+    "sha256": "c410b108935010ea27c8b1dd8b36b8d582a30dd2da94f9fe488e85dada588908",
+    "size": 2519442
    },
    {
     "p": "f/models.86685638af.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.31a2736997.css",
-    "sha256": "31a2736997edf4670ff8e2e1a84d4bd20e94dd7e07753ac669c70592454d2323",
-    "size": 67253
+    "p": "f/ui.f49182712c.css",
+    "sha256": "f49182712c3f7cfed7a7fa7647c167e2953be77aef42c40972ba949f96028313",
+    "size": 69470
    }
   ]
  }
