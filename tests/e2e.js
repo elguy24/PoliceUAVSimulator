@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight hiend world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'hiend', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
@@ -17,7 +17,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -183,6 +183,19 @@ async function suiteFlight(b) {
   noErrors('flight', errors); await ctx.close();
 }
 
+async function suiteHiend(b) {   // the HIGH END graphics level: chosen in the menu, renders in every camera, and leaves nothing behind when another level is chosen
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }], dji_sim_access: [{ k: 'map', i: 'urban', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }] } });
+  await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector('.map-btn[data-map="urban"]').click(); }); await p.waitForTimeout(4000);
+  await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
+  const pick = k => p.evaluate(k => { document.querySelector(`#gfx-presets [data-p="${k}"]`).click(); document.getElementById('gfx-res').value = '0.5'; document.getElementById('gfx-pip').value = '0'; document.getElementById('gfx-apply').click(); }, k);
+  const stat = () => p.evaluate(() => { const X = window.__phys, H = X.HQ; let glass = 0, a2c = 0; X.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { if (m.userData.hqG) glass++; if (m.alphaToCoverage) a2c++; } }); const g = X.renderer.getContext(); return { hq: !!X.gfx.hq, last: H.last, bad: H.bad, glass, a2c, sh: X.renderer.shadowMap.type, tm: X.renderer.toneMapping, err: g.getError() }; });
+  const until = f => p.waitForFunction(f, null, { timeout: 120000 }).then(() => true, () => false);
+  await pick('hiend'); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad);
+  for (const v of ['chase', 'fpv', 'gimbal', 'los']) { await p.evaluate(v => { const X = window.__phys; X.setView(v); X.HQ.last = false; }, v); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad); const r = await stat(); check(`hiend: renders in the ${v} view`, r.hq && r.last && !r.bad && !r.err && r.tm === 4, JSON.stringify(r)); }
+  const on = await stat(); check('hiend: glass towers and leaf edges use the high-end materials', on.glass > 0 && on.a2c > 0 && on.sh === 1, JSON.stringify(on));
+  await pick('low'); await p.waitForTimeout(6000); const off = await stat(); check('hiend: another level restores the standard renderer', !off.hq && !off.last && !off.glass && !off.a2c && off.sh === 2 && !off.err, JSON.stringify(off));
+  noErrors('hiend', errors); await ctx.close();
+}
 async function suiteWorld(b) {   // map features ported from the web copy (1.9.188 + its own edits): CC0 asset packs, urban landmarks, desert khan / oasis, Israel-map façades and plazas
   const open = ['urban', 'desert', 'israel'].map(i => ({ k: 'map', i, s: 'all' })).concat([{ k: 'map', i: 'airfield', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }]);
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }], dji_sim_access: open } });
@@ -518,7 +531,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

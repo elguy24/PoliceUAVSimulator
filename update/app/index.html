@@ -718,13 +718,13 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   <div id="modal-gfx" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">גרפיקה ואיכות</h3><button data-close="modal-gfx" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
-      <div class="flex gap-2" id="gfx-presets"><button data-p="low" class="adm-btn flex-1 text-center">נמוכה</button><button data-p="laptop" class="adm-btn flex-1 text-center" title="מחשב נייד עם כרטיס מסך משולב">נייד</button><button data-p="med" class="adm-btn flex-1 text-center">בינונית</button><button data-p="high" class="adm-btn flex-1 text-center">גבוהה</button><button data-p="ultra" class="adm-btn flex-1 text-center">אולטרה</button></div>
+      <div class="flex gap-2" id="gfx-presets"><button data-p="low" class="adm-btn flex-1 text-center">נמוכה</button><button data-p="laptop" class="adm-btn flex-1 text-center" title="מחשב נייד עם כרטיס מסך משולב">נייד</button><button data-p="med" class="adm-btn flex-1 text-center">בינונית</button><button data-p="high" class="adm-btn flex-1 text-center">גבוהה</button><button data-p="ultra" class="adm-btn flex-1 text-center">אולטרה</button><button data-p="hiend" class="adm-btn flex-1 text-center" title="למחשבים עם כרטיס מסך חזק (כמו RTX 3070 ומעלה)">HIGH END</button></div>
       <button id="gfx-auto" class="adm-btn w-full text-center" title="בתוך טיסה: מודד את קצב התמונה במחשב הזה ומוריד בהדרגה את ההגדרות הכבדות עד לתנועה חלקה">⚡ כוונון אוטומטי לפי המחשב (בתוך טיסה)</button>
       <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
         <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
-        <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option></select></label>
-        <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option><option value="8192">מרבית (8192)</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option><option value="180">ארוך מאוד</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צפיפות צמחייה</span><select id="gfx-veg" class="fld w-full"><option value="0.25">מעטה</option><option value="0.4">דלילה</option><option value="0.6">בינונית</option><option value="1">מלאה</option><option value="1.25">צפופה</option><option value="1.5">עשירה</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">טווח ראייה</span><select id="gfx-view" class="fld w-full"><option value="0.6">קצר</option><option value="0.75">קצר-בינוני</option><option value="1">רגיל</option><option value="1.25">רחוק-בינוני</option><option value="1.5">רחוק</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">חלון PiP (מצלמה שנייה)</span><select id="gfx-pip" class="fld w-full"><option value="1">פעיל</option><option value="0">כבוי</option></select></label>
@@ -733,6 +733,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div id="upd-box" class="hidden space-y-1 col-span-full"><span class="text-slate-400">עדכוני תוכנה</span><div class="flex items-center gap-2 flex-wrap"><span id="upd-ver" class="text-[12px] text-slate-300"></span><label class="flex items-center gap-1 text-[12px]"><input type="checkbox" id="upd-auto"> עדכון אוטומטי</label><button id="upd-check" type="button" class="adm-btn text-[12px] px-2">בדוק עכשיו</button></div><span id="upd-msg" class="block text-[12px] text-emerald-400"></span></div>
       </div>
       <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center justify-between fld"><span>מנוע תאורה HIGH END (HDR, צללים רכים, זכוכית אמיתית) – לכרטיס מסך חזק</span><input id="gfx-hq" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>דשא מונפש</span><input id="gfx-grass" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>השתקפויות סביבה</span><input id="gfx-env" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>עננים</span><input id="gfx-clouds" type="checkbox"></label>
@@ -1089,7 +1090,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.ab68513485.js" charset="utf-8"></script>
+<script src="f/app.5d930cd35b.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1239,7 +1240,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   function gfxTabs(applyScale) {
     const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
     const L = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
+    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
     const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
     const els = panes.map(([title, ids], i) => {
       const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
