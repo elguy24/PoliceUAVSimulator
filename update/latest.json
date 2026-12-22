@@ -1,16 +1,16 @@
 {
- "version": "1.9.277",
+ "version": "1.9.278",
  "html": "UAV_Simulator.html",
- "sha256": "fae2c7d7213017e9d334e27580bf5be7b102990b3e49bdd7f11c77ec05dfac91",
- "size": 84089983,
- "notes": "Sentinel G3: גוף חדש ומדויק (זרועות, מפרק קיפול, תא מטען קצר יותר, בטן, כיפה ומדחפים); תמונות תפריט מעודכנות",
+ "sha256": "6452756ddc1f52e81f79aca66d17a9bfbba83a93760eb757edc561d6f8155581",
+ "size": 93948044,
+ "notes": "רחפן חדש: DJI Matrice 5T. דגם מדויק עם גימבל, אורות ומדחפים; 59 דקות טיסה, זום עד ×176, תרמית 1280×1024, מד טווח עד 3 ק״מ, לידר ומכ״ם למניעת התנגשות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "84b706791ad5ae7365c9e76ac252fb2297ad70bb04f973ec1354b3a67d594f89",
-    "size": 241370
+    "sha256": "c859c3655bb677d088c44ed2b60d836518d1c45d9f8f30b739f2b5bb7b29096a",
+    "size": 241409
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2dd0b70616.js",
-    "sha256": "2dd0b706161d78e29b01527510938c8227a0e523ace83bbc6cbc352a129c2d80",
-    "size": 3118234
+    "p": "f/app.f3b2a66ae0.js",
+    "sha256": "f3b2a66ae0f0c87a2d0d555e0a83111e38947a508937b4d678b379a679678221",
+    "size": 3125692
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.09f008ce94.js",
-    "sha256": "09f008ce94ee9e51b7d7d6e9a123bf90a9c5ada9e3bec2f68ab57ad564620040",
-    "size": 2384344
+    "p": "f/hubart.27e8c4885c.js",
+    "sha256": "27e8c4885c414c5a6a08e8caec7e07dc7d9d8db0bb39d1bcb0c265a0b163605b",
+    "size": 2525310
    },
    {
-    "p": "f/models.f79988aa51.js",
-    "sha256": "f79988aa516e5b90d72db46977f829a0aca2d0582564e04028cdb952497e9b93",
-    "size": 31566349
+    "p": "f/models.86685638af.js",
+    "sha256": "86685638af51ccf9ecd9f05f2d733ad0162aa1b3b9588f32e681169fe87a6c97",
+    "size": 41275947
    },
    {
     "p": "f/people.6dab62b129.js",
