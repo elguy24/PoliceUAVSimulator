@@ -1,15 +1,15 @@
 {
- "version": "1.9.273",
+ "version": "1.9.274",
  "html": "UAV_Simulator.html",
- "sha256": "2472d17179e1ddaf95d35be9eb1b79b84c39701ade05553487e80adb4e1cc39b",
- "size": 85627101,
- "notes": "זמן הסוללה שנותר: תג כהה עם מסגרת לבנה במקום מתאר על הספרות",
+ "sha256": "131eeb6afc5ad682d2eba02080555f2d6bdba0f620d4af0a9bba307ac59ae659",
+ "size": 86430477,
+ "notes": "מצלמת Zenmuse H30T חדשה ב-M400; תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3a5d6996d1f669e8c5cba0e29980323f157f28a9fa4be7b9d04ec639bc25e1e5",
+    "sha256": "b970a2e55a421a2accc8102d1f8c22814366e44d3b5e33325702b7de0c90a0f2",
     "size": 241370
    },
    {
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.562158e29d.js",
-    "sha256": "562158e29d3d539b3df0fc467c4c72de50f6ff96eeab6fbe226d4a315c7163ac",
-    "size": 2384960
+    "p": "f/hubart.263e539add.js",
+    "sha256": "263e539addcf6b12ed08bd656774874b366e58191a63810bbadd50f93edc2310",
+    "size": 2389656
    },
    {
-    "p": "f/models.4915f3ca8b.js",
-    "sha256": "4915f3ca8b7b94093df6333fdae839ab29e74f184bf4718e729ebeeba0748386",
-    "size": 33402541
+    "p": "f/models.a7bcd67924.js",
+    "sha256": "a7bcd67924c8cd29fcf2400b12de599887b59375be2174098207ffeb35012709",
+    "size": 34201221
    },
    {
     "p": "f/people.6dab62b129.js",
