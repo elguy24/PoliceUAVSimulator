@@ -26,7 +26,7 @@ def full_url(ver): return REL_URL + 'UAV_Simulator-%s.html' % ver   # where sim-
 
 def read(p): return open(p, encoding='utf-8', errors='surrogateescape').read()
 def write(p, s):
-    os.makedirs(os.path.dirname(p), exist_ok=True)
+    p = os.path.abspath(p); os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf-8', errors='surrogateescape', newline='') as f: f.write(s)
 
 def is_packed(s): return MARK.search(s[:1]) is not None or '/*@src src/' in s
