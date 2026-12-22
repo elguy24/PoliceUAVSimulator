@@ -122,7 +122,7 @@
     .p2-line .bar { position: absolute; top: 5px; left: 0; right: 70px; height: 3px; background: #ffffff30; }
     .p2-line .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #2fd27a; }
     .p2-line .rth { position: absolute; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: #f6b73c; color: #111; font-size: 11px; font-weight: 700; text-align: center; line-height: 16px; transform: translateX(-50%); }
-    .p2-line .time { position: absolute; right: 8px; top: -3px; font-size: 17px; top: -5px; color: #2fd27a; font-weight: 800; -webkit-text-stroke: 3.5px #fff; paint-order: stroke fill; text-shadow: 0 1px 3px rgba(0,0,0,.55); letter-spacing: 1px; }
+    .p2-line .time { position: absolute; right: 8px; top: -3px; font-size: 16px; top: 6px; right: 10px; color: #3dff8f; font-weight: 800; letter-spacing: .5px; line-height: 1; padding: 3px 8px; background: rgba(0,0,0,.72); border: 2px solid #fff; border-radius: 9px; box-shadow: 0 0 6px rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
     .p2-left { position: absolute; left: 12px; top: 80px; display: flex; flex-direction: column; gap: 9px; }
     .p2-lbtn { width: 46px; height: 46px; border-radius: 10px; background: #0008; border: 1px solid #ffffff26; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: pointer; font-family: inherit; }
     .p2-lbtn:hover { background: #222b; } .p2-lbtn.on { border-color: #2fd27a; color: #2fd27a; }

@@ -1,15 +1,15 @@
 {
- "version": "1.9.272",
+ "version": "1.9.273",
  "html": "UAV_Simulator.html",
- "sha256": "628f35c720121e081702f8d5e642b675d7b4ff921c7d7f75bd0e9a550dabea2d",
- "size": 85627008,
- "notes": "זמן הסוללה שנותר: קו מתאר לבן ברור יותר וגופן גדול יותר",
+ "sha256": "2472d17179e1ddaf95d35be9eb1b79b84c39701ade05553487e80adb4e1cc39b",
+ "size": 85627101,
+ "notes": "זמן הסוללה שנותר: תג כהה עם מסגרת לבנה במקום מתאר על הספרות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "081a919839e6a487302730773df937d101d7ad97afb9c11db4e13d60dcca7047",
+    "sha256": "3a5d6996d1f669e8c5cba0e29980323f157f28a9fa4be7b9d04ec639bc25e1e5",
     "size": 241370
    },
    {
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.eb9ff109d1.css",
-    "sha256": "eb9ff109d1e5d9468d276881b611fa94a489c8873276760ffb1dd94844ec9364",
-    "size": 67160
+    "p": "f/ui.31a2736997.css",
+    "sha256": "31a2736997edf4670ff8e2e1a84d4bd20e94dd7e07753ac669c70592454d2323",
+    "size": 67253
    }
   ]
  }
