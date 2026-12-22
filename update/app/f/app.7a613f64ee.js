@@ -707,13 +707,13 @@
       uTop: { value: lin(0x2c6ed8) }, uHor: { value: lin(0xb9d6ef) }, uGnd: { value: lin(0x6d6f5e) },
       uSun: { value: SUN_DIR.clone() }, uSunCol: { value: new THREE.Color(1.0, 0.9, 0.75) },
       uCloud: { value: 0.32 }, uTime: { value: 0 }, uNight: { value: 0 },
-      uMoon: { value: new THREE.Vector3(-0.4, 0.55, -0.6).normalize() }, uMoonPh: { value: 0.47 }, uSid: { value: 0 }
+      uMoon: { value: new THREE.Vector3(-0.4, 0.55, -0.6).normalize() }, uMoonPh: { value: 0.47 }, uSid: { value: 0 }, uStar: { value: 1 }
     };
     const skyMat = new THREE.ShaderMaterial({
-      uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, extensions: { derivatives: true },
       vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
       fragmentShader: `
-        uniform vec3 uTop, uHor, uGnd, uSun, uSunCol, uMoon; uniform float uCloud, uTime, uNight, uMoonPh, uSid; varying vec3 vDir;
+        uniform vec3 uTop, uHor, uGnd, uSun, uSunCol, uMoon; uniform float uCloud, uTime, uNight, uMoonPh, uSid, uStar; varying vec3 vDir;
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); }
@@ -723,21 +723,23 @@
         vec3 h33(vec3 p){ return vec3(h3(p), h3(p + 19.19), h3(p + 47.77)); }
         vec3 rotAx(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
         vec3 starTemp(float t){ return mix(mix(vec3(1.0, 0.6, 0.36), vec3(1.0, 0.95, 0.86), smoothstep(0.0, 0.5, t)), vec3(0.6, 0.73, 1.0), smoothstep(0.55, 1.0, t)); }
-        // one layer of stars: random point per cell of a sphere grid, magnitude-weighted size and brightness, spectral colour, scintillation
-        vec3 starLayer(vec3 r, float N, float thr, float gain, float y, float t){
-          vec3 c = floor(r * N); vec3 hh = h33(c);
-          if (hh.x < thr) return vec3(0.0);
-          vec3 pos = normalize((c + 0.28 + 0.44 * h33(c + 7.0)) / N);
-          float dd = length(r - pos), m = hh.y;
-          float rad = 0.00085 + 0.0016 * pow(m, 7.0);
-          float inten = exp(-(dd * dd) / (rad * rad)) * (0.12 + gain * pow(m, 12.0));
-          float tw = 1.0 + (0.1 + 0.4 * pow(1.0 - clamp(y, 0.0, 1.0), 2.0)) * sin(t * (5.0 + hh.z * 11.0) + hh.z * 90.0) * (0.5 + 0.5 * sin(t * 2.3 + hh.x * 40.0));
-          return starTemp(hh.z) * inten * max(tw, 0.2);
+        // stars (STARS2): one per cell of a cube-face grid. Brightness follows the real star counts (many faint, few bright) and each is a point about a pixel wide at any zoom.
+        // uStar = share of the naked-eye stars left by the local light pollution; px = angle of one pixel
+        vec3 starField(vec3 r, float px, float y, float t){
+          vec3 a = abs(r); float f; vec2 q;
+          if (a.x >= a.y && a.x >= a.z) { q = r.yz / a.x; f = r.x > 0.0 ? 0.0 : 1.0; } else if (a.y >= a.z) { q = r.xz / a.y; f = r.y > 0.0 ? 2.0 : 3.0; } else { q = r.xy / a.z; f = r.z > 0.0 ? 4.0 : 5.0; }
+          vec2 g = atan(q) * 1.2732395 * 20.0 + 20.0, c = floor(g); vec3 k = vec3(c, f * 57.0 + 11.0), hh = h33(k);
+          if (hh.x > 0.2) return vec3(0.0);   // about 1900 stars over the whole sky
+          float m = max(hh.y, 0.0012); if (m > uStar) return vec3(0.0);
+          float fl = 0.075 * pow(m, -0.62) * smoothstep(uStar, uStar * 0.7, m);   // flux; the faintest fade into the sky glow
+          float dd = length(g - c - 0.2 - 0.6 * h33(k + 7.0).xy) * 0.03927, rad = max(px, 0.00012) * (0.8 + 0.22 * min(fl, 2.5));
+          float tw = 1.0 + (0.04 + 0.3 * pow(1.0 - clamp(y, 0.0, 1.0), 3.0)) * sin(t * (5.0 + hh.z * 9.0) + hh.z * 90.0) * (0.5 + 0.5 * sin(t * 2.3 + hh.y * 40.0));   // twinkling: mostly low in the sky
+          return mix(vec3(1.0), starTemp(hh.z), 0.4) * exp(-dd * dd / (rad * rad)) * min(fl, 3.0) * tw;
         }
-        vec3 planet(vec3 r, vec3 dir, vec3 col, float size, float bri){ float dd = length(r - normalize(dir)); return col * (exp(-dd * dd / (size * size)) * bri + exp(-dd / (size * 7.0)) * bri * 0.04); }
+        vec3 planet(vec3 r, vec3 dir, vec3 col, float px, float bri){ float dd = length(r - normalize(dir)), w = max(px, 0.00015) * 1.5; return col * bri * exp(-dd * dd / (w * w)); }
         float meteor(vec3 d, float t){
           float slot = floor(t / 22.0), lt = t - slot * 22.0;
-          if (h3(vec3(slot, 3.1, 8.7)) < 0.4 || lt > 0.9) return 0.0;
+          if (h3(vec3(slot, 3.1, 8.7)) < 0.93 || lt > 0.9) return 0.0;
           vec3 a = normalize(vec3(h3(vec3(slot, 1.0, 2.0)) - 0.5, 0.35 + 0.6 * h3(vec3(slot, 5.0, 1.0)), h3(vec3(slot, 9.0, 4.0)) - 0.5));
           vec3 b = normalize(cross(a, vec3(h3(vec3(slot, 7.0, 3.0)) - 0.5, 0.25, h3(vec3(slot, 2.0, 6.0)) - 0.5)));
           float p = lt / 0.9; vec3 head = normalize(a + b * p * 0.4), tail = normalize(a + b * max(p - 0.4, 0.0) * 0.4);
@@ -745,7 +747,7 @@
           return smoothstep(0.0020, 0.0, length(d - (tail + e * u))) * u * (1.0 - p * p);
         }
         void main(){
-          vec3 d = normalize(vDir); float y = d.y; float day = 1.0 - uNight;
+          vec3 d = normalize(vDir); float y = d.y; float day = 1.0 - uNight, px = max(length(dFdx(d)), length(dFdy(d))), open = 1.0;   // open: how much of the sky behind the clouds and the moon shows
           vec3 col = mix(uHor, uTop, pow(clamp(y, 0.0, 1.0), 0.45));
           col = mix(col, mix(uHor, uGnd, 0.55), smoothstep(0.0, -0.1, y));
           float cs = dot(d, normalize(uSun)), sd = max(cs, 0.0), clr = 1.0 - uCloud * 0.7;
@@ -761,8 +763,8 @@
           {
             vec3 mn = normalize(uMoon); float md = dot(d, mn);
             vec3 mb = normalize(cross(mn, vec3(0.0, 1.0, 0.0)) + vec3(1e-4)); vec3 mt = cross(mn, mb);
-            vec3 off = d - mn * md; vec2 mp = vec2(dot(off, mb), dot(off, mt)) / 0.0224;
-            float disc = smoothstep(0.99950, 0.99968, md);
+            vec3 off = d - mn * md; vec2 mp = vec2(dot(off, mb), dot(off, mt)) / 0.0316;
+            float disc = smoothstep(0.99950, 0.99968, md); open = (1.0 - disc) * (1.0 - 0.85 * pow(max(md, 0.0), 10.0));   // no stars in front of the moon, few in its glare
             float c = cos(uMoonPh * 6.2832);
             float lit = smoothstep(-0.05, 0.05, mp.x - c * sqrt(max(0.0, 1.0 - mp.y * mp.y)));
             float maria = smoothstep(0.42, 0.62, fbm4(mp * 2.6 + 4.0)), crat = n2(mp * 15.0);
@@ -777,7 +779,7 @@
             float ci = fbm4(cs + vec2(fbm4(cu * 2.6), fbm4(cu * 2.6 + 4.2)) * 1.4);
             float cirr = smoothstep(0.5, 0.82, ci) * (0.45 + 0.35 * uCloud) * (1.0 - smoothstep(0.7, 0.95, uCloud)) * smoothstep(0.02, 0.32, y);
             vec3 cirCol = mix(uHor * 0.9, vec3(1.0, 0.985, 0.97), day) * mix(0.1, 1.0, day) + uSunCol * pow(sd, 5.0) * 0.45 * day;
-            col = mix(col, cirCol, cirr * 0.6);
+            col = mix(col, cirCol, cirr * 0.6); open *= 1.0 - cirr * 0.75;
             // fair-weather cumulus (≈ 1.5 km): domain-warped billows, self-shadowed towards the sun, grey flat bases
             vec2 uv = d.xz / (y + 0.09) * 0.5 + vec2(uTime * 0.006, uTime * 0.0025);
             vec2 wp = vec2(fbm4(uv * 0.55 + 1.3), fbm4(uv * 0.55 + 7.7)) * 0.9;
@@ -793,7 +795,7 @@
             cc += uSunCol * pow(sd, 6.0) * (1.0 - cov) * 1.4 * day;   // silver lining at thin edges near the sun
             cc += uSunCol * pow(sd, 10.0) * 0.4 * day;
             cc = mix(cc, uHor, smoothstep(0.2, 0.0, y) * 0.55);       // aerial perspective near the horizon
-            col = mix(col, cc, cov * smoothstep(0.0, 0.12, y));
+            col = mix(col, cc, cov * smoothstep(0.0, 0.12, y)); open *= 1.0 - cov;
           }
           {
             float sv = smoothstep(0.3, 0.85, uNight) * (1.0 - uCloud * 0.92);
@@ -805,14 +807,12 @@
               float core = 0.5 + 0.5 * cos(ang);
               float mw = band * (0.3 + 0.7 * smoothstep(0.25, 0.75, lane)) * (0.5 + 0.5 * core) * (1.0 - 0.55 * smoothstep(0.55, 0.8, lane2));
               vec3 mwc = mix(vec3(0.5, 0.58, 0.85), vec3(1.0, 0.85, 0.6), core * core);
-              vec3 st = starLayer(r, 70.0, 0.93 - 0.05 * band, 2.6, y, uTime) + starLayer(r, 170.0, 0.955 - 0.06 * band, 0.8, y, uTime) + starLayer(r, 340.0, 0.975 - 0.05 * band, 0.0, y, uTime) * 0.7;
-              st += planet(r, vec3(0.62, 0.30, -0.72), vec3(1.0, 0.97, 0.9), 0.0030, 6.0);
-              st += planet(r, vec3(-0.35, 0.62, -0.70), vec3(1.0, 0.93, 0.78), 0.0026, 3.4);
-              st += planet(r, vec3(0.72, 0.52, 0.45), vec3(1.0, 0.52, 0.32), 0.0020, 2.1);
-              st += planet(r, vec3(-0.80, 0.30, -0.52), vec3(0.98, 0.9, 0.7), 0.0018, 1.5);
+              vec3 st = starField(r, px, y, uTime);
+              st += planet(r, vec3(0.62, 0.30, -0.72), vec3(1.0, 0.97, 0.9), px, 3.2);
+              st += planet(r, vec3(0.72, 0.52, 0.45), vec3(1.0, 0.7, 0.5), px, 1.6);
               float hz = smoothstep(0.0, 0.3, y) * (0.45 + 0.55 * smoothstep(0.0, 0.6, y));
-              col += (mwc * mw * 0.08 + st) * sv * hz;
-              col += vec3(0.9, 0.95, 1.0) * meteor(d, uTime) * 2.6 * sv * hz;
+              col += (mwc * mw * 0.02 * uStar * uStar + st) * sv * hz * open;
+              col += vec3(0.9, 0.95, 1.0) * meteor(d, uTime) * 2.6 * sv * hz * open;
             }
           }
           gl_FragColor = vec4(col, 1.0);
@@ -7678,7 +7678,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       skyU.uTop.value.copy(top); skyU.uHor.value.copy(hor);
       skyU.uGnd.value.copy(lin(desert ? 0xb49a72 : 0x6d6f5e).lerp(lin(0x05080c), 1 - day));
       skyU.uCloud.value = gfx.clouds ? E.cloud * (day < 0.5 ? 0.6 : 1) : 0;
-      skyU.uNight.value = 1 - day;
+      skyU.uNight.value = 1 - day; skyU.uStar.value = { desert: 1, eilat: 1, judea: 0.8, urban: 0.22 }[state.map] || (state.map === 'israel' ? (desert ? 0.8 : 0.3) : 0.5);   // city lights hide the faint stars
       const moon = sunVector((state.hour + 12) % 24).v; skyU.uMoon.value.copy(moon); skyU.uSid.value = ((state.hour - 12) / 24) * Math.PI * 2;
       const sd = day > 0.15 ? sv.v : moon;
       skyU.uSun.value.copy(sv.v.y > -0.05 ? sv.v : moon); curSunDir.copy(sd);

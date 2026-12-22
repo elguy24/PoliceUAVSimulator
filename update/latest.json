@@ -1,15 +1,15 @@
 {
- "version": "1.9.269",
+ "version": "1.9.270",
  "html": "UAV_Simulator.html",
- "sha256": "ce2215cb9fd86c247b23d155c951db73031ffd37fbb0526d9b1071b60ab8bf48",
- "size": 85626053,
- "notes": "מפת ישראל: הר הבית ואתרי הציון המובנים חזרו גם ב״מפה אמיתית״",
+ "sha256": "aadf4b45e5482d74fb5a610e326bf4cb422b6bce9c1f03392305e58a3f0488d6",
+ "size": 85626877,
+ "notes": "שמי לילה מציאותיים: הרבה פחות כוכבים, קטנים וחדים, מעט מעל העיר ויותר במדבר ובהרים; תיקון צורת הירח",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f71ffd276e664332a4acf1fb30d8312cba30394b861e1fed6f4a21e2b436f78a",
+    "sha256": "1dc5148f4ce9cd7b70c44c42588ded7ec22bf11fd8f611897e0c561fe2948862",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.81a9747275.js",
-    "sha256": "81a97472753eac9b5c87183a4a459a8d70a8b3d4b23e1754cb90854d6fda6a6d",
-    "size": 3117000
+    "p": "f/app.7a613f64ee.js",
+    "sha256": "7a613f64ee085548c093d7135d5f8e93e7916557a892d5e21d64beb7bd424abf",
+    "size": 3117824
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
