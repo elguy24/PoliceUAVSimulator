@@ -10,7 +10,9 @@ const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', '
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
-const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()), NOW = Date.now(), D = 864e5;
+const NOW = Date.now(), D = 864e5;
+// the simulator's day is the Israel calendar day and it rolls over at midnight there; a run can cross it (CI runs ~25 min), so read the day when it is used and seed neighbouring days too
+const ilDay = (off = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + off * D));
 const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
@@ -386,12 +388,12 @@ async function suiteMobileFit(b) {
 }
 
 async function suitePin(b) {
-  const salt = crypto.randomBytes(16), seedDay = { date: DAY, salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) };
+  const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
   let online = true;
   const mock = (r, u) => { if (!online) return r.abort();
-    if (u.pathname === '/api/daily-code/verify') { const c = JSON.parse(r.request().postData() || '{}').code; return J(r, { ok: c === 'AB2CD', date: DAY }); }
+    if (u.pathname === '/api/daily-code/verify') { const c = JSON.parse(r.request().postData() || '{}').code; return J(r, { ok: c === 'AB2CD', date: ilDay() }); }
     if (u.pathname === '/api/health') return J(r, {}, 503); return r.abort(); };
-  const { p, ctx, errors } = await page(b, { seed: { dji_pin_days: [seedDay], dji_net_off: true }, mock });
+  const { p, ctx, errors } = await page(b, { seed: { dji_pin_days: seedDays, dji_net_off: true }, mock });
   const tryCode = async c => { await p.evaluate(() => { document.getElementById('admin').classList.add('hidden'); const b = document.querySelector('[data-act="admin"]'); if (b) b.click(); }); await p.waitForTimeout(400);
     await p.fill('#pin-input', c); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
     const r = await p.evaluate(() => ({ admin: !document.getElementById('admin').classList.contains('hidden'), err: document.getElementById('pin-err').textContent }));
@@ -417,7 +419,7 @@ function hubSeed() {
     { m: 'buoy', u: 'u2', ts: NOW - 2 * D, d: 'DJI Matrice 30T', t: 200, s: 40, pass: false }, { m: 'flight', u: 'u1', ts: NOW - D, d: 'DJI Matrice 30T', t: 900, alt: 60, emg: [], crash: false, mission: 'buoy' }];
   const courses = [{ id: 'c1', name: 'קורס מטיסים 12', members: ['u1', 'u2'], start: new Date(NOW - 20 * D).toISOString().slice(0, 10), end: new Date(NOW + 30 * D).toISOString().slice(0, 10), req: ['buoy', 'night'] }];
   const salt = crypto.randomBytes(16);
-  return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [{ date: DAY, salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) }] };
+  return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) })) };
 }
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
@@ -479,9 +481,9 @@ async function suiteServer(b) {   // instructor logged in to the section server:
     if (P === '/api/me') return J(r, { user: { id: 1, name: 'מדריך ראשי', unit: 'מדור', num: '111', role: 'admin', status: 'approved' } });
     if (P === '/api/admin/users') return J(r, { users: [{ id: 1, name: 'מדריך ראשי', role: 'admin', status: 'approved' }, { id: 2, name: 'יוסי מזרחי', unit: 'יס"מ דרום', role: 'pilot', status: 'approved' }] });
     if (P === '/api/admin/flights') return J(r, { flights: [{ id: 2, uid: 2, kind: 'mission', ts: NOW - 3000e3, drone: 'Matrice 30T', mission: 'buoy', dur: 300, score: 88, pass: 1, summary: {} }] });
-    if (P === '/api/admin/daily-code') return J(r, { code: 'AB2CD', date: DAY });
+    if (P === '/api/admin/daily-code') return J(r, { code: 'AB2CD', date: ilDay() });
     if (P === '/api/owner/check') return J(r, { owner: !!SRV.owner });
-    if (P === '/api/daily-code/offline') return J(r, { days: [{ date: DAY, salt: '00', iter: 1000, rounds: 25, h: 'x' }] });
+    if (P === '/api/daily-code/offline') return J(r, { days: [{ date: ilDay(), salt: '00', iter: 1000, rounds: 25, h: 'x' }] });
     if (P === '/api/courses/mine') return J(r, { courses: [{ id: 'cS1', name: 'קורס שרת', req: ['buoy'] }] });
     if (P === '/api/admin/courses' && M === 'GET') return J(r, { courses: [...SRV.courses.values()] });
     if (P === '/api/admin/courses' && M === 'POST') { const q = JSON.parse(r.request().postData()); SRV.posts.push(q); const row = { id: q.id, data: q.data, updated: q.updated, deleted: 0 }; SRV.courses.set(q.id, row); return J(r, { ok: true, course: row }); }
