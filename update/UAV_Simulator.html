@@ -17837,7 +17837,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // For strong graphics cards only (its own preset; the other presets keep the renderer above). The scene is drawn once, as before (no extra draw calls), into a
     // multisampled HDR target and finished on the GPU: ambient occlusion + sun contact shadows, drifting cloud shadows, haze, bloom on real highlights, eye adaptation
     // and a filmic (AgX) curve. Shadows get a contact-hardening filter and the glass towers real interiors and reflections (hqGlass).
-    const HQ = { bad: false, last: false, rt: null, w: 0, h: 0, ei: 0, init: true, sz: new THREE.Vector2(), sunV: new THREE.Vector3(), inv: new THREE.Matrix4(), seen: new WeakSet(), nT: 0 };
+    const HQ = { bad: false, last: false, rt: null, w: 0, h: 0, ei: 0, init: true, sz: new THREE.Vector2(), sunV: new THREE.Vector3(), inv: new THREE.Matrix4(), seen: new WeakSet(), mod: new Set(), glass: new WeakSet(), nT: 0 };
     const hqOn = () => !!gfx.hq && POSTFX.ok && !HQ.bad;
     const HQ_COM = PX_LIN + `uniform float uTan,uAsp;
       float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
@@ -17977,16 +17977,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       };
       m.customProgramCacheKey = () => 'hqglass-1'; m.needsUpdate = true;
     }
-    function hqMats() {   // new materials get the high-end treatment; it is taken off again when the level is lowered
-      const on = hqOn(); scene.traverse(o => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || HQ.seen.has(m)) continue; HQ.seen.add(m);
-        if (m.isMeshStandardMaterial && m.emissiveMap && m.emissiveMap.image === FTX.glass.emis.image) { if (on && !m.userData.hqG) hqGlass(m); else if (!on && m.userData.hqG) { delete m.userData.hqG; delete m.onBeforeCompile; delete m.customProgramCacheKey; m.needsUpdate = true; } }
-        if (m.alphaTest > 0 && !m.transparent && m.alphaToCoverage !== on) { m.alphaToCoverage = on; m.needsUpdate = true; } } });
+    function hqMats() {   // new materials get the high-end treatment
+      if (hqOn()) scene.traverse(o => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || HQ.seen.has(m)) continue; HQ.seen.add(m);
+        if (m.isMeshStandardMaterial && m.emissiveMap && m.emissiveMap.image === FTX.glass.emis.image && !HQ.glass.has(m)) { HQ.glass.add(m); HQ.mod.add(m); hqGlass(m); }   // by set, not by userData: a clone copies userData but not the shader
+        if (m.alphaTest > 0 && !m.transparent) { HQ.mod.add(m); if (!m.alphaToCoverage) { m.alphaToCoverage = true; m.needsUpdate = true; } } } });
+    }
+    function hqRestore() {   // lower level chosen: undo every material that was changed, also those of a cached world part that is not in the scene right now
+      const off = m => { if (!m) return; if (m.userData.hqG) { delete m.userData.hqG; if (HQ.glass.delete(m)) { delete m.onBeforeCompile; delete m.customProgramCacheKey; } } m.alphaToCoverage = false; m.needsUpdate = true; };
+      HQ.mod.forEach(off); HQ.mod.clear(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if (m && (m.userData.hqG || m.alphaToCoverage)) off(m); }); });
     }
     function hqApply() {   // called by applyGfx
       HQ.bad = false; HQ.seen = new WeakSet(); HQ.nT = 0; HQ.last = false; const on = hqOn();
       renderer.shadowMap.type = on ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-      sun.shadow.bias = on ? -0.00012 : -0.0004; sun.shadow.normalBias = on ? 0.05 : 0.04; if (!on) { sun.shadow.radius = 1; hqFree(); }
-      hqMats();
+      sun.shadow.bias = on ? -0.00012 : -0.0004; sun.shadow.normalBias = on ? 0.05 : 0.04; if (on) hqMats(); else { sun.shadow.radius = 1; hqFree(); if (HQ.mod.size) hqRestore(); }
     }
     function hqFree() { if (!HQ.rt) return; [HQ.rt.depthTexture, HQ.rt, HQ.ao, HQ.a2, HQ.ld].concat(HQ.bl, HQ.eye, HQ.f).forEach(o => { try { o.dispose(); } catch (e) {} }); HQ.rt = null; }
     function hqBuild(w, h) {

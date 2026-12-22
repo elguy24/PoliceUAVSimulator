@@ -1,15 +1,15 @@
 {
- "version": "1.9.261",
+ "version": "1.9.262",
  "html": "UAV_Simulator.html",
- "sha256": "06d7ab73ffdc1637ff8884ac65befaa41f65808734ffbfbac9467a7b068fa11b",
- "size": 85492179,
- "notes": "רמת גרפיקה חדשה HIGH END למחשבים עם כרטיס מסך חזק (הגדרות גרפיקה): צללים רכים וחדים יותר, תאורה טבעית בלי שריפת לבן, חלונות אמיתיים במגדלים והחלקת קצוות; שאר הרמות ללא שינוי",
+ "sha256": "3ae9dcdcc8eece2f0e2ee2a2b948225850b8d6e282f0db9da779d22c1039eb88",
+ "size": 85492738,
+ "notes": "תיקון: מעבר מרמת HIGH END לרמת גרפיקה אחרת מחזיר את כל החומרים למצב הרגיל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "eceddfa7b3169ccd4f529e4624425c2863be6f0c2eb95533981c2e0ba8efd1d5",
+    "sha256": "2d20ee2389a5bb7ce54042e2f50575453447ab955eff13097f0de22ea4c081a8",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5d930cd35b.js",
-    "sha256": "5d930cd35b85410cef6568bbc32f900892414801ea43fd73e3318404f1112102",
-    "size": 3093829
+    "p": "f/app.6ada85eb66.js",
+    "sha256": "6ada85eb66b784bf75f1feb1ccfcc3216bdc6f5cc6d9e7d5773e5b9701a9aba4",
+    "size": 3094388
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
