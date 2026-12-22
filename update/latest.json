@@ -1,15 +1,15 @@
 {
- "version": "1.9.265",
+ "version": "1.9.266",
  "html": "UAV_Simulator.html",
- "sha256": "582577eb06dc8cd0164fbdcef8a2ac6dd79c61567c6ab0132fdcad5fe413a944",
- "size": 85550748,
- "notes": "מפת ישראל: ״מפה אמיתית״ (צילום אוויר ובניינים אמיתיים) היא ברירת המחדל, השטח מופיע גם לפני שהבניינים ירדו, ופחות מכוניות ואנשים ברחובות כדי שהטיסה תהיה חלקה",
+ "sha256": "0c82663c92b82d60e9036b125102d64916d893d9d6c14f7a067414f8396fd9fa",
+ "size": 85624631,
+ "notes": "Sentinel G3: מצלמת Raptor חדשה שמסתובבת ומשתפעת עם הגימבל, עדשה עם ציפוי מראה; תמונות תפריט מעודכנות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d305fdce9998284368c0c2621b948110724262977f7d91a7189da05f4ccf7f4a",
+    "sha256": "c794dd79faa08047abc81133386251424007929d299c7806bb5bc193a9cc5341",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.55929024ab.js",
-    "sha256": "55929024ab42b5fec7a52938ccc8952a0d76b698dd3e6f2cabd7d172d02436ed",
-    "size": 3115622
+    "p": "f/app.e896a8cec2.js",
+    "sha256": "e896a8cec2eee6b169c427b390fa06fb2a676b93f928dcbe0b64b6b80e7374f1",
+    "size": 3115809
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.0b42d7b7de.js",
-    "sha256": "0b42d7b7dea484924500c194c146cba9f901a6c490f67336d22ee81d85c117d0",
-    "size": 2344689
+    "p": "f/hubart.929f54bb20.js",
+    "sha256": "929f54bb2020af91217588876ef6aef36891d56385c563673d0132636a18d11f",
+    "size": 2384729
    },
    {
-    "p": "f/models.bc70e09308.js",
-    "sha256": "bc70e09308638bdecbb96aae7b1de7e6ca81dfb0132d9f34bc614ea2d2b919d7",
-    "size": 33368885
+    "p": "f/models.4915f3ca8b.js",
+    "sha256": "4915f3ca8b7b94093df6333fdae839ab29e74f184bf4718e729ebeeba0748386",
+    "size": 33402541
    },
    {
     "p": "f/people.6dab62b129.js",

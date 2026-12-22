@@ -7547,7 +7547,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         }
       }
       gimbalPivot.children.slice().forEach(c => gimbalPivot.remove(c)); gimbalPivot.userData.box = null;
-      gimbalPivot.userData.cam30 = null; { const y30 = body.getObjectByName('m30_yaw'), b30 = body.getObjectByName('m30_box'); if (y30 && b30) gimbalPivot.userData.cam30 = { yaw: y30, box: b30 }; }   /* M30T: the CAD camera is split into the pan arm + the camera box (cad m30cam), driven below */
+      gimbalPivot.userData.cam30 = null; { const y30 = body.getObjectByName('m30_yaw') || body.getObjectByName('g3_yaw'), b30 = body.getObjectByName('m30_box') || body.getObjectByName('g3_pitch'); if (y30 && b30) gimbalPivot.userData.cam30 = { yaw: y30, box: b30, lim: b30.name === 'g3_pitch' ? [-1.745, 0.349] : null }; }   /* M30T: the CAD camera is split into the pan arm + the camera box (cad m30cam), driven below */
       const gK = C.h30t ? 'h30t' : C.h20t ? 'h20t' : C.evg && CADM.evo4n_gim ? 'evo4n_gim' : null;
       if (gK) {
         // Zenmuse H20T at its official size (167 x 135 x 161 mm), lens forward (-z), hung from its connector on the DGC 2.0 mount
@@ -10672,7 +10672,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (spec.id === 'fc100' && fcxPhys(dt, spec, gy)) return;   // FlyCart 100: under the parachute the canopy flies the aircraft
       if (state.track) inp.gimb = 0;
       state.gimbalPitch = THREE.MathUtils.clamp(state.gimbalPitch + inp.gimb * (spec.id === 'avata2' ? 100 : state.gimbalSpeed * zoomSens()) * dt, spec.gimbalRange[0], spec.gimbalRange[1]);
-      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
+      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = c30.lim ? THREE.MathUtils.clamp(gp, c30.lim[0], c30.lim[1]) : gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
       if (!PHYS.i) updMissionBrief();
       if (state.armed && !state.crashed) state.flightTime += dt;
       const d = state.dmg;
