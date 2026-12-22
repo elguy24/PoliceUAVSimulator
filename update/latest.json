@@ -1,15 +1,15 @@
 {
- "version": "1.9.275",
+ "version": "1.9.276",
  "html": "UAV_Simulator.html",
- "sha256": "187c2314e1b01567783e398fe8b81386ce5fcc5e3e78f1b48f18316c0520ee01",
- "size": 79583053,
- "notes": "FlyCart 100: דגם נקי וחלק (משטחים חלקים, בלי חורים וחלקים צפים, מדחפים מתוקנים); תמונת תפריט מעודכנת",
+ "sha256": "7ee68e408d49c290822daabdd5e143ddb02c0a4c49c461852b84c9d8e0b130e4",
+ "size": 83912526,
+ "notes": "זרקורים חדשים ומדויקים: DJI AL1, ‏CZI GL10, ‏CZI GL60 Mini ו-DJI Zenmuse S1; נקודות ההרכבה על הרחפנים דויקו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "41da0edca451609d19c91ac36009d86a769ee65a1e604d20c4013fae0e90b897",
+    "sha256": "6fc407064420702fe93b2d6b3030ddf7eff48e02095bd6a242065ccf2d06fc03",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.7a613f64ee.js",
-    "sha256": "7a613f64ee085548c093d7135d5f8e93e7916557a892d5e21d64beb7bd424abf",
-    "size": 3117824
+    "p": "f/app.ef9f0b3657.js",
+    "sha256": "ef9f0b36575db5b037fa4fe149612ff3e8a2c388724f8d39288294cba4a5b9b3",
+    "size": 3118233
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.84bee9242e.js",
-    "sha256": "84bee9242e4c88eb67f7c3fe176c893a1eefb26092c79e9a8c4cea176f38a6c1",
-    "size": 19197526
+    "p": "f/fc100.0779d74855.js",
+    "sha256": "0779d7485590f9edfe43463dabf83691bbfb625125780218c4953a2ea63dd0d4",
+    "size": 23526590
    },
    {
     "p": "f/fonts.76a2445492.css",

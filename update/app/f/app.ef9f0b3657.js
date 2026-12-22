@@ -6208,7 +6208,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // mount geometry per aircraft, metres in the seated airframe frame. mavic3t / m4t: the origin is the midpoint of the two threaded points on the rear top shell (x +-0.030 m, measured from top-view renders of the CAD)
     const SPOT_MNT = {
       m300: { kind: 'belly', dx: 0.105, drop: 0.008, dgc: 'dgc300', pb: 0.0102 }, m400: { kind: 'belly', dx: 0.108, drop: 0.02, dgc: 'dgc400', pb: 0.0079 },   // DJI Dual Gimbal Connector: ports +-dx, payloads hang drop lower (store-photo estimates)
-      m30: { kind: 'top', p: [0, 0.082, -0.035] }, mavic3t: { kind: 'top', p: [0, 0.03, -0.0572] }, m4t: { kind: 'top', p: [0, 0.05, -0.0534] }
+      m30: { kind: 'top', p: [0, 0.082, -0.035], gl60m: { p: [0, 0.08036, -0.05345], rx: -0.02915 } }, mavic3t: { kind: 'top', p: [0, 0.03, -0.0545] }, m4t: { kind: 'top', p: [0, 0.05, -0.0514] }   // PAYLOADS2: thread points measured on the CAD shells; GL60 Mini has its own seat (4 feet on the M30 top deck, which slopes 1.67° nose-down)
     };
     const SPOT_MASS = { m30: 3.77, mavic3t: 0.92, m4t: 1.219 };   // kg, take-off weight with batteries (DJI specs)
     let spotRoot = null, spotHead = null, spotGlass = null, spotAnc = null, spotDgc = null, spotCone = null;
@@ -6352,7 +6352,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!k || !spotAnc || state.inHub) { spotBeam(); return; }
       const rk = DRONE_SPECS[state.droneId].realK || 1;
       spotRoot = spotBuild(k); spotRoot.scale.setScalar(1 / rk); spotRoot.userData.k = k; spotHead = spotRoot.userData.head; spotGlass = spotRoot.userData.glow;
-      droneGroup.add(spotRoot); spotRoot.position.copy(spotAnc.pos); spotRoot.userData.p0 = spotRoot.position.clone();
+      const own = SPOT_MNT[state.droneId][k];   // a payload with its own seat on this airframe
+      droneGroup.add(spotRoot); spotRoot.position.copy(spotAnc.pos); if (own) { spotRoot.position.set(own.p[0] / rk, own.p[1] / rk, own.p[2] / rk); spotRoot.rotation.x = own.rx || 0; } spotRoot.userData.p0 = spotRoot.position.clone();
       spotHead.add(spotlight, spotTarget); spotlight.position.set(0, 0, -0.055 * 0); spotTarget.position.set(0, 0, -30);
       if (!SPOTCONE_GEO) { SPOTCONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true); SPOTCONE_GEO.rotateX(-Math.PI / 2); SPOTCONE_GEO.translate(0, 0, -0.5); }   // apex at origin, opens along -z
       spotCone = new THREE.Mesh(SPOTCONE_GEO, SPOTCONE_MAT); spotCone.frustumCulled = false; spotCone.renderOrder = 5; spotCone.visible = false; spotCone.userData.noMerge = true; spotHead.add(spotCone);
