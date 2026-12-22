@@ -10998,8 +10998,35 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // ---------- realistic paths: walkers are routed round buildings / trees / water, vehicles keep to the right-hand lane and take rounded corners ----------
     // walkers never stand in water or inside a building: scene colliders, and on the real Israel map also the OSM building outlines
-    const rmBlocked = (x, z, m) => RM.on && state.map === 'israel' && RM.grid && rmNear(x, z, m + 1).some(b => b && (rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < m));
-    const footBlocked = (x, z, m) => isWaterAt(x, z) || rmBlocked(x, z, m) || colliders.some(c => !c.mission && (c.type === 'box' ? Math.abs(x - c.x) < c.hx + m && Math.abs(z - c.z) < c.hz + m : c.type === 'cyl' ? Math.hypot(x - c.x, z - c.z) < c.r + m : false));
+    // PERF (MAPFAST1): these two run hundreds of thousands of times while the walkers' routes are built; on the real map a scan of every collider took ~20 s. Both now look only at what is near the point.
+    const rmBlocked = (x, z, m) => {
+      if (!(RM.on && state.map === 'israel' && RM.grid)) return false;
+      const C = RM.cell, r = m + 1;
+      for (let i = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C); i <= i1; i++) for (let j = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C); j <= j1; j++) {
+        const L = RM.grid.get(rmCellK(i, j)); if (!L) continue;
+        for (let n = 0; n < L.length; n++) { const b = RM.d.bld[L[n]]; if (!b || x < b.bb[0] - m || x > b.bb[2] + m || z < b.bb[1] - m || z > b.bb[3] + m) continue; if (rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < m) return true; }
+      }
+      return false;
+    };
+    const FB = { C: 8, map: new Map(), gen: -1, n: -1, last: null };
+    function fbIndex() {   // box / post colliders by 8 m cell; rebuilt whenever the world or the collider list changes
+      const C = FB.C; FB.map.clear(); FB.gen = GA.gen; FB.n = colliders.length; FB.last = colliders[colliders.length - 1];
+      for (const c of colliders) {
+        if (c.type !== 'box' && c.type !== 'cyl') continue;
+        const ex = c.type === 'box' ? c.hx : c.r, ez = c.type === 'box' ? c.hz : c.r;
+        for (let i = Math.floor((c.x - ex) / C), i1 = Math.floor((c.x + ex) / C); i <= i1; i++) for (let j = Math.floor((c.z - ez) / C), j1 = Math.floor((c.z + ez) / C); j <= j1; j++) { const k = i * 100003 + j, L = FB.map.get(k); if (L) L.push(c); else FB.map.set(k, [c]); }
+      }
+    }
+    function colBlocked(x, z, m) {
+      if (FB.gen !== GA.gen || FB.n !== colliders.length || FB.last !== colliders[colliders.length - 1]) fbIndex();
+      const C = FB.C;
+      for (let i = Math.floor((x - m) / C), i1 = Math.floor((x + m) / C); i <= i1; i++) for (let j = Math.floor((z - m) / C), j1 = Math.floor((z + m) / C); j <= j1; j++) {
+        const L = FB.map.get(i * 100003 + j); if (!L) continue;
+        for (let n = 0; n < L.length; n++) { const c = L[n]; if (!c.mission && (c.type === 'box' ? Math.abs(x - c.x) < c.hx + m && Math.abs(z - c.z) < c.hz + m : Math.hypot(x - c.x, z - c.z) < c.r + m)) return true; }
+      }
+      return false;
+    }
+    const footBlocked = (x, z, m) => isWaterAt(x, z) || rmBlocked(x, z, m) || colBlocked(x, z, m);
     function footPath(pts, m = 0.7) {
       const out = [];
       for (let i = 0; i < pts.length; i++) {   // subdivide to ≤2.5 m, push every sample out of obstacles, then smooth twice
@@ -17268,21 +17295,28 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     async function rmFetchOsm(lat0, lon0, latS, lonW, latN, lonE) {
       const bb = `(${latS},${lonW},${latN},${lonE})`;
       const qy = `[out:json][timeout:120];(way["building"]${bb};relation["building"]["type"="multipolygon"]${bb};way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|path|steps)(_link)?$"]${bb};way["leisure"="park"]${bb};way["landuse"~"^(grass|recreation_ground)$"]${bb};node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter|isolated_dwelling|farm)$"](around:4500,${lat0},${lon0}););out geom;`;
-      const errs = [];
-      for (let round = 0; round < 2; round++) for (const url of RM_OVERPASS) {
-        const ac = new AbortController(), to = setTimeout(() => ac.abort(), 75000);
-        try {
+      const errs = [], live = new Set(), queue = [...RM_OVERPASS, ...RM_OVERPASS];
+      const got = await new Promise(done => {   // MAPFAST2: hedged download, the first good answer wins
+        let over = false, hedge = 0;
+        const finish = v => { if (over) return; over = true; clearTimeout(hedge); live.forEach(ac => ac.abort()); done(v); };
+        const next = () => {
+          clearTimeout(hedge); if (over) return;
+          const url = queue.shift(); if (!url) { if (!live.size) finish(null); return; }
+          const ac = new AbortController(), to = setTimeout(() => ac.abort(), 75000); live.add(ac);
           rmStatus(`מוריד בניינים מ-OpenStreetMap… (${new URL(url).host})`);
-          const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(qy), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal });
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          const js = await r.json(); if (!js || !Array.isArray(js.elements)) throw new Error('תשובה לא תקינה');
-          if (js.remark && /runtime error|timed out/i.test(js.remark) && !js.elements.length) throw new Error('timeout');
-          clearTimeout(to);
-          const bld = rmParseOsm(js, lat0, lon0), extra = rmParseWays(js, lat0, lon0);
-          return { bld, roads: extra.roads, parks: extra.parks, places: extra.places, osmOk: true };
-        } catch (e) { clearTimeout(to); errs.push(new URL(url).host + ': ' + (e.name === 'AbortError' ? 'timeout' : e.message || e)); }
-        if (round) await new Promise(r => setTimeout(r, 1500));
-      }
+          (async () => {
+            const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(qy), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac.signal });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const js = await r.json(); if (!js || !Array.isArray(js.elements)) throw new Error('תשובה לא תקינה');
+            if (js.remark && /runtime error|timed out/i.test(js.remark) && !js.elements.length) throw new Error('timeout');
+            return js;
+          })().then(js => { clearTimeout(to); live.delete(ac); finish(js); })
+            .catch(e => { clearTimeout(to); live.delete(ac); if (over) return; errs.push(new URL(url).host + ': ' + (e.name === 'AbortError' ? 'timeout' : e.message || e)); setTimeout(next, 500); });
+          if (live.size < 3) hedge = setTimeout(next, 8000);
+        };
+        next();
+      });
+      if (got) { const bld = rmParseOsm(got, lat0, lon0), extra = rmParseWays(got, lat0, lon0); return { bld, roads: extra.roads, parks: extra.parks, places: extra.places, osmOk: true }; }
       console.warn('overpass failed', errs); RM.osmErr = errs.slice(-3).join(' · ');
       return { bld: [], roads: [], parks: [], places: [], osmOk: false };
     }

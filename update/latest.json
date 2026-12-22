@@ -1,15 +1,15 @@
 {
- "version": "1.9.262",
+ "version": "1.9.263",
  "html": "UAV_Simulator.html",
- "sha256": "3ae9dcdcc8eece2f0e2ee2a2b948225850b8d6e282f0db9da779d22c1039eb88",
- "size": 85492738,
- "notes": "תיקון: מעבר מרמת HIGH END לרמת גרפיקה אחרת מחזיר את כל החומרים למצב הרגיל",
+ "sha256": "832514917f3c82aa4409e3c3323c244d0057fc01e9f15313286752d1fe2fa7ec",
+ "size": 85495317,
+ "notes": "מפת ישראל: ״מפה אמיתית״ נטענת מהר בהרבה (בניית ההולכים ברגל ירדה מחצי דקה לכמה שניות), ושרת בניינים איטי כבר לא תוקע את הטעינה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2d20ee2389a5bb7ce54042e2f50575453447ab955eff13097f0de22ea4c081a8",
+    "sha256": "542a66b31914d615c7497ece2b6ea46f5985e21d87be4ea03032602c9516713c",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.6ada85eb66.js",
-    "sha256": "6ada85eb66b784bf75f1feb1ccfcc3216bdc6f5cc6d9e7d5773e5b9701a9aba4",
-    "size": 3094388
+    "p": "f/app.46cd73a7ad.js",
+    "sha256": "46cd73a7adfa72da147942f3f205d48fbefbd843b5bf138f9085aa8663e158ae",
+    "size": 3096967
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
