@@ -9,7 +9,14 @@ err = []
 m = json.load(open(os.path.join(U, 'latest.json'), encoding='utf-8'))
 vt = lambda v: tuple(int(x) for x in str(v).split('.'))
 if not re.fullmatch(r'\d+\.\d+\.\d+', str(m.get('version', ''))): err.append('bad version %r' % m.get('version'))
-b = open(os.path.join(U, m.get('html', 'UAV_Simulator.html')), 'rb').read()
+sys.path.insert(0, os.path.join(ROOT, 'tools')); import srcpack
+h = str(m.get('html', ''))
+if h.startswith('https://'):   # whole file published as a release asset (sim-html.yml); check it against the assembled source
+    if h != srcpack.full_url(m.get('version')): err.append('html url %s is not %s' % (h, srcpack.full_url(m.get('version'))))
+    b = srcpack.assemble_text(srcpack.read(srcpack.HTML)).encode('utf-8', 'surrogateescape')
+else:
+    b = open(os.path.join(U, h or 'UAV_Simulator.html'), 'rb').read()
+    if b'/*@src src/' in b: err.append('latest.json html points at the source html (its models live in update/src/); run the current tools/release.py, which writes the sim-html release URL')
 if hashlib.sha256(b).hexdigest() != m.get('sha256'): err.append('html sha256 does not match')
 if len(b) != m.get('size'): err.append('html size does not match')
 app = (m.get('app') or {}).get('files') or []

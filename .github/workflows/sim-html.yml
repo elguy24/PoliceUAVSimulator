@@ -1,0 +1,39 @@
+name: sim-html
+# Older desktop apps (before 1.10) update by downloading the whole simulator in one file (latest.json "html").
+# That file (update/UAV_Simulator.html + its data blocks in update/src/, joined by tools/srcpack.py) is over GitHub's
+# 100 MiB repository file limit, so it is published here instead, as an asset of the "sim-html" release:
+# UAV_Simulator-<version>.html, the URL tools/release.py writes into latest.json. The newest 5 versions are kept.
+on:
+  push:
+    branches: [main]
+    paths: ['update/latest.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sim-html
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: assemble and check against latest.json
+        run: |
+          python3 tools/srcpack.py assemble full.html
+          python3 - <<'PY'
+          import hashlib, json, os, sys
+          sys.path.insert(0, 'tools'); import srcpack
+          m = json.load(open('update/latest.json', encoding='utf-8')); b = open('full.html', 'rb').read()
+          assert m['html'] == srcpack.full_url(m['version']), ('latest.json html is not the release url', m['html'])
+          assert hashlib.sha256(b).hexdigest() == m['sha256'] and len(b) == m['size'], 'assembled file does not match latest.json'
+          os.rename('full.html', 'UAV_Simulator-%s.html' % m['version']); open('VERSION', 'w').write(m['version'])
+          PY
+      - name: upload to the sim-html release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(cat VERSION)"
+          gh release view sim-html >/dev/null 2>&1 || gh release create sim-html --title "Simulator single file (older desktop apps)" --notes "The whole simulator in one file per version, downloaded automatically by desktop apps older than 1.10. Pilots do not need this page." --target main
+          gh release upload sim-html "UAV_Simulator-$V.html" --clobber
+          gh release view sim-html --json assets --jq '.assets[].name' | grep '^UAV_Simulator-.*\.html$' | sort -t- -k2 -V | head -n -5 | while read -r a; do gh release delete-asset sim-html "$a" -y; done

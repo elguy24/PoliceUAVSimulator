@@ -26,7 +26,9 @@ const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
   const f = path.normalize(path.join(root, p)); if (!f.startsWith(root) || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
   const ext = path.extname(f), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' }[ext] || 'application/octet-stream';
-  let body = fs.readFileSync(f); if (ext === '.html' || ext === '.js') { const t = body.toString('utf8'); if (t.includes(HOOK[0])) { let u = t.replace(HOOK[0], HOOK[1]); for (const [a, k] of BUILT) u = u.replace(a, a + ` (window.__built = window.__built || []).push('${k}');`); body = Buffer.from(u); } }
+  let body = fs.readFileSync(f); if (ext === '.html' || ext === '.js') { let t = body.toString('utf8');
+  // source html (update/UAV_Simulator.html): its big data blocks live in update/src/*.js (tools/srcpack.py) - put them back
+  if (ext === '.html' && t.includes('/*@src src/')) { t = t.replace(/(?<=>)\/\*@src (src\/[A-Za-z0-9_.-]+\.js)\*\/(?=<\/script>)/g, (m, q) => fs.readFileSync(path.join(path.dirname(f), q), 'utf8')); body = Buffer.from(t); } if (t.includes(HOOK[0])) { let u = t.replace(HOOK[0], HOOK[1]); for (const [a, k] of BUILT) u = u.replace(a, a + ` (window.__built = window.__built || []).push('${k}');`); body = Buffer.from(u); } }
   const hd = { 'content-type': type }; if (CSP && ext === '.html') hd['content-security-policy'] = CSP; s.writeHead(200, hd); s.end(body);
 });
 

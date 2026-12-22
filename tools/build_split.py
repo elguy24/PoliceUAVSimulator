@@ -7,6 +7,7 @@ instead of ~70 MB. Older desktop apps keep downloading the single file (latest.j
 The split page runs exactly the same code: classic <script src> keeps order and blocks the parser
 just like the inline block did. Usage: tools/build_split.py [html] [outdir] -> prints JSON file list."""
 import hashlib, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 MIN = 40_000          # blocks smaller than this stay inline
 NAMES = [             # first ~200 chars of a block -> readable file name
@@ -30,6 +31,8 @@ def blocks(s):
 
 def build(src, out):
     s = open(src, encoding='utf-8').read()
+    if '/*@src src/' in s:   # source html whose big data blocks live in update/src/ (tools/srcpack.py)
+        import srcpack; s = srcpack.assemble_text(s, os.path.dirname(os.path.abspath(src)))
     fdir = os.path.join(out, 'f'); os.makedirs(fdir, exist_ok=True)
     parts, last, files, used = [], 0, [], set()
     for tag, attrs, a, bs, be, z in blocks(s):

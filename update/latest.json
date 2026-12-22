@@ -1,9 +1,9 @@
 {
- "version": "1.9.278",
- "html": "UAV_Simulator.html",
+ "version": "1.9.279",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.279.html",
  "sha256": "6452756ddc1f52e81f79aca66d17a9bfbba83a93760eb757edc561d6f8155581",
  "size": 93948044,
- "notes": "רחפן חדש: DJI Matrice 5T. דגם מדויק עם גימבל, אורות ומדחפים; 59 דקות טיסה, זום עד ×176, תרמית 1280×1024, מד טווח עד 3 ק״מ, לידר ומכ״ם למניעת התנגשות",
+ "notes": "שינוי פנימי: נתוני הדגמים נשמרים בקבצים נפרדים (מגבלת 100 MB של GitHub). הסימולטור עצמו לא השתנה",
  "app": {
   "base": "app/",
   "files": [
