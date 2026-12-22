@@ -9011,6 +9011,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         propCones([[60, 52], [62, 54], [64, 56]]);
       } else if (map === 'israel') {
         if (!RM.on) { addIsraelProps(dense); addLandmarks(); flushRoofProps(); }
+        else { addLandmarks(true); flushRoofProps(); }   // MAPFAST5
       } else if (map === 'judea' || map === 'eilat') {
         propPylonLine(-700, -420, 720, 380, 150); propPylonLine(-500, 500, 600, -300, 150);
         propUtilityLine(-300, -60, 320, -20); propUtilityLine(-140, 260, 120, -240); propUtilityLine(160, 80, 500, 260);
@@ -9050,18 +9051,18 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
 
     // ---------- Israeli landmarks (placed at their real coordinates when inside the loaded area) ----------
     const LANDMARKS = [
-      { name: 'כיפת הסלע והכותל המערבי', lat: 31.7779, lon: 35.2353, b: lmTempleMount, clr: 200, view: [31.7738, 35.2318] },
-      { name: 'חומות העיר העתיקה ומגדל דוד', lat: 31.7764, lon: 35.2283, b: lmDavidTower, clr: 120, view: [31.7738, 35.2318] },
-      { name: 'הכנסת', lat: 31.7767, lon: 35.2054, b: lmKnesset, clr: 110, view: [31.7745, 35.2030] },
-      { name: 'גשר המיתרים', lat: 31.7889, lon: 35.2030, b: lmChordsBridge, clr: 170, view: [31.7866, 35.2010] },
-      { name: 'מגדלי עזריאלי', lat: 32.0745, lon: 34.7920, b: lmAzrieli, clr: 105, view: [32.0718, 34.7894] },
-      { name: 'מגדל השעון ביפו', lat: 32.0549, lon: 34.7562, b: lmJaffaClock, clr: 14, view: [32.0538, 34.7572] },
-      { name: 'הגנים הבהאיים', lat: 32.8143, lon: 34.9871, b: lmBahai, clr: 200, view: [32.8170, 34.9880] },
-      { name: 'כנסיית הבשורה, נצרת', lat: 32.7021, lon: 35.2978, b: lmAnnunciation, clr: 55, view: [32.7008, 35.2992] },
-      { name: 'תחנת הכוח אורות רבין', lat: 32.4717, lon: 34.8828, b: lmOrotRabin, clr: 150, view: [32.4660, 34.8890] },
-      { name: 'אמת המים בקיסריה', lat: 32.5170, lon: 34.8952, b: lmAqueduct, clr: 60, view: [32.5140, 34.8990] },
-      { name: 'מגדל הפיקוח בנתב"ג', lat: 32.0094, lon: 34.8770, b: lmBenGurion, clr: 70, view: [32.0060, 34.8820] },
-      { name: 'חומות עכו והמגדלור', lat: 32.9195, lon: 35.0687, b: lmAkko, clr: 140, view: [32.9215, 35.0720] }
+      { name: 'כיפת הסלע והכותל המערבי', lat: 31.7779, lon: 35.2353, b: lmTempleMount, real: [158, 243], clr: 200, view: [31.7738, 35.2318] },
+      { name: 'חומות העיר העתיקה ומגדל דוד', lat: 31.7764, lon: 35.2283, b: lmDavidTower, real: 55, clr: 120, view: [31.7738, 35.2318] },
+      { name: 'הכנסת', lat: 31.7767, lon: 35.2054, b: lmKnesset, real: 60, clr: 110, view: [31.7745, 35.2030] },
+      { name: 'גשר המיתרים', lat: 31.7889, lon: 35.2030, b: lmChordsBridge, real: 30, clr: 170, view: [31.7866, 35.2010] },
+      { name: 'מגדלי עזריאלי', lat: 32.0745, lon: 34.7920, b: lmAzrieli, real: 60, clr: 105, view: [32.0718, 34.7894] },
+      { name: 'מגדל השעון ביפו', lat: 32.0549, lon: 34.7562, b: lmJaffaClock, real: 10, clr: 14, view: [32.0538, 34.7572] },
+      { name: 'הגנים הבהאיים', lat: 32.8143, lon: 34.9871, b: lmBahai, real: 90, clr: 200, view: [32.8170, 34.9880] },
+      { name: 'כנסיית הבשורה, נצרת', lat: 32.7021, lon: 35.2978, b: lmAnnunciation, real: 35, clr: 55, view: [32.7008, 35.2992] },
+      { name: 'תחנת הכוח אורות רבין', lat: 32.4717, lon: 34.8828, b: lmOrotRabin, real: 90, clr: 150, view: [32.4660, 34.8890] },
+      { name: 'אמת המים בקיסריה', lat: 32.5170, lon: 34.8952, b: lmAqueduct, real: 25, clr: 60, view: [32.5140, 34.8990] },
+      { name: 'מגדל הפיקוח בנתב"ג', lat: 32.0094, lon: 34.8770, b: lmBenGurion, real: 40, clr: 70, view: [32.0060, 34.8820] },
+      { name: 'חומות עכו והמגדלור', lat: 32.9195, lon: 35.0687, b: lmAkko, real: 60, clr: 140, view: [32.9215, 35.0720] }
     ];
     const lmXZ = (lat, lon) => [(lon - ISR.lon0) * 111320 * ISR.cos, -(lat - ISR.lat0) * 110540];
     function lmClear(x, z, r) { if (state.map !== 'israel' || RM.on) return true; for (const L of LANDMARKS) { const [lx, lz] = lmXZ(L.lat, L.lon), d = Math.hypot(lx, lz - 12); if (d > 1250 || d < 45) continue; if (Math.hypot(x - lx, z - lz) < (L.clr || 60) + r) return false; } return true; }
@@ -9074,8 +9075,16 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const ln = []; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, lx = x + Math.cos(a) * (r - 8), lz = z + Math.sin(a) * (r - 8); if (freeSpot(lx, lz, 0.5) || !colliders.some(c => c.type === 'box' ? Math.abs(lx - c.x) < c.hx + 1.5 && Math.abs(lz - c.z) < c.hz + 1.5 : Math.hypot(lx - c.x, lz - c.z) < c.r + 1.5)) ln.push([lx, lz, -a]); }
       propLanterns(ln);
     }
-    function addLandmarks() {
+    function rmInLandmark(x, z, pad = 0) {   // MAPFAST5: the ground a real-place landmark stands on (the OpenStreetMap boxes, trees and walkers there make way for it)
+      for (const L of LANDMARKS) {
+        if (!L.real) continue; const [lx, lz] = lmXZ(L.lat, L.lon), d = Math.hypot(lx, lz - 12); if (d > 1250 || d < 45) continue;
+        if (Array.isArray(L.real) ? Math.abs(x - lx) < L.real[0] + pad && Math.abs(z - lz) < L.real[1] + pad : Math.hypot(x - lx, z - lz) < L.real + pad) return true;
+      }
+      return false;
+    }
+    function addLandmarks(realOnly) {
       LANDMARKS.forEach(L => {
+        if (realOnly && !L.real) return;
         const [x, z] = lmXZ(L.lat, L.lon), d = Math.hypot(x, z - 12);
         if (d > 1250 || d < 45) return;
         try { L.b(x, z); if (L.city) lmPlaza(x, z, 46); } catch (e) { console.warn('landmark', L.name, e); }
@@ -17559,7 +17568,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       RM.d.bld.forEach((b, k) => { if (b.h0 === undefined) b.h0 = b.h; if (b.h0 === null || b.h0 === undefined) b.h = rmDefH(RM.kind, b, k); });
       RM.d.bld.forEach((b, k) => {
         let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; b.p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
-        b.bb = [x0, z0, x1, z1]; let g = 1e9; b.p.forEach(([x, z]) => { g = Math.min(g, rmH(x, z)); }); b.base = g - 0.6; b.top = b.base + 0.6 + b.h;
+        b.bb = [x0, z0, x1, z1]; b.lm = rmInLandmark((x0 + x1) / 2, (z0 + z1) / 2); if (b.lm) return; let g = 1e9; b.p.forEach(([x, z]) => { g = Math.min(g, rmH(x, z)); }); b.base = g - 0.6; b.top = b.base + 0.6 + b.h;
         for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const kk = rmCellK(i, j); if (!RM.grid.has(kk)) RM.grid.set(kk, []); RM.grid.get(kk).push(k); }
       });
     }
@@ -17598,6 +17607,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const r = mulberry(1234), rx = () => r();
       const TR = { p: [], n: [], u: [] };
       B.forEach((b, k) => {
+        if (b.lm) return;
         const st = rmStyle(b, k), T = st === 'glass' ? 24 : 12, A = W[st], y0 = b.base + b.mh, y1 = b.top; let along = 0;
         const area = (b.bb[2] - b.bb[0]) * (b.bb[3] - b.bb[1]), hv = ((k * 40503) >>> 0) % 100, K = RM.kind;
         b.pitch = st !== 'glass' && b.h <= 8.5 && area < 320 && b.p.length <= 8 && ['yes', 'house', 'detached', 'residential', 'bungalow', 'semidetached_house'].includes(b.k) && (K === 'kibbutz' ? hv < 92 : K === 'moshav' ? hv < 75 : K === 'village' ? hv < 12 : K === 'town' ? hv < 15 : K === 'rural' ? hv < 40 : hv < 4);
@@ -17647,7 +17657,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const RM_CAR = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$/;
     const RM_WALK = /^(residential|living_street|pedestrian|footway|path|unclassified|tertiary|secondary|service|steps)$/;
     const RM_HW = { motorway: 7, trunk: 6.5, primary: 6, secondary: 5, tertiary: 4.5, unclassified: 3.5, residential: 3.5, living_street: 3, service: 2.5 };
-    function rmFree(x, z, m = 1.5) { if (Math.abs(x) > RM.E - 20 || Math.abs(z) > RM.E - 20 || isWaterAt(x, z) || Math.hypot(x, z - 12) < 14) return false; for (const b of rmNear(x, z, m)) if (rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < m) return false; return true; }
+    function rmFree(x, z, m = 1.5) { if (rmInLandmark(x, z, 2) || Math.abs(x) > RM.E - 20 || Math.abs(z) > RM.E - 20 || isWaterAt(x, z) || Math.hypot(x, z - 12) < 14) return false; for (const b of rmNear(x, z, m)) if (rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < m) return false; return true; }
     function rmStreets() {
       const roads = RM.d.roads || []; if (!roads.length) return;
       const r = mulberry(4321), cars = [], lamps = [], heads = [], trees = { ficus: [], olive: [], palm: [], cypress: [] }, R2 = 950;
@@ -17682,12 +17692,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return N;
     }
     function rmWalk(N, r, minL, maxL, nearR) {
-      let ks = [...N.keys()].filter(k => { const p = N.get(k).p; return Math.hypot(p[0], p[1]) < nearR && N.get(k).e.length; });
+      let ks = [...N.keys()].filter(k => { const p = N.get(k).p; return !rmInLandmark(p[0], p[1], 3) && Math.hypot(p[0], p[1]) < nearR && N.get(k).e.length; });
       if (!ks.length) ks = [...N.keys()].sort((a, b) => Math.hypot(...N.get(a).p) - Math.hypot(...N.get(b).p)).slice(0, 40); if (!ks.length) return null;
       let cur = ks[Math.floor(r() * ks.length)], prev = null, L = 0; const path = [N.get(cur).p];
       for (let s = 0; s < 400 && L < maxL; s++) {
         const opts = N.get(cur).e.filter(e => e.k !== prev); const e = (opts.length ? opts : N.get(cur).e)[Math.floor(r() * (opts.length || N.get(cur).e.length))];
-        const p = N.get(e.k).p, q = path[path.length - 1]; L += Math.hypot(p[0] - q[0], p[1] - q[1]); path.push(p); prev = cur; cur = e.k;
+        const p = N.get(e.k).p, q = path[path.length - 1]; if (rmInLandmark(p[0], p[1], 3)) break; L += Math.hypot(p[0] - q[0], p[1] - q[1]); path.push(p); prev = cur; cur = e.k;
         if (Math.hypot(p[0], p[1]) > RM.E - 60) break;
       }
       return L >= minL ? path : null;
