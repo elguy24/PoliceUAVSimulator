@@ -1,15 +1,15 @@
 {
- "version": "1.9.274",
+ "version": "1.9.275",
  "html": "UAV_Simulator.html",
- "sha256": "131eeb6afc5ad682d2eba02080555f2d6bdba0f620d4af0a9bba307ac59ae659",
- "size": 86430477,
- "notes": "מצלמת Zenmuse H30T חדשה ב-M400; תמונות תפריט מעודכנות",
+ "sha256": "187c2314e1b01567783e398fe8b81386ce5fcc5e3e78f1b48f18316c0520ee01",
+ "size": 79583053,
+ "notes": "FlyCart 100: דגם נקי וחלק (משטחים חלקים, בלי חורים וחלקים צפים, מדחפים מתוקנים); תמונת תפריט מעודכנת",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b970a2e55a421a2accc8102d1f8c22814366e44d3b5e33325702b7de0c90a0f2",
+    "sha256": "41da0edca451609d19c91ac36009d86a769ee65a1e604d20c4013fae0e90b897",
     "size": 241370
    },
    {
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.cf2c525847.js",
-    "sha256": "cf2c525847ba03928370c80c8c29d22a3d48a0b9961cfce6ba919bec360e7965",
-    "size": 23227310
+    "p": "f/fc100.84bee9242e.js",
+    "sha256": "84bee9242e4c88eb67f7c3fe176c893a1eefb26092c79e9a8c4cea176f38a6c1",
+    "size": 19197526
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.263e539add.js",
-    "sha256": "263e539addcf6b12ed08bd656774874b366e58191a63810bbadd50f93edc2310",
-    "size": 2389656
+    "p": "f/hubart.2d63dc0ecf.js",
+    "sha256": "2d63dc0ecfd30046022ddf131a5eec3f7a607b534c3f2c7b91f5c353b554f84b",
+    "size": 2382928
    },
    {
-    "p": "f/models.a7bcd67924.js",
-    "sha256": "a7bcd67924c8cd29fcf2400b12de599887b59375be2174098207ffeb35012709",
-    "size": 34201221
+    "p": "f/models.c3d32cd3b9.js",
+    "sha256": "c3d32cd3b9533d3c72de977f18e09410ec492e46d6af90cd7629994fb3312980",
+    "size": 31390309
    },
    {
     "p": "f/people.6dab62b129.js",
