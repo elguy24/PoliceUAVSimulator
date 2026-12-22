@@ -17,7 +17,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, drone: () => state.droneId, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -262,7 +262,7 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
 const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
 const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
   await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
-async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b)]); }
+async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b))]); }
 async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
   const a = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), ta = sp.querySelector('textarea'), o = {};
@@ -281,6 +281,14 @@ async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the
   check('voice AS1: free text goes to the computer voice, ready text does not', a.sysBefore === 0 && a.free === 'טקסט חופשי לבדיקה' && a.freeOn && a.freeEnd, JSON.stringify(a));
   check('voice AS1: repeat works and stop ends it', a.rep >= 2 && a.repStop, JSON.stringify(a));
   noErrors('voice AS1', errors); await ctx.close();
+}
+async function suiteVoiceAs2(b) {   // the Matrice 5T's AS2 shares the AS1 panel, only when it is mounted
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm5t');
+  const r = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), o = {};
+    window.__state.m5p = { as2: true }; await z(1500); sel.selectedIndex = 5; sel.dispatchEvent(new Event('change')); await z(700); o.clip = !!V.VOICE.src; o.range = Math.round(V.range()); o.st = document.getElementById('m4-spk-st').textContent;
+    V.mute(); o.off = !V.VOICE.on && !V.VOICE.src && !V.range(); sp.querySelector('textarea').value = 'בדיקה חופשית'; sp.querySelector('[data-sp="say"]').click(); await z(200); o.free = window.__said.join(); V.voxStop(); return o; });
+  check('voice AS2 (Matrice 5T): ready and free messages play, taking it off silences it', r.clip && r.range > 160 && r.off && r.free === 'בדיקה חופשית', JSON.stringify(r));
+  noErrors('voice AS2', errors); await ctx.close();
 }
 async function suiteVoiceLp12(b) {
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm30'); await p.evaluate(() => { window.__state.spotM = { m30: 'lp12' }; });   // every flight starts with no kit mounted (NOPAYLOAD1)

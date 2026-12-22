@@ -1,16 +1,16 @@
 {
- "version": "1.9.282",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.282.html",
- "sha256": "c8867713dc657a505da2a75d4833b289e4e9f66e88cd258d01a0ea53c9329b2b",
- "size": 99420453,
- "notes": "Autel EVO Max 4N: דגם חדש ומדויק (גוף, זרועות, רגליים, מנועים, חיישנים, גחון וסוללה), מצלמה וגימבל חדשים בגימור ניקל",
+ "version": "1.9.283",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.283.html",
+ "sha256": "bb3e8e33fa16907576d9ede1c3fde739b2870738489481ebaa2407e7f5ad9f88",
+ "size": 103437532,
+ "notes": "Matrice 5T: מטע\"דים להרכבה על המנחת (מקש 9): זרקור DJI AL2, רמקול DJI AS2 עם סטרוב בחמישה צבעים, ומצנח חירום DJI AP1 שנפתח ידנית או אוטומטית. מגבלת מטען 400 גרם, וזמן הטיסה משתנה לפי המשקל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "beb5a2f50b37a5c04a9a4c23957d31ee60244908ed05abe925f913cf0af16204",
-    "size": 242244
+    "sha256": "b4c0917268d8a5fbbe984742c302c5dc2c352b8046dfe805f38ee853c6f21385",
+    "size": 244890
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.10a8320451.js",
-    "sha256": "10a8320451f7c142f4f3e5df6c572069029f7dcadba8f5c63b8d1a72e1bb6eee",
-    "size": 3150425
+    "p": "f/app.fdbdb91fcd.js",
+    "sha256": "fdbdb91fcd3cafd9cb167cb2646dfc8ef137eb24e87f56ed42850fe6bbdf5656",
+    "size": 3167182
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 2519442
    },
    {
-    "p": "f/models.86685638af.js",
-    "sha256": "86685638af51ccf9ecd9f05f2d733ad0162aa1b3b9588f32e681169fe87a6c97",
-    "size": 41275947
+    "p": "f/models.f20232ca3c.js",
+    "sha256": "f20232ca3c7c329e1bcc78c470ccd2491d7d2689b57139f93cbb6f1a09df15ae",
+    "size": 45273623
    },
    {
     "p": "f/people.6dab62b129.js",
