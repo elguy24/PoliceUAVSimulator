@@ -1,15 +1,15 @@
 {
- "version": "1.9.266",
+ "version": "1.9.267",
  "html": "UAV_Simulator.html",
- "sha256": "0c82663c92b82d60e9036b125102d64916d893d9d6c14f7a067414f8396fd9fa",
- "size": 85624631,
- "notes": "Sentinel G3: מצלמת Raptor חדשה שמסתובבת ומשתפעת עם הגימבל, עדשה עם ציפוי מראה; תמונות תפריט מעודכנות",
+ "sha256": "fb7848e3c95e6364f36678b1332890c76decc4ce0aaf28c1819613f9dbf2e435",
+ "size": 85624849,
+ "notes": "זרקור: האלומה רכה בלי קצה קשיח, נעלמת קרוב למצלמה ולא מכסה את המסך כשהיא מכוונת אליה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c794dd79faa08047abc81133386251424007929d299c7806bb5bc193a9cc5341",
+    "sha256": "1d3572be357c155cc8171d66ef7db679871d3a1b59a6e8d43bd8bcf41a94e2bb",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e896a8cec2.js",
-    "sha256": "e896a8cec2eee6b169c427b390fa06fb2a676b93f928dcbe0b64b6b80e7374f1",
-    "size": 3115809
+    "p": "f/app.5647d4a4e3.js",
+    "sha256": "5647d4a4e33d602d260cd29c651f36959a4e787316fc48fc17e32443642f8a35",
+    "size": 3116027
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

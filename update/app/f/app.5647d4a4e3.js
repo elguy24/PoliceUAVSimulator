@@ -6206,8 +6206,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // SPOTCONE1 (Guy, Dec 21): visible light shaft, ONE additive unlit cone (1 draw call, no extra lights/shadows), only while the lamp is on; stronger at night
     const SPOTCONE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false,
       uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 0.97, 0.88) } },
-      vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying vec3 vN; varying vec3 vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(1.0 - vT, 1.6) * (0.25 + 0.75 * smoothstep(0.0, 0.22, e)) * smoothstep(0.0, 0.04, vT); gl_FragColor = vec4(uCol * a, a); }' });
+      vertexShader: 'varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = length(mv.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(1.0 - vT, 1.6) * smoothstep(0.0, 0.3, e) * mix(1.0, 0.3, smoothstep(0.55, 1.0, e)) * smoothstep(3.0, 20.0, vD) * smoothstep(0.0, 0.04, vT);   /* SPOTCONE3: soft edges (no hard wedge), fades near the camera and when the beam points at the camera */ gl_FragColor = vec4(uCol * a, a); }' });
     let SPOTCONE_GEO = null;
     function spotConeSet(d, deg, on, lvl) {
       if (!spotCone) return;
