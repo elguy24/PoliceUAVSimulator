@@ -17157,7 +17157,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const b = new THREE.Euler().setFromQuaternion(craft.quat, 'YXZ'), gp = THREE.MathUtils.degToRad(state.gimbalPitch);
         const rel = THREE.MathUtils.clamp(gp - b.x, THREE.MathUtils.degToRad(-95), THREE.MathUtils.degToRad(90));   // what the motor must turn relative to the frame
         AVG.p = AVG.p === undefined ? b.x + rel : AVG.p + (b.x + rel - AVG.p) * Math.min(1, AVG.k);   // a tiny residual lag: the motor catches a sharp pitch within ~0.1 s
-        cam.quaternion.setFromEuler(new THREE.Euler(AVG.p, b.y, 0, 'YXZ'));
+        cam.quaternion.setFromEuler(new THREE.Euler(AVG.p, b.y, b.z * 0.75, 'YXZ'));   // AVATA-ROLL1: electronic stabilisation levels only part of the bank, so the picture leans with the turn like the real Avata 2
       } else AVG.p = undefined;
     }
     const AVG = { p: undefined, k: 0.35 };   // Avata 2 gimbal pitch (world), per-frame follow gain
@@ -17180,7 +17180,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fpvCam.position.copy(craft.pos).add(_v3.set(0, 0.03 * S, -0.22 * S).applyQuaternion(craft.quat));
       if (spec.id === 'avata2') avataLook(fpvCam); else fpvCam.quaternion.copy(craft.quat).multiply(tq.setFromEuler(new THREE.Euler(spec.id === 'fc100' ? THREE.MathUtils.clamp(-0.17 + THREE.MathUtils.degToRad(state.gimbalPitch || 0), -Math.PI / 2, 0.15) : -0.17, 0, 0)));;   // FlyCart 100: the FPV camera tilts down (left dial)
       if (AU.vib) fpvCam.rotateZ((Math.random() - 0.5) * AU.vib * 0.003);
-      { const kg = spec.id === 'avata2' ? 12 : 3.0, kf = 16;   // gimbal: heavy damping (almost still); FPV: light damping that removes buffeting but keeps the feel of the controls
+      { const kg = spec.id === 'avata2' ? 40 : 3.0, kf = 16;   // gimbal: heavy damping (almost still); FPV: light damping that removes buffeting but keeps the feel of the controls
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
         const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
