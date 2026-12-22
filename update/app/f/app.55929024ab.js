@@ -11315,7 +11315,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       s2: { n: 'Sentinel-2 cloudless', z: 15, url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/${z}/${y}/${x}.jpg`, cr: 'Sentinel-2 cloudless - s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data)' }
     };
     const RM_CREDIT = src => `${(RM_SRC[src] || RM_SRC.esri).cr} · Elevation: AWS Terrain Tiles (SRTM) · Buildings: © OpenStreetMap contributors`;
-    const rmWanted = () => state.map === 'israel' && !!state.realMap;
+    const rmWanted = () => state.map === 'israel' && !!state.realMap && !(typeof g3Wanted === 'function' && g3Wanted());   // MAPFAST3
     const rmKey = (lat, lon, src) => `${lat.toFixed(4)},${lon.toFixed(4)},${src},v3`;
     function rmStatus(t, bad) { const el = document.getElementById('rm-st'); if (el) { el.textContent = t; el.style.color = bad ? '#f87171' : '#86efac'; } }
     // --- tiny IndexedDB cache ---
@@ -11327,7 +11327,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const my = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * Math.pow(2, z) * 256; };
     const rmLL = (lat0, lon0, x, z) => [lat0 - z / 110540, lon0 + x / (111320 * Math.cos(lat0 * Math.PI / 180))];
     async function rmPool(items, n, fn, prog) { let i = 0, done = 0; const run = async () => { while (i < items.length) { const k = i++; await fn(items[k], k); done++; if (prog) prog(done, items.length); } }; await Promise.all(Array.from({ length: Math.min(n, items.length) }, run)); }
-    const rmImg = url => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('tile ' + url)); im.src = url; });
+    const rmImg = url => new Promise((res, rej) => { const im = new Image(), to = setTimeout(() => rej(new Error('timeout ' + url)), 20000); im.crossOrigin = 'anonymous'; im.onload = () => { clearTimeout(to); res(im); }; im.onerror = () => { clearTimeout(to); rej(new Error('tile ' + url)); }; im.src = url; });
     const RM_OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter'];
     async function rmFetchOsm(lat0, lon0, latS, lonW, latN, lonE) {
       const bb = `(${latS},${lonW},${latN},${lonE})`;
@@ -11385,9 +11385,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (bad > it.length * 0.5) throw new Error('צילום האוויר לא ירד (בדוק חיבור לאינטרנט)');
       const img = document.createElement('canvas'); img.width = img.height = 2048;
       img.getContext('2d').drawImage(mos, mx(lonW, zI) - ix0 * 256, my(latN, zI) - iy0 * 256, mx(lonE, zI) - mx(lonW, zI), my(latS, zI) - my(latN, zI), 0, 0, 2048, 2048);
-      // 3) buildings, roads, parks and place names from OpenStreetMap (several public Overpass servers, with retries)
-      const osm = await rmFetchOsm(lat0, lon0, latS, lonW, latN, lonE);
-      return { lat: lat0, lon: lon0, src, n, E, dem, img: await new Promise(res => img.toBlob(res, 'image/jpeg', 0.88)), ...osm, bb: [latS, lonW, latN, lonE], at: Date.now() };
+      // 3) buildings, roads, parks and place names come separately (rmGetOsm), so a slow OpenStreetMap server does not hold the terrain back
+      return { lat: lat0, lon: lon0, src, n, E, dem, img: await new Promise(res => img.toBlob(res, 'image/jpeg', 0.88)), bld: [], roads: [], parks: [], places: [], osmOk: false, bb: [latS, lonW, latN, lonE], at: Date.now() };
     }
     const RM_HT = { house: 6.5, detached: 6.5, residential: 10, apartments: 15, garage: 3, garages: 3, shed: 2.6, hut: 3, cabin: 3.5, industrial: 9, warehouse: 9, commercial: 12, retail: 6, office: 18, school: 10, university: 14, hospital: 20, hotel: 24, synagogue: 9, mosque: 10, church: 12, public: 10, civic: 10, roof: 4, kiosk: 3, greenhouse: 3.5, construction: 6, train_station: 10, stadium: 18, service: 4 };
     function rmParseWays(j, lat0, lon0) {
@@ -11593,7 +11592,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function rmMovers() {
       const r = mulberry(777 + Math.floor(RM.d.lat * 1000)), car = rmGraph(t => RM_CAR.test(t) && t !== 'service'), walk = rmGraph(t => RM_WALK.test(t));
       const COL = [0xf4f4f2, 0xd9dadc, 0x8b8f94, 0x2b2f35, 0x1d2a44, 0x7f1d1d, 0x9ca3af, 0x1f2937];
-      const LK = { city: [55, 1], town: [35, 0.75], village: [16, 0.5], moshav: [10, 0.35], kibbutz: [6, 0.45], rural: [5, 0.15] }[RM.kind || 'city'];
+      const LK = { city: [24, 0.4], town: [18, 0.35], village: [10, 0.3], moshav: [7, 0.22], kibbutz: [5, 0.3], rural: [4, 0.12] }[RM.kind || 'city'];   // MAPFAST4: cars, share of the pedestrians
       for (let i = 0, made = 0; i < 260 && made < LK[0]; i++) {
         const p = rmWalk(car, r, 200, 1000, made < 30 ? 350 : 750); if (!p) continue;
         const ring = [...rmOffset(p, 1.7), ...rmOffset(p.slice().reverse(), 1.7)], k = r(), kind = k < 0.06 ? 'police' : k < 0.2 ? 'pickup' : 'car';
@@ -11607,36 +11606,45 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         addMover('person', ring, 1.0 + r() * 0.6, SH[Math.floor(r() * SH.length)]); made++;
       }
     }
-    async function rmRetryOsm(d) {   // buildings failed for the loaded area: fetch them again without re-downloading terrain/imagery
-      if (!d || d.osmOk || RM.osmBusy) return; RM.osmBusy = true;
+    const rmSleep = ms => new Promise(r => setTimeout(r, ms));
+    function rmGetOsm(d) {   // one OpenStreetMap download at a time per area
+      if (!d.osmP) { const E = d.E || RM.E, [latN, lonW] = rmLL(d.lat, d.lon, -E, -E), [latS, lonE] = rmLL(d.lat, d.lon, E, E); d.osmP = rmFetchOsm(d.lat, d.lon, latS, lonW, latN, lonE).then(o => { d.osmP = null; return o; }); }
+      return d.osmP;
+    }
+    function rmSave(d) { const { imgCanvas, osmP, adding, ...keep } = d; rmCachePut(d.key, keep); }
+    const rmDone = d => `מפה אמיתית פעילה ✓ · ${RM_KIND[RM.kind] || ''} · ${d.bld.length} בניינים`;
+    async function rmRetryOsm(d) {   // buildings not there yet: add them when they arrive (never in the middle of a flight)
+      if (!d || d.osmOk || d.adding) return; d.adding = true;
       try {
-        const E = d.E || RM.E, [latN, lonW] = rmLL(d.lat, d.lon, -E, -E), [latS, lonE] = rmLL(d.lat, d.lon, E, E);
-        const osm = await rmFetchOsm(d.lat, d.lon, latS, lonW, latN, lonE);
-        if (osm.osmOk && RM.d === d) { Object.assign(d, osm); const { imgCanvas, ...keep } = d; rmCachePut(d.key, keep); rmIndex(); if (state.map === 'israel' && RM.on) { buildWorld(); spawnMovers(); buildMission(); if (!state.armed) resetCraft(); } rmStatus(`מפה אמיתית פעילה ✓ · ${RM_KIND[RM.kind] || ''} · ${d.bld.length} בניינים`); }
-        else if (RM.d === d) rmStatus(`⚠ הבניינים עדיין לא ירדו (${RM.osmErr || ''}) — אנסה שוב בעוד דקה`, true);
-      } finally { RM.osmBusy = false; }
+        const osm = await rmGetOsm(d);
+        if (osm.osmOk) {
+          while (RM.d === d && RM.on && state.armed && !state.inHub) { rmStatus('הבניינים ירדו ✓ · יתווספו אחרי הנחיתה'); await rmSleep(1500); }
+          Object.assign(d, osm); rmSave(d);
+          if (RM.d === d) { rmIndex(); if (state.map === 'israel' && RM.on) { buildWorld(); spawnMovers(); buildMission(); if (!state.armed) resetCraft(); } rmStatus(rmDone(d)); }
+        } else if (RM.d === d) rmStatus(`⚠ הבניינים עדיין לא ירדו (${RM.osmErr || ''}) — אנסה שוב בעוד דקה`, true);
+      } finally { d.adding = false; }
       if (!d.osmOk && RM.d === d) { clearTimeout(RM.retryT); RM.retryT = setTimeout(() => rmRetryOsm(d), 60000); }
     }
     async function rmEnsure() {   // download / load from cache the data for the current Israel location, then rebuild the world on it
       if (!rmWanted() || RM.busy) return;
       const src = state.realSrc || 'esri', key = rmKey(state.isr.lat, state.isr.lon, src);
       if (RM.d && RM.d.key === key) { if (!RM.d.osmOk) rmRetryOsm(RM.d); return; }
+      const still = () => rmWanted() && key === rmKey(state.isr.lat, state.isr.lon, state.realSrc || 'esri');
       RM.busy = true;
       try {
-        let d = await rmCacheGet(key), fromCache = !!d;
-        if (!d) { d = await rmFetchArea(state.isr.lat, state.isr.lon, src); rmCachePut(key, { ...d }); }
-        else if (!d.osmOk) {   // a cached area whose buildings failed earlier: try OpenStreetMap again
-          const E = d.E || RM.E, la = d.lat, lo = d.lon, [latN, lonW] = rmLL(la, lo, -E, -E), [latS, lonE] = rmLL(la, lo, E, E);
-          const osm = await rmFetchOsm(la, lo, latS, lonW, latN, lonE); if (osm.osmOk) { Object.assign(d, osm); rmCachePut(key, { ...d }); fromCache = false; }
-        }
+        let d = await rmCacheGet(key), save = !d;
+        if (!d) d = await rmFetchArea(state.isr.lat, state.isr.lon, src);
+        d.key = key; const n = d.n; d.h0 = d.dem[((n - 1) / 2) * n + (n - 1) / 2];
         const im = await createImageBitmap(d.img), cv = document.createElement('canvas'); cv.width = cv.height = 2048; cv.getContext('2d').drawImage(im, 0, 0);
-        d.imgCanvas = cv; d.key = key; const n = d.n; d.h0 = d.dem[((n - 1) / 2) * n + (n - 1) / 2];
+        d.imgCanvas = cv;
+        if (!d.osmOk) { const osm = await Promise.race([rmGetOsm(d), rmSleep(6000)]); if (osm && osm.osmOk) { Object.assign(d, osm); save = true; } }   // wait a little for the buildings, not for ever
+        if (save) rmSave(d);
+        while (still() && state.armed && !state.inHub) { rmStatus('המפה האמיתית מוכנה ✓ · תופעל אחרי הנחיתה'); await rmSleep(1500); }
         RM.busy = false;
-        if (!(rmWanted() && key === rmKey(state.isr.lat, state.isr.lon, state.realSrc || 'esri'))) { if (rmWanted()) setTimeout(rmEnsure, 0); return; }   // the user moved on while this area was downloading: it stays cached, load the current one
+        if (!still()) { if (rmWanted()) setTimeout(rmEnsure, 0); return; }   // the user moved on while this area was downloading: it stays cached, load the current one
         RM.d = d; RM.on = true; rmIndex();
         buildWorld(); spawnMovers(); buildMission(); resetCraft();
-        rmStatus(`מפה אמיתית פעילה ✓ · ${RM_KIND[RM.kind] || ''} · ${d.bld.length} בניינים${d.osmOk ? '' : ' (⚠ הבניינים לא ירדו משרתי OpenStreetMap — כבה והדלק את ״מפה אמיתית״ כדי לנסות שוב' + (RM.osmErr ? ': ' + RM.osmErr : '') + ')'}${fromCache ? ' · נטען מהמחשב' : ''}`, !d.osmOk);
-        if (!d.osmOk) { clearTimeout(RM.retryT); RM.retryT = setTimeout(() => rmRetryOsm(d), 30000); }
+        if (d.osmOk) rmStatus(rmDone(d)); else { rmStatus('מפה אמיתית פעילה ✓ · הבניינים עדיין יורדים…'); rmRetryOsm(d); }
       } catch (e) { RM.busy = false; rmStatus('לא הצלחתי להוריד את המפה: ' + (e.message || e) + ' — נדרש חיבור לאינטרנט', true); }
       rmCredit();
     }
@@ -15634,7 +15642,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     (() => {
       const on = document.getElementById('rm-on'), src = document.getElementById('rm-src');
       const lg = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, ls = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-      state.realMap = lg('dji_realmap', false); state.realSrc = lg('dji_realsrc', 'esri'); on.checked = state.realMap; src.value = state.realSrc;
+      state.realMap = lg('dji_realmap', true); state.realSrc = lg('dji_realsrc', 'esri'); on.checked = state.realMap; src.value = state.realSrc;
       rmStatus(state.realMap ? 'יופעל במפת ישראל (הורדה ראשונה דורשת אינטרנט)' : 'אזור של 2.6×2.6 ק״מ סביב המיקום שנבחר · נשמר במחשב לטיסה בלי אינטרנט');
       const go = () => { if (state.map === 'israel') { buildWorld(); spawnMovers(); buildMission(); resetCraft(); } };
       on.addEventListener('change', () => { state.realMap = on.checked; ls('dji_realmap', on.checked); if (!on.checked) rmStatus('כבוי'); go(); if (on.checked && RM.d && !RM.d.osmOk) rmRetryOsm(RM.d); });

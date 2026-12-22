@@ -1,15 +1,15 @@
 {
- "version": "1.9.264",
+ "version": "1.9.265",
  "html": "UAV_Simulator.html",
- "sha256": "297665f385947028eb8e53b3459f1855c57a3741eacdbab6e3fadcab3f8ecabb",
- "size": 85550328,
- "notes": "עדשות חדשות עם עומק והשתקפויות במצלמות רחפני DJI; תמונות תפריט מעודכנות",
+ "sha256": "582577eb06dc8cd0164fbdcef8a2ac6dd79c61567c6ab0132fdcad5fe413a944",
+ "size": 85550748,
+ "notes": "מפת ישראל: ״מפה אמיתית״ (צילום אוויר ובניינים אמיתיים) היא ברירת המחדל, השטח מופיע גם לפני שהבניינים ירדו, ופחות מכוניות ואנשים ברחובות כדי שהטיסה תהיה חלקה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "15b0d326d40c272c5fadee06e34ec8cfb503a5cb382ac4c7360bd2b0c03b91bb",
+    "sha256": "d305fdce9998284368c0c2621b948110724262977f7d91a7189da05f4ccf7f4a",
     "size": 241370
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2270dc1d19.js",
-    "sha256": "2270dc1d19ecb72c3ce836585e1ce905e80766b5f6b5b9bd0234f9a6220f73a9",
-    "size": 3115202
+    "p": "f/app.55929024ab.js",
+    "sha256": "55929024ab42b5fec7a52938ccc8952a0d76b698dd3e6f2cabd7d172d02436ed",
+    "size": 3115622
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
