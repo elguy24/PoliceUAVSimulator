@@ -1,15 +1,15 @@
 {
- "version": "1.9.313",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.313.html",
- "sha256": "e592c95e4cb248d507219d9f26e025e5288cdba34e53744f3c60f425f9face8f",
- "size": 118357678,
- "notes": "G3 תרמי: שדה ראייה צר יותר (38° אלכסוני) עם חיישן 1280×720, כ-39 פיקסלים למעלה, מעט חד יותר מעדשת ה-18° של ה-TZ20 ב-M300",
+ "version": "1.9.314",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.314.html",
+ "sha256": "3f9fbefbf7827d22e4de6672326d04d919c5ef3cb1b8ff2f0b69e31701e9bad4",
+ "size": 118370485,
+ "notes": "בניינים חדשים בכל המפות: בתים עם גג רעפים משופע, בניינים גבוהים עם קומות נסוגות, אולמות תעשייה בקצה העיר, ומסגד עם כיפה ומינרט. במפת ישראל האמיתית: גגות לפי סוג המבנה האמיתי (אולמות ורפתות עם גג מתכת, חממות, מסגדים, כנסיות, גגות משופעים לפי OpenStreetMap)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "163e287d8ed7dfa7676e8ad5e79efb103099c92e6c36ce688b98ef64116ef4b7",
+    "sha256": "e05e7da0e6210f01f065d27fcc786450b31e781a409ab2ee278e2ceeb2b23954",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.182df491c0.js",
-    "sha256": "182df491c02e1217a1de2700886e1272154ecc5f80bc380a4eb40d026524b83a",
-    "size": 3387060
+    "p": "f/app.70bf0cb494.js",
+    "sha256": "70bf0cb49463c11d39025d114071f253d2378a36af07d269950942f8c79a25f8",
+    "size": 3399867
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
