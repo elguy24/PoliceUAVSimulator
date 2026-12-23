@@ -1,16 +1,16 @@
 {
- "version": "1.9.286",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.286.html",
- "sha256": "840a48cc32f387cdc5ca12cf04d78bdde0ce7b6d251ef90e8eca01b652f7a766",
- "size": 105671475,
- "notes": "רמקולים: כריזה חדשה בעברית ברורה, 12 הודעות מוכנות ב-AS1, ב-AS2 וב-LP12 ובאפליקציית הטלפון",
+ "version": "1.9.287",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.287.html",
+ "sha256": "d21a11ba2906dc4bdec63e3a690efada2c9f4ac9f62c1f8daa20a6f01a95cec5",
+ "size": 105677492,
+ "notes": "איפוס סיסמה למשתמשים: כפתור 🔑 בתפריט המנהל ובמרכז ההדרכה (קוד איפוס ל-24 שעות או סיסמה זמנית), ו\"שכחתי סיסמה\" במסך הכניסה לשרת. מדריך רגיל מאפס רק מטיסים; רק בעל המערכת מאפס מדריכים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9bd153b15834af2cc8d3768ef9275363a69284afb88ac5d75746aa092cf5fe2b",
-    "size": 245229
+    "sha256": "c669573cafc3c183824ea4978d5bda06f99c1324222b7842f87d642c8334b80a",
+    "size": 246465
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.ca5d6f0a44.js",
-    "sha256": "ca5d6f0a44279b3688a520297ae7d07def06535acfff62e0d30a1d77686e0529",
-    "size": 3157113
+    "p": "f/app.6b2cc5b1a7.js",
+    "sha256": "6b2cc5b1a779fdc1d476fa65e6c2e4f795649285568891075d9a087086b07223",
+    "size": 3161894
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
