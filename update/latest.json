@@ -1,15 +1,15 @@
 {
- "version": "1.9.292",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.292.html",
- "sha256": "227f237da347945f20352f645f7e92593853e0e030599b1e14b2555913b85cc7",
- "size": 112336062,
- "notes": "מטען חדש למתקן ההטלה: רימון אימון עם אבקת גבס (ללא חומר נפץ): לבן עם פס כחול וכיתוב TRAINING, ובפגיעה ענן אבקה לבן וכתם גבס על הקרקע. נבחר בתפריט מטען מתקן ההטלה",
+ "version": "1.9.293",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.293.html",
+ "sha256": "2ecf8ab3cc89a1fb50840def1b32a983f91f394bb4082b2929b12d623212364f",
+ "size": 112337055,
+ "notes": "רימון האימון עם אבקת גבס: נוסף הבזק לבן קצר ברגע הפגיעה (אפקט ויזואלי בלבד)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d5dbf6e8eeba4a0f0d04105153892182c0509bd4c9adad1a64852fd8a03fab2c",
+    "sha256": "b9f31f2885f574294ae45db9dc18b402545923f0d0548ba71bd31205c3f29f17",
     "size": 246575
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.f613be0e42.js",
-    "sha256": "f613be0e421597091864fb91c0bd0f03da1007fc7ee3e465ff372e07281f7f11",
-    "size": 3196355
+    "p": "f/app.1bc7a4f65c.js",
+    "sha256": "1bc7a4f65c26dcd928af71d35f7a23fac8e319878a6b8dcc46e510f434020a69",
+    "size": 3197348
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

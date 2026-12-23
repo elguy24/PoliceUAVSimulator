@@ -14215,6 +14215,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       smokePuffs = smokePuffs.filter(q => {
         q.age += dt; if (q.age > q.life) { missionGroup.remove(q.sp); q.sp.material.dispose(); return false; }
+        if (q.fl) { const k = q.age / q.life; q.sp.scale.setScalar(0.6 + k * 3.2); q.sp.material.opacity = (1 - k) * (1 - k); return true; }
         if (q.ch) { const k = q.age / q.life; q.v.x += (envWind.x * 0.5 - q.v.x) * dt * 1.6; q.v.z += (envWind.z * 0.5 - q.v.z) * dt * 1.6; q.v.y += (0.15 - q.v.y) * dt * 1.8; q.sp.position.addScaledVector(q.v, dt); const gy2 = terrainHeight(q.sp.position.x, q.sp.position.z) + 0.05; if (q.sp.position.y < gy2) q.sp.position.y = gy2; q.sp.scale.setScalar(q.g0 + (q.g1 - q.g0) * Math.sqrt(k)); q.sp.material.opacity = 0.9 * (1 - k) * Math.min(1, q.age * 12); return true; }
         const hf = Math.min(1, (q.sp.position.y - terrainHeight(q.sp.position.x, q.sp.position.z)) / 6 + 0.35);
         q.v.x += (envWind.x * hf - q.v.x) * dt * 0.9; q.v.z += (envWind.z * hf - q.v.z) * dt * 0.9; q.v.y *= 1 - dt * 0.25;
@@ -14230,8 +14231,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const r = g.createRadialGradient(64, 64, 2, 64, 64, 26); r.addColorStop(0, 'rgba(250,249,245,0.95)'); r.addColorStop(1, 'rgba(250,249,245,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), true);
     const chalkSplatMat = new THREE.MeshBasicMaterial({ map: chalkSplatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, opacity: 0.95, toneMapped: false });
     let chalkMarks = [];
+    // short bright flash at the moment of impact (visual only: an additive sprite, NOT a light - adding a light at runtime would recompile every material)
+    const flashTex = toTex(cnv(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,250,235,0.8)'); r.addColorStop(1, 'rgba(255,245,220,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), true);
+    const flashMat = new THREE.SpriteMaterial({ map: flashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1, toneMapped: false });
     function chalkBurst(p) {
-      const wet = isWaterAt(p.x, p.z); if (wet) return;
+      const wet = isWaterAt(p.x, p.z);
+      { const fl = new THREE.Sprite(flashMat.clone()); fl.position.copy(p).add(_pv.set(0, 0.25, 0)); fl.scale.setScalar(0.6); missionGroup.add(fl); smokePuffs.push({ sp: fl, age: 0, life: 0.22, fl: 1, v: new THREE.Vector3() }); }
+      if (wet) return;
       for (let i = 0; i < 26 && smokePuffs.length < 460; i++) {
         const sp = new THREE.Sprite(chalkMat.clone()), a = Math.random() * 6.283, sp_ = 0.7 + Math.random() * 2.2; sp.position.copy(p).add(_pv.set(0, 0.12, 0)); sp.scale.setScalar(0.25); missionGroup.add(sp);
         smokePuffs.push({ sp, age: 0, life: 2.2 + Math.random() * 2.6, ch: 1, g0: 0.25, g1: 1.1 + Math.random() * 1.6, v: new THREE.Vector3(Math.cos(a) * sp_, 0.5 + Math.random() * 1.6, Math.sin(a) * sp_) });
