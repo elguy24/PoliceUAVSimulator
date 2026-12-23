@@ -1,15 +1,15 @@
 {
- "version": "1.9.284",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.284.html",
- "sha256": "a583381109f653a112b52dc0ea1ca04db05d0ed24e1eb5a7aef2a9e29e0fb59c",
- "size": 104306928,
- "notes": "Matrice 300: מצלמת Zenmuse H20T חדשה ומדויקת (גוף, גימבל, עדשות וחלון מד הטווח)",
+ "version": "1.9.285",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.285.html",
+ "sha256": "29dc6390c65e7a7779b8173d033c11d46b75474e3220b66680c4f5b72f5bca12",
+ "size": 105356410,
+ "notes": "Mavic 3T: מצלמה חדשה ומדויקת (גוף, עדשות, צלעות קירור, ברגים ומדבקת אזהרה)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5737f9fc366b13b9bf8e5d3917e937dffd170f7f74001808a3748f8cbc97b995",
+    "sha256": "bb5a081201fd214d7b3254d49923b1222ea7184da71ad609badd838ea5ef694b",
     "size": 244890
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.fe36f2e90c.js",
-    "sha256": "fe36f2e90ca366b551b4d40cbc5cbde3dc2173b868feda1b7ed54b20c378b201",
-    "size": 3167026
+    "p": "f/app.a7b24e6509.js",
+    "sha256": "a7b24e6509ca1b42c204c8cb058905d5ea749fe7cd11953977279b2f7dd48743",
+    "size": 3154390
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.f93013a430.js",
-    "sha256": "f93013a4304c8a551b089f52d87367256681f82b67af063086ad9771fe906491",
-    "size": 28977082
+    "p": "f/fc100.e365f17f6f.js",
+    "sha256": "e365f17f6ff48aa419bc1ebe639db2d0923772cdddc6842c90d8b2601ab478bc",
+    "size": 30045396
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.05c52c5ba2.js",
-    "sha256": "05c52c5ba2f1af655934252d4777ef6f3a7790206a8cbc05fd5a9f37262b862d",
-    "size": 2520266
+    "p": "f/hubart.77a8404e9e.js",
+    "sha256": "77a8404e9ef2ef56e885f095a6468e03aaa27064668c0e8e466ec388a0ca65ac",
+    "size": 2514070
    },
    {
     "p": "f/models.61491b0ed6.js",

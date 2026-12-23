@@ -7365,13 +7365,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400'];
+      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead'];
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
       .then(() => new Promise((ok, no) => { if (window.CAD_GLB.fc100) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models3.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }))   // models3.js: FC100 transport airframe, cut out of models.js by tools/build_web.py (32 MiB file limit); elsewhere it is already in models.js
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models2.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
-      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|^sp_/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
+      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|^sp_|m3thead/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
         if (/^(prop_)?m5t|^sp_al2/.test(f)) m5tFinish(g.scene);
         try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
@@ -7634,7 +7634,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // "dji" top-left, warning sticker on top, cooling fins under the front edge. Positions measured on the straight-on flight photo (box 605 x 575 px, top-left (300, 80)),
       // box height from the same photo (H = 0.95 W, centred on the pitch-motor axis).
       let gp = null; body.traverse(o => { if (!gp && o.children && o.children.some(c => c.name === 'gimbal_1')) gp = o; });
-      if (!gp || gp.userData.m3t) return; gp.userData.m3t = 1;
+      if (!gp || gp.userData.m3t || !CADM.m3thead) return; gp.userData.m3t = 1;
       const g1 = gp.children.find(c => c.name === 'gimbal_1'); body.updateMatrixWorld(true);
       const invB = new THREE.Matrix4().copy(body.matrixWorld).invert(), relOf = o => new THREE.Matrix4().multiplyMatrices(invB, o.matrixWorld);
       const qsOf = A => A.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[A.array.constructor.name] || 1) : 1;
@@ -7653,104 +7653,25 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // the cut above leaves the triangles that straddle the old box outline (jagged teeth under the box and behind the motors, Guy): clip them exactly
       // with six planes round the old box (clipIntersection: only what lies inside all six is dropped); the planes ride with the gimbal
       { if (typeof renderer !== 'undefined') renderer.localClippingEnabled = true;
-        const bx0 = cx - 17.95 * mm, bx1 = cx + 17.95 * mm, by0 = yA - 40 * mm, by1 = yA + 26 * mm, bz0 = z0 - 6 * mm, bz1 = z0 + 48 * mm;   // to 48 mm back and 40 mm down: the old box's rear fins
+        const bx0 = cx - 20.85 * mm, bx1 = cx + 20.85 * mm, by0 = yA - 40 * mm, by1 = yA + 26 * mm, bz0 = z0 - 6 * mm, bz1 = z0 + 48 * mm;   // to 48 mm back and 40 mm down: the old box's rear fins
         const toG = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(gp.matrixWorld).invert(), body.matrixWorld);
         const PG = [[1, 0, 0, -bx1], [-1, 0, 0, bx0], [0, 1, 0, -by1], [0, -1, 0, by0], [0, 0, 1, -bz1], [0, 0, -1, bz0]].map(([a, b, c2, d]) => new THREE.Plane(new THREE.Vector3(a, b, c2), d).applyMatrix4(toG));
         const PW = PG.map(p => p.clone()), upd = () => PG.forEach((p, i) => PW[i].copy(p).applyMatrix4(gp.matrixWorld));
         gp.children.forEach(c => { if (!c.isMesh || !/^gimbal_[145]$/.test(c.name)) return;
           const cl = m => { const m2 = m.clone(); m2.clippingPlanes = PW; m2.clipIntersection = true; m2.clipShadows = true; m2.side = THREE.DoubleSide; return m2; };
-          c.material = Array.isArray(c.material) ? c.material.map(cl) : cl(c.material); c.onBeforeRender = upd; }); }
+          c.material = Array.isArray(c.material) ? c.material.map(cl) : cl(c.material); c.onBeforeRender = upd; });
+        body.traverse(c => { if (c.isMesh && c.name === 'P_cavity2') { const m2 = c.material.clone(); m2.clippingPlanes = PW; m2.clipIntersection = true; m2.clipShadows = true; c.material = m2; } }); }   // M3THEAD6: the airframe's dark cavity filler reached into the wider v5 box (showed as a slot under it)
       const hold = new THREE.Group(); hold.matrixAutoUpdate = false; hold.matrix.multiplyMatrices(new THREE.Matrix4().copy(gp.matrixWorld).invert(), body.matrixWorld); gp.add(hold);
       const F = new THREE.Group(); F.position.set(cx, yA, z0); F.rotation.y = Math.PI; hold.add(F);   // F: +x = viewer's right, +y up, +z out of the face; origin on the motor axis at the old front
-      const BW = 35.7, BH = 34.0, BD = 34.0, BL = -BW / 2 * mm, BR = BW / 2 * mm, BT = BH / 2 * mm, BB = -BH / 2 * mm;
-      const PL = 300, PR = 905, PT = 80, PB = 655, k = (BR - BL) / (PR - PL), ky = (BT - BB) / (PB - PT), W = BR - BL, H = BT - BB, D = 0;
-      const X = px => (px - (PL + PR) / 2) * k, Y = py => -(py - (PT + PB) / 2) * ky, srgb = h => new THREE.Color(h).convertSRGBToLinear();
-      const smoothN = (geo, deg) => {   // smooth shading across rounded edges (ExtrudeGeometry bevels come out faceted): average the face normals that meet at a point within deg
-        const P = geo.attributes.position, n = P.count, fn = new Float32Array(n * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), I = geo.index, key = new Map(), ct = Math.cos(deg * Math.PI / 180);
-        const tri = I ? I.count / 3 : n / 3, vi = (t, j) => I ? I.getX(t * 3 + j) : t * 3 + j;
-        for (let t = 0; t < tri; t++) { a.fromBufferAttribute(P, vi(t, 0)); b.fromBufferAttribute(P, vi(t, 1)); c.fromBufferAttribute(P, vi(t, 2)); const nn = c.sub(b).cross(a.sub(b)).normalize(); for (let j = 0; j < 3; j++) { const v = vi(t, j); fn[v * 3] += nn.x; fn[v * 3 + 1] += nn.y; fn[v * 3 + 2] += nn.z; } }
-        for (let v = 0; v < n; v++) { const kk = Math.round(P.getX(v) * 2e5) + ',' + Math.round(P.getY(v) * 2e5) + ',' + Math.round(P.getZ(v) * 2e5); let L = key.get(kk); if (!L) key.set(kk, L = []); L.push(v); }
-        const N = new Float32Array(n * 3), o = new THREE.Vector3(), q = new THREE.Vector3(), sum = new THREE.Vector3();
-        key.forEach(L => L.forEach(v => { o.set(fn[v * 3], fn[v * 3 + 1], fn[v * 3 + 2]).normalize(); sum.set(0, 0, 0); L.forEach(w => { q.set(fn[w * 3], fn[w * 3 + 1], fn[w * 3 + 2]).normalize(); if (q.dot(o) >= ct) sum.add(q); }); sum.normalize(); N[v * 3] = sum.x; N[v * 3 + 1] = sum.y; N[v * 3 + 2] = sum.z; }));
-        geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return geo; };
+      /* M3THEAD6: v6 head, Dec 23 2026 - two-part cast body (face plate, bevels to the octagonal section, motor collars, cover seam, tapered rear), heat-sink fins, screws,
+         traced logo, warning label and real lens stacks (ribbed thermal bore, stepped wide cone, truncated zoom barrel), measured through eleven solved photo cameras; GLB in this F frame, mm */
+      const HD = CADM.m3thead; if (!HD) return;
       let gm = null; [].concat(g1.material).forEach(m => { if (!gm) gm = m; });
-      const baseC = gm ? gm.color.clone().convertLinearToSRGB() : new THREE.Color(0x222324), base = '#' + baseC.getHexString(), lift = (d) => '#' + baseC.clone().offsetHSL(0, 0, d).getHexString();
-      const bodyM = new THREE.MeshStandardMaterial({ color: baseC.clone().convertSRGBToLinear(), roughness: 0.58, metalness: 0 });
-      // ---- the box: one seamless block, meshed from a distance function (rounded box + the top-left chamfer), shaded with its exact gradient.
-      // Photos (Guy): every front corner strongly rounded, most at the bottom; above "dji" the box is lower: the face's top edge on the left sits ~4 mm under the
-      // box top and the whole top-left is lower (2.6 mm, soft 3 mm edge); the edge rises in an S curve to full height at the zoom housing.
-      const zC = 4.5 * mm, RT = 5.6 * mm, RB = 7.6 * mm, bf = 2.8 * mm, yL = BT - 2.6 * mm, xa = X(455), xb = X(530), kr = 3.0 * mm, hz = BD * mm / 2, zc0 = -hz;
-      const ss = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, yF = x => yL + (BT + 4 * mm - yL) * ss((x - xa) / (xb - xa));   // top of the box: 2.6 mm lower left of the zoom housing, S curve up to it
-      /* M3TTAPER1: face plate FPD deep with a crisp front edge EF (the lip), then the body widens over LT back to the full box */
-      const TX = 2.0, TB = 2.0, TT = 0.6, FPD = 1.0, LT = 6.0, EF = 0.55 * mm, tp = z => z >= -FPD * mm ? 1 : ss((z + (FPD + LT) * mm) / (LT * mm));
-      const sdf = (x, y, z) => { const t = tp(z), R = y > 0 ? RT : RB, e = z > zc0 ? EF : bf, gv = 0.45 * mm * Math.max(0, 1 - Math.abs(z + FPD * mm) / (0.45 * mm)), hw = W / 2 - TX * mm * t - gv, hh = H / 2 - (y > 0 ? TT : TB) * mm * t - gv;
-        const qx = Math.abs(x) - hw + R, qy = Math.abs(y) - hh + R, d2 = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - R, dz = Math.abs(z - zc0) - hz;
-        const a = d2 + e, b = dz + e, db = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - e, dc = y - yF(x) + TT * mm * t;
-        const kk = kr + (0.8 * mm - kr) * ss((z + (FPD + 0.45) * mm) / (0.45 * mm)), h = Math.max(kk - Math.abs(db - dc), 0) / kk; return Math.max(db, dc) + h * h * kk * 0.25; };
-      const backG = new THREE.BoxGeometry(W + 2 * mm, H + 2 * mm, BD * mm + 2 * mm, 112, 112, 72); backG.translate(0, 0, zc0);
-      { const A = backG.attributes.position, z0b = zc0 - hz - mm, z1b = zc0 + hz + mm; for (let i = 0; i < A.count; i++) { const u = (A.getZ(i) - z0b) / (z1b - z0b); A.setZ(i, z0b + (1 - Math.pow(1 - u, 2.2)) * (z1b - z0b)); } }   // M3TTAPER1: rows packed toward the face so the lip and plate edge are smooth
-      { const A = backG.attributes.position, Nn = new Float32Array(A.count * 3), e = 0.01 * mm; let x, y, z, gx, gy, gz;
-        const grad = () => { gx = (sdf(x + e, y, z) - sdf(x - e, y, z)) / (2 * e); gy = (sdf(x, y + e, z) - sdf(x, y - e, z)) / (2 * e); gz = (sdf(x, y, z + e) - sdf(x, y, z - e)) / (2 * e); };
-        for (let i = 0; i < A.count; i++) { x = A.getX(i); y = A.getY(i); z = A.getZ(i);
-          for (let it = 0; it < 14; it++) { const d = sdf(x, y, z); if (Math.abs(d) < 1e-4 * mm) break; grad(); const g2 = gx * gx + gy * gy + gz * gz || 1; x -= d * gx / g2; y -= d * gy / g2; z -= d * gz / g2; }
-          grad(); const gl = Math.hypot(gx, gy, gz) || 1; A.setXYZ(i, x, y, z); Nn[i * 3] = gx / gl; Nn[i * 3 + 1] = gy / gl; Nn[i * 3 + 2] = gz / gl; }
-        backG.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); backG.deleteAttribute('uv'); backG.computeBoundingSphere(); }
-      const back = new THREE.Mesh(backG, bodyM); F.add(back);
-      // ---- "dji" (photo: italic, light grey, top-left of the face under the chamfer edge): a decal just proud of the flat face
-      { const lc = document.createElement('canvas'); lc.width = 256; lc.height = 128; const g = lc.getContext('2d'); g.translate(20, 98); g.scale(1.12, 1); g.fillStyle = '#d6d8da';
-        g.font = 'italic 900 ' + Math.round(56 * 128 / 72) + 'px Arial, Helvetica, sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('dji', 0, 0);
-        const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding; lt.anisotropy = 4;
-        const lg = new THREE.Mesh(new THREE.PlaneGeometry(144 * k * 1.12, 72 * ky * 1.12), new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-        lg.position.set(X(376 - 20 * 72 / 128 + 72), Y(246 - 98 * 72 / 128 + 36), 0.03 * mm); F.add(lg); }
-      const sh = (pts) => { const s = new THREE.Shape(); pts(s); return s; };
-      const rrP = (s, cx, cy, hw, hh, r, hole) => { const a = X(cx - hw), b = Y(cy + hh), a2 = X(cx + hw), b2 = Y(cy - hh), rx = r * k, ry = r * ky;
-        if (!hole) { s.moveTo(a + rx, b); s.lineTo(a2 - rx, b); s.quadraticCurveTo(a2, b, a2, b + ry); s.lineTo(a2, b2 - ry); s.quadraticCurveTo(a2, b2, a2 - rx, b2); s.lineTo(a + rx, b2); s.quadraticCurveTo(a, b2, a, b2 - ry); s.lineTo(a, b + ry); s.quadraticCurveTo(a, b, a + rx, b); }
-        else { s.moveTo(a + rx, b); s.quadraticCurveTo(a, b, a, b + ry); s.lineTo(a, b2 - ry); s.quadraticCurveTo(a, b2, a + rx, b2); s.lineTo(a2 - rx, b2); s.quadraticCurveTo(a2, b2, a2, b2 - ry); s.lineTo(a2, b + ry); s.quadraticCurveTo(a2, b, a2 - rx, b); s.lineTo(a + rx, b); } return s; };
-      const ZW = [637.5, 172.5, 112.5, 67.5], ZI = [639, 174, 97, 55], TC = [685, 420], WC = [405, 430];
-      const zp = 1.0 * mm;   // lens reference plane, 1 mm in front of the face (the profiles below reach back into the face)
-      const blk = new THREE.MeshStandardMaterial({ color: srgb(0x121315), roughness: 0.66, side: THREE.DoubleSide }), blk2 = new THREE.MeshStandardMaterial({ color: srgb(0x141517), roughness: 0.42, side: THREE.DoubleSide }),
-        gry = new THREE.MeshStandardMaterial({ color: srgb(0x9a9ea4), roughness: 0.28, metalness: 0.4, side: THREE.DoubleSide });
-      const lathe = (pts, mat, cx, cy, zo = 0) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * k, y * mm)), 64), mat); m.rotation.x = Math.PI / 2; m.position.set(X(cx), Y(cy), zp + zo); F.add(m); return m; };
-      // thermal (photo: boss Ø ≈ 0.53 × face width): broad raised boss → barrel rim → five ribs stepping down → germanium window
-      const th = [[167, -1.7], [164, -0.05], [160, 0.7], [152, 1.15], [140, 1.25], [137, 1.9], [131, 2.35], [124, 2.4], [119, 2.0], [117, 1.4]];
-      for (let i = 0; i < 5; i++) { const r = 113 - i * 10.5, z = 1.15 - i * 0.48; th.push([r, z], [r - 2.5, z + 0.22], [r - 5, z - 0.12]); }
-      th.push([60, -1.35], [57, -1.45]); lathe(th.reverse(), blk, TC[0], TC[1], 0.6 * mm); putLens(F, 'm3ir', LENSD.m3ir, [X(TC[0]), Y(TC[1]), zp - 0.82 * mm], [0, 0, 1], [0, 1, 0], mm);   // boss 0.6 mm prouder: the germanium sits just in front of the face
-      // wide (Ø ≈ 0.31 × width, touching the left edge): tall cylinder, black front rim, recessed light-grey ring, lens
-      lathe([[64, 2.4], [70, 3.15], [74, 3.35], [88, 3.35], [93, 3.0], [95, 2.2], [96, 0], [97, -1.1]].reverse(), blk, WC[0], WC[1]);
-      lathe([[47, 1.8], [52, 2.0], [58, 2.3], [64, 2.4]], blk2, WC[0], WC[1]);   // photo: dark inner wall, then a thin light ring round a small glass
-      lathe([[39, 1.55], [41, 1.6], [44, 1.7], [47, 1.8]], gry, WC[0], WC[1]); putLens(F, 'm3wide', LENSD.m3wide, [X(WC[0]), Y(WC[1]), zp + 1.53 * mm], [0, 0, 1], [0, 1, 0], mm);
-      // zoom: raised rounded frame around a recessed glass window with the lens barrel behind it
-      /* M3TZWIN1: zoom window edges as in the photos: the opening (ZI, corners r 1 mm) is a well 3 mm deep in the face, edged by a body-coloured lip 1.2 mm wide
-         with a rounded top 0.65 mm proud that rolls down into the well (was a black frame standing 1.9 mm off the face) */
-      const WD = 3.0, LW = 0.9, LB = 0.4, pxm = v => v * mm / k, pym = v => v * mm / ky, rI = 1.2;
-      const ZO = [ZW[0], ZW[1], ZW[2], ZW[3]], ZG = [ZI[0], ZI[1], ZI[2] - pxm(1.0), ZI[3] - pym(0.4)];   // opening = the old frame outline, glass the old window size less the sloped walls
-      { const I = backG.index, P = backG.attributes.position, keep = [], x0 = X(ZO[0] - ZO[2]) - 0.3 * mm, x1 = X(ZO[0] + ZO[2]) + 0.3 * mm, y0 = Y(ZO[1] + ZO[3]) - 0.3 * mm, y1 = Y(ZO[1] - ZO[3]) + 0.3 * mm;
-        for (let t = 0; t < I.count; t += 3) { let cx = 0, cy = 0, cz = 0; for (let j = 0; j < 3; j++) { const v = I.getX(t + j); cx += P.getX(v) / 3; cy += P.getY(v) / 3; cz += P.getZ(v) / 3; }
-          if (!(cz > -1 * mm && cx > x0 && cx < x1 && cy > y0 && cy < y1)) keep.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
-        backG.setIndex(keep); }   // open the face where the well goes (the lip below covers the cut edge)
-      const lipS = rrP(new THREE.Shape(), ZO[0], ZO[1], ZO[2] + pxm(LW - LB), ZO[3] + pym(LW - LB), pxm(rI + LW - LB));
-      lipS.holes.push(rrP(new THREE.Path(), ZO[0], ZO[1], ZO[2] + pxm(LB), ZO[3] + pym(LB), pxm(rI + LB), true));
-      const lip = new THREE.Mesh(new THREE.ExtrudeGeometry(lipS, { depth: 0.05 * mm, bevelEnabled: true, bevelThickness: LB * mm, bevelSize: LB * mm, bevelSegments: 6, curveSegments: 12 }), bodyM);
-      smoothN(lip.geometry, 60); lip.position.z = (LB - 0.3) * mm; F.add(lip);
-      // the well narrows from the opening to the glass (photos: sloped walls, glass ~0.63 x the opening's width): a loft between two rounded rectangles
-      const rrPts = (hw, hh, r, n) => { const out = [], L = [2 * (hw - r), 2 * (hh - r)], per = 2 * (L[0] + L[1]) + 2 * Math.PI * r;
-        for (let i = 0; i < n; i++) { let d = per * i / n; const seg = [[L[1], 0], [Math.PI * r / 2, 1], [L[0], 2], [Math.PI * r / 2, 3], [L[1], 4], [Math.PI * r / 2, 5], [L[0], 6], [Math.PI * r / 2, 7]];
-          for (const [len, id] of seg) { if (d > len) { d -= len; continue; } const a = d / (r || 1e-9);
-            const p = [[hw, -hh + r + d], [hw - r + r * Math.cos(a), hh - r + r * Math.sin(a)], [hw - r - d, hh], [-hw + r - r * Math.sin(a), hh - r + r * Math.cos(a)],
-              [-hw, hh - r - d], [-hw + r - r * Math.cos(a), -hh + r - r * Math.sin(a)], [-hw + r + d, -hh], [hw - r + r * Math.sin(a), -hh + r - r * Math.cos(a)]][id]; out.push(p); break; } } return out; };
-      const NW = 96, A = rrPts(ZO[2] * k, ZO[3] * ky, rI * mm, NW), B = rrPts(ZG[2] * k, ZG[3] * ky, 0.6 * mm, NW), wp = [], wi = [];
-      for (let i = 0; i < NW; i++) { wp.push(X(ZO[0]) + A[i][0], Y(ZO[1]) + A[i][1], 0.1 * mm, X(ZG[0]) + B[i][0], Y(ZG[1]) + B[i][1], -WD * mm); const a0 = 2 * i, a1 = 2 * ((i + 1) % NW); wi.push(a0, a1, a0 + 1, a1, a1 + 1, a0 + 1); }
-      const wellG = new THREE.BufferGeometry(); wellG.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wellG.setIndex(wi); wellG.computeVertexNormals();
-      const well = new THREE.Mesh(wellG, new THREE.MeshStandardMaterial({ color: srgb(0x070809), roughness: 0.95, envMapIntensity: 0.25, side: THREE.DoubleSide })); F.add(well);   // matte black inner walls (in shade in the photos)
-      putLens(F, 'm3zoom', LENSD.m3zoom, [X(ZG[0]), Y(ZG[1]), (-WD + 0.02) * mm], [0, 0, 1], [0, 1, 0], mm);   /* M3TZWIN1 + LENSKIT1: glass at the bottom of the well */
-      // cooling fins under the box (16 ribs across the middle of the bottom edge) and the black warning sticker on top
-      const fin = new THREE.BoxGeometry(0.75 * mm, 1.7 * mm, 4.2 * mm);
-      for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(fin, blk); f.position.set(X(PL + (0.2 + 0.6 * i / 15) * (PR - PL)), BB - 0.2 * mm, -zC - 2.5 * mm); F.add(f); }   // under the box, behind the bottom chamfer
-      const sc2 = document.createElement('canvas'); sc2.width = 256; sc2.height = 48; const st = sc2.getContext('2d'); st.fillStyle = '#0d0d0e'; st.fillRect(0, 0, 256, 48);
-      st.fillStyle = '#f2c500'; st.beginPath(); st.moveTo(10, 22); st.lineTo(22, 2); st.lineTo(34, 22); st.closePath(); st.fill(); st.fillStyle = '#f2c500'; st.font = 'bold 15px Arial'; st.fillText('DO NOT', 40, 18); st.fillStyle = '#bfc1c3'; st.font = '8px Arial';
-      for (let r = 0; r < 3; r++) st.fillRect(8 + (r ? 0 : 120), 28 + r * 6, r ? 236 : 120, 2);
-      const stT = new THREE.CanvasTexture(sc2); stT.encoding = THREE.sRGBEncoding;
-      const stk = new THREE.Mesh(new THREE.PlaneGeometry(196 * k, 2.6 * mm), new THREE.MeshStandardMaterial({ map: stT, roughness: 0.35 })); stk.rotation.x = -Math.PI / 2; stk.position.set(X(700), BT + 0.06 * mm - TT * mm * tp(-2.6 * mm), -2.6 * mm); F.add(stk);
+      const baseC = gm ? gm.color.clone() : new THREE.Color(0x222324).convertSRGBToLinear();
+      const head = HD.clone(true); head.scale.setScalar(mm); F.add(head);
+      head.traverse(o => { if (!o.isMesh) return; const m = o.material.clone(), n = m.name || ''; if (/_germ$/.test(n)) { o.visible = false; return; }   /* the lens kit draws the germanium element (reflects the scene) */ if (/_body$/.test(n)) { m.color.copy(baseC); m.roughness = 0.58; m.metalness = 0; } else if (/_(well|zbar|black)$/.test(n)) m.envMapIntensity = 0.35; else if (/_(ge|gsmall|gzoom|gzoom2|gdeep|germ|cover)$/.test(n)) m.envMapIntensity = 1.2;
+        if (m.transparent) { m.depthWrite = false; o.renderOrder = /_gzoom2$/.test(n) ? 1 : /_cover$/.test(n) ? 3 : 2; } if (/_(stk|stw|sty)$/.test(n)) { const k = /_stk$/.test(n) ? -1 : -2; m.polygonOffset = true; m.polygonOffsetFactor = k; m.polygonOffsetUnits = k * 2; } o.material = m; });
+      putLens(F, 'm3ir', LENSD.m3ir, [5.08 * mm, -4.16 * mm, -6.05 * mm], [0, 0, 1], [0, 1, 0], 1.07 * mm);
       F.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     }
     function applyCad(spec) {
