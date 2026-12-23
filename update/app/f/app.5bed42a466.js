@@ -12326,7 +12326,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (gimbalPivot && gimbalPivot.visible) gimbalPivot.getWorldPosition(_gp); else _gp.copy(craft.pos);
       gimbalCam.position.copy(_gp).add(_v3.set(0, -0.07 * S, 0));
       const g = state.dmg.gimbal, gRoll = g < 0.6 ? (1 - g) * 0.4 + Math.sin(performance.now() * 0.02) * (1 - g) * 0.03 : 0;
-      const jit = state.gimbalMode === 'fpv' ? AU.vib * 0.0004 * 0.02 * (Math.random() - 0.5) : 0;   // MTNRAND2: gimbal view completely steady   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
+      const jit = 0;   // GIMBALSTEADY1: no random motor-vibration noise reaches the gimbal picture in any mode   // MTNRAND2: gimbal view completely steady   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
       // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
       let gYaw = yaw;
       if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 || Math.abs(dY) > 0.01 ? 20 : 0.4;   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
@@ -12339,7 +12339,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (AU.vib) fpvCam.rotateZ((Math.random() - 0.5) * AU.vib * 0.003);
       { const kg = spec.id === 'avata2' ? 40 : 3.0, kf = 16;   // gimbal: heavy damping (almost still); FPV: light damping that removes buffeting but keeps the feel of the controls
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
-        const two = spec.id !== 'avata2' && state.gimbalMode !== 'fpv';
+        const two = spec.id !== 'avata2';   // GIMBALSTEADY1: the cascaded low-pass also in the 'moves with the aircraft' mode, so the picture follows the tilt smoothly without shaking
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
         else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-14 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-14 * dt)); }
         else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
@@ -17183,7 +17183,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           droneGroup.updateMatrixWorld(true);
           const box = new THREE.Box3(); droneGroup.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
           const c = box.getCenter(new THREE.Vector3()), rad = box.getSize(new THREE.Vector3()).length() / 2; floor.position.y = box.min.y - 0.005;
-          cam.position.copy(c).addScaledVector(new THREE.Vector3(1.0, 0.62, -1.35).normalize(), rad / Math.sin(THREE.MathUtils.degToRad(11)) * (dId === 'g3' ? 0.84 : 0.7)); cam.lookAt(c.x, c.y - rad * (dId === 'g3' ? 0.12 : 0.06), c.z);
+          cam.position.copy(c).addScaledVector(new THREE.Vector3(1.0, 0.62, -1.35).normalize(), rad / Math.sin(THREE.MathUtils.degToRad(11)) * (dId === 'g3' ? 0.84 : dId === 'avata2' ? 1.0 : 0.7)); cam.lookAt(c.x, c.y - rad * (dId === 'g3' ? 0.12 : 0.06), c.z);
           // PERF: the card pictures are cached between launches (key = this build + models + kit), so the menu shows them at once and skips the render + GPU read-back
           const ck = thumbKey(dId); let cached = null; try { cached = localStorage.getItem(ck); } catch (e) {}
           const img = document.getElementById('thumb-' + dId);

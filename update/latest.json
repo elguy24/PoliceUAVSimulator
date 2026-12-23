@@ -1,15 +1,15 @@
 {
- "version": "1.9.311",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.311.html",
- "sha256": "3e3dee6e4469faa830b3acc7faede4cdc5632d1728003a9461d6b35d0157c528",
- "size": 118357247,
- "notes": "גגות: הבית הקטן על הגג הוא עכשיו חדר מדרגות אמיתי (קופסת טיח חלקה עם דלת פלדה, צוהר ופלטת גג) במקום בניין זעיר עם חלונות",
+ "version": "1.9.312",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.312.html",
+ "sha256": "f4ed4dd2f6525ccef31b0b0dbfa3de2f6606fc30bb7949757303ae081313dd5d",
+ "size": 118357512,
+ "notes": "גימבל: ביטול רעידות (סינון כפול גם במצב FPV, בלי רעש אקראי). אבטה 2: דגם קטן יותר בתפריט הרחפן המסתובב",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "bd6ba8a801e4458dc637e4eca9a03f5a351fa1a4713d80b53b85ff985aba6e52",
+    "sha256": "7bb5f832230430032a785f2e3f2ff0c0a3652ed9fd9aa4bce5858e4ad089bffc",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a1b7cfcc0b.js",
-    "sha256": "a1b7cfcc0b08fff4ba07ca3a4206635ccdb8f002eabe29667e4342c610a96df2",
-    "size": 3386743
+    "p": "f/app.5bed42a466.js",
+    "sha256": "5bed42a466bf7fc46f82bd10645c95013be1d033e4e6a1a6c2eb168985b8ea88",
+    "size": 3386894
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.262eace59a.js",
-    "sha256": "262eace59a8b75e384d26fc9b775eb83dd9382fb7cf957051357787f09784628",
-    "size": 3286508
+    "p": "f/hubart.37be95b3a4.js",
+    "sha256": "37be95b3a4c81b3ab35afddaffa68e78cab204c048ce764af57d7ec2504a5210",
+    "size": 3286622
    },
    {
     "p": "f/models.dc12f8504d.js",
