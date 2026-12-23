@@ -1,15 +1,15 @@
 {
- "version": "1.9.315",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.315.html",
- "sha256": "4afc2a782abfe23427893579585dc672fbf3b718bade8af58073e3b1b7037084",
- "size": 118520595,
- "notes": "משימה חדשה: המראה ונחיתה על סירת משטרה. שתי סירות Defender בים פתוח עם חוף קטן, גלים מרגועים ועד גבוהים, צל אפוי על הסירות, ונחיתה אוטומטית (RTH ואז C1) ל-Matrice 400",
+ "version": "1.9.316",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.316.html",
+ "sha256": "c99213f398eb22adbe5b3ce3a3863cd81953d64dc00ed94a4367a7d0d89dce16",
+ "size": 118544237,
+ "notes": "עוד 12 סוגי מבנים במפות: וילה, בית ספר, בניין משרדים, מרכז מסחרי, חניון, תחנת דלק, אתר בנייה עם מנוף, בית חולים עם מנחת, כנסייה, בית כנסת, תחנת כיבוי ומשק. תוקנו קצוות פתוחים בגגות המשופעים במפת ישראל האמיתית",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "426030c19daaf847cd957ba1b63ef0bce5b310ee28975d26c578a9b973925469",
+    "sha256": "5276ead706ac07204f8a8a372b7133c07696b4d0a01d5afe5cecb51aaf6c34ae",
     "size": 322188
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.935b594a0f.js",
-    "sha256": "935b594a0f9607301797c4d4d9be7670e1fdbcd9363ceb43cca8ed3ee764edfd",
-    "size": 3549900
+    "p": "f/app.cfe58fe41a.js",
+    "sha256": "cfe58fe41a3541cd9b1057f3f75c68216d8068ee4ed06a18b28494648dca6622",
+    "size": 3573542
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
