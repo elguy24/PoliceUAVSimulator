@@ -1,15 +1,15 @@
 {
- "version": "1.9.326",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.326.html",
- "sha256": "4e058a3567fa28433048171c9187d3c58cd2e8c37f81555fff681023e49ca1e9",
- "size": 119663846,
- "notes": "קבר רבי שמעון בר יוחאי במירון נוסף לנקודות הציון במפת ישראל: מתחם הציון, רחבות, קירות תומכים, כבישים ושבילים אמיתיים, ישיבה, בית קברות והמושב, גם בלי אינטרנט (MERON1)",
+ "version": "1.9.327",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.327.html",
+ "sha256": "2383b55b3acff692fe491683371f3c552245d547f82f22344ad042734e0d473c",
+ "size": 119665976,
+ "notes": "העיר העתיקה: חומות ואכסדרות ללא חלונות בית, כותל עם אבני הורדוס, מעקות תקינים, סמטאות בלי הבהוב, צללים פחות שחורים (OLDCITY4)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "204ffffbe67fe88094bfdaa335b9f0ce476784902a822bc832495d921900b0cf",
+    "sha256": "ddc5df5f5f747a0599df646bdd4fc20cebf86f3f761c318bea05a8ade7be8fca",
     "size": 332712
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5faab6efbb.js",
-    "sha256": "5faab6efbbf8ecf00a33e55fc50a0adfbd9f82da5bc19737b56579e470262aaa",
-    "size": 4012679
+    "p": "f/app.828b312156.js",
+    "sha256": "828b3121564770e031e24a73551fe7ca77d3d2a4bc70f028d85be2daf36d3908",
+    "size": 4014809
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
