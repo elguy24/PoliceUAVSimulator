@@ -1,15 +1,15 @@
 {
- "version": "1.9.320",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.320.html",
- "sha256": "51754ca43e4c0166a868115ad88ec8a3ee41f777d814e8e11367091d349b6bc4",
- "size": 118811155,
- "notes": "מפת ישראל: בחלון בחירת נקודת ההמראה נוסף כפתור 'התחל באוויר מהנקודה שנבחרה' (100 מ׳, מרחף) לצד ההמראה מהקרקע",
+ "version": "1.9.321",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.321.html",
+ "sha256": "443737534e635d5d5ef1ec3daeadf0eb3ab158ba26acfcc366f22f0fd0436745",
+ "size": 119179932,
+ "notes": "העיר העתיקה בירושלים מפורטת: כל המבנים, החומה והשערים, הסמטאות והמדרגות, כיפות ומינרטים, לפי נתוני OpenStreetMap (OLDCITY1)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "51f68beaaaef2d71d37f17ff296a0bbec43f93f23b79eef6d6a13e0a988d5987",
+    "sha256": "991e262592ae50dbbedbb72fec3b27673198557abd92cce458576d47e3c0e3cb",
     "size": 322188
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5acc1c3325.js",
-    "sha256": "5acc1c3325dd40d11c648f8138ea77425c95244a38d34b7fb9d9f2fc01aea656",
-    "size": 3575140
+    "p": "f/app.e2046b0462.js",
+    "sha256": "e2046b04628134163d84a257829fe86f8b6a2ff21dc12699ea2766e8186e304d",
+    "size": 3943917
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
