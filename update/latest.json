@@ -1,15 +1,15 @@
 {
- "version": "1.9.290",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.290.html",
- "sha256": "8d7fb66cdb272abd16a6655c94d67213b6056766ea5d9dc8c63f7bbb94820b1c",
- "size": 112710981,
- "notes": "Matrice 5T: גוף באפור-כחלחל כמו ברחפן האמיתי. בתפריט הנראות נוסף גם אפור ניטרלי",
+ "version": "1.9.291",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.291.html",
+ "sha256": "a968680362642e91bf6d8e59906a89dee65d8c7ce98b9f165181ae35a0321c90",
+ "size": 112329613,
+ "notes": "Matrice 30: חיבורי הזרועות לגוף הושלמו - המפרק השחור של כל זרוע בתוך התושבת (היה חסר בקובץ ה-CAD של DJI ונראה חלול), ומילוי פנימי כהה מאחורי חריצים קטנים בגוף",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0dbedd39b9264c9ef68155dbb2d0be53ec01a2d97483005f877087b975f77a8f",
+    "sha256": "864b403fd48cb81c30ee5b7fd732bcdaafd43ce2076865878f6f603d2b1497f2",
     "size": 246575
    },
    {
@@ -63,9 +63,9 @@
     "size": 3186394
    },
    {
-    "p": "f/models.3dd1ecbdee.js",
-    "sha256": "3dd1ecbdee477457c54607c4421313ab9fa7baa6c7c602a610dc84fc623e4fef",
-    "size": 53257684
+    "p": "f/models.b2b02b0a79.js",
+    "sha256": "b2b02b0a79b9762b9dad64ef9bb58aff19d3ce989c6ace567fbcb1618409395b",
+    "size": 52876316
    },
    {
     "p": "f/people.6dab62b129.js",
