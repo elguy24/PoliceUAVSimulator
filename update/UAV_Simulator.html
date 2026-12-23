@@ -5664,7 +5664,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
                 <option value="course3">חישוקים · רמה 3 · מתקדם</option>
                 <option value="course4">חישוקים · רמה 4 · מומחה</option>
               </optgroup>
-              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
+              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option><option value="dr11">המראה ונחיתה על ספינה</option></optgroup>
               <optgroup label="משימות">
                 
                 <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
@@ -15417,6 +15417,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.view === 'los' && (k === 'Minus' || k === 'NumpadSubtract')) { const z = (state.losZoom === 'auto' ? Math.max(1, 62 / camera.fov) : state.losZoom) / 1.5; setLosZoom(z < 1.05 ? 'auto' : z); }
       if (k === 'KeyH') toggleRth();
       if (k === 'KeyT') autoTakeoffLand();
+      if (k === 'Backslash') shipC1();
       if (k === 'KeyB') startBatterySwap();
       if (k === 'Digit8') startCapsuleLoad();
       if (k === 'KeyU') cycleAux();
@@ -15550,7 +15551,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['shutter', 'צילום תמונה · במשימת הטלה: הטלה', () => { if (hasDropper() && state.mission !== 'delivery' && (DROP_MISSIONS.includes(state.mission) || state.dropCam)) releaseCapsule(); else rcKey('KeyP'); }],
       ['photo', 'צילום תמונה (P)', () => rcKey('KeyP')], ['drop', 'הטלה / שחרור מטען (F)', () => rcKey('KeyF')], ['dropcam', 'מצלמת הטלה (C)', () => rcKey('KeyC')],
       ['lens', 'החלפת עדשה Wide/Zoom/IR (I)', () => rcKey('KeyI')], ['view', 'החלפת מבט (V)', () => rcKey('KeyV')], ['zin', 'זום + (Z)', () => rcKey('KeyZ')], ['zout', 'זום − (X)', () => rcKey('KeyX')],
-      ['gcenter', 'מרכוז גימבל', () => { state.gimbalPitch = 0; state.gimbalYaw = 0; }], ['gdown', 'גימבל למטה / מרכז', () => { state.gimbalPitch = state.gimbalPitch < -60 ? 0 : Math.max(DRONE_SPECS[state.droneId].gimbalRange[0], -90); }],
+      ['gcenter', 'מרכוז גימבל', () => { state.gimbalPitch = 0; state.gimbalYaw = 0; }], ['gdown', 'גימבל למטה / מרכז', () => { if (shipC1()) return; state.gimbalPitch = state.gimbalPitch < -60 ? 0 : Math.max(DRONE_SPECS[state.droneId].gimbalRange[0], -90); }],
       ['mode', 'מצב טיסה הבא (M)', () => rcKey('KeyM')], ['pal', 'פלטה תרמית (J)', () => rcKey('KeyJ')], ['lrf', 'מד טווח לייזר (K)', () => rcKey('KeyK')], ['track', 'מעקב מטרה (Y)', () => rcKey('KeyY')],
       ['spot', 'זרקור (L)', () => rcKey('KeyL')], ['aux', 'אורות עזר תחתונים (U)', () => rcKey('KeyU')], ['oa', 'חיישני מכשולים (O)', () => rcKey('KeyO')], ['motors', 'הנעת / כיבוי מנועים (Space)', () => rcKey('Space')],
       /* RCMENU1: the rest of the simulator's commands, so every RC Pro / RC Plus button can be used */
@@ -15815,9 +15816,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     state.dmg = newDamage();
     // take-off / home point (Guy: movable in free flight). Default = the base helipad (0, 12); the pilot stands 6 m south of it
     const homePos = () => new THREE.Vector3(HOME.x, 0, HOME.z);
-    const isWaterAt = (x, z) => state.map === 'israel' ? (isrWaterAt(x, z) !== null && rawHeight(x, z) < isrWaterAt(x, z)) : (inWater(x, z, 0) && rawHeight(x, z) < WATER_Y);
+    const isWaterAt = (x, z) => shipActive() ? !shipOver(x, z) : state.map === 'israel' ? (isrWaterAt(x, z) !== null && rawHeight(x, z) < isrWaterAt(x, z)) : (inWater(x, z, 0) && rawHeight(x, z) < WATER_Y);
     // water surface height at x,z (null on land) — the aircraft must hit the surface, not fly down to the lake bed or sit on top of the sea
-    const waterLevelAt = (x, z) => { if (state.map === 'israel') { const wl = isrWaterAt(x, z); return wl !== null && rawHeight(x, z) < wl ? wl : null; } return inWater(x, z, 0) && rawHeight(x, z) < WATER_Y ? WATER_Y : null; };
+    const waterLevelAt = (x, z) => { if (shipActive()) return shipOver(x, z) ? null : SHPD.seaY; if (state.map === 'israel') { const wl = isrWaterAt(x, z); return wl !== null && rawHeight(x, z) < wl ? wl : null; } return inWater(x, z, 0) && rawHeight(x, z) < WATER_Y ? WATER_Y : null; };
     const waterBedAt = (x, z) => state.map === 'israel' ? rawHeight(x, z) : surfaceHeight(x, z);
     _wlHook = waterLevelAt;
     function splashAt(p, n = 14) { for (let k = 0; k < n; k++) emitSmoke(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, Math.random() * 0.3, (Math.random() - 0.5) * 1.2)), 0.92); }
@@ -16025,7 +16026,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.auto === 'flyto' || state.auto === 'poi') return m4Auto(out, spec, dt);
       const EP = gpsOK ? estPos() : craft.pos, home = homePos(), dx = home.x - EP.x, dz = home.z - EP.z, dist = Math.hypot(dx, dz);
       const altHome = craft.pos.y - spec.groundClearance - terrainHeight(home.x, home.z);
-      out.vel = new THREE.Vector3();
+      out.vel = new THREE.Vector3(); if (SHP && shipActive()) out.vel.copy(shipFF());
       if (state.auto === 'takeoff') { out.vy = state.agl < 1.2 ? 0.9 : 0; if (state.agl >= 1.15) { state.auto = null; showToast('ריחוף ב-1.2 מ׳'); } }
       else if (state.auto === 'hover') { out.vy = 0; }
       else if (state.auto === 'land' && state.critLand) {
@@ -16043,9 +16044,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (state.rthPhase === 'cruise') {
           out.yawTo = Math.atan2(-dx, -dz); out.vy = 0;
           const v = Math.min(spec.maxSpeed.N * 0.8, Math.max(0.6, dist * 0.35));
-          if (dist > 0.6) out.vel.set(dx / dist * v, 0, dz / dist * v); else state.rthPhase = 'land';
+          if (dist > 0.6) { out.vel.set(dx / dist * v, 0, dz / dist * v); if (SHP && shipActive()) out.vel.add(shipFF()); } else state.rthPhase = 'land';
         }
-        if (state.rthPhase === 'land') { out.vel.set(dx * 0.8, 0, dz * 0.8); out.vy = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.5 : -0.5; }
+        if (state.rthPhase === 'land' && SHP && shipActive() && shipRthLand(out, dx, dz)) { /* SHIPDR1 */ } else if (state.rthPhase === 'land') { out.vel.set(dx * 0.8, 0, dz * 0.8); out.vy = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.5 : -0.5; }
       }
       // Landing over water: the aircraft recognises it cannot land here and dives straight into the water
       if ((state.auto === 'land' || (state.auto === 'rth' && state.rthPhase === 'land')) && state.phase === 'air' && state.agl > 0.3 && isWaterAt(craft.pos.x, craft.pos.z)) {
@@ -17341,7 +17342,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (onGround && state.phase === 'air' && (state.upMax || 0) > 0.35) { const ci = contactIntent(spec); if (!ci.landing) { craft.pos.y = gy; groundStrike(ci, spec); droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat); return; } }
       if (onGround && inp.thr <= 0.05 && ap.vy === null && !state.auto) {
         // on the ground, motors idling
-        state.phase = 'ground'; craft.vel.set(0, 0, 0);
+        state.phase = 'ground'; if (SHIPV && shipActive()) craft.vel.set(SHIPV.x, 0, SHIPV.z); else craft.vel.set(0, 0, 0);
         euler.x *= Math.exp(-12 * dt); euler.z *= Math.exp(-12 * dt); euler.y = yaw; craft.quat.setFromEuler(euler);
         craft.pos.y = gy; motorCmd = [0.28, 0.28, 0.28, 0.28];
         if (inp.thr < -0.75) { state.disarmTimer += dt; if (state.disarmTimer > 1.0) { state.armed = false; state.phase = 'idle'; state.disarmTimer = 0; djiBeep([[660, 0.08, 0]]); showToast('המנועים נעצרו'); logEvent('נחיתה — מנועים נעצרו'); } }
@@ -17386,6 +17387,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (mode !== 'ATTI') {
           // Positioning (GNSS/vision) controller: velocity command, braking, wind hold up to rated resistance
           const ds = spec.dirSpeed; let vDes = ap.vel ? ap.vel.clone() : fwd.clone().multiplyScalar(-expo(inp.pit) * maxSpd * (inp.pit > 0 ? ds[2] : 1)).addScaledVector(right, -expo(inp.rol) * maxSpd * ds[1]);
+          if (SHP && SHIPV && SHP.assist && !ap.vel && shipActive()) { vDes.add(SHIPV); craft._hold = null; }   // SHIPDR1: Boat Launch Mode, velocities relative to the ship
           const ws = windH.length();
           if (ws > spec.windRes) vDes.addScaledVector(windH, (1 - spec.windRes / ws) * 0.9);
           if (state.emg.compass) { const a = Math.min(1.2, state.flightTime * 0.02) * 0.9; vDes.add(new THREE.Vector3(Math.cos(state.flightTime * 0.9), 0, Math.sin(state.flightTime * 0.9)).multiplyScalar(1.2 + a * 3)); }
@@ -21227,9 +21229,258 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function drRestore() {
       const D = drl; if (!D) return; const s = D.sav;
       if (s) { Object.assign(state.wind, s.wind); state.windSteady = s.steady; if (s.mode && state.flightMode !== s.mode) setFlightMode(s.mode); if (s.hour !== undefined) { state.hour = s.hour; state.weather = s.weather; applyEnv(true); } }
+      if (D.cleanup) D.cleanup();
       drl = null;
     }
     function drWind(kn, gust, dir = 90) { state.windSteady = false; state.wind.dir = dir; state.wind.speed = kn / KN; state.wind.gust = gust / KN; state.wind.vari = 12; }
+    // ==================== SHIP TAKE-OFF AND LANDING (dr11): police ship -> police ship at sea (SHIPDR1) ====================
+    // Map = the flat 'range' map turned into open sea (one big water disc, light), a small sand coast to the east and two moving police ships.
+    // The aircraft takes off from ship A, flies ~1.2 km to ship B and lands on its marked mat. DJI Matrice 400 "Boat Launch Mode": climb to 20 m first,
+    // ship-relative velocity (the aircraft inherits the ship's motion), RTH to the ship, C1 = vision auto-landing (refused above 0.6 m waves), abort -> climb to 20 m.
+    var SHP = null, SHIPV = null;
+    const SHPD = { L: 44, wMax: 4.8, top: 3.0, matZ: -11, matS: 3.2, deckHX: 4.4, deckHZ: 10, deckZC: -10, seaY: 0.05 };
+    DR_NAMES.dr11 = 'המראה ונחיתה על ספינה';
+    DR_DESC.dr11 = 'ים פתוח עם חוף קטן ושתי ספינות משטרה בתנועה. המרא מהסיפון האחורי של ספינת המוצא (הסימון הכהה), טפס ל-20 מ׳ מעל הסיפון לפני שאתה מתרחק, טוס כ-1.2 ק״מ לספינת היעד ונחת על הסימון שלה. ב-Matrice 400 פועל מצב Boat Launch: הרחפן יורש את תנועת הספינה, RTH חוזר לספינת היעד, ולחיצה על C1 (או הכפתור במסך, או \\) מפעילה נחיתה אוטומטית — היא נדחית כשהגלים מעל 0.6 מ׳. ברחפנים אחרים הנחיתה ידנית בלבד. גובה הגלים משתנה בכל ניסיון — מים רגועים ועד ים סוער (הספינות מתנדנדות יותר, והרוח חזקה יותר). הציון: דיוק מהמרכז, מהירות נגיעה, יציאה מהספינה מתחת ל-20 מ׳.';
+    function shipActive() { return !!SHP && state.mission === 'dr11' && state.map === 'range'; }
+    var _shipZero = null;
+    function shipFF() { if (!_shipZero) _shipZero = new THREE.Vector3(); return (SHP && SHIPV && SHP.assist) ? SHIPV : _shipZero; }
+    function shipHalfW(u) {   // half beam along the ship, u 0 (stern) .. 1 (bow)
+      if (u < 0.15) return SHPD.wMax * (0.9 + 0.1 * Math.min(1, u / 0.15));
+      if (u <= 0.62) return SHPD.wMax;
+      const t = (u - 0.62) / 0.38; return SHPD.wMax * Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), 0.55);
+    }
+    function shipLocal(S, x, z) { const dx = x - S.x, dz = z - S.z, c = Math.cos(S.r), s = Math.sin(S.r); return [dx * c - dz * s, dx * s + dz * c]; }
+    function shipWorld(S, lx, lz) { const c = Math.cos(S.r), s = Math.sin(S.r); return [S.x + lx * c + lz * s, S.z - lx * s + lz * c]; }
+    function shipHull(S, x, z) { const [lx, lz] = shipLocal(S, x, z); return Math.abs(lx) <= SHPD.wMax + 0.4 && Math.abs(lz) <= SHPD.L / 2 + 0.4; }
+    // sand coast: a wobbly disc
+    function shoreR(a) { const C = SHP.coast; return C.r * (1 + 0.16 * Math.sin(a * 3 + 1.1) + 0.09 * Math.sin(a * 7 + 0.4) + 0.05 * Math.sin(a * 13)); }
+    function shoreAt(x, z) { const C = SHP.coast, dx = x - C.x, dz = (z - C.z) / 1.25, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) < shoreR(a); }
+    function shipOver(x, z) { return SHP.ships.some(S => shipHull(S, x, z)) || shoreAt(x, z); }   // not water
+
+    function shipSeaGeo(R, nr, ns) {
+      const pos = [], dep = [], idx = [];
+      for (let i = 0; i <= nr; i++) { const r = i === 0 ? 0.01 : R * Math.pow(i / nr, 2.2); for (let j = 0; j <= ns; j++) { const a = j / ns * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); dep.push(100); } }
+      for (let i = 0; i < nr; i++) for (let j = 0; j < ns; j++) { const a = i * (ns + 1) + j; idx.push(a, a + 1, a + ns + 1, a + 1, a + ns + 2, a + ns + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aDep', new THREE.Float32BufferAttribute(dep, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+      g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function shipHullGeo() {
+      const L = SHPD.L, N = 44, top = SHPD.top, pos = [], col = [], idx = [], navy = [0.04, 0.09, 0.16], red = [0.28, 0.06, 0.05];
+      const prof = w => [[-w, 1, 0], [-w, 0.25, 0], [-w, -0.05, 1], [-w * 0.97, -0.9, 1], [-w * 0.78, -1.8, 1], [-w * 0.42, -2.5, 1], [0, -2.8, 1], [w * 0.42, -2.5, 1], [w * 0.78, -1.8, 1], [w * 0.97, -0.9, 1], [w, -0.05, 1], [w, 0.25, 0], [w, 1, 0]];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, z = -L / 2 + L * u, w = shipHalfW(u), t = Math.max(0, (u - 0.62) / 0.38), sheer = top + 1.1 * t * t;
+        prof(w).forEach(([x, y, c]) => { pos.push(x, y === 1 ? sheer : y, z); col.push(...(c ? red : navy)); });
+      }
+      for (let i = 0; i < N; i++) for (let j = 0; j < 12; j++) { const a = i * 13 + j, b = a + 1, c = a + 13, d = c + 1; idx.push(a, c, b, b, c, d); }
+      for (let j = 1; j < 12; j++) idx.push(0, j + 1, j);   // transom
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function shipStripGeo(h0, h1, N) {   // bulwark (both sides) or deck: ribbon along the ship edge
+      const L = SHPD.L, top = SHPD.top, pos = [], uv = [], idx = [];
+      const edge = [];   // side -1/+1
+      for (const sd of [-1, 1]) { const b = pos.length / 3; for (let i = 0; i <= N; i++) { const u = i / N, z = -L / 2 + L * u, w = shipHalfW(u), t = Math.max(0, (u - 0.62) / 0.38), sheer = top + 1.1 * t * t; pos.push(sd * w, sheer + h0, z, sd * w, sheer + h1, z); uv.push(0, u, 1, u); } edge.push(b); }
+      for (const b of edge) for (let i = 0; i < N; i++) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function shipDeckGeo() {
+      const L = SHPD.L, top = SHPD.top, N = 44, pos = [], uv = [], idx = [];
+      for (let i = 0; i <= N; i++) { const u = i / N, z = -L / 2 + L * u, w = shipHalfW(u), t = Math.max(0, (u - 0.62) / 0.38), sheer = top + 1.1 * t * t; pos.push(-w, sheer, z, w, sheer, z); uv.push(0, u * 4.4, 1, u * 4.4); }
+      for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    let _shipMats = null;
+    function shipMats() {
+      if (_shipMats) return _shipMats;
+      const deckT = toTex(cnv(256, 256, (c, W, H) => { c.fillStyle = '#596066'; c.fillRect(0, 0, W, H); for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${0.04 + Math.random() * 0.07})`; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.fillStyle = '#e8b30c'; c.fillRect(0, 0, 14, H); c.fillRect(W - 14, 0, 14, H); c.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < H; y += 64) c.fillRect(14, y, W - 28, 2); }));
+      const matT = toTex(cnv(256, 256, (c, W, H) => {
+        c.fillStyle = '#e8b30c'; c.fillRect(0, 0, W, H); c.fillStyle = '#17191b'; c.fillRect(14, 14, W - 28, H - 28);
+        c.fillStyle = '#e9ecef'; const k = 34; [[14, 14, 1, 1], [W - 14 - k, 14, -1, 1], [14, H - 14 - k, 1, -1], [W - 14 - k, H - 14 - k, -1, -1]].forEach(([x, y]) => { c.fillRect(x + 8, y + 8, k - 8, 6); c.fillRect(x + 8, y + 8, 6, k - 8); });
+        c.strokeStyle = 'rgba(233,236,239,0.55)'; c.lineWidth = 3; c.beginPath(); c.arc(W / 2, H / 2, 60, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.moveTo(W / 2 - 78, H / 2); c.lineTo(W / 2 + 78, H / 2); c.moveTo(W / 2, H / 2 - 78); c.lineTo(W / 2, H / 2 + 78); c.stroke();
+      }));
+      const sideT = id => toTex(cnv(512, 128, (c, W, H) => { c.fillStyle = '#0b1f3d'; c.fillRect(0, 0, W, H); c.fillStyle = '#1f6fd6'; c.fillRect(0, 14, W, 22); c.fillStyle = '#ffffff'; c.font = 'bold 54px Arial'; c.textAlign = 'center'; c.fillText('POLICE', W / 2, 98); }));
+      const wakeT = toTex(cnv(128, 512, (c, W, H) => {
+        for (let k = 0; k < 360; k++) { const y = H - Math.random() * H * Math.random(), t = 1 - y / H, spread = 6 + t * 58; const x = W / 2 + (Math.random() < 0.5 ? -1 : 1) * Math.pow(Math.random(), 0.7) * spread; c.fillStyle = `rgba(255,255,255,${(0.12 + Math.random() * 0.2) * (1 - t * 0.9)})`; c.beginPath(); c.arc(x, y, 1.5 + Math.random() * 3.5 * (1 - t * 0.5), 0, 6.3); c.fill(); }
+        c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(W / 2 - 8, H * 0.55, 16, H * 0.45);
+      }), false);
+      _shipMats = {
+        hull: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), deck: new THREE.MeshStandardMaterial({ map: deckT, roughness: 0.85, side: THREE.DoubleSide }),
+        mat: new THREE.MeshStandardMaterial({ map: matT, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+        white: new THREE.MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.55, metalness: 0.15 }), blue: new THREE.MeshStandardMaterial({ color: 0x1f5fb8, roughness: 0.5, metalness: 0.2 }),
+        glass: new THREE.MeshStandardMaterial({ color: 0x0b1a24, roughness: 0.12, metalness: 0.6 }), dark: new THREE.MeshStandardMaterial({ color: 0x25292d, roughness: 0.7, metalness: 0.4 }),
+        orange: new THREE.MeshStandardMaterial({ color: 0xe8710a, roughness: 0.6 }), side: new THREE.MeshStandardMaterial({ map: sideT(), roughness: 0.55 }),
+        lr: new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false }), lg: new THREE.MeshBasicMaterial({ color: 0x2aff6a, toneMapped: false }), lw: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), lb: new THREE.MeshBasicMaterial({ color: 0x3b82f6, toneMapped: false }),
+        wake: new THREE.MeshBasicMaterial({ map: wakeT, transparent: true, depthWrite: false, opacity: 0.8, toneMapped: false })
+      };
+      return _shipMats;
+    }
+    function shipBuild(opt) {
+      const M = shipMats(), g = new THREE.Group(), hull = new THREE.Group(); g.add(hull);
+      const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; hull.add(m); return m; };
+      const box = (w, h, d, mat, x, y, z) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z), top = SHPD.top;
+      const hm = new THREE.Mesh(shipHullGeo(), M.hull); hm.castShadow = true; hm.receiveShadow = true; hull.add(hm);
+      const dk = new THREE.Mesh(shipDeckGeo(), M.deck); dk.receiveShadow = true; hull.add(dk);
+      const bw = new THREE.Mesh(shipStripGeo(0, 1.0, 44), M.hull); bw.castShadow = true; hull.add(bw);
+      const bc = new THREE.Mesh(shipStripGeo(1.0, 1.08, 44), M.white); hull.add(bc);   // white rail cap
+      // police side livery on the hull sides (forward of the landing deck)
+      [-1, 1].forEach(sd => { const p = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.5), M.side); p.position.set(sd * (SHPD.wMax + 0.03), top - 1.75 + 0.05, 8); p.rotation.y = sd * Math.PI / 2; hull.add(p); });
+      // landing mat (3.2 m, dark, uniform) on the open aft deck
+      const mat = new THREE.Mesh(new THREE.PlaneGeometry(SHPD.matS + 0.5, SHPD.matS + 0.5).rotateX(-Math.PI / 2), M.mat); mat.position.set(0, top + 0.03, SHPD.matZ); mat.receiveShadow = true; hull.add(mat);
+      // superstructure: house, bridge, funnel, mast with rotating radar, police blue light bar
+      box(7.8, 3.0, 9, M.white, 0, top + 1.5, 7); box(6.8, 2.4, 5, M.white, 0, top + 4.2, 8.5);
+      box(6.9, 0.85, 0.06, M.glass, 0, top + 4.45, 11.02); [-1, 1].forEach(sd => box(0.06, 0.85, 4.2, M.glass, sd * 3.43, top + 4.45, 8.6));
+      box(7.2, 0.18, 5.4, M.dark, 0, top + 5.5, 8.5); box(7.9, 0.5, 9.1, M.blue, 0, top + 2.95, 7);
+      add(new THREE.CylinderGeometry(0.62, 0.78, 2.3, 14), M.dark, 0, top + 4.15, 3.7);
+      add(new THREE.CylinderGeometry(0.1, 0.14, 4.6, 8), M.white, 0, top + 7.9, 8.8);
+      const radar = box(2.6, 0.1, 0.34, M.dark, 0, top + 10.3, 8.8); const rb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), M.dark); rb.position.set(0, top + 10.1, 8.8); hull.add(rb);
+      const lbL = box(0.9, 0.18, 0.4, M.lb, -1.0, top + 5.72, 10.2), lbR = box(0.9, 0.18, 0.4, M.lb, 1.0, top + 5.72, 10.2);
+      add(new THREE.SphereGeometry(0.12, 8, 6), M.lw, 0, top + 10.4, 8.8); add(new THREE.SphereGeometry(0.1, 8, 6), M.lr, -4.7, top + 2.2, 11.5); add(new THREE.SphereGeometry(0.1, 8, 6), M.lg, 4.7, top + 2.2, 11.5);
+      // aft deck gear: bollards, winch, life rafts, fenders, deck lights on poles
+      [-1, 1].forEach(sd => { add(new THREE.CylinderGeometry(0.2, 0.24, 0.5, 10), M.dark, sd * 4.2, top + 0.25, -20); add(new THREE.CylinderGeometry(0.2, 0.24, 0.5, 10), M.dark, sd * 4.2, top + 0.25, -3.2); });
+      box(2.2, 0.9, 1.4, M.orange, 0, top + 0.45, -19.8); add(new THREE.CylinderGeometry(0.9, 0.9, 1.1, 14).rotateZ(Math.PI / 2), M.dark, 0, top + 1.2, -19.8);
+      [-1, 1].forEach(sd => { add(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 12).rotateX(Math.PI / 2), M.orange, sd * 3.9, top + 0.8, -0.2); });
+      [-1, 1].forEach(sd => { for (let k = 0; k < 4; k++) add(new THREE.CylinderGeometry(0.22, 0.22, 0.9, 8), M.dark, sd * (SHPD.wMax + 0.28), top - 1.2, -17 + k * 6); });
+      { const wk = new THREE.Mesh(new THREE.PlaneGeometry(16, 86).rotateX(-Math.PI / 2), M.wake); wk.position.set(0, 0.06, -SHPD.L / 2 - 36); wk.renderOrder = 2; g.add(wk); }
+      const S = Object.assign({ g, hull, radar, x: 0, z: 0, r: 0, y: SHPD.seaY, vx: 0, vz: 0, heave: 0, dx: 0, dz: 0 }, opt);
+      S.vx = Math.sin(S.r) * S.v; S.vz = Math.cos(S.r) * S.v;
+      S.col = { type: 'deck', x: 0, z: 0, hx: SHPD.deckHX, hz: SHPD.deckHZ, r: S.r, topY: S.y + top + 0.03, mission: true, vx: S.vx, vz: S.vz }; colliders.push(S.col);
+      S.pad = { x: 0, z: 0, r: 2.6 }; LAND_PADS.push(S.pad);
+      missionGroup.add(g);
+      const hot = (m, h) => thermalObjects.push({ mesh: m, origMat: m.material, heat: h }); hot(hm, 0.3); hot(dk, 0.2);
+      return S;
+    }
+    // collision boxes in ship-local space: [x0, x1, z0, z1, ytop (above the ship origin)]
+    const SHIP_BOXES = [[-3.9, 3.9, 2.5, 11.5, SHPD.top + 3.0], [-3.4, 3.4, 6, 11, SHPD.top + 5.5], [-0.8, 0.8, 2.9, 4.5, SHPD.top + 5.4], [-0.35, 0.35, 8.4, 9.2, SHPD.top + 10.6], [-1.4, 1.4, 8.4, 9.2, SHPD.top + 10.5]];
+    function shipSandGeo() {
+      const C = SHP.coast, pos = [0, 0, 0], idx = [], uv = [0.5, 0.5], N = 96;
+      for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, r = shoreR(a); pos.push(Math.cos(a) * r, 0, Math.sin(a) * r * 1.25); uv.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5); }
+      for (let j = 1; j <= N; j++) idx.push(0, j + 1, j);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function buildShipDrill(D) {
+      const spec = DRONE_SPECS[state.droneId];
+      { const lv = [0.1, 0.2, 0.35, 0.5, 0.8, 1.2, 1.8]; D.hs = lv[Math.floor(Math.random() * lv.length)] * (0.9 + Math.random() * 0.2); }   // wave height, m: calm to high sea, new every attempt (DJI: auto-landing not possible above ~0.6 m)
+      D.sav.fence = state.limits.fence; state.limits.fence = 4000;
+      drWind(Math.round(4 + D.hs * 12), Math.round(7 + D.hs * 14), 330);
+      D.boat = state.droneId === 'm400'; D.step = 'takeoff'; D.low = 0; D.lowCD = 0; D.autoLand = false; D.stand = false; D.aborts = 0; D.useAuto = false; D.rest = 0; D.descMax = 0; D.near = 0; D.maxD = 0; D.pad = null;
+      SHP = { ships: [], assist: D.boat, coast: { x: 2050, z: -250, r: 330 }, t: 0, D };
+      const sea = new THREE.Mesh(shipSeaGeo(6500, 120, 96), FM.water); sea.position.y = SHPD.seaY; sea.receiveShadow = true; missionGroup.add(sea); thermalObjects.push({ mesh: sea, origMat: FM.water, heat: 0 }); SHP.sea = sea;
+      const sand = new THREE.Mesh(shipSandGeo(), new THREE.MeshStandardMaterial({ map: TX.sandstone || TX.sand, color: 0xd9c79a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); sand.position.set(SHP.coast.x, SHPD.seaY + 0.06, SHP.coast.z); sand.receiveShadow = true; missionGroup.add(sand);
+      { const rg = new THREE.IcosahedronGeometry(1, 0), rm = new THREE.MeshStandardMaterial({ color: 0x6b645a, roughness: 1, flatShading: true }), n = 40, im = new THREE.InstancedMesh(rg, rm, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = shoreR(a) * (0.55 + Math.random() * 0.45), s = 0.4 + Math.random() * 1.6; ps.set(SHP.coast.x + Math.cos(a) * r, SHPD.seaY + 0.1 + s * 0.2, SHP.coast.z + Math.sin(a) * r * 1.25); sc.set(s, s * 0.6, s * 0.9); q.setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)); m4.compose(ps, q, sc); im.setMatrixAt(i, m4); }
+        im.castShadow = true; missionGroup.add(im); }
+      // ship A (start) at HOME, heading north; ship B ~1.2 km away towards the coast side
+      const vA = 3.0, vB = 2.2;
+      const A = shipBuild({ name: 'A', x: 0, z: 0, r: Math.PI, v: vA }), B = shipBuild({ name: 'B', x: 760, z: -980, r: Math.PI * 0.94, v: vB });
+      const mA = shipWorld({ x: 0, z: 0, r: A.r }, 0, SHPD.matZ); A.x = HOME.x - mA[0]; A.z = HOME.z - mA[1]; B.x += HOME.x; B.z += HOME.z;
+      SHP.ships.push(A, B); SHP.A = A; SHP.B = B;
+      shipTick(0, true);
+      craft.pos.set(HOME.x, A.col.topY + spec.groundClearance, HOME.z); craft.vel.set(A.vx, 0, A.vz); droneGroup.position.copy(craft.pos);
+      if (pilotMatMesh) pilotMatMesh.visible = false;
+      D.cleanup = () => {
+        if (SHP) { SHP.ships.forEach(S => { const i = LAND_PADS.indexOf(S.pad); if (i >= 0) LAND_PADS.splice(i, 1); }); }
+        WAMP.value = 0.05; SHP = null; SHIPV = null; state.limits.fence = D.sav.fence; if (pilotMatMesh) pilotMatMesh.visible = true; homeSync();
+        const b = document.getElementById('ship-c1'); if (b) b.style.display = 'none';
+      };
+      D.tick = dt => shipTick(dt);
+      D.upd = (dt, p, dR) => shipUpd(D, dt, p, spec);
+      state.missionTimer = 0;
+    }
+    const shipSea = h => h < 0.25 ? 'ים רגוע' : h < 0.6 ? 'גלים קלים' : h < 1.0 ? 'גלים בינוניים' : h < 1.5 ? 'ים גבוה' : 'ים סוער';
+    function shipTick(dt, init) {
+      if (!SHP) return; const D = SHP.D, T = SHP;
+      WAMP.value = 0.03 + D.hs * 0.5; FM.water.normalScale.setScalar(0.35 + Math.min(1.2, D.hs * 0.7));
+      T.t += dt;
+      for (const S of T.ships) {
+        S.dx = S.vx * dt; S.dz = S.vz * dt; S.x += S.dx; S.z += S.dz;
+        const hv = D.hs, ph = S === T.A ? 0 : 1.7;
+        S.heave = hv * 0.32 * (Math.sin(T.t * 1.05 + ph) + 0.4 * Math.sin(T.t * 1.9 + 2 * ph));
+        S.g.position.set(S.x, S.y, S.z); S.g.rotation.y = S.r;
+        S.hull.position.y = S.heave; S.hull.rotation.z = THREE.MathUtils.degToRad(1.3 * hv / 0.8 * 1.2) * Math.sin(T.t * 0.9 + ph); S.hull.rotation.x = THREE.MathUtils.degToRad(0.9 * hv / 0.8 * 1.2) * Math.sin(T.t * 0.75 + 1 + ph);
+        S.radar.rotation.y = T.t * 3.5;
+        const [cx, cz] = shipWorld(S, 0, SHPD.deckZC), [mx, mz] = shipWorld(S, 0, SHPD.matZ);
+        Object.assign(S.col, { x: cx, z: cz, r: S.r, topY: S.y + SHPD.top + S.heave + 0.03, vx: S.vx, vz: S.vz }); S.pad.x = mx; S.pad.z = mz; S.mx = mx; S.mz = mz; S.deckY = S.col.topY;
+      }
+      const p = craft.pos, spec = DRONE_SPECS[state.droneId];
+      // nearest ship = the one whose velocity the aircraft inherits; the aircraft rides the deck while it rests on it
+      let near = T.ships[0], nd = 1e9; for (const S of T.ships) { const d = Math.hypot(p.x - S.mx, p.z - S.mz); if (d < nd) { nd = d; near = S; } }
+      T.near = near; SHIPV = (SHIPV || new THREE.Vector3()).set(near.vx, 0, near.vz);
+      let rest = null;
+      for (const S of T.ships) { const [lx, lz] = shipLocal(S, p.x, p.z); if (Math.abs(lx) < SHPD.deckHX && Math.abs(lz - SHPD.deckZC) < SHPD.deckHZ && (state.phase === 'ground' || state.phase === 'idle') && Math.abs(p.y - spec.groundClearance - S.col.topY) < 0.2) rest = S; }
+      T.rest = rest;
+      if (rest && !init) { p.x += rest.dx; p.z += rest.dz; droneGroup.position.copy(craft.pos); }
+      // HOME follows the ship the aircraft is to return to: ship A until the aircraft is past the half-way point, then ship B
+      const dAB = Math.hypot(T.A.mx - T.B.mx, T.A.mz - T.B.mz), dA = Math.hypot(p.x - T.A.mx, p.z - T.A.mz), dB = Math.hypot(p.x - T.B.mx, p.z - T.B.mz);
+      if (D.step === 'takeoff' || !T.home) T.home = 'A'; else if (T.home === 'A' && dB < dA - 100) T.home = 'B'; else if (T.home === 'B' && dA < dB - 100) T.home = 'A';
+      const H = T.home === 'B' ? T.B : T.A; HOME.x = H.mx; HOME.z = H.mz;
+      T.dAB = dAB; T.dA = dA; T.dB = dB;
+      // the pilot stands on the deck of ship A (aft, beside the mat)
+      if (pilotGroup) { const [px, pz] = shipWorld(T.A, -3.0, -7.4); pilotGroup.position.set(px, T.A.col.topY - 0.01, pz); }
+    }
+    function shipRthLand(out, dx, dz) {
+      const D = drl; if (!(D && D.id === 'dr11' && shipActive() && SHP.assist)) return false;
+      const spec = DRONE_SPECS[state.droneId], S = SHP.home === 'B' ? SHP.B : SHP.A, h = craft.pos.y - spec.groundClearance - S.col.topY, lat = Math.hypot(dx, dz);
+      const k = h < 6 ? 1.6 : 1.0; let rx = dx * k, rz = dz * k; const rl = Math.hypot(rx, rz); if (rl > 6) { rx *= 6 / rl; rz *= 6 / rl; }
+      out.vel.set(rx + S.vx, 0, rz + S.vz);
+      if (!D.autoLand) { out.vy = h > 22 ? -3 : h > 20.5 ? -0.8 : h < 18.5 ? 1.5 : 0; D.stand = lat < 6 && Math.abs(h - 20) < 3; return true; }
+      out.vy = h > 12 ? -2.5 : h > 4 ? -1.4 : h > 1.2 ? -0.8 : -0.5;
+      if (h < 7 && lat > 2.2) { D.autoLand = false; D.aborts++; showToast('הנחיתה האוטומטית הופסקה — הסימון לא יציב; חוזר ל-20 מ׳'); logEvent('Boat Launch: נחיתה אוטומטית בוטלה, עלייה ל-20 מ׳', 'warn'); playTone(330, 0.25, 'sawtooth', 0.08); }
+      return true;
+    }
+    function shipC1() {
+      const D = drl; if (!(D && D.id === 'dr11' && !state.inHub && !D.done && shipActive())) return false;
+      if (!SHP.assist) { showToast('נחיתה אוטומטית על ספינה זמינה רק ב-Matrice 400 (מצב Boat Launch)'); return true; }
+      if (state.auto === 'rth' && state.rthPhase === 'land' && D.stand) {
+        if (D.hs > 0.6) { showToast(`לא ניתן לבצע נחיתה אוטומטית — גובה גלים ${D.hs.toFixed(1)} מ׳ (מעל 0.6 מ׳). נחת ידנית`); playTone(330, 0.3, 'sawtooth', 0.08); return true; }
+        D.autoLand = true; D.useAuto = true; showToast('נחיתה אוטומטית על הסימון החלה'); playTone(880, 0.12); return true;
+      }
+      showToast('כדי לנחות אוטומטית: הפעל RTH (H) וחכה שהרחפן יזהה את הסימון מעל הספינה, ואז C1'); return true;
+    }
+    function shipUpd(D, dt, p, spec) {
+      const T = SHP, S = T.home === 'B' ? T.B : T.A, h = p.y - spec.groundClearance - S.col.topY;
+      const hA = p.y - spec.groundClearance - T.A.col.topY;
+      // water / hull / superstructure
+      if (state.dmg && state.dmg.water && !D.done) { drEnd(0, false, 'הרחפן נפל לים', ['הרחפן נפל למים — הציוד הושמד']); return ['הרחפן נפל לים', '']; }
+      if (state.phase === 'air' && !D.hitShip && !D.done) for (const Sh of T.ships) {
+        const [lx, lz] = shipLocal(Sh, p.x, p.z), y = p.y - spec.groundClearance - Sh.y - Sh.heave, mg = 0.45 * (spec.size || 1);
+        let hit = null; for (const b of SHIP_BOXES) if (lx > b[0] - mg && lx < b[1] + mg && lz > b[2] - mg && lz < b[3] + mg && y < b[4] + 0.1 && y > -3) { hit = true; break; }
+        if (!hit && Math.abs(lx) < SHPD.wMax + 0.3 && Math.abs(lz) < SHPD.L / 2 && y < SHPD.top - 0.4 && y > -3) hit = true;
+        if (hit) { D.hitShip = true; const n = new THREE.Vector3(p.x - Sh.x, 0, p.z - Sh.z).normalize(); impact('wall', Math.max(7, Math.hypot(craft.vel.x - Sh.vx, craft.vel.z - Sh.vz)), n); logEvent('המשימה: פגיעה בספינה — התרגיל הסתיים', 'err'); }
+      }
+      // steps
+      const dFromA = Math.hypot(p.x - T.A.mx, p.z - T.A.mz);
+      if (D.started && D.step === 'takeoff') {
+        if (hA >= 20) { D.step = 'out'; playTone(988, 0.12); showToast('20 מ׳ — אפשר להתרחק לספינת היעד'); }
+        else if (dFromA > 14) { D.lowCD -= dt; if (D.lowCD <= 0) { D.low++; D.lowCD = 6; showToast('יצאת מהספינה לפני 20 מ׳ — טפס קודם ל-20 מ׳ מעל הסיפון (-8)'); playTone(220, 0.2, 'sawtooth', 0.08); } }
+      }
+      if (D.step === 'out' && T.dB < 300) { D.step = 'back'; showToast('ספינת היעד בטווח — חזור לסימון (RTH + C1, או ידנית)'); }
+      if (D.step === 'out' || D.step === 'back') D.maxD = Math.max(D.maxD, T.dAB - T.dB);
+      if (D.started && !D.done) { if (state.agl > 3 && T.dB < 40) D.near = 1; }
+      // touchdown descent rate (while the aircraft is close above a deck)
+      if (state.phase === 'air') { const hh = Math.min(hA, h); D.descMax = hh < 4 ? Math.max(D.descMax * Math.exp(-dt / 0.5), -(craft.vel.y)) : 0; }
+      // landing
+      const rs = T.rest;
+      if (D.started && !D.done && rs && rs === T.B && D.step !== 'takeoff') {
+        D.rest += dt;
+        if (D.rest > 1.5) {
+          const [lx, lz] = shipLocal(rs, p.x, p.z), off = Math.hypot(lx, lz - SHPD.matZ), vt = D.descMax, over = Math.max(0, D.t - 420);
+          const sc = 100 - off * 12 - Math.max(0, vt - 1) * 10 - D.low * 8 - D.aborts * 3 - over * 0.1 - (D.maxD < 700 ? 30 : 0);
+          drEnd(sc, sc >= 60 && off < 1.2 && D.maxD >= 700, `נחיתה על ספינת היעד ${off.toFixed(2)} מ׳ ממרכז הסימון · ${D.useAuto ? 'אוטומטית (C1)' : 'ידנית'} · זמן ${D.t.toFixed(0)} שנ׳`, [`מרחק ממרכז הסימון: ${off.toFixed(2)} מ׳ (-12 למטר)`, `מהירות ירידה בנגיעה: ${vt.toFixed(2)} מ׳/ש (-10 לכל מ׳/ש מעל 1)`, `יציאה מהספינה לפני 20 מ׳: ${D.low} (-8 לכל פעם)`, `ביטולי נחיתה אוטומטית: ${D.aborts} (-3)`, `${shipSea(D.hs)} · גובה גלים: ${D.hs.toFixed(1)} מ׳ · מהירות ספינות ${(T.A.v * 1.944).toFixed(0)}/${(T.B.v * 1.944).toFixed(0)} קשר`, `זמן יעד 420 שנ׳ (-0.1 לשנייה)`]);
+        }
+      } else D.rest = 0;
+      if (D.started && !D.done && rs === T.A && D.step !== 'takeoff') { D.restA = (D.restA || 0) + dt; if (D.restA > 2) { showToast('נחת בחזרה על ספינת המוצא — המשימה היא נחיתה על ספינת היעד'); D.restA = -999; } }
+      if (D.t > 900 && !D.done) drEnd(0, false, 'עבר הזמן המרבי (15 דקות)', ['לא נחת על ספינת היעד בזמן']);
+      // on-screen C1 button
+      let btn = document.getElementById('ship-c1');
+      if (!btn) { btn = document.createElement('button'); btn.id = 'ship-c1'; btn.textContent = 'C1 · נחיתה אוטומטית על הסימון'; btn.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:12px;border:2px solid #fbbf24;background:rgba(10,14,20,.88);color:#fde68a;font:800 15px Heebo,sans-serif;cursor:pointer;display:none'; btn.addEventListener('click', () => shipC1()); document.body.appendChild(btn); }
+      btn.style.display = D.stand && !D.autoLand && !D.done && SHP.assist && state.auto === 'rth' ? 'block' : 'none';
+      const kn = v => (v * 1.944).toFixed(0), who = T.home === 'B' ? 'ספינת היעד' : 'ספינת המוצא';
+      let l1;
+      if (D.step === 'takeoff') l1 = `טפס ל-20 מ׳ מעל הסיפון לפני שאתה מתרחק (${Math.max(0, hA).toFixed(0)}/20 מ׳)`;
+      else if (D.step === 'out') l1 = `טוס לספינת היעד · נותרו ${T.dB.toFixed(0)} מ׳${state.auto === 'rth' ? '' : ' · RTH (H) חוזר אליה'}`;
+      else l1 = D.autoLand ? `<span class="good">נחיתה אוטומטית — ${Math.max(0, h).toFixed(1)} מ׳ מעל הסיפון</span>` : D.stand ? `<span class="good">סימון זוהה — לחץ C1 / הכפתור / \\ לנחיתה אוטומטית</span>` : `הגע מעל הסימון של ספינת היעד (${T.dB.toFixed(0)} מ׳) · RTH (H) ואז C1, או נחת ידנית`;
+      const l2 = `${shipSea(D.hs)} (${D.hs.toFixed(1)} מ׳)${D.hs > 0.6 ? ' <b style="color:#f87171">(נחיתה אוטומטית אסורה)</b>' : ''} · ספינות ${kn(T.A.v)}/${kn(T.B.v)} קשר · Boat Launch: ${SHP.assist ? '<b style="color:#4ade80">פעיל</b>' : 'כבוי (רק Matrice 400)'} · HOME: ${who}`;
+      return [l1, l2];
+    }
     function buildDrill() {
       if (state.map !== 'range') { state.map = 'range'; styleMapBtns(); buildWorld(); spawnMovers(); }
       const id = state.mission, K = Math.max(1, drSize() / 1.4), H = terrainHeight(DRH.x, DRH.z);
@@ -21480,6 +21731,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         showToast('מסלול לילה: הדלק זרקור (L) או מצלמה תרמית (7)');
         drHoopDrill([[0, -12, 2.4], [-7, -24, 4], [-14, -38, 6], [-4, -50, 3.5], [10, -56, 6], [20, -46, 8], [28, -30, 5], [20, -16, 2.4]], 2.0 * K, { hint: 'החישוקים מוארים — הדלק זרקור (L) או תרמית (7)' });
         missionTargets.forEach(t => { const b = new THREE.Mesh(drGeoCache.orb = drGeoCache.orb || new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 })); b.scale.setScalar(0.18); b.position.set(t.x, t.y + t.r + 0.5, t.z); missionGroup.add(b); });
+      } else if (id === 'dr11') {
+        buildShipDrill(D);
       } else if (id === 'dr10') {
         const seed = Math.floor(Math.random() * 900) + 100, flip = Math.random() < 0.5 ? -1 : 1, g = [];
         for (let i = 0; i < 8; i++) { const t = i / 8 * 2 * Math.PI, rx = (20 + Math.random() * 10) * flip, rz = 34 + Math.random() * 6; g.push([rx * Math.sin(t) * (0.8 + Math.random() * 0.4), -52 + rz * Math.cos(t) * 0.9, 2 + Math.random() * 6]); }
@@ -21491,7 +21744,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.inHub) showToast(`${DR_NAMES[id]}: המרא מהמנחת והתחל`);
     }
     function updateDrill(dt) {
-      const D = drl; if (!D) return; const p = craft.pos, spec = DRONE_SPECS[state.droneId], dR = 0.42 * (spec.size || 1);
+      const D = drl; if (!D) return; if (D.tick) D.tick(dt); const p = craft.pos, spec = DRONE_SPECS[state.droneId], dR = 0.42 * (spec.size || 1);
       if (D.viewLock && state.view !== D.viewLock && !state.inHub) setView(D.viewLock);
       if (!D.started && state.armed && state.phase === 'air' && state.agl > 0.3) { D.started = true; playTone(988, 0.12); }
       if (D.started && !D.done) { D.t += dt; state.missionTimer = D.t; }
@@ -22137,7 +22390,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
     const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
@@ -27784,7 +28037,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
+  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10', 'dr11']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient' || (window.CIVIL && window.CIVIL_MIS_OFF.includes(b.dataset.mission))) { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
