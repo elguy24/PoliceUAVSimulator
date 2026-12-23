@@ -1,15 +1,15 @@
 {
- "version": "1.9.316",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.316.html",
- "sha256": "c99213f398eb22adbe5b3ce3a3863cd81953d64dc00ed94a4367a7d0d89dce16",
- "size": 118544237,
- "notes": "עוד 12 סוגי מבנים במפות: וילה, בית ספר, בניין משרדים, מרכז מסחרי, חניון, תחנת דלק, אתר בנייה עם מנוף, בית חולים עם מנחת, כנסייה, בית כנסת, תחנת כיבוי ומשק. תוקנו קצוות פתוחים בגגות המשופעים במפת ישראל האמיתית",
+ "version": "1.9.317",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.317.html",
+ "sha256": "8e1b77824b25b7edb30c079f8d615de9b10bdbd7da570b9909e8432bdc2c93f4",
+ "size": 118544182,
+ "notes": "קרדיט המודל של Avata 2 הועבר מתיאור הרחפן בתפריט לשורת הקרדיטים בהגדרות הגרפיקה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5276ead706ac07204f8a8a372b7133c07696b4d0a01d5afe5cecb51aaf6c34ae",
+    "sha256": "236a037b23e237f7ecaa5c2d7632521cd9e7cfbefa8547e953b4dd822e53c304",
     "size": 322188
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.cfe58fe41a.js",
-    "sha256": "cfe58fe41a3541cd9b1057f3f75c68216d8068ee4ed06a18b28494648dca6622",
-    "size": 3573542
+    "p": "f/app.fafd0d986a.js",
+    "sha256": "fafd0d986a407c44bd4f29249dd0150c49aa82944ed55d6d8d5c62680fd7eace",
+    "size": 3573487
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
