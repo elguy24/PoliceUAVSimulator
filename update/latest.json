@@ -1,16 +1,16 @@
 {
- "version": "1.9.314",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.314.html",
- "sha256": "3f9fbefbf7827d22e4de6672326d04d919c5ef3cb1b8ff2f0b69e31701e9bad4",
- "size": 118370485,
- "notes": "בניינים חדשים בכל המפות: בתים עם גג רעפים משופע, בניינים גבוהים עם קומות נסוגות, אולמות תעשייה בקצה העיר, ומסגד עם כיפה ומינרט. במפת ישראל האמיתית: גגות לפי סוג המבנה האמיתי (אולמות ורפתות עם גג מתכת, חממות, מסגדים, כנסיות, גגות משופעים לפי OpenStreetMap)",
+ "version": "1.9.315",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.315.html",
+ "sha256": "4afc2a782abfe23427893579585dc672fbf3b718bade8af58073e3b1b7037084",
+ "size": 118520595,
+ "notes": "משימה חדשה: המראה ונחיתה על סירת משטרה. שתי סירות Defender בים פתוח עם חוף קטן, גלים מרגועים ועד גבוהים, צל אפוי על הסירות, ונחיתה אוטומטית (RTH ואז C1) ל-Matrice 400",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e05e7da0e6210f01f065d27fcc786450b31e781a409ab2ee278e2ceeb2b23954",
-    "size": 322111
+    "sha256": "426030c19daaf847cd957ba1b63ef0bce5b310ee28975d26c578a9b973925469",
+    "size": 322188
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.70bf0cb494.js",
-    "sha256": "70bf0cb49463c11d39025d114071f253d2378a36af07d269950942f8c79a25f8",
-    "size": 3399867
+    "p": "f/app.935b594a0f.js",
+    "sha256": "935b594a0f9607301797c4d4d9be7670e1fdbcd9363ceb43cca8ed3ee764edfd",
+    "size": 3549900
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
