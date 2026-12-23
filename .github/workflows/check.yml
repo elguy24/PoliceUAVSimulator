@@ -5,6 +5,8 @@ on:
   pull_request:
 jobs:
   release-files:
+    # PRs change the source before it is released (tools/release.py then updates latest.json on main), so the hash check only makes sense on main
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

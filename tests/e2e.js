@@ -279,7 +279,7 @@ async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the
     sel.selectedIndex = 5; sel.dispatchEvent(new Event('change')); await z(500); o.list = !!V.VOICE.src && ta.value === window.VOX_CLIPS[4][0]; V.voxStop();
     say('הרימו ידיים'); await z(6000); o.ended = !V.VOICE.on && !V.MX4.spk.on; o.sysBefore = window.__said.length;
     say('טקסט חופשי לבדיקה'); await z(200); o.free = window.__said.join('|'); o.freeOn = V.range() > 0; await z(1500); o.freeEnd = !V.VOICE.on;
-    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); await z(4500); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
+    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); for (let i = 0; i < 60 && window.__said.filter(x => x === 'שלום').length < 2; i++) await z(250); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
   check('voice AS1: every ready message has a clip and is in the list', a.n >= 12 && a.opts === a.n && a.pre.length === 4 && a.pre.every(Boolean) && a.list, JSON.stringify(a));
   check('voice AS1: clips have sound and a sane length', a.peak && a.dur.every(d => d > 1 && d < 9), a.dur.join());
   check('voice AS1: heard by people in the scene only while speaking', a.quiet === 0 && a.loud && a.stopped && a.ended, JSON.stringify(a));
@@ -469,7 +469,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
       const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
       $('#btn-zin').click(); $('#btn-zin').click(); await z(1500); o.w1 = V(f[0])[1]; $('#btn-zout').click(); $('#btn-zout').click(); await z(1500); o.w2 = V(f[0])[1];
-      $('[data-m4="sbs"]').click(); await z(1200); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
+      $('[data-m4="sbs"]').click(); for (let i = 0; i < 40 && V(f[1])[1] > 0; i++) await z(250); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
@@ -517,6 +517,19 @@ function hubSeed() {
   const salt = crypto.randomBytes(16);
   return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) })) };
 }
+async function suiteIsr(b) {   // ISRAIR1: Israel launch picker offers "start in the air"
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }, { id: 'g3', k: 'map', i: 'airfield', s: 'all' }] } });
+  await p.evaluate(() => { window.__state.map = 'israel'; document.querySelector('[data-launch="m300"]').click(); }); await p.waitForTimeout(3000); 
+  const shown = await p.evaluate(() => { const m = document.getElementById('modal-apick'); return m && m.style.display === 'flex' && !!document.getElementById('ap-air'); });
+  check('isr: launch picker shows the air-start button', shown);
+  await p.evaluate(() => { document.getElementById('ap-lat').value = ''; const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(); const o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + 30, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); });
+  const en = await p.evaluate(() => !document.getElementById('ap-air').disabled);
+  if (en) { await p.evaluate(() => document.getElementById('ap-air').click()); await p.waitForTimeout(15000); }
+  const a = await p.evaluate(() => ({ armed: window.__state.armed, phase: window.__state.phase, agl: window.__state.agl, crashed: window.__state.crashed }));
+  check('isr: air start hovers about 100 m up', en && a.armed && a.phase === 'air' && !a.crashed && a.agl > 80 && a.agl < 120, JSON.stringify([en, a]));
+  noErrors('isr', errors); await ctx.close();
+}
+
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -620,7 +633,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

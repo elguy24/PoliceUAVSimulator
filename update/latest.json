@@ -1,15 +1,15 @@
 {
- "version": "1.9.319",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.319.html",
- "sha256": "7b3a1404347502c788008ae3ea46750a50b74f331adf642f16a81b738f266b71",
- "size": 118809502,
- "notes": "תמונת ה-Avata 2 בתפריט הראשי צולמה מחדש עם הגוף החדש, בגודל דומה לשאר הרחפנים",
+ "version": "1.9.321",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.321.html",
+ "sha256": "443737534e635d5d5ef1ec3daeadf0eb3ab158ba26acfcc366f22f0fd0436745",
+ "size": 119179932,
+ "notes": "העיר העתיקה בירושלים מפורטת: כל המבנים, החומה והשערים, הסמטאות והמדרגות, כיפות ומינרטים, לפי נתוני OpenStreetMap (OLDCITY1)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b11611a6acf56b7a113fa771eddf628a786ea73c2148265219923c813255733a",
+    "sha256": "991e262592ae50dbbedbb72fec3b27673198557abd92cce458576d47e3c0e3cb",
     "size": 322188
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.fafd0d986a.js",
-    "sha256": "fafd0d986a407c44bd4f29249dd0150c49aa82944ed55d6d8d5c62680fd7eace",
-    "size": 3573487
+    "p": "f/app.e2046b0462.js",
+    "sha256": "e2046b04628134163d84a257829fe86f8b6a2ff21dc12699ea2766e8186e304d",
+    "size": 3943917
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
