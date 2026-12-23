@@ -189,6 +189,7 @@
       if (!state.inHub) { showToast('הורכבה מצלמה ' + DF_CAMS[v].n); logEvent('דיה: הורכבה מצלמה ' + DF_CAMS[v].spec.gimbal, 'ok'); } return true;
     }
     Object.assign(DRONE_SPECS.evo4n, { optZoom: 1, zoomPx: 1920, thermW: 640, gimbalYawRange: 0 });   // Fusion 4N: no optical zoom (starlight 1920×1200, 1–8× digital)
+    Object.assign(DRONE_SPECS.g3, { thermW: 1280, thermH: 720 });   // Kfir EO-IR thermal 1280×720: twice the H20T's 640 px, so the G3 picture is sharper (8× digital still has 160 px)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
     const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
@@ -6753,7 +6754,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'rng', l: 'איזותרם — סף עליון', min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoHi, s: v => { TH.isoHi = Math.max(v, TH.isoLo + 1); } },
           { t: 'tog', l: 'FFC אוטומטי', g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } },
           { t: 'btn', l: 'בצע FFC עכשיו', a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } },
-          { t: 'inf', l: 'חיישן', v: () => `VOx ${(spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · DFOV ⁦${spec.irDfov}°⁩ · זום דיגיטלי ×${spec.irZoom[spec.irZoom.length - 1]}` }
+          { t: 'inf', l: 'חיישן', v: () => `VOx ${spec.thermH ? spec.thermW + '×' + spec.thermH : (spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · DFOV ⁦${spec.irDfov}°⁩ · זום דיגיטלי ×${spec.irZoom[spec.irZoom.length - 1]}` }
           ])
         ] : [{ t: 'inf', l: 'מצלמה תרמית', v: () => 'לא קיימת ברחפן זה' }]],
         ['gen', DJIC.gen, 'כללי', [

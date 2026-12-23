@@ -1,15 +1,15 @@
 {
- "version": "1.9.308",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.308.html",
- "sha256": "88d78479624873cc032c3e8511c43072ae4bd8c4834a96bf575ed7c35f2e3416",
- "size": 118353166,
- "notes": "תיקון דחוף למים: חזרו הצבע, ההשתקפות, הגלים והאדוות (מ-1.9.304 המים נראו כמשטח אפור אטום)",
+ "version": "1.9.309",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.309.html",
+ "sha256": "ba5c9bf498784f5578ba3047b957114c6bda13aece662dc635d3b7b51057c42f",
+ "size": 118353401,
+ "notes": "G3: תמונה תרמית חדה יותר: חיישן 1280×720 (פי 2 מהחדות של ה-H20T ב-M300), גם בזום דיגיטלי ×8 (160 פיקסלים במקום 96)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "986bf0d3f15efebf8e1e7a4652f403f3b36045f466ba82cb8ba428d2f6fad1b7",
+    "sha256": "05e53ea4781bf7dd1aede8b130e43ac7a6e5210b5cf1e28c09614ef3fe7b134e",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.0d218336d5.js",
-    "sha256": "0d218336d5bb1ec62b6100f4665cc278a8041fc166abaf9079ce9c1737a5feae",
-    "size": 3382662
+    "p": "f/app.1520757da2.js",
+    "sha256": "1520757da21428a488837be5ddc5b965a1e5324ac787fabcf71e01e46df6da47",
+    "size": 3382897
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
