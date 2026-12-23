@@ -1,15 +1,15 @@
 {
- "version": "1.9.317",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.317.html",
- "sha256": "8e1b77824b25b7edb30c079f8d615de9b10bdbd7da570b9909e8432bdc2c93f4",
- "size": 118544182,
- "notes": "קרדיט המודל של Avata 2 הועבר מתיאור הרחפן בתפריט לשורת הקרדיטים בהגדרות הגרפיקה",
+ "version": "1.9.318",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.318.html",
+ "sha256": "f4fce3d9766652b0906451752ed08221c23b803b828fc063758b83b369771ddc",
+ "size": 118840670,
+ "notes": "גוף ה-Avata 2 הוחלק ושופר: טבעות מגן חלקות עם התפר המקורי, דפנות ישרות, תושבות ברגים אחוריות, ועדשות החיישנים האחוריים נבנו מחדש לפי תמונות DJI",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "236a037b23e237f7ecaa5c2d7632521cd9e7cfbefa8547e953b4dd822e53c304",
+    "sha256": "1ff146ea815783428bc2988e6ef8038ce8c4c67eb9ce287579ccbd699eec642a",
     "size": 322188
    },
    {
@@ -63,9 +63,9 @@
     "size": 3286622
    },
    {
-    "p": "f/models.dc12f8504d.js",
-    "sha256": "dc12f8504d6890b9ccc9f9fe9fd126147945114172c523fb03d04d8d9687781a",
-    "size": 57419891
+    "p": "f/models.e38253960f.js",
+    "sha256": "e38253960fdb8501cfdef9799c349b34f3fc1f4d68388a27baec30b77cb4cf73",
+    "size": 57716379
    },
    {
     "p": "f/people.6dab62b129.js",
