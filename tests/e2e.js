@@ -496,6 +496,12 @@ async function suiteHub(b) {
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
   await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
   await p.click('text=מרכז קורסים ומטיסים'); await p.waitForTimeout(1000);
+  { // Dragonfish Pro on the drone-choice screen: each wingtip propeller sits on its tilted motor (the pods and the rotors share one pose)
+    const r = await p.waitForFunction(() => { const L = window.__HL && window.__HL.HUBLIVE.dfish; if (!L || !L.cad) return false; const T = window.THREE, out = []; L.obj.updateMatrixWorld(true);
+      const sp = [], mo = []; let blades = 0, dark = 0; L.obj.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'df_carbon') { blades++; if (o.material.map && o.geometry.attributes.uv) dark++; } const c = new T.Box3().setFromObject(o).getCenter(new T.Vector3()); if (o.material.name === 'df_spinner') sp.push(c); let q = o; while (q && !/^tip[LR]$/.test(q.name)) q = q.parent; if (q && o.material.name === 'df_motorb') mo.push(c); });
+      sp.forEach(c => out.push(+Math.min(...mo.map(m => m.distanceTo(c))).toFixed(3))); return { gap: out, n: mo.length, carbon: blades > 0 && blades === dark }; }, null, { timeout: 60000 }).then(h => h.jsonValue(), () => null);
+    check('hub: Dragonfish Pro carbon propellers sit on their motors', !!r && r.gap.length === 2 && r.n >= 2 && r.gap.every(d => d < 0.12) && r.carbon, JSON.stringify(r));
+  }
   check('hub: instructor centre opens', await p.evaluate(() => document.getElementById('ihub').classList.contains('on')));
   for (const t of ['pl', 'cr', 'rs', 'ov']) { await p.click(`[data-ih="${t}"]`); await p.waitForTimeout(500); }
   await p.click('[data-ih="cr"]'); await p.click('[data-ihx="newc"]'); await p.fill('#ihc-name', 'קורס בדיקה'); await p.click('.ih-mis label:nth-child(1)'); await p.click('[data-ihx="savec"]'); await p.waitForTimeout(400);

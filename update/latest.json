@@ -1,16 +1,16 @@
 {
- "version": "1.9.300",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.300.html",
- "sha256": "6f4a5696d88dc8b6fbbef37a82c598217eeb50d349ff29d4a419a248c55f8392",
- "size": 117256471,
- "notes": "התפריט הראשי: הרחפנים מסודרים לפי גודל, מהקטן (Avata 2) ועד הגדול (FlyCart 100)",
+ "version": "1.9.301",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.301.html",
+ "sha256": "8ca0e3e8dbe4ab91a316d18bab69718770494d55156202dfc9a365c410917fde",
+ "size": 117261743,
+ "notes": "דיה (Dragonfish Pro): המדחפים מחוברים למנועים בתפריט ובצבע קרבון, תפריט המצלמה נפתח שמאלה ונשאר על המסך, כפתור שיוט ללא ידיים (מעגל, מעגל סביב נקודה, קו ישר) עם שליטה נפרדת בגימבל, ומסך מותאם לטלפון",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e7dc7c2c65f7007978846a65d09f96c3e6bc2971a7da37cba70a9febb1359e3e",
-    "size": 265854
+    "sha256": "f4b70635193abf93a36ba18572049282025b004d11468ac5bfed3a55c9bfeda7",
+    "size": 266217
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.afc3d8038d.js",
-    "sha256": "afc3d8038d3050d5fb39940a1103d2c79974d9e4c08e7582bdd17a783675d47c",
-    "size": 3330261
+    "p": "f/app.feb14bc2fc.js",
+    "sha256": "feb14bc2fc60e4ed0ecfb34111e947b4c694c8395cad8cb5935d361bb23e0b09",
+    "size": 3335050
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.7ebbe16f61.css",
-    "sha256": "7ebbe16f617d6af87ad003620a2770eb5408c072fadb97f7219e9c518dd25cef",
-    "size": 86601
+    "p": "f/ui.93489fbd09.css",
+    "sha256": "93489fbd097d693588f603e9ac55d97f9bb7eb1ce56fd4604f79f6450529a281",
+    "size": 86721
    },
    {
     "p": "f/voice.1786d37763.js",

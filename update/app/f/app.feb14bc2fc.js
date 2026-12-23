@@ -5612,7 +5612,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const dfFence = () => dfOn() && state.limits.fence === 500 ? 1200 : state.limits.fence;   // 500 m is the quadcopter default; the wing needs more room (real app: 30-200 km), and the ground is drawn to 1300 m
     function dfReset() { DF.mode = 'mc'; DF.w = 0; DF.V = 0; DF.phi = 0; DF.vyT = 0; DF.side.set(0, 0, 0); DF.mis = null; DF.geo = null; DF.glock = false; DF.gaz = null; DF.gtc = null; DF.avoid = false; DF.prev = null; DF.relT = 0; }
     function dfSay(t, e, k) { showToast(t); logEvent('דיה: ' + (e || t), k); }
-    const DF_NAME = { takeoff: 'One-tap Takeoff', quick: 'Quick Mission', home: 'Go Home', divert: 'Diversion', wp: 'Temp Mission', fig8: 'Temp Mission', track: 'Dynamic Track', land: 'Auto Landing', alt: 'Altitude Adjusting' };
+    const DF_NAME = { takeoff: 'One-tap Takeoff', quick: 'Quick Mission', home: 'Go Home', divert: 'Diversion', wp: 'Temp Mission', fig8: 'Temp Mission', track: 'Dynamic Track', land: 'Auto Landing', alt: 'Altitude Adjusting', cruise: 'Cruise' };
     function dfStart(m) {   // switch to a mission: allowed from manual flight or from any other mission (manual 4.2.2.1)
       if (state.crashed || !state.armed && m.k !== 'takeoff') { showToast('המשימה זמינה רק כשהכטב״ם באוויר'); return false; }
       m.nm = m.nm || ''; if (m.k !== 'takeoff' && (state.phase !== 'air' || state.agl < 2)) { showToast('המשימה זמינה רק כשהכטב״ם באוויר'); return false; }
@@ -5622,6 +5622,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.auto = null; DF.dAlt = 0; DF.fcT = 0; m.ph = m.ph || 'go'; DF.mis = m; djiBeep([[988, 0.06, 0], [1319, 0.08, 90]]); logEvent('דיה: ' + DF_NAME[m.k] + ' הופעלה', 'ok'); return true;
     }
     function dfStop(msg) { if (!DF.mis) return; DF.mis = null; DF.dAlt = 0; if (msg) dfSay(msg); }
+    // hands-off cruise: the sticks can be left alone and only the camera is worked
+    function dfCruise(how) {
+      euler.setFromQuaternion(craft.quat, 'YXZ'); const y = DF.mode === 'mc' ? euler.y : DF.yaw, fx = -Math.sin(y), fz = -Math.cos(y), wing = DF.w > 0.5, alt = Math.min(state.limits.maxAlt - 2, Math.max(DF.mode === 'mc' ? DF.set.trH : 20, dfAlt())); let M;
+      if (how === 'line') M = { k: 'cruise', chi: wing ? Math.atan2(craft.vel.x, -craft.vel.z) : -y, alt };
+      else { let x = craft.pos.x + (wing ? -fz * 150 : fx * 200), z = craft.pos.z + (wing ? fx * 150 : fz * 200);   // on the wing: a right-hand circle that starts here
+        if (how === 'look') { const p = dfRay(innerWidth / 2, innerHeight / 2); if (!p) { showToast('כוון את המצלמה לקרקע'); return; } x = p.x; z = p.z; if (!state.track) DF.geo = p; }
+        const lim = dfFence() - 330, h = Math.hypot(x - HOME.x, z - HOME.z); if (h > lim) { if (how === 'look') { DF.geo = null; showToast('הנקודה קרובה מדי לגבול אזור הטיסה'); return; } x = HOME.x + (x - HOME.x) * lim / h; z = HOME.z + (z - HOME.z) * lim / h; }
+        const dx = x - craft.pos.x, dz = z - craft.pos.z; M = { k: 'quick', x, z, r: 150, alt, dir: dx * -fz + dz * fx >= 0 ? 1 : -1 }; }
+      M.nm = 'Cruise'; if (dfStart(M)) showToast('שיוט ללא ידיים: הגימבל בשליטתך. הזזת סטיק מחזירה לשליטה ידנית');
+    }
     function dfHome(forced) { const d = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z); dfStart({ k: 'home', x: HOME.x, z: HOME.z, forced, alt: Math.max(dfAlt(), DF.set.arrAlt) }); if (d > 20) showToast('Go Home: חוזר לנקודת הבית'); }
     function dfTakeoff() {
       if (!state.armed) { toggleMotors(); if (!state.armed) return; }
@@ -5646,6 +5656,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const a = (M.ang || 0) * Math.PI / 180 + (M.rel ? M.hd || 0 : 0), d = M.sub === 'simple' ? 0 : M.dist || 0; return { x: P.x + Math.sin(a) * d, z: P.z - Math.cos(a) * d, v: v || { x: 0, z: 0 } };
     }
     function dfGuide(M, V) {
+      if (M.k === 'cruise') return { chi: M.chi, ff: 0, d: 1e9, alt: M.alt };   // hold the course and height
       if (M.k === 'quick') return Object.assign(dfOrbit(M.x, M.z, M.r, M.dir || 1, V), { alt: M.alt });
       if (M.k === 'fig8') return Object.assign(dfFig8(M, M.x, M.z, M.r, V), { alt: M.alt });
       if (M.k === 'track') {
@@ -5752,6 +5763,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (state.agl < 12 && vyT < 0 && DF.mode === 'fw' && !M) vyT = Math.max(vyT, -1.5);
       if (alt >= state.limits.maxAlt) { vyT = Math.min(vyT, 0); state.altCap = true; } else state.altCap = false;
+      if (M && M.k === 'cruise' && DF.mode === 'fw') { const hd = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z); if (hd > dfFence() - 330 && (craft.pos.x - HOME.x) * craft.vel.x + (craft.pos.z - HOME.z) * craft.vel.z > 0) { const b = (hd - 160) / hd; DF.mis = { k: 'quick', ph: 'go', nm: 'Cruise', x: HOME.x + (craft.pos.x - HOME.x) * b, z: HOME.z + (craft.pos.z - HOME.z) * b, r: 120, alt: M.alt + DF.dAlt, dir: 1 }; DF.dAlt = 0; dfSay('מתקרב לגבול אזור הטיסה: ממשיך לשייט במעגל'); } }
       { const hd = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z), out = (craft.pos.x - HOME.x) * craft.vel.x + (craft.pos.z - HOME.z) * craft.vel.z > 0; state.fenceHit = hd > dfFence() - 60; if (hd > dfFence() - 110 && out && DF.mode !== 'back') { DF.mis = null; dfBack('Electronic fence: גבול אזור הטיסה, מאט לריחוף'); } }
       const back = DF.mode === 'back', acc = DF.mode === 'acc';
       if (back) { VT = 0; phiT = 0; vyT = 0; } if (acc) { phiT = C(phiT, -10 * D2, 10 * D2); vyT = C(vyT, -0.5, 1.5); }
@@ -5858,6 +5870,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         fragmentShader: 'varying vec3 p; void main() { vec3 d = normalize(p); float a = atan(d.x, d.z), h = 1. - abs(d.y); float s = mix(.13, .38, smoothstep(-.35, .25, d.y)) + .42 * smoothstep(.35, .9, d.y) + h * (.36 * smoothstep(.45, 1., cos(a * 3. + .6)) - .15 * smoothstep(.4, 1., -cos(a * 3. + .6))); gl_FragColor = vec4(vec3(s) * vec3(.98, 1., 1.03), 1.);\n#include <encodings_fragment>\n}' });
       e.add(new THREE.Mesh(g, m)); try { dfAgTex = pmrem.fromScene(e, 0.02).texture; } catch (x) { dfAgTex = null; } g.dispose(); m.dispose(); return dfAgTex;
     }
+    // carbon blades: dark 2x2 twill, laid flat over the propeller (the light model file carries no picture or texture coordinates)
+    let dfWv = null;
+    function dfCarbon(o) {
+      if (!dfWv) { const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), q = n / 4; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (Math.floor(x / q) + Math.floor(y / q)) % 4 < 2, u = (a ? x % q : y % q) / q, v = Math.round((a ? 33 : 22) * (0.8 + 0.25 * Math.sin(Math.PI * u))); d.data.set([v, v + 1, v + 4, 255], (y * n + x) * 4); } g.putImageData(d, 0, 0);
+        dfWv = new THREE.CanvasTexture(c); dfWv.encoding = THREE.sRGBEncoding; dfWv.wrapS = dfWv.wrapT = THREE.RepeatWrapping; dfWv.anisotropy = 8; }
+      const G = o.geometry; if (!G.attributes.uv) { const a = G.attributes.position, n = a.count, uv = new Float32Array(n * 2), v = new THREE.Vector3(), z = a.normalized ? (a.array instanceof Int16Array ? 1 / 32767 : a.array instanceof Int8Array ? 1 / 127 : 1) : 1; o.updateMatrix(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(a, i).multiplyScalar(z).applyMatrix4(o.matrix); uv[2 * i] = v.x / 0.012; uv[2 * i + 1] = v.z / 0.012; } G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+      if (o.material.map !== dfWv) { o.material.map = dfWv; o.material.color.setHex(0xffffff); o.material.roughness = 0.5; o.material.metalness = 0; o.material.needsUpdate = true; }
+    }
     function dfMats() {
       DF.ag = [];
       const seen = new Set(); droneGroup.traverse(o => { if (!o.isMesh || !o.material || seen.has(o.material) || !/^df_/.test(o.material.name)) return; const m = o.material; seen.add(m); if (m.userData.dfm) { if (m.userData.dfAg) DF.ag.push(m); return; } m.userData.dfm = 1;
@@ -5902,7 +5922,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function vyMenu(key, at, items) {   // small white pop-up menu next to a button
       if (VY.pop === key) { vyClose(); return; } vyClose(); VY.pop = key; const r = at.getBoundingClientRect(), d = document.createElement('div'); d.className = 'vy-menu'; d.style.left = (r.right + 8) + 'px'; d.style.top = r.top + 'px';
       items.forEach(([t, f, on]) => { const b = document.createElement('button'); b.textContent = t; if (on) b.className = 'on'; b.onclick = e => { e.stopPropagation(); vyClose(); f(); }; d.appendChild(b); }); vyE('vy-pop').appendChild(d);
-      const h = d.getBoundingClientRect(); if (h.bottom > innerHeight - 6) d.style.top = Math.max(6, innerHeight - 6 - h.height) + 'px';
+      const h = d.getBoundingClientRect(); if (h.right > innerWidth - 6) d.style.left = Math.max(6, r.left - 8 - h.width) + 'px';   // right-hand buttons: open to the left
+      if (h.bottom > innerHeight - 6) d.style.top = Math.max(6, innerHeight - 6 - h.height) + 'px';
     }
     // right-hand panel: rows are [label, key, min, max, step, unit] or [label, key, [[value, text]...]]
     function vyPanel(title, note, P, rows, btns, onCh) {
@@ -5971,6 +5992,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (a === 'lock') { if (state.track || DF.geo) { vyUnlock(); VY.tap = null; } else if (VY.tap === 'lock') VY.tap = null; else { VY.tap = 'lock'; vyHint('Tap a target or a point on the image.'); } return; }
       if (a === 'grec') return vyMenu('grec', el, [['Pitch level + follow', () => vyRec(0, 1)], ['Pitch down 90° + follow', () => vyRec(-90, 1)], ['Yaw centre', () => vyRec(null, 1)], ['Pitch centre', () => vyRec(0, 0)], ['Heading follow', () => { DF.gmode = DF.set.gm = 'follow'; DF.gaz = null; }, DF.gmode === 'follow'], ['Attitude lock', () => { DF.gmode = DF.set.gm = 'lock'; DF.gaz = null; }, DF.gmode === 'lock']]);
       if (a === 'tko') return VY.pop === 'pre' ? vyClose() : vyPre(); if (a === 'alt') return vyAltMenu(el); if (a === 'home') return toggleRth(); if (a === 'lzm') { if (state.lrf && state.lrf.d) { VY.marks.push({ x: state.lrf.p.x, z: state.lrf.p.z }); vyHint('Point marked on the map.'); } return; }
+      if (a === 'cruise') return vyMenu('cruise', el, [['Circle here', () => dfCruise('here'), !!M && M.nm === 'Cruise' && M.k === 'quick'], ['Circle the camera point', () => dfCruise('look')], ['Straight ahead', () => dfCruise('line'), !!M && M.k === 'cruise'], ['Plan a route on the map', () => vyMap(true)]]);
       if (a === 'land') return vyMenu('land', el, [['Auto Landing (here)', dfLandHere], ['Precise Diversion (pick on the map)', () => { vyMap(true); VY.tool = 'divert'; vyHint('Tap the landing point on the map.'); }]]);
       if (a === 'exit') { if (M && M.forced) return showToast('חזרה כפויה: לא ניתן לבטל'); state.auto = state.critLand ? state.auto : null; dfStop('המשימה הופסקה: שליטה ידנית'); return; }
       if (a === 'zin') return zoomStep(1); if (a === 'zout') return zoomStep(-1); if (a === 'lrf') return toggleLrf(); if (a === 'af') { VY.af = performance.now(); playTone(1300, 0.05); return; }
@@ -6080,7 +6102,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const bcl = b => b <= (state.limits.critB ?? 15) ? 'n bad' : b <= state.limits.lowB ? 'n warn' : 'n'; vyE('vy-rcb').lastChild.textContent = Math.max(5, Math.round(92 - state.flightTime / 60 * .35)) + '%'; vyE('vy-acb').lastChild.textContent = Math.round(state.battery) + '%'; vyE('vy-acb').className = bcl(state.battery); vyE('vy-acb').title = 'Battery 1 / 2: ' + state.batt.map(b => Math.round(b) + '%').join(' / ');
       const dist = Math.hypot(dispPos().x - HOME.x, dispPos().z - HOME.z), sg = state.emg.rc || state.linkDrop ? 0 : state.emg.link || state.emg.plink ? 1 : dist > 900 ? 4 : 5; for (let i = 0; i < 5; i++) { const e = vyE('vyr' + i); if (e) e.style.opacity = i < sg ? 1 : .25; } vyC('vy-rcl', 'bad', sg < 2); vyE('vy-gps').lastChild.textContent = state.flightMode === 'ATTI' ? 0 : gps ? 22 + (Math.floor(state.flightTime / 20) % 6) : 3; vyC('vy-gps', 'bad', !gps); vyE('vy-rtk').style.opacity = state.rtkOn === false || !gps ? .35 : 1; vyE('vy-rtk').firstChild.textContent = 'RTK ' + (state.rtkOn === false || !gps ? 0 : 26);
       { const B = state.battery, h = THREE.MathUtils.clamp(state.battNeed && state.armed ? state.battNeed.rth : (state.limits.critB ?? 15), 3, 96), q = THREE.MathUtils.clamp(state.limits.lowB, 0, 96), a = Math.min(h, q), b = Math.max(h, q), S = (id, l, r) => { const e = vyE(id).style; e.left = l + '%'; e.width = Math.max(0, r - l) + '%'; }; S('vy-l0', 0, Math.min(B, a)); S('vy-l1', a, Math.min(B, b)); S('vy-l2', b, B); vyE('vy-lh').style.left = h + '%'; vyE('vy-lb').style.left = q + '%'; const t = vyE('vy-lt'); t.style.left = THREE.MathUtils.clamp(B, 2.500, 97) + '%'; t.className = B <= a ? 'r' : B <= b ? 'o' : ''; vyT('vy-lt', state.phase === 'air' ? (r => `${String(Math.floor(r / 3600)).padStart(2, '0')}:${String(Math.floor(r / 60) % 60).padStart(2, '0')}:${String(Math.floor(r % 60)).padStart(2, '0')}`)(VY.rem = VY.rem ? VY.rem + (dfRemain() - VY.rem) * .06 : dfRemain()) : (VY.rem = 0, '00:00')); }
-      { const w = vyE('vy-w2'); vyC('vy-w1', 'hidden', state.armed && state.phase === 'air'); [2, 3, 4].forEach(i => vyC('vy-w' + i, 'hidden', !air)); vyC('vy-w5', 'hidden', !(air && (M || state.auto))); vyE('vy-w3').firstChild.classList.toggle('on', !!M && M.k === 'home'); vyE('vy-w4').firstChild.classList.toggle('on', !!M && M.k === 'divert' || state.auto === 'land'); }
+      { const w = vyE('vy-w2'); if (air) vyE('vy-w6').style.top = w.offsetTop + 'px'; vyC('vy-w1', 'hidden', state.armed && state.phase === 'air'); [2, 3, 4, 6].forEach(i => vyC('vy-w' + i, 'hidden', !air)); vyE('vy-w6').firstChild.classList.toggle('on', !!M && M.nm === 'Cruise'); vyC('vy-w5', 'hidden', !(air && (M || state.auto))); vyE('vy-w3').firstChild.classList.toggle('on', !!M && M.k === 'home'); vyE('vy-w4').firstChild.classList.toggle('on', !!M && M.k === 'divert' || state.auto === 'land'); }
       const nw = W.length; vyT('vy-bn', nw); vyE('vy-bn').style.display = nw ? '' : 'none'; if (VY.bell) vyH('vy-al', (W.length ? W : [['No alarms', '']]).map(x => `<div class="${x[1]}">${x[0]}</div>`).join(''));
       vyE('vy-views').querySelectorAll('button').forEach(b => b.classList.toggle('on', !VY.map && b.dataset.vv === state.view));
       if (cam) {
@@ -8479,7 +8501,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         r.position.copy(P(m)); u.base.copy(r.position);
         if (C.cant) { const c = C.cant[i]; r.rotation.order = 'XZY'; u.tz = -Math.asin(c[0]); u.tx = -Math.asin(c[1] / Math.cos(u.tz)); r.rotation.x = u.tx; r.rotation.z = u.tz; }   // the motor axis leans; the prop spins about it
       });
-      if (C.f === 'dfish') { droneGroup.userData.dfTips = ['tipL', 'tipR'].map(n => body.getObjectByName(n)); dfCad(body, C, k); rotors.forEach((r, i) => { r.userData.arm = i > 1 ? C.arm : 0; r.userData.aoz = i > 1 ? C.aoz : 0; }); }
+      if (C.f === 'dfish') { droneGroup.userData.dfTips = ['tipL', 'tipR'].map(n => body.getObjectByName(n)); droneGroup.userData.dfTips.forEach(t => { if (t) t.rotation.x = Math.PI / 2; });   /* hover pose, like the rotors: the menu copies the airframe before the first flight frame */ dfCad(body, C, k); rotors.forEach((r, i) => { r.userData.arm = i > 1 ? C.arm : 0; r.userData.aoz = i > 1 ? C.aoz : 0; const pc = r.userData.blades.children[0]; if (pc) { pc.traverse(o => { if (o.isMesh && o.material.name === 'df_carbon') dfCarbon(o); }); const hub = pc.clone(), cut = (g, f) => { const q = []; g.traverse(o => { if (o.isMesh && f(o.material.name === 'df_carbon')) q.push(o); }); q.forEach(o => o.parent.remove(o)); }; cut(hub, c => c); cut(pc, c => !c); r.add(hub); } }); }   /* the spinner / propeller clamp stays in sight while the blades are a blur */
       if (C.kit && dropperParts.length) {
         const kn = CADM.sp_kit6 && C.kit6, [bx, by, bz] = kn ? C.kit6 : C.kit;
         if (kn || (window.CARS_J && window.CARS_J.dropper && CAPJ())) {
@@ -16793,7 +16815,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['m30', 'TACTICAL', '#fbbf24', 'Matrice 30T', 'רחפן מבצעי מתקפל', 'רחפן הניידת: נפתח ומוכן להמראה תוך דקות בזירה, גם בגשם ובאבק — לתגובה ראשונה.<br>תצפית על זירת אירוע, איתור חשודים במנוסה וליווי כוחות, עם זום ×200, תרמית ומד טווח.', ['⚖ 3.8 ק"ג', '⏱ 41 דק׳', '🚀 83 קמ"ש'], 'יום · זום ×200 · תרמית · מד טווח'],
       ['m4t', 'ENTERPRISE', '#38bdf8', 'Matrice 4T', 'רחפן תצפית נייד', 'רחפן התצפית הנייד: מתקפל לתיק וממריא תוך דקה, עם 3 מצלמות יום, תרמית, מד טווח לייזר ופנס NIR.<br>זום ×112 לזיהוי פנים ולוחיות רישוי ממרחק, מד טווח עד 1.8 ק״מ ומיקום מטרה.', ['⚖ 1.2 ק"ג', '⏱ 49 דק׳', '🚀 76 קמ"ש'], 'יום · זום ×112 · תרמית · מד טווח'],
       ['m5t', 'FLAGSHIP', '#22d3ee', 'Matrice 5T', 'רחפן תצפית מתקדם', 'רחפן תצפית מתקפל לטווח רחוק: 3 מצלמות יום של 50 מגה-פיקסל, תרמית ברזולוציה גבוהה, מד טווח לייזר עד 3 ק״מ ופנס NIR.<br>לידר היקפי ומכ״ם למניעת התנגשות גם בחושך, עמיד לגשם (IP55) ונשאר באוויר כמעט שעה.', ['⚖ 2.2 ק"ג', '⏱ 59 דק׳', '🚀 83 קמ"ש'], 'יום · זום ×176 · תרמית · מד טווח'],
-      ['dfish', 'VTOL', '#ef4444', 'Dragonfish Pro', 'דיה · כטב״ם כנף קבועה בהמראה אנכית · Autel', 'הכטב״ם לטווח ארוך: ממריא ונוחת אנכית כמו רחפן, מטה את קצות הכנפיים ועובר לטיסת כנף מהירה וחסכונית.<br>עד 158 דק׳ באוויר, מעקב דינמי אחר מטרה במעגלים, זום אופטי ×20, תרמית ומד טווח, ומסך טיסה מקורי של Autel Voyager.', ['⚖ 14.5 ק"ג', '⏱ 158 דק׳', '🚀 108 קמ"ש'], 'יום · זום ×240 · תרמית · מד טווח 1.2 ק״מ'],
+      ['dfish', 'VTOL', '#ef4444', 'Dragonfish Pro', 'דיה · כטב״ם כנף קבועה בהמראה אנכית · Autel', 'הכטב״ם לטווח ארוך: ממריא ונוחת אנכית כמו רחפן, מטה את קצות הכנפיים ועובר לטיסת כנף מהירה וחסכונית. <br>עד 158 דק׳ באוויר, מעקב דינמי אחר מטרה במעגלים, זום אופטי ×20, תרמית ומד טווח, ומסך טיסה מקורי של Autel Voyager.', ['⚖ 14.5 ק"ג', '⏱ 158 דק׳', '🚀 108 קמ"ש'], 'יום · זום ×240 · תרמית · מד טווח 1.2 ק״מ'],
       ['evo4n', 'NIGHT ISR', '#fb923c', 'EVO Max 4N', 'רחפן תצפית לילה · Autel', 'רחפן תצפית לילה מתקפל של Autel: מצלמת Starlight שרואה בצבע כמעט בחושך מוחלט, תרמית 640 ומד טווח לייזר עד 1.2 ק״מ.<br>מכ״ם גלים מילימטריים ומניעת התנגשות מכל הכיוונים, החלפת סוללה חמה ואפליקציית Autel Enterprise.', ['⚖ 1.7 ק"ג', '⏱ 42 דק׳', '🚀 83 קמ"ש'], 'Starlight · תרמית · מד טווח'],
       ['mavic3t', 'COMPACT', '#34d399', 'Mavic 3T', 'רחפן סיור קל', 'רחפן הסיור הקל: נכנס לתיק, ממריא תוך דקה ושקט יחסית — לתצפית סמויה ולתיעוד אירועים.<br>זום ×56 לזיהוי אנשים ורכבים ותרמית לחיפוש בלילה; רגיש לרוח חזקה ולא עמיד לגשם.', ['⚖ 0.9 ק"ג', '⏱ 45 דק׳', '🚀 76 קמ"ש'], 'יום · זום ×56 · תרמית'],
       ['g3', 'TACTICAL ISR', '#a3e635', 'Sentinel G3', 'רחפן איסוף טקטי שקט · AeroSentinel', 'רחפן איסוף שקט לתצפית סמויה ממרחק, מעקב ממושך ומבצעים מיוחדים — שקט וקשה לגילוי מ-250 מ׳.<br>עד 90 דק׳ באוויר וקשר עד 10 ק״מ; גימבל EO-IR עם זום ×20 ותרמית, וערכת הטלה של 6 קפסולות (עד 3 ק״ג) לחילוץ, ציוד וסימון. ללא חיישני מכשולים.', ['⚖ עד 11 ק"ג', '⏱ 90 דק׳', '🚀 65 קמ"ש'], 'EO-IR Kfir · זום ×20 · תרמית ⁦1280×720⁩ · ערכת הטלה'],
