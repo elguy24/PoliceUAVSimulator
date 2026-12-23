@@ -1,15 +1,15 @@
 {
- "version": "1.9.318",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.318.html",
- "sha256": "f4fce3d9766652b0906451752ed08221c23b803b828fc063758b83b369771ddc",
- "size": 118840670,
- "notes": "גוף ה-Avata 2 הוחלק ושופר: טבעות מגן חלקות עם התפר המקורי, דפנות ישרות, תושבות ברגים אחוריות, ועדשות החיישנים האחוריים נבנו מחדש לפי תמונות DJI",
+ "version": "1.9.319",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.319.html",
+ "sha256": "7b3a1404347502c788008ae3ea46750a50b74f331adf642f16a81b738f266b71",
+ "size": 118809502,
+ "notes": "תמונת ה-Avata 2 בתפריט הראשי צולמה מחדש עם הגוף החדש, בגודל דומה לשאר הרחפנים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1ff146ea815783428bc2988e6ef8038ce8c4c67eb9ce287579ccbd699eec642a",
+    "sha256": "b11611a6acf56b7a113fa771eddf628a786ea73c2148265219923c813255733a",
     "size": 322188
    },
    {
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.37be95b3a4.js",
-    "sha256": "37be95b3a4c81b3ab35afddaffa68e78cab204c048ce764af57d7ec2504a5210",
-    "size": 3286622
+    "p": "f/hubart.7a0ebbaf2a.js",
+    "sha256": "7a0ebbaf2a934711ab905c35e5c35f9641f40ed9045351a243193d141ab2b546",
+    "size": 3255454
    },
    {
     "p": "f/models.e38253960f.js",
