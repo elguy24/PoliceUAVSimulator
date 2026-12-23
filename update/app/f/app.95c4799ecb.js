@@ -6418,7 +6418,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       f: { n: 'F — קופסה ארוכה ונמוכה', bw: 0.16, front: -0.25, rear: 0.26, prof: [[-0.25, -0.09], [-0.25, 0.17], [-0.23, 0.19], [0.22, 0.19], [0.26, 0.15], [0.26, -0.05], [0.22, -0.09]], lid: [0.198, 0.1, 0], lidar: [0.19, -0.18], beacon: 0.19, post: true, armRz: 0.18, mountZ: -0.17 }
     };
     // M5TSKIN1: Matrice 5T body paint. The AL2, AS2 and AP1 take the same grey (as in DJI's photos); the camera, motors and props keep their own colours. pr = print colour on dark bodies
-    const M5T_SKINS = { grey: { n: 'אפור (ברירת מחדל)', body: 0x64666a }, light: { n: 'אפור בהיר', body: 0x94969b }, dark: { n: 'אפור כהה', body: 0x45474b, pr: 0x8d9095 }, olive: { n: 'ירוק זית צבאי', body: 0x565b41, pr: 0xb9b8a4 }, black: { n: 'שחור מט — טיסה סמויה בלילה', body: 0x26292d, pr: 0x84878c } };
+    const M5T_SKINS = { grey: { n: 'אפור-כחלחל (ברירת מחדל)', body: 0x616973 }, light: { n: 'אפור-כחלחל בהיר', body: 0x8f979f }, neutral: { n: 'אפור ניטרלי', body: 0x64666a }, dark: { n: 'אפור כהה', body: 0x45474b, pr: 0x8d9095 }, olive: { n: 'ירוק זית צבאי', body: 0x565b41, pr: 0xb9b8a4 }, black: { n: 'שחור מט — טיסה סמויה בלילה', body: 0x26292d, pr: 0x84878c } };
     const m5tSkinNow = () => M5T_SKINS[state.m5tSkin] ? state.m5tSkin : 'grey'; window.m5tSkinNow = m5tSkinNow;
     function m5tPaint() {
       const S = M5T_SKINS[m5tSkinNow()], to = lin(S.body), pr = S.pr ? lin(S.pr) : null, seen = new Set(); let hit = 0;

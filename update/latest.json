@@ -1,15 +1,15 @@
 {
- "version": "1.9.289",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.289.html",
- "sha256": "5bb407fa52f0a783227d62a503d2f687640b2bba90db9277c18270b446f4f6cf",
- "size": 112569976,
- "notes": "מטענים חדשים: מתקן ששת הקנים נבנה מחדש ל-Matrice 400 ול-Sentinel G3, קפסולת עשן קצרה עם ראש שטוח, ובחירה בין ששת הקנים לבין CZI TH4 עם 4 ווים (Matrice 400). מחברים כפולים DGC300 ו-DGC400 מדויקים. רמקול DJI AS1 ל-Matrice 4T: מרכיבים אותו על המנחת, לבד או על זרקור AL1, ומשקלו משפיע על זמן הטיסה. FlyCart 100: שישה מטענים חדשים ומצנח חדש לפי סרטון של DJI",
+ "version": "1.9.290",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.290.html",
+ "sha256": "8d7fb66cdb272abd16a6655c94d67213b6056766ea5d9dc8c63f7bbb94820b1c",
+ "size": 112710981,
+ "notes": "Matrice 5T: גוף באפור-כחלחל כמו ברחפן האמיתי. בתפריט הנראות נוסף גם אפור ניטרלי",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f8d0b2ab154b4945b4ecb0131c2ae53f29248435f4593f9594cd101b85576c0c",
+    "sha256": "0dbedd39b9264c9ef68155dbb2d0be53ec01a2d97483005f877087b975f77a8f",
     "size": 246575
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9e84798876.js",
-    "sha256": "9e8479887695a14aac7787effb4f124311653b7ca76bac0a645832b3ad370544",
-    "size": 3189827
+    "p": "f/app.95c4799ecb.js",
+    "sha256": "95c4799ecb5cd4968b98da77c03434b7019f4e0bc178edce9edbb7a80673eff6",
+    "size": 3189906
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.1c06f2c16e.js",
-    "sha256": "1c06f2c16e26e3f3a99fb9ec6f17aaffb1b470824630b16a295f2a9efb2f6c0a",
-    "size": 3045468
+    "p": "f/hubart.731d4f34b3.js",
+    "sha256": "731d4f34b35c61c19a36102a20aa91514dbfd29c630b4a4d5f69edb17743a647",
+    "size": 3186394
    },
    {
     "p": "f/models.3dd1ecbdee.js",
