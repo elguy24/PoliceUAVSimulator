@@ -517,6 +517,19 @@ function hubSeed() {
   const salt = crypto.randomBytes(16);
   return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) })) };
 }
+async function suiteIsr(b) {   // ISRAIR1: Israel launch picker offers "start in the air"
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }, { id: 'g3', k: 'map', i: 'airfield', s: 'all' }] } });
+  await p.evaluate(() => { window.__state.map = 'israel'; document.querySelector('[data-launch="m300"]').click(); }); await p.waitForTimeout(3000); 
+  const shown = await p.evaluate(() => { const m = document.getElementById('modal-apick'); return m && m.style.display === 'flex' && !!document.getElementById('ap-air'); });
+  check('isr: launch picker shows the air-start button', shown);
+  await p.evaluate(() => { document.getElementById('ap-lat').value = ''; const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(); const o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + 30, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); });
+  const en = await p.evaluate(() => !document.getElementById('ap-air').disabled);
+  if (en) { await p.evaluate(() => document.getElementById('ap-air').click()); await p.waitForTimeout(15000); }
+  const a = await p.evaluate(() => ({ armed: window.__state.armed, phase: window.__state.phase, agl: window.__state.agl, crashed: window.__state.crashed }));
+  check('isr: air start hovers about 100 m up', en && a.armed && a.phase === 'air' && !a.crashed && a.agl > 80 && a.agl < 120, JSON.stringify([en, a]));
+  noErrors('isr', errors); await ctx.close();
+}
+
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -620,7 +633,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

@@ -1,15 +1,15 @@
 {
- "version": "1.9.319",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.319.html",
- "sha256": "7b3a1404347502c788008ae3ea46750a50b74f331adf642f16a81b738f266b71",
- "size": 118809502,
- "notes": "תמונת ה-Avata 2 בתפריט הראשי צולמה מחדש עם הגוף החדש, בגודל דומה לשאר הרחפנים",
+ "version": "1.9.320",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.320.html",
+ "sha256": "51754ca43e4c0166a868115ad88ec8a3ee41f777d814e8e11367091d349b6bc4",
+ "size": 118811155,
+ "notes": "מפת ישראל: בחלון בחירת נקודת ההמראה נוסף כפתור 'התחל באוויר מהנקודה שנבחרה' (100 מ׳, מרחף) לצד ההמראה מהקרקע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b11611a6acf56b7a113fa771eddf628a786ea73c2148265219923c813255733a",
+    "sha256": "51f68beaaaef2d71d37f17ff296a0bbec43f93f23b79eef6d6a13e0a988d5987",
     "size": 322188
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.fafd0d986a.js",
-    "sha256": "fafd0d986a407c44bd4f29249dd0150c49aa82944ed55d6d8d5c62680fd7eace",
-    "size": 3573487
+    "p": "f/app.5acc1c3325.js",
+    "sha256": "5acc1c3325dd40d11c648f8138ea77425c95244a38d34b7fb9d9f2fc01aea656",
+    "size": 3575140
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

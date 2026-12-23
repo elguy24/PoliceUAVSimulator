@@ -17727,6 +17727,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['crash-banner', 'sys-banner'].forEach(id => showBanner(id, ''));
       document.getElementById('swap-prog').classList.add('hidden');
       buildMission();
+      if (!state.inHub) isrAirStart();   // ISRAIR1
+    }
+    function isrAirStart() {   // one-shot: lift the craft to 100 m AGL, armed and hovering, when the Israel launch picker asked for an air start
+      if (!state.isrAirNext) return; state.isrAirNext = false;
+      if (state.map !== 'israel' || state.mission !== 'free' || state.crashed) return;
+      const gy = surfaceHeight(HOME.x, HOME.z); craft.pos.set(HOME.x, gy + 100, HOME.z); craft.vel.set(0, 0, 0); craft.angVel.set(0, 0, 0); craft.quat.identity(); craft._hold = null; craft._holdY = null;
+      Object.assign(state, { armed: true, spoolUpTimer: 0, phase: 'air', auto: null });
+      droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat); logEvent('התחלה באוויר (100 מ׳)'); showToast('התחלת באוויר — 100 מ׳ מעל הנקודה');
     }
 
     // one line-icon set (stroke = currentColor) for the hub toolbar, the map picker and the camera button — same look on every OS (no emoji)
@@ -18983,6 +18991,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#cbd5e1;font-size:14px">או לפי נ"צ: <input id="ap-lat" dir="ltr" placeholder="31.76830" style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#fff;padding:6px 8px;font-family:monospace"><input id="ap-lon" dir="ltr" placeholder="35.21370" style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#fff;padding:6px 8px;font-family:monospace"><button id="ap-ll" style="background:#0ea5e9;color:#04111c;border:0;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer">סמן נ"צ</button>
           <span id="ap-info" dir="ltr" style="font-family:monospace;color:#7dd3fc"></span><span style="flex:1"></span>
           <button id="ap-go" disabled style="background:#22c55e;color:#04110a;border:0;border-radius:12px;padding:9px 20px;font-weight:800;font-size:15px;cursor:pointer;opacity:.45">✈ המרא מהנקודה שנבחרה</button>
+          <button id="ap-air" disabled style="background:#0ea5e9;color:#02121c;border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:15px;cursor:pointer;opacity:.45">🛩 התחל באוויר מהנקודה שנבחרה</button>
           <button id="ap-here" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer">המרא ממנחת ברירת המחדל</button>
           <button id="ap-x" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer">ביטול</button></div>
         <div id="ap-warn" style="display:none;padding:8px 12px;border-radius:12px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font-weight:700"></div>
@@ -19011,11 +19020,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         pick = { x, z, bad: !!why }; const [la, lo] = isrLatLon(x, z);
         $('ap-info').textContent = `${la.toFixed(5)}, ${lo.toFixed(5)} · ${(ISR.h0 + terrainHeight(x, z)).toFixed(0)} m`; $('ap-lat').value = la.toFixed(5); $('ap-lon').value = lo.toFixed(5);
         const w = $('ap-warn'); w.style.display = why ? '' : 'none'; w.textContent = why ? `⚠ הנקודה לא מתאימה להמראה: ${why}. בחר נקודה אחרת — צריך קרקע פנויה ומישורית ברדיוס של כ-5 מ׳.` : '';
-        const g = $('ap-go'); g.disabled = !!why; g.style.opacity = why ? 0.45 : 1; if (why) playTone(330, 0.15); draw();
+        const g = $('ap-go'); g.disabled = !!why; g.style.opacity = why ? 0.45 : 1; { const a = $('ap-air'); a.disabled = !!why; a.style.opacity = why ? 0.45 : 1; } if (why) playTone(330, 0.15); draw();
       }
       function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width | 0); cv.height = Math.max(200, r.height | 0); draw(); }
       function open(cb) {
-        onGo = cb; pick = null; $('ap-warn').style.display = 'none'; $('ap-info').textContent = ''; const g = $('ap-go'); g.disabled = true; g.style.opacity = 0.45;
+        onGo = cb; pick = null; $('ap-warn').style.display = 'none'; $('ap-info').textContent = ''; const g = $('ap-go'); g.disabled = true; g.style.opacity = 0.45; { const a = $('ap-air'); a.disabled = true; a.style.opacity = 0.45; }
         $('ap-area').textContent = `${state.isr.name || ''} · ${RM.on ? 'מפה אמיתית' : 'מפה מדומה'} · אזור ${(ext() * 2 / 1000).toFixed(1)}×${(ext() * 2 / 1000).toFixed(1)} ק״מ`;
         md.style.display = 'flex'; requestAnimationFrame(() => { const r = cv.getBoundingClientRect(); V = { x: 0, z: 0, s: Math.min(r.width, r.height) / (2 * ext() * 1.04) }; size(); });
       }
@@ -19036,7 +19045,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         w.querySelector('#ap-move').onclick = () => { close(); loadIsrael(la, lo); setTimeout(() => { try { isrSiteCheck(); } catch (e) {} onGo && onGo(); }, 60); };
         return true;
       }
-      $('ap-go').onclick = () => { if (!pick || pick.bad) return; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); setTimeout(() => onGo && onGo(), 60); };
+      $('ap-go').onclick = () => { if (!pick || pick.bad) return; state.isrAirNext = false; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); setTimeout(() => onGo && onGo(), 60); };
+      // ISRAIR1: begin the flight already airborne (100 m) above the picked point instead of taking off from it
+      $('ap-air').onclick = () => { if (!pick || pick.bad) return; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); state.isrAirNext = true; setTimeout(() => onGo && onGo(), 60); };
       $('ap-here').onclick = () => { let why = ''; try { why = isrSiteProblem(); } catch (e) {} if (why) { setPick(0, 12); return; } close(); onGo && onGo(); };
       $('ap-x').onclick = close;
       let pass = false;
