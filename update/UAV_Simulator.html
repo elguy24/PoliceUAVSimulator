@@ -8332,6 +8332,54 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
 
     // ---------- Structures ----------
     const roofProps = { acWall: [], col: [], ac: [], tank: [], solar: [], solarTank: [], antenna: [], balc: [], rail: [], railC: [], railBar: [], railBarC: [], parapet: [], stair: [], shop: [], awning: [] };
+    // BLD2: gable roof, industrial hall and mosque parts; every one is plain merged-friendly geometry (position/normal/uv)
+    function bldPoly(P, hint, tu, tv) {   // triangles [[p,q,r],...]; each wound so that its normal points along 'hint' (a vector or a function of the centroid)
+      const pos = [], nor = [], uv = [];
+      P.forEach(([a, b, c]) => {
+        let n = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a)).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...c), new THREE.Vector3(...a)));
+        const ce = new THREE.Vector3((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3), hv = typeof hint === 'function' ? hint(ce) : hint;
+        if (n.dot(hv) < 0) { [b, c] = [c, b]; n.negate(); } n.normalize();
+        [a, b, c].forEach(v => { pos.push(v[0], v[1], v[2]); nor.push(n.x, n.y, n.z); uv.push(tu(v), tv(v)); });
+      });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+    }
+    function bldGable(x, y, z, w, d, wallMat, roofMat, rhIn, ovIn) {   // pitched roof over a w x d box whose top is at y (ridge along the longer side)
+      const alongZ = d > w, L = alongZ ? d : w, Wd = alongZ ? w : d, ov = ovIn === undefined ? 0.45 : ovIn, rh = rhIn || THREE.MathUtils.clamp(Wd * 0.28, 1.4, 3.4);
+      const lx = L / 2 + ov, wz = Wd / 2 + ov, hz = rh * ov / wz, e = 0.04;
+      const slopes = bldPoly([
+        [[-lx, 0, wz], [lx, 0, wz], [lx, rh, 0]], [[-lx, 0, wz], [lx, rh, 0], [-lx, rh, 0]],
+        [[-lx, 0, -wz], [lx, 0, -wz], [lx, rh, 0]], [[-lx, 0, -wz], [lx, rh, 0], [-lx, rh, 0]]], ce => new THREE.Vector3(0, 1, Math.sign(ce.z) * 0.7), v => v[0] / 3, v => (Math.abs(v[2]) + v[1] * 0.6) / 3);
+      const gt = [], gx = L / 2 - e;
+      [-1, 1].forEach(sx => { const X = sx * gx; gt.push([[X, 0, -Wd / 2], [X, 0, Wd / 2], [X, hz, Wd / 2]], [[X, 0, -Wd / 2], [X, hz, Wd / 2], [X, hz, -Wd / 2]], [[X, hz, -Wd / 2], [X, hz, Wd / 2], [X, rh, 0]]); });
+      const gabs = bldPoly(gt, ce => new THREE.Vector3(Math.sign(ce.x), 0, 0), v => v[2] / 12 + 0.3, v => v[1] / 12);
+      const mk = (g, m) => { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); if (alongZ) me.rotation.y = -Math.PI / 2; me.castShadow = me.receiveShadow = true; worldGroup.add(me); thermalObjects.push({ mesh: me, origMat: m, heat: 0.5 }); return me; };
+      mk(slopes, roofMat); mk(gabs, wallMat);
+      return rh;
+    }
+    function bldDomeMinaret(x, y, z, w, d, nx, nz) {   // mosque: a dome on the roof + a minaret (shaft, balcony, upper shaft, cone, crescent post) at a corner
+      if (!FM.mosqueW) { FM.mosqueW = new THREE.MeshStandardMaterial({ color: lin(0xf1eee4), roughness: 0.6 }); FM.mosqueD = new THREE.MeshStandardMaterial({ color: lin(0xb9cdb6), roughness: 0.45, metalness: 0.15 }); }
+      const mat = FM.mosqueW, r = Math.min(w, d) * 0.3;
+      const dm = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), FM.mosqueD); dm.position.set(x, y + 1.0, z); dm.castShadow = true; worldGroup.add(dm);
+      const dr = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 1.0, 18), FM.mosqueW); dr.position.set(x, y + 0.5, z); worldGroup.add(dr);
+      const mx = x + nx, mz = z + nz, H = 16 + Math.min(8, Math.max(w, d) * 0.3);
+      const parts = [new THREE.CylinderGeometry(0.75, 0.85, H, 12).translate(0, H / 2, 0), new THREE.CylinderGeometry(1.25, 1.25, 0.35, 12).translate(0, H * 0.72, 0), new THREE.CylinderGeometry(0.55, 0.62, H * 0.2, 12).translate(0, H * 0.72 + H * 0.1 + 0.2, 0), new THREE.ConeGeometry(0.6, 3.2, 12).translate(0, H * 0.92 + 1.6 + 0.2, 0), new THREE.CylinderGeometry(0.03, 0.03, 1.4, 4).translate(0, H * 0.92 + 3.6 + 0.9, 0)];
+      parts.forEach(g => { const m = new THREE.Mesh(g, mat); m.position.set(mx, y, mz); m.castShadow = true; worldGroup.add(m); });
+      colliders.push({ type: 'cyl', x: mx, z: mz, r: 0.9, topY: y + H + 5 });
+    }
+    function industrialHall(x, z, w, d, h) {   // low-rise hall: corrugated walls, low gable roof with a ridge skylight, roller doors, a loading dock or two
+      const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2));
+      const base = Math.min(...corners) - 0.6, PH = h + (Math.max(...corners) - Math.min(...corners)) + 0.6, top = base + PH;
+      const g = new THREE.BoxGeometry(w, PH, d); boxUV(g, w, PH, d, 8, 8, 8);
+      if (!FM.hallWall) { FM.hallWall = new THREE.MeshStandardMaterial({ color: lin(0xd8d3c6), roughness: 0.6, metalness: 0.15 }); FM.hallRoof = new THREE.MeshStandardMaterial({ color: lin(0x9aa3a8), roughness: 0.5, metalness: 0.35 }); }
+      const mesh = new THREE.Mesh(g, FM.hallWall); mesh.position.set(x, base + PH / 2, z); mesh.castShadow = mesh.receiveShadow = true; worldGroup.add(mesh); thermalObjects.push({ mesh, origMat: FM.hallWall, heat: 0.5 });
+      const rh = bldGable(x, top, z, w, d, FM.hallWall, FM.hallRoof, Math.min(2.4, Math.min(w, d) * 0.12), 0.35);
+      const alongZ = d > w, L = alongZ ? d : w, sk = new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 1.6 : L * 0.55, 0.7, alongZ ? L * 0.55 : 1.6), FM.whiteMetal); sk.position.set(x, top + rh + 0.3, z); sk.castShadow = true; worldGroup.add(sk);
+      const fr = terrainHeight(x, z + d / 2), nd = Math.max(1, Math.floor(w / 9));
+      for (let i = 0; i < nd; i++) { const dx = x - w / 2 + (i + 0.5) * w / nd, dg = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.0, 0.14), FM.darkGlass); dg.position.set(dx, fr + 2.0, z + d / 2 + 0.05); worldGroup.add(dg); }
+      const dp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.22, 1.0), FM.concrete); dp.position.set(x, fr + 4.5, z + d / 2 + 0.5); dp.castShadow = true; worldGroup.add(dp);
+      minimapBuildings.push({ x, z, w, d }); colliders.push({ type: 'box', x, z, hx: w / 2, hz: d / 2, topY: top + rh }); aoAdd(x, z, w + 5, d + 5);
+      return top + rh;
+    }
     function building(x, z, w, d, h, kind, opts = {}) {
       if (kind === 'white') { const q = rnd(); kind = q < 0.4 ? 'white' : q < 0.65 ? 'cream' : q < 0.85 ? 'grey' : 'peach'; }
       const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2));
@@ -8339,10 +8387,14 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const hq = (k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };   // per-building hash: keeps the world rnd() stream unchanged
       const gTop = Math.max(...corners), pil = kind !== 'glass' && h > 9 && !opts.tileRoof && !opts.noPilotis && hq(1) < 0.4;   // Israeli 'komat amudim': open ground floor on columns
       const pb = pil ? gTop + 3.2 : base, PH = base + H - pb;
-      const g = new THREE.BoxGeometry(w, PH, d); const tile = kind === 'glass' ? 24 : 12; boxUV(g, w, PH, d, tile, tile, 10);
+      // BLD2: pitched gable roof on small houses, stepped-back penthouse floors on tall blocks (decided by the per-building hash, never by rnd())
+      const gab = !opts.tileRoof && kind !== 'glass' && !opts.noVariant && h <= 9.5 && w * d <= 420 && (opts.gable !== undefined ? opts.gable : hq(8) < 0.4);
+      const sb = !gab && kind !== 'glass' && !opts.noVariant && h >= 15 && w >= 12 && d >= 12 && hq(9) < 0.38, ph = sb ? (h >= 24 && hq(11) < 0.5 ? 6 : 3) : 0;
+      const PHl = PH - ph, sw = w - 6, sd = d - 6, sbx = (hq(12) - 0.5) * 1.6, sbz = (hq(13) - 0.5) * 1.6;
+      const g = new THREE.BoxGeometry(w, PHl, d); const tile = kind === 'glass' ? 24 : 12; boxUV(g, w, PHl, d, tile, tile, 10);
       if (kind !== 'glass') { const uv = g.attributes.uv, du = Math.floor(hq(2) * 4) / 4, dv = ((pb - base) % 3) / 12; for (const f of [0, 1, 4, 5]) for (let k2 = 0; k2 < 4; k2++) { const i = f * 4 + k2; uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv); } }   // shift the bay pattern per building
       const fm = FM[kind], mesh = new THREE.Mesh(g, matGroups(g, [fm, fm, FM.roof, FM.concrete, fm, fm]));
-      mesh.position.set(x, pb + PH / 2, z); mesh.castShadow = mesh.receiveShadow = true; worldGroup.add(mesh);
+      mesh.position.set(x, pb + PHl / 2, z); mesh.castShadow = mesh.receiveShadow = true; worldGroup.add(mesh);
       if (pil) {   // recessed lobby core (dark glass + plaster) and columns on a 3 m grid round the edge
         const cg = new THREE.BoxGeometry(Math.max(2, w - 3.2), pb - base, Math.max(2, d - 3.2)), core = new THREE.Mesh(cg, matGroups(cg, [FM.darkGlass, FM.darkGlass, FM.concrete, FM.concrete, fm, fm]));
         core.position.set(x, (pb + base) / 2, z); core.castShadow = core.receiveShadow = true; worldGroup.add(core); thermalObjects.push({ mesh: core, origMat: core.material, heat: 0.5 });
@@ -8350,44 +8402,49 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { if (i > 0 && i < nx && j > 0 && j < nz) continue; const cx = x - w / 2 + 0.3 + (w - 0.6) * i / nx, cz = z - d / 2 + 0.3 + (d - 0.6) * j / nz, cy0 = terrainHeight(cx, cz) - 0.3; roofProps.col.push(M4(cx, (cy0 + pb) / 2, cz, 0, 0, 0, 1, pb - cy0, 1)); }
       }
       thermalObjects.push({ mesh, origMat: mesh.material, heat: 0.45 });
-      let top = base + H;
+      let top = base + H - ph; const topLow = top;
+      if (sb) { const ug = new THREE.BoxGeometry(sw, ph, sd); boxUV(ug, sw, ph, sd, tile, tile, 10); const um = new THREE.Mesh(ug, matGroups(ug, [fm, fm, FM.roof, FM.concrete, fm, fm])); um.position.set(x + sbx, top + ph / 2, z + sbz); um.castShadow = um.receiveShadow = true; worldGroup.add(um); thermalObjects.push({ mesh: um, origMat: um.material, heat: 0.45 }); top += ph;
+        roofProps.parapet.push(M4(x + sbx, top + 0.45, z + sbz + sd / 2 - 0.1, 0, 0, 0, sw, 1, 1), M4(x + sbx, top + 0.45, z + sbz - sd / 2 + 0.1, 0, 0, 0, sw, 1, 1)); }
       if (kind === 'glass' && opts.crown) {
         const cw = w * 0.72, cd = d * 0.72, ch = 5 + rnd() * 6, cg = new THREE.BoxGeometry(cw, ch, cd); boxUV(cg, cw, ch, cd, 24, 24, 10);
         const c = new THREE.Mesh(cg, matGroups(cg, [fm, fm, FM.roof, FM.roof, fm, fm])); c.position.set(x, top + ch / 2, z); c.castShadow = true; worldGroup.add(c);
         thermalObjects.push({ mesh: c, origMat: c.material, heat: 0.45 }); top += ch;
         roofProps.antenna.push(M4(x + cw * 0.25, top, z, 0, 0, 0, 1, 4 + rnd() * 6, 1));
       }
-      minimapBuildings.push({ x, z, w, d }); colliders.push({ type: 'box', x, z, hx: w / 2, hz: d / 2, topY: top }); aoAdd(x, z, w + 5, d + 5);
+      minimapBuildings.push({ x, z, w, d }); colliders.push({ type: 'box', x, z, hx: w / 2, hz: d / 2, topY: topLow }); if (sb) colliders.push({ type: 'box', x: x + sbx, z: z + sbz, hx: sw / 2, hz: sd / 2, topY: top }); aoAdd(x, z, w + 5, d + 5);
       if (kind !== 'glass' && h > 4) {
         // façade relief, aligned with the 3 m floor / bay grid of the façade texture: balconies with rails, parapet, roof stair room, ground-floor shop fronts
-        const g0 = terrainHeight(x, z), floors = Math.floor((top - base) / 3), resid = rnd() < 0.75, shop = opts.details && h < 30 && rnd() < 0.45;
+        const g0 = terrainHeight(x, z), floors = Math.floor((topLow - base) / 3), resid = rnd() < 0.75, shop = opts.details && h < 30 && rnd() < 0.45;
         [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([fx, fz]) => {
           const len = fx ? d : w, nb = Math.floor(len / 3), ry = Math.atan2(fx, fz), off = (fx ? w : d) / 2;
           const balc = resid && (fz !== 0 || rnd() < 0.4) && rnd() < 0.85, pat = Math.floor(rnd() * 3);
           for (let k = 0; k < nb; k++) {
             const u = -len / 2 + 1.5 + k * 3 + (len - nb * 3) / 2, cx = x + (fx ? 0 : (fz > 0 ? u : -u)) + fx * off, cz = z + (fz ? 0 : (fx > 0 ? -u : u)) + fz * off;
             if (balc && (pat === 0 ? k % 2 === 0 : pat === 1 ? k % 3 !== 1 : true))
-              for (let f = 1; f < floors; f++) { const y = base + f * 3 + 0.05; if (y < g0 + 2.6 || y < pb + 0.5 || y > top - 1.5) continue; roofProps.balc.push(M4(cx + fx * 0.6, y, cz + fz * 0.6, ry)); { const rm = M4(cx + fx * 1.18, y + 0.55, cz + fz * 1.18, ry); if (hq(5) < 0.4) { roofProps.rail.push(rm); roofProps.railC.push(hq(6) < 0.5); } else { roofProps.railBar.push(rm); roofProps.railBarC.push(hq(6) < 0.6); } /* railing per building: tinted glass, or white / dark steel bars */ } }
+              for (let f = 1; f < floors; f++) { const y = base + f * 3 + 0.05; if (y < g0 + 2.6 || y < pb + 0.5 || y > topLow - 1.5) continue; roofProps.balc.push(M4(cx + fx * 0.6, y, cz + fz * 0.6, ry)); { const rm = M4(cx + fx * 1.18, y + 0.55, cz + fz * 1.18, ry); if (hq(5) < 0.4) { roofProps.rail.push(rm); roofProps.railC.push(hq(6) < 0.5); } else { roofProps.railBar.push(rm); roofProps.railBarC.push(hq(6) < 0.6); } /* railing per building: tinted glass, or white / dark steel bars */ } }
             if (shop && fz > 0) roofProps.shop.push(M4(cx + fx * 0.06, g0 + 1.5, cz + fz * 0.06, ry));
-            if (resid) for (let f = 0; f < floors; f++) { const y = base + f * 3 + 0.55; if (y < pb + 0.3 || y < g0 + 2.4 || y > top - 2.5 || hq(100 + k * 7 + f * 13 + fx * 3 + fz * 5) > 0.13) continue; roofProps.acWall.push(M4(cx + fx * 0.2 + (fz ? 0.75 : 0), y, cz + fz * 0.2 + (fx ? 0.75 : 0), ry)); }   // split-AC compressors on brackets under the windows
+            if (resid) for (let f = 0; f < floors; f++) { const y = base + f * 3 + 0.55; if (y < pb + 0.3 || y < g0 + 2.4 || y > topLow - 2.5 || hq(100 + k * 7 + f * 13 + fx * 3 + fz * 5) > 0.13) continue; roofProps.acWall.push(M4(cx + fx * 0.2 + (fz ? 0.75 : 0), y, cz + fz * 0.2 + (fx ? 0.75 : 0), ry)); }   // split-AC compressors on brackets under the windows
           }
           if (shop && fz > 0) roofProps.awning.push(M4(x, g0 + 3.05, z + fz * (off + 0.9), ry, 0, 0, w * 0.95, 1, 1));
-          roofProps.parapet.push(M4(x + fx * (off - 0.1), top + 0.45, z + fz * (off - 0.1), ry, 0, 0, len, 1, 1));
+          if (!gab) roofProps.parapet.push(M4(x + fx * (off - 0.1), topLow + 0.45, z + fz * (off - 0.1), ry, 0, 0, len, 1, 1));
         });
-        if (h > 9 && !opts.tileRoof) roofProps.stair.push(M4(x + (rnd() - 0.5) * (w - 5), top + 1.3, z + (rnd() - 0.5) * (d - 5), rnd() < 0.5 ? 0 : Math.PI / 2));
+        if (h > 9 && !opts.tileRoof && !sb && !gab) roofProps.stair.push(M4(x + (rnd() - 0.5) * (w - 5), top + 1.3, z + (rnd() - 0.5) * (d - 5), rnd() < 0.5 ? 0 : Math.PI / 2));
       }
-      if (opts.tileRoof) {
+      if (gab) bldGable(x, top, z, w, d, fm, FM.tile);
+      else if (opts.tileRoof) {
         const rg = new THREE.ConeGeometry(w / Math.SQRT2, 2.4, 4, 1).rotateY(Math.PI / 4); const rm = new THREE.Mesh(rg, FM.tile);
         rm.scale.z = d / w; rm.position.set(x, top + 1.2, z); rm.castShadow = true; worldGroup.add(rm); thermalObjects.push({ mesh: rm, origMat: FM.tile, heat: 0.45 });
-      } else if (opts.details) {
+      } else if (opts.details && !gab) {
+        const ty = sb ? topLow : top, pp = (m) => { const px = x + (rnd() - 0.5) * (w - m), pz = z + (rnd() - 0.5) * (d - m); return sb && Math.abs(px - x - sbx) < sw / 2 + 1.2 && Math.abs(pz - z - sbz) < sd / 2 + 1.2 ? null : [px, pz]; };   // rnd() is drawn the same number of times as before
         const n = 1 + Math.floor(rnd() * 3);
-        for (let i = 0; i < n; i++) roofProps.ac.push(M4(x + (rnd() - 0.5) * (w - 3), top + 0.5, z + (rnd() - 0.5) * (d - 3), rnd() < 0.5 ? 0 : Math.PI / 2));
+        for (let i = 0; i < n; i++) { const p = pp(3), ra = rnd() < 0.5 ? 0 : Math.PI / 2; if (p) roofProps.ac.push(M4(p[0], ty + 0.5, p[1], ra)); }
         if (kind !== 'glass') {
           const k = 1 + Math.floor(rnd() * 3);
-          for (let i = 0; i < k; i++) { const sx = x + (rnd() - 0.5) * (w - 4), sz = z + (rnd() - 0.5) * (d - 4); roofProps.solar.push(M4(sx, top + 0.75, sz, 0, -0.75)); roofProps.solarTank.push(M4(sx, top + 1.45, sz + 0.7)); }
-          if (rnd() < 0.5) roofProps.tank.push(M4(x + (rnd() - 0.5) * (w - 3), top + 0.7, z + (rnd() - 0.5) * (d - 3)));
+          for (let i = 0; i < k; i++) { const p = pp(4); if (p) { roofProps.solar.push(M4(p[0], ty + 0.75, p[1], 0, -0.75)); roofProps.solarTank.push(M4(p[0], ty + 1.45, p[1] + 0.7)); } }
+          if (rnd() < 0.5) { const p = pp(3); if (p) roofProps.tank.push(M4(p[0], ty + 0.7, p[1])); }
         }
       }
+      if (opts.mosque) bldDomeMinaret(x, top, z, w, d, w / 2 - 1.2, d / 2 - 1.2);
       return top;
     }
     function flushRoofProps() {
@@ -10097,6 +10154,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           lots.forEach(([bx, bz, w, d, kind]) => {
             if (!clearOf(bx, bz, Math.max(w, d) / 2 + 4)) { voids.push([bx, bz, w + 2, d + 2]); return; }
             const h = kind === 'glass' ? 42 + rnd() * 55 * (1 - dist / 220) : 12 + Math.floor(rnd() * 6) * 3;
+            if (kind !== 'glass' && dist > 150 && gaHash(bx, bz, 40) < 0.3) { industrialHall(bx, bz, Math.min(w, 34), Math.min(d, 26), 7 + Math.floor(gaHash(bx, bz, 42) * 3)); return; }   // BLD2: depots and workshops at the edge of the grid
             building(bx, bz, w, d, h, kind, { details: inner, crown: kind === 'glass' });
           });
           if (inner) for (let k = 0; k < 2; k++) { lights.push(M4(X[i] + 7.5, 0, Z[j] + 12 + k * 25, 0)); lights.push(M4(X[i] + 12 + k * 25, 0, Z[j] + 7.5, Math.PI / 2)); }
@@ -10219,7 +10277,8 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           const tower = U.u > 0.72 && rnd() < towerFrac;
           const kind = tower ? 'glass' : style === 'stone' ? 'stone' : rnd() < 0.82 ? 'white' : 'stone';
           const floors = tower ? 14 + Math.floor(rnd() * 26) : Math.max(1, Math.round((1 + U.u * 6) * (0.45 + rnd() * 0.8)));
-          building(bx, bz, w, d, floors * 3.1, kind, { details: true, crown: tower, tileRoof: !tower && floors <= 2 && rnd() < 0.3 });
+          if (!tower && U.u < 0.6 && gaHash(bx, bz, 41) < 0.12) { industrialHall(bx, bz, 20, 16, 7 + Math.floor(gaHash(bx, bz, 43) * 3)); return; }   // BLD2: workshops / depots outside the centre
+          building(bx, bz, w, d, floors * 3.1, kind, { details: true, crown: tower, tileRoof: !tower && floors <= 2 && rnd() < 0.3, mosque: !tower && floors <= 3 && U.u < 0.7 && gaHash(bx, bz, 44) < 0.05 });
         });
         if (U.u > 0.3 && rnd() < 0.5) { const lane = rnd() < 0.5 ? -2.6 : 2.6; cars.push({ x: cx - G / 2 + lane, z: cz + (rnd() - 0.5) * 20, ry: lane > 0 ? Math.PI : 0, kind: rnd() < 0.06 ? 'police' : rnd() < 0.2 ? 'pickup' : 'car', color: CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)] }); }
       }
@@ -18730,7 +18789,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (g.length < 4) return; let p = L(g); if (p.length > 2 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
           let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } a /= 2;
           if (Math.abs(a) < 6 || Math.abs(a) > 90000) return; if (a < 0) p.reverse();
-          out.push({ p, h, mh: t.building === 'roof' ? Math.max(mh, h - 0.6) : mh, k: t.building || 'yes' });
+          out.push({ p, h, mh: t.building === 'roof' ? Math.max(mh, h - 0.6) : mh, k: t.building || 'yes', rs: t['roof:shape'] || '', rl: parseFloat(t['roof:levels']) || 0, am: t.amenity || '', rg: t.religion || '', dn: t.denomination || '' });
         });
       });
       return out;
@@ -18811,25 +18870,35 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function rmBuildings() {
       const B = RM.d.bld; if (!B.length) return;
-      const W = { stone: { p: [], n: [], u: [] }, white: { p: [], n: [], u: [] }, glass: { p: [], n: [], u: [] } }, R = { p: [], n: [], u: [] }, P = { p: [], n: [], u: [] };
+      const W = { hall: { p: [], n: [], u: [] }, stone: { p: [], n: [], u: [] }, white: { p: [], n: [], u: [] }, glass: { p: [], n: [], u: [] } }, R = { p: [], n: [], u: [] }, P = { p: [], n: [], u: [] };
       const r = mulberry(1234), rx = () => r();
-      const TR = { p: [], n: [], u: [] };
+      const TR = { p: [], n: [], u: [] }, MR = { p: [], n: [], u: [] };
       B.forEach((b, k) => {
         if (b.lm) return;
         const st = rmStyle(b, k), T = st === 'glass' ? 24 : 12, A = W[st], y0 = b.base + b.mh, y1 = b.top; let along = 0;
         const area = (b.bb[2] - b.bb[0]) * (b.bb[3] - b.bb[1]), hv = ((k * 40503) >>> 0) % 100, K = RM.kind;
         b.pitch = st !== 'glass' && b.h <= 8.5 && area < 320 && b.p.length <= 8 && ['yes', 'house', 'detached', 'residential', 'bungalow', 'semidetached_house'].includes(b.k) && (K === 'kibbutz' ? hv < 92 : K === 'moshav' ? hv < 75 : K === 'village' ? hv < 12 : K === 'town' ? hv < 15 : K === 'rural' ? hv < 40 : hv < 4);
+        { // BLD2: roofs that follow the real kind of building: metal gables on halls / barns / greenhouses, tiles where OSM says gabled or hipped
+          const big = area > 150, sm = b.p.length <= 8, hall = ['industrial', 'warehouse', 'hangar', 'barn', 'farm', 'farm_auxiliary', 'agricultural', 'greenhouse', 'storage_tank', 'service', 'manufacture'].includes(b.k) || (b.k === 'retail' && area > 900) || (b.k === 'commercial' && area > 1200 && b.h < 12);
+          if (hall && sm && area < 9000 && b.k !== 'storage_tank') { b.metal = true; b.rh = THREE.MathUtils.clamp(Math.sqrt(area) * 0.06, 1.2, 3); }
+          else if (!b.pitch && sm && st !== 'glass' && area < 700 && b.h <= 11 && (b.rs === 'gabled' || b.rs === 'hipped' || b.rs === 'gambrel' || b.rs === 'pyramidal' || b.rs === 'skillion')) { if (b.rs === 'gabled' || b.rs === 'gambrel') b.gab = true; else b.pitch = true; }
+          else if (!b.pitch && sm && ['church', 'chapel', 'cathedral'].includes(b.k) && area < 900) b.gab = true;
+          if (b.k === 'mosque' && area > 120) b.mosque = true;
+          if (b.metal || b.gab) b.pitch = false; }
         for (let i = 0; i < b.p.length; i++) {
           const [ax, az] = b.p[i], [bx, bz] = b.p[(i + 1) % b.p.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
           let nx = (bz - az) / L, nz = -(bx - ax) / L; if (rmPip(b.p, (ax + bx) / 2 + nx * 0.05, (az + bz) / 2 + nz * 0.05)) { nx = -nx; nz = -nz; }
           const u0 = along / T, u1 = (along + L) / T, v0 = (y0 - b.base) / T, v1 = (y1 - b.base) / T; along += L;
           const ex = bx - ax, ez = bz - az, flip = (-ez * nx + ex * nz) < 0;   // keep the triangle winding facing outward (front faces are drawn)
           const quad = (Y0, Y1, V0, V1, ox, oz, Arr) => { const q = [[ax + ox, Y0, az + oz, u0, V0], [bx + ox, Y0, bz + oz, u1, V0], [bx + ox, Y1, bz + oz, u1, V1], [ax + ox, Y0, az + oz, u0, V0], [bx + ox, Y1, bz + oz, u1, V1], [ax + ox, Y1, az + oz, u0, V1]]; (flip ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5]).forEach(k => { const [x, y, z, u, v] = q[k]; Arr.p.push(x, y, z); Arr.n.push(nx, 0, nz); Arr.u.push(u, v); }); };
-          quad(y0, y1, v0, v1, 0, 0, A);
-          if (b.pitch) {} else if (st !== 'glass' && b.k !== 'roof') { quad(y1, y1 + 0.95, 0.02, 0.05, 0, 0, P); quad(y1 + 0.95, y1 + 1.0, 0.02, 0.05, nx * 0.12, nz * 0.12, P); }   // parapet + coping around the roof
+          quad(y0, y1, v0, v1, 0, 0, b.metal ? W.hall : A);
+          if (b.pitch || b.metal || b.gab) {} else if (st !== 'glass' && b.k !== 'roof') { quad(y1, y1 + 0.95, 0.02, 0.05, 0, 0, P); quad(y1 + 0.95, y1 + 1.0, 0.02, 0.05, nx * 0.12, nz * 0.12, P); }   // parapet + coping around the roof
           else if (st === 'glass') quad(y1, y1 + 1.6, 0.02, 0.05, 0, 0, P);
         }
+        if (b.metal) { rmGableRoof(b, y1, MR, b.rh); if (b.k === 'mosque' || b.mosque) rmMosque(b, y1); return; }
+        if (b.gab) { rmGableRoof(b, y1, TR, b.rh); return; }
         if (b.pitch) { rmHipRoof(b, y1, TR); return; }
+        if (b.mosque) rmMosque(b, y1);
         THREE.ShapeUtils.triangulateShape(b.p.map(([x, z]) => new THREE.Vector2(x, -z)), []).forEach(t => {
           const [a, c, d] = [b.p[t[0]], b.p[t[1]], b.p[t[2]]], up = (c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0, ord = up ? [t[0], t[1], t[2]] : [t[0], t[2], t[1]];
           ord.forEach(i => { R.p.push(b.p[i][0], y1 + 0.02, b.p[i][1]); R.n.push(0, 1, 0); R.u.push(b.p[i][0] / 8, b.p[i][1] / 8); });
@@ -18844,9 +18913,32 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       const mk = (A, mat) => { if (!A.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; worldGroup.add(m); thermalObjects.push({ mesh: m, origMat: mat, heat: 0.45 }); };
       if (!RM.glass) { RM.glass = FM.glass.clone(); RM.glass.metalness = 0.35; RM.glass.roughness = 0.22; RM.glass.color = lin(0xb8c8d8); RM.glass.envMapIntensity = 0.9; nightMats.push({ mat: RM.glass, on: 0.9 }); RM.parapet = new THREE.MeshStandardMaterial({ color: lin(0xd9d4c7), roughness: 0.9 }); }
-      mk(W.stone, FM.stone); mk(W.white, FM.white); mk(W.glass, RM.glass); mk(R, FM.roof); mk(P, RM.parapet);
+      if (!FM.hallWall) { FM.hallWall = new THREE.MeshStandardMaterial({ color: lin(0xd8d3c6), roughness: 0.6, metalness: 0.15 }); FM.hallRoof = new THREE.MeshStandardMaterial({ color: lin(0x9aa3a8), roughness: 0.5, metalness: 0.35 }); }
+      mk(W.hall, FM.hallWall); mk(W.stone, FM.stone); mk(W.white, FM.white); mk(W.glass, RM.glass); mk(R, FM.roof); mk(P, RM.parapet);
       if (!RM.tile) RM.tile = new THREE.MeshStandardMaterial({ color: lin(0xb4583c), roughness: 0.75 }); mk(TR, RM.tile);
+      if (!RM.mroof) RM.mroof = new THREE.MeshStandardMaterial({ color: lin(0xaeb4b8), roughness: 0.5, metalness: 0.45 }); mk(MR, RM.mroof);
       flushRoofProps();
+    }
+    // BLD2: gable roof over the oriented bounding rectangle (ridge along the long side), eaves 0.35 m out; A gets the two slopes
+    function rmObb(b) {
+      let cx = 0, cz = 0; b.p.forEach(([x, z]) => { cx += x; cz += z; }); cx /= b.p.length; cz /= b.p.length;
+      let sxx = 0, szz = 0, sxz = 0; b.p.forEach(([x, z]) => { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz); });
+      const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz), ux = Math.cos(ang), uz = Math.sin(ang), vx = -uz, vz = ux;
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; b.p.forEach(([x, z]) => { const a = (x - cx) * ux + (z - cz) * uz, c = (x - cx) * vx + (z - cz) * vz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, c); b1 = Math.max(b1, c); });
+      return { cx, cz, ux, uz, vx, vz, a0, a1, b0, b1 };
+    }
+    function rmGableRoof(b, y, A, rhIn) {
+      const o = rmObb(b), e = 0.35; let { a0, a1, b0, b1 } = o; a0 -= e; a1 += e; b0 -= e; b1 += e;
+      const longA = (a1 - a0) >= (b1 - b0), P = (a, c, yy) => [o.cx + o.ux * a + o.vx * c, yy, o.cz + o.uz * a + o.vz * c], rh = rhIn || 2, am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
+      const c00 = P(a0, b0, y), c10 = P(a1, b0, y), c11 = P(a1, b1, y), c01 = P(a0, b1, y);
+      const r0 = longA ? P(a0, bm, y + rh) : P(am, b0, y + rh), r1 = longA ? P(a1, bm, y + rh) : P(am, b1, y + rh);
+      const tri = (p, q, r) => { const ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2], bx = r[0] - p[0], by = r[1] - p[1], bz = r[2] - p[2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { [q, r] = [r, q]; nx = -nx; ny = -ny; nz = -nz; } [p, q, r].forEach(v => { A.p.push(v[0], v[1], v[2]); A.n.push(nx / l, ny / l, nz / l); A.u.push(v[0] / 3, v[2] / 3); }); };
+      if (longA) { tri(c00, c10, r1); tri(c00, r1, r0); tri(c11, c01, r0); tri(c11, r0, r1); } else { tri(c00, c01, r1); tri(c00, r1, r0); tri(c11, c10, r0); tri(c11, r0, r1); }
+    }
+    function rmMosque(b, y) {   // dome in the middle of the footprint, minaret at its outermost corner
+      const o = rmObb(b), a = (o.a0 + o.a1) / 2, c = (o.b0 + o.b1) / 2, x = o.cx + o.ux * a + o.vx * c, z = o.cz + o.uz * a + o.vz * c, w = o.a1 - o.a0, d = o.b1 - o.b0;
+      const ca = [[o.a0, o.b0], [o.a1, o.b0], [o.a1, o.b1], [o.a0, o.b1]].map(([p, q]) => [o.cx + o.ux * p + o.vx * q, o.cz + o.uz * p + o.vz * q]); ca.sort((m, n) => Math.hypot(n[0], n[1]) - Math.hypot(m[0], m[1]));
+      const k = 0.9; bldDomeMinaret(x, y, z, Math.max(6, w), Math.max(6, d), (ca[0][0] - x) * k, (ca[0][1] - z) * k);
     }
     // hip roof over the building's oriented bounding rectangle (red clay tiles — kibbutz / moshav houses)
     function rmHipRoof(b, y, A) {
