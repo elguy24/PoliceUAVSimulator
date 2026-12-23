@@ -6172,7 +6172,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'sel', l: 'יחידות מהירות', o: [['kmh', 'קמ״ש (km/h)'], ['ms', 'מ׳/ש (m/s)'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } },
           { t: 'sel', l: 'יחידות רוח', o: [['kn', 'קשר (kn)'], ['ms', 'מ׳/ש (m/s)'], ['kmh', 'קמ״ש (km/h)']], g: () => state.units.wind, s: v => { state.units.wind = v; } },
           ...(spec.dropper && kitOn(state.droneId) && (KIT_TYPES[state.droneId] || []).length > 1 ? [{ t: 'sel', l: 'מתקן הטלה', o: KIT_TYPES[state.droneId].map(k => [k, KIT_NAME[k]]), g: () => kitType(state.droneId), s: v => kitSwap(v) }] : []),
-          ...(spec.dropper ? [{ t: 'sel', l: 'מטען מתקן ההטלה', o: [['rescue', 'קפסולות חילוץ (כתום)'], ['smoke', 'רימוני עשן אדום לסימון']], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : []),
+          ...(spec.dropper ? [{ t: 'sel', l: 'מטען מתקן ההטלה', o: [['rescue', 'קפסולות חילוץ (כתום)'], ['smoke', 'רימוני עשן אדום לסימון'], ['chalk', 'רימוני אימון עם אבקת גבס (ללא חומר נפץ)']], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : []),
         ]]
       ];
     }
@@ -11458,10 +11458,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- Battery model & hot-swap on the helipad ----------
     // ---- flight time follows the payload (Guy, Dec 18): total mass from the spec, the gimbal, the drop kit and the capsules still on board ----
     const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 }, m5t: { m0: 2.239, t0: 59, n: 1.5, base: 2.239, gim: 0 } };
+    const PAYN = { rescue: 'קפסולות חילוץ', smoke: 'רימוני עשן אדום', chalk: 'רימוני אימון (גבס)' };
     const PFT_TH4 = 0.315, PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
     function payloadKg(id) {
       const P = PFT[id]; if (!P) return spotKg(id); let kg = P.gim + spotKg(id) + m5pKg(id);
-      if (DRONE_SPECS[id].dropper && kitOn(id)) { const t4 = th4On(id); kg += t4 ? PFT_TH4 : PFT_KIT; const sl = state.slots, n = Math.min(state.dropLeft ?? DROP_N, DROP_N); for (let i = 0; i < n; i++) kg += t4 ? 0.2 : (sl ? sl[DROP_N - n + i] : state.payload) === 'smoke' ? PFT_SMOKE : PFT_CAP; }
+      if (DRONE_SPECS[id].dropper && kitOn(id)) { const t4 = th4On(id); kg += t4 ? PFT_TH4 : PFT_KIT; const sl = state.slots, n = Math.min(state.dropLeft ?? DROP_N, DROP_N); for (let i = 0; i < n; i++) kg += t4 ? 0.2 : (sl ? sl[DROP_N - n + i] : state.payload) !== 'rescue' ? PFT_SMOKE : PFT_CAP; }
       return kg;
     }
     function payloadFt(spec) {
@@ -14019,10 +14020,27 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         light: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), band: new THREE.MeshStandardMaterial({ color: lin(0xeceeef), roughness: 0.3, metalness: 0.2, emissive: lin(0x202020) }), capblk: new THREE.MeshStandardMaterial({ color: lin(0x161718), roughness: 0.55 }) });
       DKM.capG = carPartsJ(CAPJ()); DKM.kitG = carPartsJ(window.CARS_J.dropper); return DKM;
     }
-    function capTint(p, smoke) { if (p.userData.two) { p.userData.two[0].visible = !smoke; p.userData.two[1].visible = smoke; p.userData.L = smoke ? 0.11 : 0.13; return; } const m = smoke ? capRed : capMat; if (p.isMesh) p.material = m; else p.traverse(o => { if (o.userData.capBody) o.material = m; }); }
+    function capKind(k) { return k === true || k === 'smoke' ? 'smoke' : k === 'chalk' ? 'chalk' : 'rescue'; }
+    function capTint(p, smoke) { const kd = capKind(smoke); smoke = kd !== 'rescue'; if (p.userData.two) { p.userData.two[0].visible = kd === 'rescue'; p.userData.two[1].visible = kd === 'smoke'; if (p.userData.two[2]) p.userData.two[2].visible = kd === 'chalk'; else if (kd === 'chalk') p.userData.two[1].visible = true; p.userData.L = smoke ? 0.11 : 0.13; return; } const m = kd === 'chalk' ? chalkCapMat : smoke ? capRed : capMat; if (p.isMesh) p.material = m; else p.traverse(o => { if (o.userData.capBody) o.material = m; }); }
+    // inert training round (gypsum powder, no charge): the short smoke-capsule body in matte white with a blue band (blue = inert / training)
+    const chalkCapMat = new THREE.MeshStandardMaterial({ color: lin(0xe9e6df), roughness: 0.8 }), chalkBlue = new THREE.MeshStandardMaterial({ color: lin(0x1d4ed8), roughness: 0.6 });
+    function chalkCap() {
+      const g = CADM.sp_caps.clone(true), bb = new THREE.Box3().setFromObject(g);
+      g.traverse(o => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); const c = o.geometry.attributes.color, P = o.geometry.attributes.position; let y0 = 1e30, y1 = -1e30, tx = 0, tz = 0, tn = 0; for (let i = 0; i < P.count; i++) { y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
+        if (c) { const sc = c.array.constructor === Uint16Array ? 65535 : c.array.constructor === Uint8Array ? 255 : 1; for (let i = 0; i < c.count; i++) { const r = c.getX(i) / sc, gg = c.getY(i) / sc, b = c.getZ(i) / sc; if (r > 0.25 && r > gg * 2.2 && r > b * 2.2) c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); else if (r > 0.7 && gg > 0.7 && b > 0.7) { const fy = (y1 - P.getY(i)) / (y1 - y0); if (fy > 0.5 && fy < 0.72) c.setXYZ(i, 0.1 * sc, 0.26 * sc, 0.78 * sc); else { c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); if (fy < 0.5) { tx += P.getX(i); tz += P.getZ(i); tn++; } } } } c.needsUpdate = true;
+          if (P.count > 1000) { let x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30; for (let i = 0; i < P.count; i++) { x0 = Math.min(x0, P.getX(i)); x1 = Math.max(x1, P.getX(i)); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); }
+            const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = Math.max(x1 - x0, z1 - z0) / 2, az = Math.atan2(tx / tn - cx, tz / tn - cz), H = y1 - y0, lh = H * 0.34, ln = 1.5;
+            const tex = toTex(cnv(1024, 128, (q, w) => { q.fillStyle = '#e9e6df'; q.fillRect(0, 0, w, 128); q.fillStyle = '#1d4ed8'; q.font = 'bold 50px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; for (let k = 0; k < 4; k++) q.fillText('TRAINING', 128 + k * 256, 66); }), true);
+            const dm = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.004, R * 1.004, lh, 40, 1, true), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+            dm.position.set(cx, y1 - H * 0.31, cz); o.add(dm); }
+        }
+        else if (o.material && o.material.color && o.material.color.r > o.material.color.g * 1.8) { o.material = o.material.clone(); o.material.color.setRGB(0.8, 0.78, 0.74); } });
+      // the model's own "SMOKE" lettering sits on the body: cover it with a training label (blue on white)
+      g.userData.bb = bb; return g;
+    }
     function capModel(smoke) {   // one capsule, origin at the top of its cap
       if (CADM.sp_capr && CADM.sp_caps) {   // rescue: orange, domed, 130 mm; smoke: red, short flat head with a black and a silver ring, 110 mm
-        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true)]; g.add(...two); g.userData.two = two; capTint(g, !!smoke); return g;
+        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true), chalkCap()]; g.add(...two); g.userData.two = two; capTint(g, smoke); return g;
       }
       const D = dkMats(), g = new THREE.Group();
       for (const k in D.capG) { const me = new THREE.Mesh(D.capG[k], k === 'cap' ? (smoke ? capRed : capMat) : D[k] || D.steel); me.castShadow = true; if (k === 'cap') me.userData.capBody = 1; g.add(me); }
@@ -14036,7 +14054,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function dropKit6(mount, back) {
       const g = new THREE.Group(), kg = CADM.sp_kit6.clone(true), caps = []; g.add(kg); if (CADM[mount]) g.add(CADM[mount].clone(true)); if (back) g.rotation.y = Math.PI;   // G3: controller towards the rear bay connector
       const f = back ? -1 : 1, order = [0, 1, 2, 3, 4, 5].sort((a, b) => f * (TUBE6[b][1] - TUBE6[a][1]) || f * (TUBE6[a][0] - TUBE6[b][0]));
-      order.forEach(i => { const [x, y] = TUBE6[i], c = capModel((state.slots && state.slots[caps.length]) === 'smoke'); c.position.set(x, -0.008, -y); c.rotation.y = y > 0 ? 0.5 : 2.6; c.visible = !state.slots || caps.length >= DROP_N - state.dropLeft; g.add(c); caps.push(c); });
+      order.forEach(i => { const [x, y] = TUBE6[i], c = capModel(state.slots && state.slots[caps.length]); c.position.set(x, -0.008, -y); c.rotation.y = y > 0 ? 0.5 : 2.6; c.visible = !state.slots || caps.length >= DROP_N - state.dropLeft; g.add(c); caps.push(c); });
       kit6 = { order, horn: TUBE6.map((t, i) => kitNode(kg, 'horn' + i)), pin: TUBE6.map((t, i) => kitNode(kg, 'pin' + i)) }; kit6.order.forEach((t, n) => kitLatch(n, !caps[n].visible)); return { g, caps };
     }
     function kitLatch(n, open) {   // slot n: the lever turns 33 deg and pulls the pin 6.5 mm out of the capsule groove; TH4: the hook swings open
@@ -14051,7 +14069,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const rk = DRONE_SPECS[state.droneId].realK || 1, g = th4G = new THREE.Group(), body = CADM.sp_th4.clone(true); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(body);
       g.position.copy(spotAnc.pos); g.position.y += TH4_Y / rk; g.scale.setScalar(1 / rk); droneGroup.add(g);
       dropperParts.length = 0; g.userData.L = TH4_ORD.map((h, n) => {
-        const az = Math.PI * (0.25 + 0.5 * h), c = Math.cos(az), sn = Math.sin(az), cap = capModel((state.slots && state.slots[n]) === 'smoke'), cord = new THREE.Mesh(cordGeo, cordMat), loop = new THREE.Mesh(loopGeo, cordMat); loop.position.set(0.0245 * c, -0.0885, -0.0245 * sn); loop.rotation.y = az + Math.PI / 2; g.add(loop);
+        const az = Math.PI * (0.25 + 0.5 * h), c = Math.cos(az), sn = Math.sin(az), cap = capModel(state.slots && state.slots[n]), cord = new THREE.Mesh(cordGeo, cordMat), loop = new THREE.Mesh(loopGeo, cordMat); loop.position.set(0.0245 * c, -0.0885, -0.0245 * sn); loop.rotation.y = az + Math.PI / 2; g.add(loop);
         cap.visible = !state.slots || n >= DROP_N - state.dropLeft; cap.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(cap, cord); dropperParts.push(cap);
         const L = TH4_L[h]; return { az, ax: new THREE.Vector3(-sn, 0, -c), hook: kitNode(body, 'hook' + h), at: new THREE.Vector3(0.0245 * c, -0.0932, -0.0245 * sn), L, r0: Math.sqrt(L * L - 0.0081), d: new THREE.Vector3(c > 0 ? 0.1 : -0.1, 0, sn > 0 ? -0.995 : 0.995), cap, cord, loop };
       });
@@ -14085,7 +14103,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const D = dkMats(), g = new THREE.Group(), caps = [], meta = window.CARS_J.dropper.meta;
       for (const k in D.kitG) { const me = new THREE.Mesh(D.kitG[k], D[k] || D.alu); me.castShadow = true; g.add(me); }
       const order = meta.tubes.map((t, i) => i).sort((a, b) => meta.tubes[b][1] - meta.tubes[a][1] || meta.tubes[a][0] - meta.tubes[b][0]);
-      order.forEach(i => { const [x, y] = meta.tubes[i], c = capModel((state.slots && state.slots[caps.length]) === 'smoke'); c.position.set(x, meta.capZ, -y); c.visible = !state.slots || caps.length >= DROP_N - state.dropLeft; g.add(c); caps.push(c); });
+      order.forEach(i => { const [x, y] = meta.tubes[i], c = capModel(state.slots && state.slots[caps.length]); c.position.set(x, meta.capZ, -y); c.visible = !state.slots || caps.length >= DROP_N - state.dropLeft; g.add(c); caps.push(c); });
       return { g, caps };
     }
     // orange / white streamer ribbon (1.2 m) tied to the capsule's eyelet: stabilises it nose-down and makes it easy to spot in the grass
@@ -14115,7 +14133,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!isFinite(_rv.x)) _rv.set(0.018, 0, 0); const q = S.pts[i]; P.setXYZ(i * 2, q.x - _rv.x, q.y - _rv.y, q.z - _rv.z); P.setXYZ(i * 2 + 1, q.x + _rv.x, q.y + _rv.y, q.z + _rv.z); }
       P.needsUpdate = true; S.mesh.geometry.computeVertexNormals(); S.mesh.geometry.computeBoundingSphere();
     }
-    function capsuleMesh(smoke, n) {
+    function capsuleMesh(smoke, n) {  // smoke = 'rescue' | 'smoke' | 'chalk' (or a boolean)
       if (CADM.sp_capr || CAPJ()) {
         if (CADM.sp_capr) { const g = new THREE.Group(), c = capModel(smoke), L = c.userData.L || 0.13; c.position.y = L / 2; g.add(c); g.userData.real = 1; g.userData.L = L;
           if (th4G && th4G.userData.L[n]) { const l = th4G.userData.L[n].L, q = new THREE.Mesh(cordGeo, cordMat); q.scale.y = l; q.position.y = L / 2 + l / 2; g.add(q); g.userData.cord = 1; } return g; }   // real capsule, pivot at its middle so it can turn about its centre of mass
@@ -14147,7 +14165,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // every tube remembers what was loaded into it — the menu only picks the type for the NEXT load on the pad
     function loadSlots(type) {
       dropSync(); state.slots = Array.from({ length: DROP_N }, () => type); state.dropLeft = DROP_N;
-      dropperParts.forEach((p, k) => { p.visible = true; capTint(p, type === 'smoke'); kitLatch(k, false); });
+      dropperParts.forEach((p, k) => { p.visible = true; capTint(p, type); kitLatch(k, false); });
     }
     function kitSwap(v) {   // on the pad only, motors off, like the other payload changes
       if (v === kitType(state.droneId)) return true;
@@ -14161,12 +14179,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!hasDropper()) return;
       if (DROP_MISSIONS.includes(state.mission)) { showToast('במשימות ההטלה אין טעינה חוזרת'); playTone(220, 0.1); return; }
       if (!canReload()) { showToast('טעינת קפסולות אפשרית רק כשהרחפן נחת על משטח ההמראה'); playTone(220, 0.1); return; }
-      loadSlots(state.payload); showToast(`✓ נטענו ${DROP_N} ${state.payload === 'smoke' ? 'רימוני עשן אדום' : 'קפסולות חילוץ'}`); playTone(880, 0.1); logEvent('מתקן ההטלה נטען מחדש על המשטח');
+      loadSlots(state.payload); showToast(`✓ נטענו ${DROP_N} ${PAYN[state.payload] || PAYN.rescue}`); playTone(880, 0.1); logEvent('מתקן ההטלה נטען מחדש על המשטח');
     }
     function resetDropper() {
       loadSlots(DROP_MISSIONS.includes(state.mission) ? 'rescue' : state.payload);
       drops.forEach(d => { missionGroup.remove(d.m); if (d.st) missionGroup.remove(d.st.mesh); }); drops = [];
-      smokePuffs.forEach(q => { missionGroup.remove(q.sp); if (q.sp.material) q.sp.material.dispose(); }); smokePuffs = []; smokeSrc = [];
+      smokePuffs.forEach(q => { missionGroup.remove(q.sp); if (q.sp.material) q.sp.material.dispose(); }); smokePuffs = []; smokeSrc = []; chalkMarks.forEach(m => missionGroup.remove(m)); chalkMarks = [];
     }
     function capsuleAccel(p, v, out) {
       // quadratic drag towards the local wind (weaker close to the ground) — terminal velocity ≈ 13 m/s
@@ -14197,11 +14215,29 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       smokePuffs = smokePuffs.filter(q => {
         q.age += dt; if (q.age > q.life) { missionGroup.remove(q.sp); q.sp.material.dispose(); return false; }
+        if (q.ch) { const k = q.age / q.life; q.v.x += (envWind.x * 0.5 - q.v.x) * dt * 1.6; q.v.z += (envWind.z * 0.5 - q.v.z) * dt * 1.6; q.v.y += (0.15 - q.v.y) * dt * 1.8; q.sp.position.addScaledVector(q.v, dt); const gy2 = terrainHeight(q.sp.position.x, q.sp.position.z) + 0.05; if (q.sp.position.y < gy2) q.sp.position.y = gy2; q.sp.scale.setScalar(q.g0 + (q.g1 - q.g0) * Math.sqrt(k)); q.sp.material.opacity = 0.9 * (1 - k) * Math.min(1, q.age * 12); return true; }
         const hf = Math.min(1, (q.sp.position.y - terrainHeight(q.sp.position.x, q.sp.position.z)) / 6 + 0.35);
         q.v.x += (envWind.x * hf - q.v.x) * dt * 0.9; q.v.z += (envWind.z * hf - q.v.z) * dt * 0.9; q.v.y *= 1 - dt * 0.25;
         q.sp.position.addScaledVector(q.v, dt); const k = q.age / q.life; q.sp.scale.setScalar(0.6 + k * 7); q.sp.material.opacity = 0.8 * (1 - k) * Math.min(1, q.age * 3);
         return true;
       });
+    }
+    // ---------- inert gypsum training round: on impact the shell splits, leaving a white powder puff and a chalk mark (visual only: no blast, no injury, no effect on people) ----------
+    const chalkTex = toTex(cnv(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,0.95)'); r.addColorStop(0.45, 'rgba(250,250,247,0.55)'); r.addColorStop(1, 'rgba(250,250,247,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), true);
+    const chalkMat = new THREE.SpriteMaterial({ map: chalkTex, color: 0xf4f2ec, transparent: true, depthWrite: false, opacity: 0.9 });
+    const chalkSplatTex = toTex(cnv(128, 128, (g, w) => { g.clearRect(0, 0, w, w); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, d = Math.pow(rnd(), 1.7) * 56, r = (1 - d / 60) * (3 + rnd() * 9) + 0.8; g.fillStyle = `rgba(246,245,240,${0.35 + rnd() * 0.5})`; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, 6.283); g.fill(); }
+      const r = g.createRadialGradient(64, 64, 2, 64, 64, 26); r.addColorStop(0, 'rgba(250,249,245,0.95)'); r.addColorStop(1, 'rgba(250,249,245,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), true);
+    const chalkSplatMat = new THREE.MeshBasicMaterial({ map: chalkSplatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, opacity: 0.95, toneMapped: false });
+    let chalkMarks = [];
+    function chalkBurst(p) {
+      const wet = isWaterAt(p.x, p.z); if (wet) return;
+      for (let i = 0; i < 26 && smokePuffs.length < 460; i++) {
+        const sp = new THREE.Sprite(chalkMat.clone()), a = Math.random() * 6.283, sp_ = 0.7 + Math.random() * 2.2; sp.position.copy(p).add(_pv.set(0, 0.12, 0)); sp.scale.setScalar(0.25); missionGroup.add(sp);
+        smokePuffs.push({ sp, age: 0, life: 2.2 + Math.random() * 2.6, ch: 1, g0: 0.25, g1: 1.1 + Math.random() * 1.6, v: new THREE.Vector3(Math.cos(a) * sp_, 0.5 + Math.random() * 1.6, Math.sin(a) * sp_) });
+      }
+      const gy = terrainHeight(p.x, p.z), sz = 1.5 + Math.random() * 0.5, m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), chalkSplatMat); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.283; m.position.set(p.x, gy + 0.025, p.z); m.renderOrder = 2; missionGroup.add(m); chalkMarks.push(m);
+      if (chalkMarks.length > 12) { missionGroup.remove(chalkMarks.shift()); }
     }
     function releaseCapsule() {
       if (!hasDropper() || state.inHub) return;
@@ -14209,10 +14245,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.armed || state.phase !== 'air' || state.agl < 2) { showToast('הטלה אפשרית רק בטיסה ומגובה 2 מ׳'); playTone(220, 0.1); return; }
       const idx = DROP_N - state.dropLeft; state.dropLeft--;
       const relAt = new THREE.Vector3(); if (dropperParts[idx]) { dropperParts[idx].getWorldPosition(relAt); dropperParts[idx].visible = false; } else relAt.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0));
-      const smoke = DROP_MISSIONS.includes(state.mission) ? false : (state.slots ? state.slots[idx] : state.payload) === 'smoke';
-      const m = state.mission === 'buoy' ? buoyMesh() : capsuleMesh(smoke, idx); if (smoke && state.mission !== 'buoy' && !CADM.sp_capr) capTint(m, true); kitLatch(idx, true);
+      const kind = DROP_MISSIONS.includes(state.mission) ? 'rescue' : (state.slots ? state.slots[idx] : state.payload), smoke = kind === 'smoke', chalk = kind === 'chalk';
+      const m = state.mission === 'buoy' ? buoyMesh() : capsuleMesh(kind, idx); if (kind !== 'rescue' && state.mission !== 'buoy' && !CADM.sp_capr) capTint(m, kind); kitLatch(idx, true);
       m.position.copy(relAt); if (m.userData.real) m.position.y -= (m.userData.L || CAPJ().meta.L) / 2; else m.position.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0)); missionGroup.add(m);
-      const dr = { m, v: craft.vel.clone(), landed: false, n: idx + 1, rel: craft.pos.clone(), smoke };
+      const dr = { m, v: craft.vel.clone(), landed: false, n: idx + 1, rel: craft.pos.clone(), smoke, chalk };
       if (m.userData.real) { dr.real = true; dr.spin = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5]; if (m.userData.cord) dr.spin = [dr.spin[0] * 0.06, dr.spin[1], dr.spin[2] * 0.06]; }   // (no streamer: Guy 2026-12-13)
       drops.push(dr); dropSfx('release', relAt);
       logEvent(`הוטלה קפסולה ${idx + 1}/${DROP_N} מגובה ${state.agl.toFixed(0)} מ׳`);
@@ -14229,7 +14265,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         } else if (!d.real) { d.m.rotation.x += dt * 4; d.m.rotation.z += dt * 2.5; }
         if (d.real) { d.m.rotation.x += d.spin[0] * dt; d.m.rotation.y += d.spin[1] * dt; d.m.rotation.z += d.spin[2] * dt; }
         const rest = d.real ? 0.022 : 0.09;
-        if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { startSmoke(p); logEvent('רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
+        if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { startSmoke(p); logEvent('רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (d.chalk) { d.m.visible = false; chalkBurst(p); logEvent('רימון אימון (גבס) התפוצץ בפגיעה — ענן אבקה לבן וכתם בנקודת הפגיעה'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
       });
       // Xbox: RT releases a capsule, A toggles the drop camera
       const gp = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads()[gpIdx] : null;
@@ -14271,12 +14307,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const padOk = hasDropper() && !state.inHub && canReload() && !state.armed && !state.crashed && !DROP_MISSIONS.includes(state.mission) && state.loadT == null && !state.swapT;
       const need = padOk && (state.dropLeft < DROP_N || (state.slots && state.slots.some(t => t !== state.payload)));
       const bl = document.getElementById('btn-load'); bl.classList.toggle('hidden', !need);
-      if (need) bl.textContent = `${state.payload === 'smoke' ? '🔴' : '🟠'} טעינת ${DROP_N} ${state.payload === 'smoke' ? 'רימוני עשן אדום' : 'קפסולות חילוץ'} [8]`;
+      if (need) bl.textContent = `${state.payload === 'smoke' ? '🔴' : state.payload === 'chalk' ? '⚪' : '🟠'} טעינת ${DROP_N} ${PAYN[state.payload] || PAYN.rescue} [8]`;
       if (state.loadT != null) {
         state.loadT = (performance.now() - state.loadStart) / 1000; const T = 5, f = Math.min(1, state.loadT / T), n = Math.floor(f * DROP_N + 1e-6);
         document.getElementById('load-bar').style.width = (f * 100) + '%';
-        dropperParts.forEach((p, k) => { p.visible = k < n; capTint(p, state.payload === 'smoke'); kitLatch(k, k >= n); });
-        if (!canReload() || state.armed) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - state.dropLeft; capTint(p, (state.slots && state.slots[k]) === 'smoke'); kitLatch(k, !p.visible); }); showToast('הטעינה בוטלה'); }
+        dropperParts.forEach((p, k) => { p.visible = k < n; capTint(p, state.payload); kitLatch(k, k >= n); });
+        if (!canReload() || state.armed) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - state.dropLeft; capTint(p, state.slots && state.slots[k]); kitLatch(k, !p.visible); }); showToast('הטעינה בוטלה'); }
         else if (f >= 1) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); reloadDropper(); }
       }
       if (hasDropper()) set('drop-chip-n', `${state.dropLeft}/${['buoy', 'night'].includes(state.mission) ? 3 : DROP_N}`);
@@ -16541,7 +16577,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function startCapsuleLoad() {
       if (document.getElementById('btn-load').classList.contains('hidden')) { showToast(state.mission === 'rescue' ? 'במשימת החילוץ אין טעינה חוזרת' : hasDropper() ? 'טעינת קפסולות: נחת על משטח ההמראה וכבה מנועים' : 'מתקן הטלה קיים רק ב-Matrice 400'); return; }
       state.loadT = 0; state.loadStart = performance.now(); const lp = document.getElementById('load-prog'); lp.classList.remove('hidden');
-      lp.querySelector('div').textContent = `טוען ${DROP_N} ${state.payload === 'smoke' ? 'רימוני עשן אדום לסימון' : 'קפסולות חילוץ'} למתקן ההטלה ...`; playTone(420, 0.08);
+      lp.querySelector('div').textContent = `טוען ${DROP_N} ${state.payload === 'smoke' ? 'רימוני עשן אדום לסימון' : state.payload === 'chalk' ? 'רימוני אימון עם אבקת גבס' : 'קפסולות חילוץ'} למתקן ההטלה ...`; playTone(420, 0.08);
     }
     document.getElementById('btn-load').addEventListener('click', e => { e.stopPropagation(); startCapsuleLoad(); });
     function toggleMute() {
