@@ -20498,6 +20498,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const lib = scnLib().filter(s => (s.published || /^((fc)?mtn|fcfire)_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
       sel.innerHTML = lib.length ? lib.map(s => `<option value="${s.id}"${s.id === state.scnId ? ' selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">אין תרחישים מפורסמים — המדריך יוצר אותם בדשבורד המנהל</option>';
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
+      /* SCNAUTO1: ready-made missions (buttons, fixed map + drone) apply by themselves: no scenario dropdown, the matching drone card is marked */
+      { const fixed = !!sc && /^((fc)?mtn|fcfire)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
+        if (fixed && sc.drone && DRONE_SPECS[sc.drone]) { state.droneId = sc.drone; try { LS.set('ui_last_drone', sc.drone); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + sc.drone + '"]'))); } }
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
     }
 
