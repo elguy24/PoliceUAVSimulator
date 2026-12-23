@@ -6360,7 +6360,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         tilt: { N: 25, S: 30, ATTI: 30 }, yawRate: { N: 60, S: 90, ATTI: 60 }, pitchRate: 140,
         windRes: 6.7, windTO: 6.7, ceiling: 3000, temp: [-20, 50], ip: 'IP54', flightMin: 90, volt: 25.2, mah: 44000, batteries: 1, batName: 'Li-Po 24V', hotSwap: false,
         hasThermal: true, hasZoom: true, hasLRF: false, hasOA: false, sensing: 'none', oaRange: 0, hasBeacon: false, acro: false, gimbal: 'Kfir EO-IR', gimbalRange: [-135, 45],
-        zoomLevels: [1, 2, 4, 8, 12, 20, 40], wideDfov: 66.5, irDfov: 50, irZoom: [1, 2, 4, 8], lrf: null,
+        zoomLevels: [1, 2, 4, 8, 12, 20, 40], wideDfov: 66.5, irDfov: 38, irZoom: [1, 2, 4, 8], lrf: null,
         angResp: 4.5, accelGain: 1.1, brakeGain: 2.0, dragQuad: 0.02, dragLin: 0.07, scale: 1, groundClearance: 0.32, dirSpeed: [1, 1, 1],
         snd: { bpf: 46, blades: 2, tone: 0.35, noise: 0.5, whine: 0.015 }, propGuard: 0, irPalettes: ['whitehot', 'blackhot'], dropper: 6
       },
@@ -6423,7 +6423,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       if (!state.inHub) { showToast('הורכבה מצלמה ' + DF_CAMS[v].n); logEvent('דיה: הורכבה מצלמה ' + DF_CAMS[v].spec.gimbal, 'ok'); } return true;
     }
     Object.assign(DRONE_SPECS.evo4n, { optZoom: 1, zoomPx: 1920, thermW: 640, gimbalYawRange: 0 });   // Fusion 4N: no optical zoom (starlight 1920×1200, 1–8× digital)
-    Object.assign(DRONE_SPECS.g3, { thermW: 1280, thermH: 720 });   // Kfir EO-IR thermal 1280×720: twice the H20T's 640 px, so the G3 picture is sharper (8× digital still has 160 px)
+    Object.assign(DRONE_SPECS.g3, { thermW: 1280, thermH: 720 });   // thermal field of view estimated at 38° DFOV (~33° HFOV): 1280 px / 33° = 39 px per degree, a little finer than the FLIR TZ20 narrow lens (640 px / 18° = 36)   // Kfir EO-IR thermal 1280×720: twice the H20T's 640 px, so the G3 picture is sharper (8× digital still has 160 px)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
     const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)

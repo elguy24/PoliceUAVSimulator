@@ -1,15 +1,15 @@
 {
- "version": "1.9.312",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.312.html",
- "sha256": "f4ed4dd2f6525ccef31b0b0dbfa3de2f6606fc30bb7949757303ae081313dd5d",
- "size": 118357512,
- "notes": "גימבל: ביטול רעידות (סינון כפול גם במצב FPV, בלי רעש אקראי). אבטה 2: דגם קטן יותר בתפריט הרחפן המסתובב",
+ "version": "1.9.313",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.313.html",
+ "sha256": "e592c95e4cb248d507219d9f26e025e5288cdba34e53744f3c60f425f9face8f",
+ "size": 118357678,
+ "notes": "G3 תרמי: שדה ראייה צר יותר (38° אלכסוני) עם חיישן 1280×720, כ-39 פיקסלים למעלה, מעט חד יותר מעדשת ה-18° של ה-TZ20 ב-M300",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7bb5f832230430032a785f2e3f2ff0c0a3652ed9fd9aa4bce5858e4ad089bffc",
+    "sha256": "163e287d8ed7dfa7676e8ad5e79efb103099c92e6c36ce688b98ef64116ef4b7",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5bed42a466.js",
-    "sha256": "5bed42a466bf7fc46f82bd10645c95013be1d033e4e6a1a6c2eb168985b8ea88",
-    "size": 3386894
+    "p": "f/app.182df491c0.js",
+    "sha256": "182df491c02e1217a1de2700886e1272154ecc5f80bc380a4eb40d026524b83a",
+    "size": 3387060
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
