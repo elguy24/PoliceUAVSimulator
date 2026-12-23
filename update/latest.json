@@ -1,15 +1,15 @@
 {
- "version": "1.9.293",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.293.html",
- "sha256": "2ecf8ab3cc89a1fb50840def1b32a983f91f394bb4082b2929b12d623212364f",
- "size": 112337055,
- "notes": "רימון האימון עם אבקת גבס: נוסף הבזק לבן קצר ברגע הפגיעה (אפקט ויזואלי בלבד)",
+ "version": "1.9.294",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.294.html",
+ "sha256": "2ff348816985701c0bcafa7f8846ee8352d99a13f16b88840c5d24bfabbc3fed",
+ "size": 112337427,
+ "notes": "מצלמת ההטלה: התמונה נשארת בתוך המסגרת בכל סקאלת ממשק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b9f31f2885f574294ae45db9dc18b402545923f0d0548ba71bd31205c3f29f17",
+    "sha256": "ce44bf36d62ce66e52d74a585e06a4203a309911e87d0a99607b245aa5acf73f",
     "size": 246575
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1bc7a4f65c.js",
-    "sha256": "1bc7a4f65c26dcd928af71d35f7a23fac8e319878a6b8dcc46e510f434020a69",
-    "size": 3197348
+    "p": "f/app.79251d16de.js",
+    "sha256": "79251d16de5bc03d947833b027cca660dd0413099980234769f3bb3811b517e4",
+    "size": 3197720
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

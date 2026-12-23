@@ -20402,6 +20402,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function renderDropCam(W, H) {
       if (!state.dropCam || state.inHub || !hasDropper()) return;
       const r = dropRect();
+      { const br = document.getElementById('drop-ui').getBoundingClientRect(); if (br.width > 10) { r.x = br.left; r.y = br.top; r.w = br.width; r.h = br.height; } }
       euler.setFromQuaternion(craft.quat, 'YXZ');
       // fixed to the underside of the airframe (NOT gimbal-stabilised): the view pitches and rolls with the aircraft
       dropCam.position.copy(craft.pos).add(_pv.set(0, -0.12 * S, 0).applyQuaternion(craft.quat));
@@ -20430,7 +20431,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (hasDropper()) set('drop-chip-n', `${state.dropLeft}/${['buoy', 'night'].includes(state.mission) ? 3 : DROP_N}`);
       if (!on) return;
-      const r = dropRect(); Object.assign(ui.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      const r = dropRect(), uz = parseFloat(document.getElementById('hud').style.zoom) || 1; /* the HUD is CSS-zoomed by the interface scale: divide so the frame lands exactly where the 3D view is drawn */ Object.assign(ui.style, { left: (r.x / uz) + 'px', top: (r.y / uz) + 'px', width: (r.w / uz) + 'px', height: (r.h / uz) + 'px' });
       euler.setFromQuaternion(craft.quat, 'YXZ');
       // wind relative to the image (image-up = aircraft nose)
       const ws = Math.hypot(curWind.x, curWind.z), wdir = Math.atan2(curWind.x, -curWind.z), rel = wdir + euler.y;
