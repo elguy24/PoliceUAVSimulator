@@ -1,16 +1,16 @@
 {
- "version": "1.9.295",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.295.html",
- "sha256": "766e780b70c0ff6eb167881d91c56e28142f31ea42c3cba82121dff11ed0ed1e",
- "size": 112343641,
- "notes": "מצב אזרחי \"drone master\": כפתור בהגדרות (בקוד מנהל) שמציג את הסימולטור בלי סממני משטרה",
+ "version": "1.9.296",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.296.html",
+ "sha256": "a0a9d4491cc20cf81a83c03cff988019e7f33c0dbfff6eef8f845b35cd993416",
+ "size": 112363334,
+ "notes": "FlyCart 100: משימת כיבוי אש בעמק ובדיונות עם דלי מים על הכננת: ממלאים במאגר המים ומכבים שתי שריפות במקומות אקראיים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7c955b03ddec53c079ea36cceb8c3f14cee26b0fd99987825f3105ccc45347c2",
-    "size": 250953
+    "sha256": "a270ad7c7576c59d30e17f7b89f0fd7f1db90d8d1dfa1ba3fc10ecf0fafa588e",
+    "size": 250969
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.b1ae032288.js",
-    "sha256": "b1ae032288b927f599fe0022fad1744b72dfaedc12a34c0fb57b3127de2359b3",
-    "size": 3199016
+    "p": "f/app.7235e4ee6e.js",
+    "sha256": "7235e4ee6ed909b7e5f1fbe9433f1fb885e564fbfcb083552a6699edcd184e3d",
+    "size": 3218693
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
