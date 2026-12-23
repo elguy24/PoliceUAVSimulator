@@ -1,15 +1,15 @@
 {
- "version": "1.9.296",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.296.html",
- "sha256": "a0a9d4491cc20cf81a83c03cff988019e7f33c0dbfff6eef8f845b35cd993416",
- "size": 112363334,
- "notes": "FlyCart 100: משימת כיבוי אש בעמק ובדיונות עם דלי מים על הכננת: ממלאים במאגר המים ומכבים שתי שריפות במקומות אקראיים",
+ "version": "1.9.297",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.297.html",
+ "sha256": "928aa0f2844a22d0349d061a8eaa77a96193795ba0615c6cb1c6b67a8e79e795",
+ "size": 113309289,
+ "notes": "Autel EVO Max 4N: זרקור ורמקול DU4 להרכבה על המנחת [9]: אור שעוקב אחרי המצלמה, צופר והודעות קוליות מהפאנל ומהטלפון, וזמן טיסה לפי המשקל וההספק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "a270ad7c7576c59d30e17f7b89f0fd7f1db90d8d1dfa1ba3fc10ecf0fafa588e",
+    "sha256": "85c4c6740ae288de50afd98b42f55212a86367dcdea55bc3247c0f3524d5d538",
     "size": 250969
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.7235e4ee6e.js",
-    "sha256": "7235e4ee6ed909b7e5f1fbe9433f1fb885e564fbfcb083552a6699edcd184e3d",
-    "size": 3218693
+    "p": "f/app.878ea5f1f4.js",
+    "sha256": "878ea5f1f49322202c05494a24a96ad441678a96a96eb4c01865ba9922c45295",
+    "size": 3219974
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 3186820
    },
    {
-    "p": "f/models.b2b02b0a79.js",
-    "sha256": "b2b02b0a79b9762b9dad64ef9bb58aff19d3ce989c6ace567fbcb1618409395b",
-    "size": 52876316
+    "p": "f/models.e29259f23f.js",
+    "sha256": "e29259f23fdadd023950dc1370eac1812ff6a9367021f493584bab7dd2ca7219",
+    "size": 53820990
    },
    {
     "p": "f/people.6dab62b129.js",

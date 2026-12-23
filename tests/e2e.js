@@ -262,7 +262,7 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
 const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
 const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
   await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
-async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b))]); }
+async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b)), suiteVoiceDu4(b)]); }
 async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
   const a = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), ta = sp.querySelector('textarea'), o = {};
@@ -289,6 +289,20 @@ async function suiteVoiceAs2(b) {   // the Matrice 5T's AS2 shares the AS1 panel
     V.mute(); o.off = !V.VOICE.on && !V.VOICE.src && !V.range(); sp.querySelector('textarea').value = 'בדיקה חופשית'; sp.querySelector('[data-sp="say"]').click(); await z(200); o.free = window.__said.join(); V.voxStop(); return o; });
   check('voice AS2 (Matrice 5T): ready and free messages play, taking it off silences it', r.clip && r.range > 160 && r.off && r.free === 'בדיקה חופשית', JSON.stringify(r));
   noErrors('voice AS2', errors); await ctx.close();
+}
+async function suiteVoiceDu4(b) {   // DU4 light + loudspeaker on the EVO Max 4N: mounted on the pad, weighs on the flight, speaks from the panel and from the phone
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'evo4n');
+  const l = await p.evaluate(async () => { const V = window.__voice, S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), P = document.getElementById('spot-panel'), o = { bare: V.spotKey(), kg0: S.payloadKg || 0 };
+    for (let i = 0; i < 40 && document.getElementById('btn-spotmount').classList.contains('hidden'); i++) await z(250);
+    document.getElementById('btn-spotmount').click(); const pick = document.querySelector('#spot-pick [data-sp="du4"]'); o.offered = !!pick; if (!pick) return o; pick.click(); o.job = !!S.spotJob;
+    for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); o.key = V.spotKey(); o.kg = S.payloadKg;
+    document.getElementById('btn-psdk').click(); o.title = P.querySelector('.spp-h').textContent; o.panel = !P.querySelector('.spp-spk').classList.contains('hidden');
+    P.querySelector('[data-sp="light"]').click(); o.light = !!S.spotlight;
+    P.querySelector('[data-sp="say"]').click(); await z(600); o.say = !!V.VOICE.src; o.r = V.range(); V.voxStop(); o.r0 = V.range();
+    window.PHONE.cmd({ c: 'lp12siren' }); await z(100); o.siren = V.SPK.on; window.PHONE.cmd({ c: 'lp12say', t: window.VOX_CLIPS[3][0] }); await z(600); o.phone = !!V.VOICE.src; window.PHONE.cmd({ c: 'spkstop' }); await z(100); o.quiet = !V.SPK.on && !V.VOICE.on && !V.range(); return o; });
+  check('DU4 on the EVO Max 4N: mounted on the pad, 195 g, light', !l.bare && l.kg0 === 0 && l.offered && l.job && l.key === 'du4' && Math.abs(l.kg - 0.195) < 1e-6 && l.light, JSON.stringify(l));
+  check('DU4 loudspeaker: panel, siren and phone', /DU4/.test(l.title || '') && l.panel && l.say && l.r > 100 && l.r0 === 0 && l.siren && l.phone && l.quiet, JSON.stringify(l));
+  noErrors('voice DU4', errors); await ctx.close();
 }
 async function suiteVoiceLp12(b) {
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm30'); await p.evaluate(() => { window.__state.spotM = { m30: 'lp12' }; });   // every flight starts with no kit mounted (NOPAYLOAD1)
