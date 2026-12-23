@@ -5803,8 +5803,15 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="grid grid-cols-2 gap-2"><label class="au-l">מייל<input id="ng-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label><label class="au-l">טלפון (רשות)<input id="ng-phone" class="fld w-full" dir="ltr" inputmode="tel"></label></div>
         <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה (8+ תווים, אות וספרה)<input id="ng-pw1" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="ng-pw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
       </div>
+      <div id="ng-rst" class="space-y-2 hidden">
+        <div class="text-[11px] text-slate-400">שכחת סיסמה? בקש מהמדריך קוד איפוס (בתפריט המנהל ליד שמך), והזן אותו כאן עם סיסמה חדשה. הקוד תקף 24 שעות.</div>
+        <label class="au-l">מספר אישי או מייל<input id="ng-rid" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">קוד איפוס מהמדריך<input id="ng-rcode" class="fld w-full" dir="ltr" autocapitalize="characters" spellcheck="false" maxlength="12" style="letter-spacing:3px;text-transform:uppercase"></label>
+        <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה חדשה (8+ תווים, אות וספרה)<input id="ng-rpw1" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="ng-rpw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
+      </div>
       <div id="ng-msg" class="text-xs min-h-4 text-rose-400"></div>
       <button id="ng-ok" class="adm-btn go w-full text-center" style="padding:10px">כניסה</button>
+      <button id="ng-forgot" class="w-full text-center text-[12px] text-sky-300 underline" style="background:none;border:0;padding:2px">שכחתי סיסמה / יש לי קוד איפוס</button>
       <details class="text-[11px] text-slate-500"><summary class="cursor-pointer">הגדרות חיבור</summary>
         <div class="flex gap-2 mt-2"><input id="ng-url" class="fld flex-1" dir="ltr" placeholder="https://police-uav-sim.lovable.app"><button id="ng-url-save" class="adm-btn">שמור</button></div>
         <div id="ng-url-st" class="mt-1"></div>
@@ -22831,6 +22838,31 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (drone && state.inHub) setTimeout(makeDroneThumbs, 50);
       showToast('המראה עודכן'); logEvent(`מנהל: ${document.querySelector(`label:has(#${id})`)?.firstChild?.textContent?.trim() || key} → ${e.target.selectedOptions[0].textContent}`);
     }));
+    window.pwResetDialog = function (lid, after) {
+      const u = pUsers().find(x => x.id === lid); if (!u) return;
+      const net = !!(u.net && u.sid), ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99;background:#020617d9;display:flex;align-items:center;justify-content:center;padding:16px'; ov.dir = 'rtl';
+      const close = () => { ov.remove(); if (after) after(); };
+      const show = html => { ov.querySelector('[data-pwres]').innerHTML = html; };
+      ov.innerHTML = `<div class="dji-card rounded-2xl w-full max-w-md p-5 space-y-3"><div class="font-extrabold">🔑 איפוס סיסמה — ${esc(u.name)}</div>
+        <div data-pwres class="text-xs text-slate-300 min-h-4"></div>
+        ${net ? `<button class="adm-btn go w-full" data-pw="code">צור קוד איפוס (המשתמש קובע סיסמה בעצמו)</button>
+        <div class="text-[11px] text-slate-500">המשתמש בוחר "שכחתי סיסמה" במסך הכניסה ומזין את הקוד. תקף 24 שעות, ופג כשהסיסמה משתנה.</div>
+        <div class="flex gap-2"><input class="fld flex-1" dir="ltr" data-pwin placeholder="סיסמה זמנית (ריק = אקראית)" autocomplete="off"><button class="adm-btn" data-pw="set">קבע סיסמה</button></div>`
+        : `<div class="flex gap-2"><input class="fld flex-1" dir="ltr" data-pwin placeholder="סיסמה חדשה (6 תווים לפחות)" autocomplete="off"><button class="adm-btn go" data-pw="local">קבע סיסמה</button></div>
+        <div class="text-[11px] text-slate-500">חשבון מקומי (נשמר במחשב זה בלבד).</div>`}
+        <button class="adm-btn w-full" data-pw="x">סגור</button></div>`;
+      ov.onclick = async e => {
+        const b = e.target.closest('[data-pw]'); if (e.target === ov) return close(); if (!b) return; const k = b.dataset.pw, pw = (ov.querySelector('[data-pwin]') || {}).value || '';
+        if (k === 'x') return close();
+        try {
+          if (k === 'code') { const j = await NET.api(`/api/admin/users/${u.sid}/reset-code`, {}); show(`קוד האיפוס:<div dir="ltr" style="font:800 26px monospace;letter-spacing:5px;color:#38bdf8;margin:6px 0;user-select:all">${esc(j.code)}</div>מסור למשתמש (תקף 24 שעות). הוא ייכנס ל"שכחתי סיסמה" עם המספר האישי והקוד.`); }
+          else if (k === 'set') { const j = await NET.api(`/api/admin/users/${u.sid}/set-password`, pw ? { password: pw } : {}); show(j.password ? `סיסמה זמנית:<div dir="ltr" style="font:800 22px monospace;color:#38bdf8;margin:6px 0;user-select:all">${esc(j.password)}</div>מסור למשתמש. כל ההתחברויות הקיימות שלו נותקו.` : 'הסיסמה עודכנה, והחיבורים הקיימים של המשתמש נותקו.'); }
+          else if (k === 'local') { if (pw.length < 6) return show('<span class="text-rose-400">הסיסמה צריכה לכלול 6 תווים לפחות</span>'); const all = pUsers(), x = all.find(y => y.id === lid); x.salt = newId('s'); x.ph = await hashPw(pw, x.salt); LS.set('dji_sim_users', all); show('הסיסמה עודכנה ✓'); }
+        } catch (err) { show(`<span class="text-rose-400">${esc(err.message)}</span>`); }
+      };
+      document.body.appendChild(ov);
+    };
     function refreshPilotsAdmin() { setTimeout(() => { try { accAdm(); } catch (e) {} }, 0);
       syncAppearanceAdmin();
       if (typeof NET !== 'undefined' && NET.isAdmin() && !refreshPilotsAdmin._s) { refreshPilotsAdmin._s = true; NET.syncUsers().then(ch => { refreshPilotsAdmin._s = false; if (ch) refreshPilotsAdmin(); }); }
@@ -22842,7 +22874,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ul = us.filter(u => !q || [u.name, u.unit, u.num, u.email].some(x => String(x).toLowerCase().includes(q)));
       document.getElementById('pl-list').innerHTML = ul.length ? ul.map(u => { const n = rs.filter(r => r.u === u.id), cr = cs.filter(c => c.members.includes(u.id)).map(c => c.name).join(', ');
         return `<div class="pl-row"><div class="min-w-0"><b>${esc(u.name)}</b> <span class="text-xs text-slate-400">${esc(u.unit)} · <span dir="ltr">${esc(u.num)}</span>${cr ? ' · ' + esc(cr) : ''}</span><div class="text-[11px] text-slate-500">${n.filter(r => r.m === 'flight').length} טיסות · ${n.filter(r => r.m !== 'flight').length} משימות${curUser && curUser.id === u.id ? ' · <span class="text-emerald-400">מחובר עכשיו</span>' : ''}</div></div>
-        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
+        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${!u.net || (NET.isAdmin() && !(curUser && curUser.id === u.id)) ? `<button class="adm-btn" style="padding:3px 8px" data-plpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
       const em = document.getElementById('as-emg'); if (!em.options.length) em.innerHTML = EMG.map(([id, n, ic]) => `<option value="${id}">${ic} ${n}</option>`).join('');
       const sc = document.getElementById('as-scope').value, tg = document.getElementById('as-target'), keep = tg.value;
       tg.innerHTML = (sc === 'user' ? us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`) : cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`)).join('') || `<option value="">${sc === 'user' ? 'אין מטיסים' : 'אין קורסים'}</option>`;
@@ -22855,6 +22887,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       root.querySelectorAll('[data-crdel]').forEach(b => b.onclick = () => armDel('c' + b.dataset.crdel, b, () => { LS.set('dji_sim_courses', pCourses().filter(c => c.id !== b.dataset.crdel)); LS.set('dji_sim_assign', pAssigns().filter(a => !(a.scope === 'course' && a.target === b.dataset.crdel))); refreshPilotsAdmin(); }));
       root.querySelectorAll('[data-crrm]').forEach(b => b.onclick = () => { const [cid, uid] = b.dataset.crrm.split('|'), all = pCourses(), c = all.find(x => x.id === cid); if (c) { c.members = c.members.filter(m => m !== uid); LS.set('dji_sim_courses', all); } refreshPilotsAdmin(); });
       root.querySelectorAll('[data-crsel]').forEach(s => s.onchange = () => { if (!s.value) return; const all = pCourses(), c = all.find(x => x.id === s.dataset.crsel); if (c && !c.members.includes(s.value)) { c.members.push(s.value); LS.set('dji_sim_courses', all); showToast(`${uName(s.value)} נוסף לקורס ${c.name}`); } refreshPilotsAdmin(); });
+      root.querySelectorAll('[data-plpw]').forEach(b => b.onclick = () => window.pwResetDialog(b.dataset.plpw));
       root.querySelectorAll('[data-plok]').forEach(b => b.onclick = () => NET.adminAct(b.dataset.plok, 'approve').then(refreshPilotsAdmin));
       root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => armDel('u' + b.dataset.pldel, b, () => {
         const id = b.dataset.pldel; const nu = pUsers().find(x => x.id === id);
@@ -22905,12 +22938,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       function tab(m) {
         mode = m; $('ng-tab-in').classList.toggle('on', m === 'in'); $('ng-tab-reg').classList.toggle('on', m === 'reg');
-        $('ng-in').classList.toggle('hidden', m !== 'in'); $('ng-reg').classList.toggle('hidden', m !== 'reg'); $('ng-ok').textContent = m === 'in' ? 'כניסה' : 'שליחת בקשת הרשמה'; msg('');
+        $('ng-in').classList.toggle('hidden', m !== 'in'); $('ng-reg').classList.toggle('hidden', m !== 'reg'); $('ng-rst').classList.toggle('hidden', m !== 'rst'); $('ng-forgot').classList.toggle('hidden', m === 'rst');
+        $('ng-ok').textContent = m === 'in' ? 'כניסה' : m === 'rst' ? 'קביעת סיסמה חדשה' : 'שליחת בקשת הרשמה'; msg('');
       }
       async function submit() {
         const v = id => $(id).value.trim(), btn = $('ng-ok'); btn.disabled = true;
         try {
-          if (mode === 'in') {
+          if (mode === 'rst') {
+            if ($('ng-rpw1').value !== $('ng-rpw2').value) throw new Error('אימות הסיסמה אינו תואם');
+            await api('/api/reset-password', { id: v('ng-rid'), code: v('ng-rcode').toUpperCase(), password: $('ng-rpw1').value });
+            $('ng-id').value = v('ng-rid'); ['ng-rpw1', 'ng-rpw2', 'ng-rcode'].forEach(i => { $(i).value = ''; }); tab('in'); msg('הסיסמה עודכנה — היכנס עם הסיסמה החדשה.', true); $('ng-pw').focus();
+          } else if (mode === 'in') {
             const j = await api('/api/login', { id: v('ng-id'), password: $('ng-pw').value });
             setTok(j.token, $('ng-rem').checked); LS.set('dji_net_lastid', $('ng-rem').checked ? v('ng-id') : ''); $('ng-pw').value = ''; unlock(j.user); if (!$('ng-rem').checked) { LS.set('dji_sim_cur', null); try { sessionStorage.setItem('dji_sim_cur', 'n' + j.user.id); } catch (e) {} }
           } else {
@@ -22959,7 +22997,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const takeTrack = () => { const t = track; track = []; trackT = 0; return t.length > 1 ? t : null; };
       function init() {
         if (!enabled) return;
-        $('ng-tab-in').onclick = () => tab('in'); $('ng-tab-reg').onclick = () => tab('reg'); $('ng-ok').onclick = submit;
+        $('ng-forgot').onclick = () => { tab('rst'); $('ng-rid').value = $('ng-id').value; setTimeout(() => $($('ng-rid').value ? 'ng-rcode' : 'ng-rid').focus(), 30); }; $('ng-tab-in').onclick = () => tab('in'); $('ng-tab-reg').onclick = () => tab('reg'); $('ng-ok').onclick = submit;
         ['ng-pw', 'ng-pw2'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
         $('ng-url').value = base;
         $('ng-url-save').onclick = async () => {
@@ -27250,7 +27288,7 @@ var qrcode = function() {
             <td>${s.avg == null ? '<span class="ih-dim">—</span>' : `<span class="ih-badge ${s.avg >= 80 ? 'g' : s.avg >= 60 ? 'y' : 'r'}">${s.avg}</span>`}</td><td class="ih-mut">${s.last ? 'לפני ' + ago(s.last) : '—'}</td><td>${stBadge(u)}</td>
             <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>
               <select class="ih-in" style="padding:5px 8px;font-size:12px" data-ihadd="${u.id}"><option value="">+ לקורס</option>${cs.filter(c => !c.members.includes(u.id) && !c.closed).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
-              <button class="ih-btn sm bad" data-ihdel="${u.id}" title="מחיקת מטיס">🗑</button></div></td></tr>`).join('')}</table>` : `<div class="ih-empty">${us.length ? 'אין מטיסים שמתאימים לחיפוש' : 'עוד אין מטיסים רשומים. מטיסים נרשמים מהמסך הראשי (התחברות / הרשמה) או בשרת המדור.'}</div>`}`;
+              ${!u.net || (isNetAdm() && !(curUser && curUser.id === u.id)) ? `<button class="ih-btn sm" data-ihpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}<button class="ih-btn sm bad" data-ihdel="${u.id}" title="מחיקת מטיס">🗑</button></div></td></tr>`).join('')}</table>` : `<div class="ih-empty">${us.length ? 'אין מטיסים שמתאימים לחיפוש' : 'עוד אין מטיסים רשומים. מטיסים נרשמים מהמסך הראשי (התחברות / הרשמה) או בשרת המדור.'}</div>`}`;
       }
       function courseForm(c) {
         const req = new Set((c && c.req) || []);
@@ -27347,6 +27385,7 @@ var qrcode = function() {
         const fs = $i('ih-fs'); if (fs) fs.onchange = () => { fStat = fs.value; render(); };
         const rc = $i('ih-rc'); if (rc) rc.onchange = () => { rCourse = rc.value; render(); };
         b.querySelectorAll('[data-ihopen]').forEach(x => x.onclick = () => openPilot(x.dataset.ihopen, true));
+        b.querySelectorAll('[data-ihpw]').forEach(x => x.onclick = () => window.pwResetDialog(x.dataset.ihpw));
         b.querySelectorAll('[data-ihok]').forEach(x => x.onclick = () => NET.adminAct(x.dataset.ihok, 'approve').then(() => pullNet(true)).then(render));
         b.querySelectorAll('[data-ihadd]').forEach(s => s.onchange = () => { if (!s.value) return; const cs = pCourses(), c = cs.find(x => x.id === s.value); if (c && !c.members.includes(s.dataset.ihadd)) { c.members.push(s.dataset.ihadd); saveCourses(cs); showToast(`נוסף לקורס ${c.name}`); } render(); });
         b.querySelectorAll('[data-ihdel]').forEach(x => x.onclick = () => confirmDo('u' + x.dataset.ihdel, x, () => {
