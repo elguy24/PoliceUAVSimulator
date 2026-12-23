@@ -1,15 +1,15 @@
 {
- "version": "1.9.310",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.310.html",
- "sha256": "6ead40456f30c8718509c9014ec880fe6eca2098618bbf684a7285426756f014",
- "size": 118356619,
- "notes": "מים: חוף חולי עם קו מים טבעי, קצף עדין שנשטף על החוף, אדוות בגודל אמיתי שנסחפות לאט עם הרוח, והשתקפות של השמיים והגדות",
+ "version": "1.9.311",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.311.html",
+ "sha256": "3e3dee6e4469faa830b3acc7faede4cdc5632d1728003a9461d6b35d0157c528",
+ "size": 118357247,
+ "notes": "גגות: הבית הקטן על הגג הוא עכשיו חדר מדרגות אמיתי (קופסת טיח חלקה עם דלת פלדה, צוהר ופלטת גג) במקום בניין זעיר עם חלונות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3e787bae1d9d819149b60d109d1add89b36e6600dc9049d526e5e497088587a2",
+    "sha256": "bd6ba8a801e4458dc637e4eca9a03f5a351fa1a4713d80b53b85ff985aba6e52",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.48a2f52353.js",
-    "sha256": "48a2f52353d8890ab4d9d64339cdee3cb994379f1a9fb522178134eb955add2a",
-    "size": 3386115
+    "p": "f/app.a1b7cfcc0b.js",
+    "sha256": "a1b7cfcc0b08fff4ba07ca3a4206635ccdb8f002eabe29667e4342c610a96df2",
+    "size": 3386743
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
