@@ -1,15 +1,15 @@
 {
- "version": "1.9.302",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.302.html",
- "sha256": "1c12871ea3d050dbbb469387ba691b594eef49a6bb9c5a204ed911785d4c508e",
- "size": 117261735,
- "notes": "דיה (Dragonfish Pro): בהבהוב אורות הניווט כל נורה בצבע שלה בלבד: שמאל אדום, ימין ירוק, זנב לבן",
+ "version": "1.9.305",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.305.html",
+ "sha256": "0d38cc071c4288097cb83ab2c81dc6c7db234f66676b94546230c85d3bab13d7",
+ "size": 117263521,
+ "notes": "מטריס 300: מצלמת FLIR TZ20 נפתחת ישר על העדשה הצרה והחדה (×5), ומעבר בין IR ל-TZ20 שומר על אותו שדה ראייה, כך שרואים פי 4 פיקסלים על המטרה לעומת H20T",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c98037d72dfa2a0758b0d44c77185ee7f9817a526725ed91f04daa18253a07be",
+    "sha256": "2190d7f9bbafe887dac997667034e55a425a65a6b0c07337bf1ac7f34e00fc33",
     "size": 266217
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c854011d76.js",
-    "sha256": "c854011d76c5e35af7d44bbd8064fc471bd21a13bed74e40c5da5ad931c3ff77",
-    "size": 3335042
+    "p": "f/app.513c6405a9.js",
+    "sha256": "513c6405a9dcba87d9ef247ed9aa359d61b72b1e1737c7c921d5d577399a2676",
+    "size": 3336828
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

@@ -7295,7 +7295,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     // when the photo textures arrive (tex/), redraw the facades on them: Jerusalem stone and plaster (Poly Haven, CC0)
     [[['jstone.jpg'], ['stone']], [['plaster_w.jpg', 'plaster.jpg'], ['white', 'cream', 'grey', 'peach']]].forEach(([fs, kinds]) => { const ld = (i) => { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; kinds.forEach(k => { try { const n = facade(k, im); ['map', 'emis', 'bump'].forEach(q => { if (FTX[k][q] && n[q]) { FTX[k][q].image = n[q].image; FTX[k][q].needsUpdate = true; } }); } catch (er) {} }); }; im.onerror = () => { if (i + 1 < fs.length) ld(i + 1); }; im.src = texURL(fs[i]); }; ld(0); });   // plaster: Poly Haven white_plaster_02 (CC0)
     const nightMats = [];
-    const WTIME = { value: 0 }, WAMP = { value: 0.05 };
+    const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, o1x: 0, o1z: 0, o2x: 0, o2z: 0, a: 0.03 };
     const FM = {
       stone: new THREE.MeshStandardMaterial({ map: FTX.stone.map, emissiveMap: FTX.stone.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.86, bumpMap: FTX.stone.bump, bumpScale: 1.6 }),
       white: new THREE.MeshStandardMaterial({ map: FTX.white.map, emissiveMap: FTX.white.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.72, bumpMap: FTX.white.bump, bumpScale: 0.45 }),
@@ -7327,7 +7327,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM;
       sh.uniforms.uSkT = skyU.uTop; sh.uniforms.uSkH = skyU.uHor; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight; sh.uniforms.uSkK = skyU.uCloud;
       // aDep = water depth (m) at each vertex: turquoise, see-through shallows over the bed, darker deep water, a broken foam line at the shore
-      sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float wv = sin(position.x * 0.35 + uWT * 1.3) * cos(position.z * 0.29 + uWT * 1.1) + 0.5 * sin(position.x * 0.9 - position.z * 0.7 + uWT * 2.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float wv = sin(dot(position.xz, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * sin(dot(position.xz, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * sin(dot(position.xz, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1);   // travelling swell in three directions (no standing, pulsing pattern) transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float wd = smoothstep(0.0, 4.0, vDep);
@@ -7354,7 +7354,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.9, 0.9) * uFL, foam * 0.8);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
-    FM.water.customProgramCacheKey = () => 'water-v3';
+    FM.water.customProgramCacheKey = () => 'water-v4';
     function waterDepth(g, ox, oz, level) {   // per-vertex depth attribute for FM.water meshes
       const P = g.attributes.position, d = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) d[i] = level - rawHeight(P.getX(i) + ox, P.getZ(i) + oz);
@@ -10104,9 +10104,12 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function updateVisuals(dt) {
       const ws = Math.hypot(envWind.x, envWind.z);
       VT.t += dt; skyU.uTime.value += dt * (0.4 + ws * 0.18); grassU.value += dt * (0.6 + ws * 0.22); TREEW.value = Math.min(0.9, 0.12 + ws * 0.045);
-      TX.waterN.offset.set(VT.t * (0.008 + envWind.x * 0.002), VT.t * (0.005 + envWind.z * 0.002));
-      TX.waterN2.offset.set(-VT.t * (0.006 + envWind.z * 0.0015), VT.t * (0.007 + envWind.x * 0.0015));
-      WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1); WAMP.value = 0.04 + 0.012 * Math.min(14, Math.hypot(envWind.x, envWind.z));
+      // the ripple textures drift by an integrated offset (a gust only changes the speed, never makes the water jump); amplitude eases towards its target
+      { const w = WSM; w.x += (envWind.x - w.x) * Math.min(1, dt * 0.35); w.z += (envWind.z - w.z) * Math.min(1, dt * 0.35);
+        w.o1x += dt * (0.004 + w.x * 0.0008); w.o1z += dt * (0.0025 + w.z * 0.0008); w.o2x -= dt * (0.003 + w.z * 0.0006); w.o2z += dt * (0.0035 + w.x * 0.0006);
+        TX.waterN.offset.set(w.o1x % 1, w.o1z % 1); TX.waterN2.offset.set(w.o2x % 1, w.o2z % 1);
+        w.a += ((0.018 + 0.004 * Math.min(14, Math.hypot(w.x, w.z))) - w.a) * Math.min(1, dt * 0.3); WAMP.value = w.a; }
+      WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1);
       { const k = Math.min(1.1, 0.4 + 0.05 * Math.hypot(envWind.x, envWind.z)); FM.water.normalScale.set(k, k); FM.water.clearcoatNormalScale.set(k * 0.7, k * 0.7); }
       skyDome.position.copy(state.view === 'gimbal' ? gimbalCam.position : camera.position);
       if (state.inHub) _focus.set(0, 0, -10);
@@ -10381,7 +10384,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
     function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3' && !(sp.irNoTemp && state.lens === 'thermal')); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
-      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, tsp.irDig ? tsp.irDig[state.irZoomIdx] || 1 : curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
+      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(tsp.id === 'm300' ? 80 : 96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, tsp.irDig ? tsp.irDig[state.irZoomIdx] || 1 : curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
       if (thRT.width !== tw || thRT.height !== rh) thRT.setSize(tw, rh);
       thQuadMat.uniforms.uRes.value.set(tw, rh);
@@ -13305,7 +13308,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (on) Object.assign(s, { irDfov: TZ20.irDfov, irZoom: TZ20.irZoom, irLbl: TZ20.irLbl, irDig: TZ20.irDig, irNoTemp: true, irPalettes: TZ20.irPalettes });
       else { Object.assign(s, TZ20.irBase); delete s.irLbl; delete s.irDig; delete s.irNoTemp; }
       if (!s.irPalettes.includes(TH.pal)) TH.pal = 'whitehot';
-      state.irZoomIdx = 0; TH.readT = 0; TH.tLo = null;
+      state.irZoomIdx = on ? 2 : 0; TH.readT = 0; TH.tLo = null;   // the TZ20 opens on its sharp 18° lens (5x), not on the 95° overview
     }
     function zoomLbl() { const s = DRONE_SPECS[state.droneId], z = curZoom(); return state.lens === 'thermal' && s.irLbl ? s.irLbl[Math.min(state.irZoomIdx, s.irLbl.length - 1)] : z; }
     function spotKg(id) { const d = spotDef(id || state.droneId); return d && !(state.spotJob && (id || state.droneId) === state.droneId) ? d.kg : 0; }
@@ -18466,7 +18469,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function lensName() { return state.lens === 'thermal' ? (tzUse() ? 'TZ20' : 'IR') : state.lens === 'zoom' ? (DRONE_SPECS[state.droneId].autel ? 'NV' : 'ZOOM') : 'WIDE'; }
     function setLens(l) {
-      if (l === 'tz20' || l === 'thermal') { state.irCam = l === 'tz20' && tzOn() ? 'tz20' : 'h20t'; if (l === 'tz20') l = 'thermal'; tzSync(); }
+      if (l === 'tz20' || l === 'thermal') {
+        const was = tzUse(), ir = state.lens === 'thermal', f0 = m5Tan(lensFov()); state.irCam = l === 'tz20' && tzOn() ? 'tz20' : 'h20t'; if (l === 'tz20') l = 'thermal'; tzSync();
+        if (ir && was !== tzUse()) { const s = DRONE_SPECS.m300, i = s.irZoom.findIndex(z => m5Tan(irV(s.irDfov)) / z <= f0 * 1.15); state.irZoomIdx = i < 0 ? s.irZoom.length - 1 : i; }   // H20T <-> TZ20: keep the same field of view, so the two pictures compare one to one
+      }
       const spec = DRONE_SPECS[state.droneId];
       if (l === 'thermal' && !spec.hasThermal) return; if (l === 'zoom' && !spec.hasZoom) return;
       if (M5F.link && m5On() && l !== state.lens && l !== 'wide' && state.lens !== 'wide') m5Match(l, lensFov());   // Link Zoom
@@ -20519,6 +20525,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const lib = scnLib().filter(s => (s.published || /^((fc)?mtn|fcfire)_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
       sel.innerHTML = lib.length ? lib.map(s => `<option value="${s.id}"${s.id === state.scnId ? ' selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">אין תרחישים מפורסמים — המדריך יוצר אותם בדשבורד המנהל</option>';
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
+      /* SCNAUTO1: ready-made missions (buttons, fixed map + drone) apply by themselves: no scenario dropdown, the matching drone card is marked */
+      { const fixed = !!sc && /^((fc)?mtn|fcfire)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
+        if (fixed && sc.drone && DRONE_SPECS[sc.drone]) { state.droneId = sc.drone; try { LS.set('ui_last_drone', sc.drone); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + sc.drone + '"]'))); } }
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
     }
 
@@ -23211,7 +23220,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const spec = DRONE_SPECS[id];
       if (!spec.modes.includes(state.flightMode)) state.flightMode = 'N';
       if ((state.lens === 'thermal' && !spec.hasThermal) || (state.lens === 'zoom' && !spec.hasZoom)) state.lens = 'wide';
-      state.zoomIdx = Math.min(state.zoomIdx, spec.zoomLevels.length - 1); state.irZoomIdx = 0;
+      state.zoomIdx = Math.min(state.zoomIdx, spec.zoomLevels.length - 1); state.irZoomIdx = tzUse() ? 2 : 0;
       if (!spec.hasLRF) state.lrfOn = false;
       document.getElementById('adm-drone').value = id;
       buildDroneMesh(); buildLensTabs();
