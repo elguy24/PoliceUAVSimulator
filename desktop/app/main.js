@@ -10,6 +10,27 @@ const LOG = path.join(app.getPath('userData'), 'log.txt');
 const log = (...a) => { try { fs.mkdirSync(path.dirname(LOG), { recursive: true }); fs.appendFileSync(LOG, new Date().toISOString() + ' ' + a.join(' ') + '\n'); } catch (e) {} };
 process.on('uncaughtException', e => { log('uncaught', e && e.stack || e); try { require('electron').dialog.showErrorBox('Police UAV Simulator', 'שגיאה בהפעלה:\n' + (e && e.message) + '\n\nפרטים נשמרו ב-' + LOG); } catch (e2) {} });
 log('start', app.getVersion(), process.versions.electron, process.platform, process.arch);
+// ---------- install lock: the app runs only on the computer where the installer set it up ----------
+// The installer runs "Police UAV Simulator.exe --uavsim-activate=<key>" once after copying the files. That writes license.dat next to the
+// exe: an HMAC of this computer's Windows MachineGuid. Copying the installed folder to another computer brings a license that does not
+// match that computer's MachineGuid, so the app refuses to start there; only the installer can create a valid one.
+// Only enforced in the packed Windows build (running main.js from the repo, as the tests do, is never blocked). Offline, so it stops
+// copying, not someone who reverse-engineers the app; a server-side check would be needed for that.
+const crypto = require('crypto');
+const LIC_SECRET = ['uav', 'sim', 'lock', 'v1', 'e7c4'].join('-'), LIC_FILE = path.join(path.dirname(process.execPath), 'license.dat');
+const licHmac = (what, id) => crypto.createHmac('sha256', LIC_SECRET).update(what + '|' + id).digest('hex');
+const ACT_KEY = licHmac('activate', 'installer');
+function machineId() {
+  try { const o = require('child_process').execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { timeout: 5000, windowsHide: true }).toString(); const m = o.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]{16,})/); if (m) return m[1].toLowerCase(); } catch (e) {}
+  return '';
+}
+const actArg = (process.argv.find(a => a.startsWith('--uavsim-activate=')) || '').split('=')[1] || '';
+if (actArg) {   // run by the installer
+  let code = 1;
+  try { const id = machineId(); if (actArg === ACT_KEY && id) { fs.writeFileSync(LIC_FILE, licHmac('license', id)); code = 0; } } catch (e) {}
+  app.exit(code);
+}
+const licenseOk = () => { if (process.platform !== 'win32' || !app.isPackaged) return true; try { const id = machineId(); return !!id && fs.readFileSync(LIC_FILE, 'utf8').trim() === licHmac('license', id); } catch (e) { return false; } };
 const CFG = path.join(app.getPath('userData'), 'config.json');
 const cfg = (() => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch (e) { return {}; } })();
 const saveCfg = () => { try { fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2)); } catch (e) {} };
@@ -159,6 +180,7 @@ async function checkUpdate0(manual) {
   } catch (e) { log('update: failed', e && e.message); return { state: /checksum|manifest/.test(e && e.message) ? 'error' : 'offline', msg: e && e.message }; }
 }
 app.whenReady().then(() => {
+  if (!licenseOk()) { log('license: missing or for another computer - exiting'); require('electron').dialog.showErrorBox('סימולטור מדור כטב"מ', 'ההתקנה הזו אינה מורשית במחשב הזה.\nיש להתקין את הסימולטור במחשב בעזרת קובץ ההתקנה (Setup).\n\nThis copy was not installed on this computer. Please run the installer.'); app.exit(1); return; }
   const root = path.join(__dirname, 'www');
   protocol.handle('app', req => { let p = decodeURIComponent(new URL(req.url).pathname);
     if (updActive()) {

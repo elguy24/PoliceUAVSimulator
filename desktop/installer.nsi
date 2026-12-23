@@ -9,6 +9,9 @@ Unicode true
 !ifndef SRC
   !error "pass /DSRC=<folder with the packed app>"
 !endif
+!ifndef ACTKEY
+  !error "pass /DACTKEY=<activation key>"
+!endif
 !ifndef OUT
   !define OUT "PoliceUAVSimulator-Setup.exe"
 !endif
@@ -58,6 +61,12 @@ Section "Install"
   ; the simulator inside the app (resources\app.asar) is replaced as a whole; nothing else of the old version is needed
   Delete "$INSTDIR\resources\app.asar"
   File /r "${SRC}/*.*"
+  ; bind this install to this computer (see the install lock in main.js); a copied folder has no valid license.dat
+  Delete "$INSTDIR\license.dat"
+  nsExec::Exec '"$INSTDIR\${EXE}" --uavsim-activate=${ACTKEY}'
+  Pop $0
+  IfFileExists "$INSTDIR\license.dat" +2 0
+    MessageBox MB_OK|MB_ICONSTOP "לא ניתן היה לרשום את ההתקנה במחשב הזה, והסימולטור לא יופעל. נסה להריץ את ההתקנה שוב."
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\PoliceUAVSimulator" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${NAME_HE} (Police UAV Simulator)"
