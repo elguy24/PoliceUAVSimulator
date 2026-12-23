@@ -1,15 +1,15 @@
 {
- "version": "1.9.299",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.299.html",
- "sha256": "f6966b7d0bfa87dc05945ed9d6e46bdb46113c8ac12a8d02e0a20681a49f63e7",
- "size": 117256178,
- "notes": "רחפן חדש: Autel Dragonfish Pro (\"דיה\"): המראה אנכית ומעבר לטיסת כנף, מסך טיסה לפי אפליקציית Voyager המקורית, מצלמה כסופה לאורך (זום, תרמית, מד-טווח ורחבה), אורות ניווט, וזמן טיסה לפי המשקל",
+ "version": "1.9.300",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.300.html",
+ "sha256": "6f4a5696d88dc8b6fbbef37a82c598217eeb50d349ff29d4a419a248c55f8392",
+ "size": 117256471,
+ "notes": "התפריט הראשי: הרחפנים מסודרים לפי גודל, מהקטן (Avata 2) ועד הגדול (FlyCart 100)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "432a5e11fb9948ffd3194134d6a42c277538d83ee9f9eaf6d7f3349e2a698488",
+    "sha256": "e7dc7c2c65f7007978846a65d09f96c3e6bc2971a7da37cba70a9febb1359e3e",
     "size": 265854
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.931faf1fef.js",
-    "sha256": "931faf1fef3d30e89a10390656729375725cdc5f7def616b928dd4fd34d84380",
-    "size": 3329968
+    "p": "f/app.afc3d8038d.js",
+    "sha256": "afc3d8038d3050d5fb39940a1103d2c79974d9e4c08e7582bdd17a783675d47c",
+    "size": 3330261
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
