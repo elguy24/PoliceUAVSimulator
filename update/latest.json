@@ -1,16 +1,16 @@
 {
- "version": "1.9.321",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.321.html",
- "sha256": "443737534e635d5d5ef1ec3daeadf0eb3ab158ba26acfcc366f22f0fd0436745",
- "size": 119179932,
- "notes": "העיר העתיקה בירושלים מפורטת: כל המבנים, החומה והשערים, הסמטאות והמדרגות, כיפות ומינרטים, לפי נתוני OpenStreetMap (OLDCITY1)",
+ "version": "1.9.322",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.322.html",
+ "sha256": "1910517a8ad3a23c2852af53a5a43dd1cb4b8166302517d9421713de4546a58a",
+ "size": 119190150,
+ "notes": "תפריט המצב האזרחי (drone master) בעיצוב בהיר: אותו סגנון, בצבעי כחול ולבן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "991e262592ae50dbbedbb72fec3b27673198557abd92cce458576d47e3c0e3cb",
-    "size": 322188
+    "sha256": "6de37659ca2edc6845cf3bd40fea83c9b15c3bf1fc3a502864dca63871ac3f0d",
+    "size": 332406
    },
    {
     "p": "f/animals.68338b64b4.js",

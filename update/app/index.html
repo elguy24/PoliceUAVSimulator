@@ -1761,6 +1761,126 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #admin .adm-body .max-h-80,#admin .adm-body .max-h-96,#admin .adm-body .max-h-56,#admin #adm-events,#admin #adm-log,#admin #adm-screen,#admin #scn-res{background:#0b1220!important;border:1px solid #2a3a5c;border-radius:0!important;padding:8px}
 #admin .adm-body .adm-note{color:#7f93b5;font-size:11.5px;margin-top:8px}
 </style>
+<style id="civil-light">
+/* CIVIL LIGHT THEME (Guy 2026-12-23): same game-style menus, but bright blue and white instead of dark navy and orange. Only when html.civil. */
+html.civil #hub-overlay{--o:#1e78e6;--y:#0d5bd1;--c:#0ea5e9;--r:#e5484d;--ink:#0b2a52;--pn:#ffffff;--pn2:#eaf3ff;--ln:#b9d3f5;color:#0b2a52}
+html.civil #hub-overlay:not(.hidden){background:#dcebfb}
+html.civil #ax{color:#0b2a52}
+html.civil #ax .ax-bg{background:
+ linear-gradient(115deg,transparent 0 38%,rgba(30,120,230,.16) 38% 52%,transparent 52%),
+ linear-gradient(115deg,transparent 0 62%,rgba(14,165,233,.16) 62% 78%,transparent 78%),
+ repeating-linear-gradient(115deg,rgba(255,255,255,.35) 0 2px,transparent 2px 26px),
+ radial-gradient(ellipse at 50% 55%,#ffffff 0,#cfe4fb 60%,#a9cdf5 100%)}
+html.civil #ax .ax-bg:after{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(30,90,170,.22) 100%)}
+html.civil #ax .ax-top{background:linear-gradient(#ffffffd0,transparent)}
+html.civil #ax .hub-tool{background:#ffffffd9!important;border:1px solid #9cc2f0!important;color:#0b2a52}
+html.civil #ax #hub-user{background:#fff!important;color:#0b2a52!important;border-color:#9cc2f0!important}
+html.civil #ax .hub-tool:hover{background:var(--o)!important;color:#fff!important}
+html.civil #ax .big{-webkit-text-stroke-color:rgba(30,120,230,.16)}
+html.civil #ax .big.b{-webkit-text-stroke-color:rgba(14,165,233,.22)}
+html.civil #ax .ax-name h1,html.civil #ax .h2{color:#0b2a52}
+html.civil #ax .ax-name p{color:var(--y)}
+html.civil #ax .mb{background:linear-gradient(90deg,#ffffff,#e3effd);color:#0b2a52;border-right-color:#8db8ee;box-shadow:0 2px 8px rgba(30,90,170,.14)}
+html.civil #ax .mb small{color:#4a6b95}
+html.civil #ax .mb:hover,html.civil #ax .mb.act{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-right-color:#0b2a52}
+html.civil #ax .mb:hover small,html.civil #ax .mb.act small{color:#e3f0ff}
+html.civil #ax .mb.ex{border-right-color:var(--r)}
+html.civil .mb .ic{color:#4a6b95}html.civil .mb:hover .ic,html.civil #ax .mb.act .ic{color:#fff}
+html.civil #ax .ax-vs>div{background:#ffffffee;box-shadow:0 2px 10px rgba(30,90,170,.15)}
+html.civil #ax .ax-vs>div:hover{background:#fff}
+html.civil #ax .ax-vs label{color:#4a6b95}
+html.civil #ax .ax-vs>div:nth-child(3){border-color:#0d5bd1}
+html.civil #ax .ax-go,html.civil #ax-d .okb,html.civil #ax-m .okm{background:linear-gradient(135deg,#1e78e6,#43a6ff);color:#fff;box-shadow:0 4px 14px rgba(30,120,230,.4)}
+html.civil .ax-back,html.civil #ax .back{background:#fff;border-right-color:#8db8ee;color:#0b2a52}
+html.civil .ax-back:hover,html.civil #ax .back:hover{background:var(--o);color:#fff}
+html.civil #ax-d .tag{color:#fff}
+html.civil #ax-d .desc{color:#27466f}
+html.civil #ax-d .chips span{background:#fff;color:#0b2a52;box-shadow:0 1px 4px rgba(30,90,170,.15)}
+html.civil #ax-d .cams{color:#4a6b95}
+html.civil #ax-d .tile,html.civil #ax-m .mt{background:linear-gradient(160deg,#ffffff,#e3effd);border-color:#b9d3f5;box-shadow:0 2px 8px rgba(30,90,170,.12)}
+html.civil #ax-d .tile.sel,html.civil #ax-m .mt.sel{background:linear-gradient(160deg,#d6e8ff,#bcd9ff);border-color:var(--y)}
+html.civil #ax-d .tile span{background:#0b2a52cc;color:#fff}
+html.civil #ax-m .mt i{color:#1e78e61f}
+html.civil #ax-m .mt p{color:#4a6b95}
+html.civil #ax-m .brief{background:#ffffffee;color:#0b2a52;box-shadow:0 2px 12px rgba(30,90,170,.16)}
+html.civil #ax-m .brief .bd{color:#27466f}
+html.civil #ax-m .ml{background:#eaf3ff;border-right-color:#8db8ee;color:#0b2a52}
+html.civil #ax-m .ml:hover{background:#d4e6fd}
+html.civil #ax-m .ml.sel{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-right-color:#0b2a52}
+html.civil #ax-m .bx .fld,html.civil #ax-m .bx select,html.civil #ax-m .bx input{color:#0b2a52;background:#fff;border-color:#b9d3f5}
+html.civil #ax-d .kit .hub-kit{background:#fff;color:#0b2a52}
+html.civil #ax-d .kit .fcvar .seg button{background:#fff;color:#0b2a52;border-color:#b9d3f5}
+html.civil #ax-d .kit .fcvar .seg button:hover{background:#d4e6fd;color:#0b2a52}
+html.civil #ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-color:#1e78e6}
+html.civil #ax-d .tile img{filter:drop-shadow(0 3px 5px rgba(20,60,120,.35))}
+html.civil #ax-s .srow{background:#fff;border-right-color:#8db8ee;color:#0b2a52;box-shadow:0 2px 8px rgba(30,90,170,.12)}
+html.civil #ax-s .srow:hover{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-color:#0b2a52}
+html.civil #ax-s .srow:hover b{color:#fff}
+html.civil #ax-s .srow b.on,html.civil #ax-s .srow b.on::before{color:#0f9d58}html.civil #ax-s .srow b.on::before{background:#0f9d58}
+html.civil #ax-s .srow b.new{color:#fff;background:linear-gradient(90deg,#1e78e6,#4aa3ff)}
+html.civil #ax-s .srow b.off{color:#6b86ab}
+html.civil #ax-s .pv{background:linear-gradient(#cfe4fb,#8fbdf0 70%)}
+html.civil #ax-s .pv i{color:#27466f}
+html.civil #hub-overlay .hub-panel{background:#fff;color:#0b2a52}
+html.civil #hub-overlay .map-btn{background:#eaf3ff;color:#0b2a52}
+html.civil #hub-overlay .map-btn.bg-sky-500{color:#fff!important}
+html.civil #hub-overlay .map-btn:hover:not([data-lock="1"]){background:#d4e6fd}
+html.civil #hub-overlay .hub-card{border-color:#b9d3f5;background:linear-gradient(160deg,#fff,#e3effd);color:#0b2a52}
+html.civil #hub-overlay .hub-card.sel{background:linear-gradient(160deg,#d6e8ff,#bcd9ff)}
+html.civil #hub-overlay .hub-img{background:linear-gradient(#dcebfb,#a9cdf5)}
+/* modals */
+html.civil [id^=modal-]{background:rgba(20,60,120,.45)!important}
+html.civil [id^=modal-]>div{border-top-color:#1e78e6!important;background:linear-gradient(160deg,#ffffff,#eaf3ff)!important;color:#0b2a52;box-shadow:0 12px 40px rgba(20,60,120,.3)!important}
+html.civil #modal-gfx>div{border-top-color:#1e78e6!important}
+html.civil [id^=modal-] h2,html.civil [id^=modal-] h3,html.civil #modal-gfx h3{color:#0b2a52!important}
+html.civil [id^=modal-] .adm-btn{background:#eaf3ff;border-color:#b9d3f5;color:#0b2a52}
+html.civil [id^=modal-] .adm-btn:hover{background:#1e78e6;color:#fff}
+html.civil .gfx-tab{background:#eaf3ff!important;color:#0b2a52}
+html.civil .gfx-tab.on{background:#1e78e6!important;color:#fff!important}
+html.civil [id^=modal-] .fld,html.civil [id^=modal-] select{background:#fff!important;border-color:#b9d3f5!important;color:#0b2a52}
+html.civil [id^=modal-] .fld:focus,html.civil [id^=modal-] select:focus{border-color:#1e78e6!important}
+html.civil [id^=modal-] label>span.text-slate-400,html.civil [id^=modal-] label.text-slate-400,html.civil [id^=modal-] .text-slate-400,html.civil [id^=modal-] .text-slate-300{color:#4a6b95!important}
+html.civil [id^=modal-] .text-sky-300{color:#0d5bd1!important}
+html.civil [id^=modal-] input[type=range],html.civil [id^=modal-] input[type=checkbox]{accent-color:#1e78e6}
+html.civil [id^=modal-] .bg-sky-500,html.civil [id^=modal-] #btn-rc-dji{background:linear-gradient(90deg,#1e78e6,#4aa3ff)!important;color:#fff!important}
+html.civil [id^=modal-] .bg-emerald-700,html.civil [id^=modal-] .bg-slate-700{background:#eaf3ff!important;border-color:#b9d3f5;color:#0b2a52}
+html.civil [id^=modal-] .bg-emerald-700:hover,html.civil [id^=modal-] .bg-slate-700:hover{background:#d4e6fd!important}
+html.civil [id^=modal-] .ig-sec,html.civil #modal-gfx .ig-sec{color:#1e78e6}
+html.civil #gfx-sum,html.civil #modal-gfx #gfx-sum{background:#fff!important;border-color:#b9d3f5!important;color:#27466f!important}
+html.civil #gfx-diag{color:#27466f}
+html.civil #modal-gfx>div>.flex.items-center.justify-between:first-child{background:linear-gradient(90deg,#ffffff,#dcebfb);border-bottom-color:#b9d3f5}
+html.civil #modal-gfx h3:before{background:#1e78e6}
+html.civil #modal-gfx [data-close]{background:#eaf3ff;border-color:#b9d3f5;color:#27466f}
+html.civil #modal-gfx #gfx-presets .adm-btn.on,html.civil #modal-gfx #gfx-presets .adm-btn.bg-sky-500{background:#1e78e6;color:#fff;border-color:#1e78e6}
+html.civil #modal-gfx #gfx-auto,html.civil #modal-gfx #gfx-apply{background:linear-gradient(90deg,#1e78e6,#4aa3ff)!important;color:#fff!important}
+html.civil #modal-gfx #gfx-diag{border-color:#0ea5e9!important;color:#0b6fa8}
+html.civil #modal-gfx #gfx-diag:hover{background:#0ea5e9;color:#fff}
+html.civil #modal-gfx #gfx-find{background:#fff;border-color:#b9d3f5}
+html.civil #modal-gfx .gfx-tabs{border-bottom-color:#b9d3f5!important}
+html.civil #modal-gfx label.space-y-1{border-bottom-color:#d4e6fd}
+html.civil #modal-gfx label.space-y-1>span,html.civil #modal-gfx label.fld{color:#0b2a52!important}
+html.civil #modal-gfx label.space-y-1>select{background:#fff;border-color:#b9d3f5;color:#0d5bd1}
+html.civil #modal-gfx label.fld{border-bottom-color:#d4e6fd!important}
+html.civil #modal-gfx label.fld:hover{background:rgba(30,120,230,.08)!important}
+html.civil #modal-gfx label.fld input[type=checkbox]{background:#fff;border-color:#8db8ee}
+html.civil #modal-gfx label.fld input[type=checkbox]:after{background:#8db8ee}
+html.civil #modal-gfx label.fld input[type=checkbox]:checked{background:#cfe4fb;border-color:#1e78e6}
+html.civil #modal-gfx label.fld input[type=checkbox]:checked:after{background:#1e78e6}
+html.civil #modal-gfx>div>.flex.justify-end:last-child{background:linear-gradient(90deg,#dcebfb,#ffffff);border-top-color:#b9d3f5}
+html.civil #modal-gfx>div>p{color:#4a6b95}
+/* in-game menu + update box */
+html.civil #menu.ig{border-top-color:#1e78e6;background:linear-gradient(160deg,#ffffff,#eaf3ff)!important;box-shadow:0 10px 30px rgba(20,60,120,.3)}
+html.civil #menu.ig .ig-t{color:#0b2a52}
+html.civil #menu.ig .ig-s{border-top-color:#0b2a5218}
+html.civil #menu.ig .ig-h{color:#1e78e6}
+html.civil #menu.ig button{color:#0b2a52}
+html.civil #menu.ig button:hover{background:linear-gradient(90deg,transparent,#1e78e633);border-right-color:#1e78e6}
+html.civil #menu.ig .ig-i{color:#4a6b95}html.civil #menu.ig button:hover .ig-i{color:#1e78e6}
+html.civil #menu.ig kbd{color:#4a6b95;border-color:#b9d3f5;background:#fff}
+html.civil #ax-upd .ax-updp{background:linear-gradient(160deg,#fff,#eaf3ff);border-top-color:#1e78e6;color:#0b2a52}
+html.civil #ax-upd #upd-box>span:first-child{color:#1e78e6}
+html.civil #ax-upd .adm-btn{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff}
+</style>
 <script id="ui-admin-order-js">
 /* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
 (function(){function go(){try{
