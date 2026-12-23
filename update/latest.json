@@ -1,15 +1,15 @@
 {
- "version": "1.9.307",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.307.html",
- "sha256": "9a6c5f09627c66d918d31e306f16de3ba79124d2315922d5f467899abd9ffadd",
- "size": 118353239,
- "notes": "דיה: מצלמת L50T (זום אופטי ×50, תרמית 1280) כבחירה לצד ה-L20T, זמן טיסה לפי המצלמה, תיקון גודל ה-L20T ועדשה תרמית חדשה",
+ "version": "1.9.308",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.308.html",
+ "sha256": "88d78479624873cc032c3e8511c43072ae4bd8c4834a96bf575ed7c35f2e3416",
+ "size": 118353166,
+ "notes": "תיקון דחוף למים: חזרו הצבע, ההשתקפות, הגלים והאדוות (מ-1.9.304 המים נראו כמשטח אפור אטום)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b55f9c8d6931107ed530821c030b89b312bda007d906d72cf1e647b993366132",
+    "sha256": "986bf0d3f15efebf8e1e7a4652f403f3b36045f466ba82cb8ba428d2f6fad1b7",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.ce274691c4.js",
-    "sha256": "ce274691c4ced3d383f3de05dd34f048db045ace1910e3e8d198f525bf2adef2",
-    "size": 3382735
+    "p": "f/app.0d218336d5.js",
+    "sha256": "0d218336d5bb1ec62b6100f4665cc278a8041fc166abaf9079ce9c1737a5feae",
+    "size": 3382662
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
