@@ -1,16 +1,16 @@
 {
- "version": "1.9.305",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.305.html",
- "sha256": "0d38cc071c4288097cb83ab2c81dc6c7db234f66676b94546230c85d3bab13d7",
- "size": 117263521,
- "notes": "מטריס 300: מצלמת FLIR TZ20 נפתחת ישר על העדשה הצרה והחדה (×5), ומעבר בין IR ל-TZ20 שומר על אותו שדה ראייה, כך שרואים פי 4 פיקסלים על המטרה לעומת H20T",
+ "version": "1.9.306",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.306.html",
+ "sha256": "dbb54222af331141ad090536371ce695967b4d4274332283dcafae4dcc628b85",
+ "size": 117361743,
+ "notes": "מסכי טיסה חדשים לפי האפליקציה האמיתית של כל רחפן: Pilot 2, FlyCart 100, Avata 2, EVO 4N, דיה ו-G3. מסגרת הזום הירוקה משתנה עם הזום, בתצוגת SBS יש X ומסגרת לכל חצי, וב-EVO נוספו כפתורי מטע״ד ורמקול ומסך מפוצל שעובד",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2190d7f9bbafe887dac997667034e55a425a65a6b0c07337bf1ac7f34e00fc33",
-    "size": 266217
+    "sha256": "8d69f287ecfe9232d0cb385ba2a16d7ee66abe234f8c230f580920aee372f6e0",
+    "size": 322111
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.513c6405a9.js",
-    "sha256": "513c6405a9dcba87d9ef247ed9aa359d61b72b1e1737c7c921d5d577399a2676",
-    "size": 3336828
+    "p": "f/app.bb99bc4021.js",
+    "sha256": "bb99bc40211613cde878ab7df37455320929d8e2c5370c32742072a75071f413",
+    "size": 3379147
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.2ddfd37e79.js",
-    "sha256": "2ddfd37e792ee5a1e6f44860c961dc9fe9b067a5bfa97bd45937877c1777906e",
-    "size": 3285710
+    "p": "f/hubart.3d36e8320b.js",
+    "sha256": "3d36e8320b073fefb475733e3e5daefa6f20d60657648f785dd763d68efd7421",
+    "size": 3285719
    },
    {
     "p": "f/models.63cd262dd5.js",

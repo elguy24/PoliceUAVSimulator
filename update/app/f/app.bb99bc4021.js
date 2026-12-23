@@ -178,7 +178,7 @@
     const POST_SUBS = ['pSsao', 'pBloom', 'pDof', 'pRays', 'pHaze', 'pLens'];
     function postNorm(o) { POST_SUBS.forEach(k => { if (o[k] === undefined) o[k] = !!o.post; }); o.post = POST_SUBS.some(k => o[k]); return o; }   // post-processing split into separate effects
     const GFX_PRESETS = {
-      low: { aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 60, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: true, fx: false, post: false },
+      low: { aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 60, veg: 0.25, view: 0.6, pip: 1, grass: false, env: false, clouds: false, ao: true, fx: false, post: false },
       laptop: { aa: false, vsync: 1, res: 0.7, shadow: 1024, sdist: 45, veg: 0.4, view: 0.75, pip: 1, grass: true, env: false, clouds: true, ao: true, fx: true, post: false, dyn: true },   // integrated graphics + 8 GB shared memory (e.g. Ryzen 7735U / Radeon 680M, Intel Iris Xe)
       med: { vsync: 1, res: 0.85, shadow: 1024, sdist: 60, veg: 0.6, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: false },
       high: { vsync: 1, res: 1.25, shadow: 4096, sdist: 110, veg: 1.25, view: 1.25, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true },
@@ -4146,6 +4146,7 @@
       const span = TH.gain === 'high' ? 8 / 120 : 25 / 120;
       TH.tLo = p1 / 255; TH.tHi = Math.max(p99 / 255, TH.tLo + span);
     }
+    function sbsX(x) { return sbsOn() ? x + (x < innerWidth / 2 ? 1 : -1) * innerWidth / 4 : x; }   // a click on either half -> the same point in the camera's own picture
     function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
     function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3' && !(sp.irNoTemp && state.lens === 'thermal')); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
@@ -4185,7 +4186,7 @@
     function updateThermalHud() {
       const gv = !state.inHub && state.view === 'gimbal' && state.grid !== 'none', ge = document.getElementById('p2-grid');
       ge.classList.toggle('hidden', !gv); document.getElementById('p2-diag').style.display = state.grid === 'diag' ? '' : 'none';
-      document.querySelector('.p2-reticle .x').style.display = state.centerPt ? '' : 'none';
+      document.querySelectorAll('.p2-reticle .x').forEach(e => { e.style.display = state.centerPt ? '' : 'none'; });
       const on = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && DRONE_SPECS[state.droneId].osd === 'p2';
       document.getElementById('th-ui').classList.toggle('hidden', !on);
       {   // Pilot 2 in IR: the camera-settings box becomes palette bar (min / max of the stretch), hottest / coldest point, temperature mode, FFC, storage
@@ -4209,12 +4210,12 @@
       const nT = DRONE_SPECS[state.droneId].irNoTemp;
       set('th-pal', nT ? PALETTES[TH.pal][0] + ' · ' + (TH.gain === 'high' ? 'Normal' : 'Hot') + (TH.agcLock ? ' · AGC Lock' : '') : PALETTES[TH.pal][0] + (TH.iso ? ` · Isotherm ${TH.isoLo}~⁦${TH.isoHi}°C⁩` : '') + ' · ' + (TH.gain === 'high' ? 'High Gain' : 'Low Gain'));
       set('th-hi', nT ? 'Hi' : '⁦' + toT(TH.hi).toFixed(1) + '°C⁩'); set('th-lo', nT ? 'Lo' : '⁦' + toT(TH.lo).toFixed(1) + '°C⁩');
-      const st = TH.stats, meas = TH.measure && st && !DRONE_SPECS[state.droneId].irNoTemp && !(MX4.uhr && DRONE_SPECS[state.droneId].uhr), W = window.innerWidth, H = window.innerHeight;
+      const st = TH.stats, meas = TH.measure && st && !DRONE_SPECS[state.droneId].irNoTemp && !(MX4.uhr && DRONE_SPECS[state.droneId].uhr), W = window.innerWidth / (sbsOn() ? 2 : 1), H = window.innerHeight;
       mx4TempAlarm(st);
       ['th-spot', 'th-max', 'th-min'].forEach(id => document.getElementById(id).classList.toggle('hidden', !meas));
       if (meas) {
         set('th-spot', '⁦' + st.spot.toFixed(1) + '°C⁩');
-        const place = (id, p, t) => { const e = document.getElementById(id); e.style.left = Math.min(W - 80, Math.max(16, (p[0] + 0.5) / 80 * W)) + 'px'; e.style.top = Math.min(H - 20, Math.max(72, (1 - (p[1] + 0.5) / 64) * H)) + 'px'; e.querySelector('b').textContent = '⁦' + t.toFixed(1) + '°⁩'; };
+        const place = (id, p, t) => { const e = document.getElementById(id); e.style.left = Math.min(W - 80, Math.max(HX.kind === 'p2' ? 240 * HX.u : 16, (p[0] + 0.5) / 80 * W)) + 'px'; e.style.top = Math.min(H - 20, Math.max(72, (1 - (p[1] + 0.5) / 64) * H)) + 'px'; e.querySelector('b').textContent = '⁦' + t.toFixed(1) + '°⁩'; };
         place('th-max', st.maxPos, st.max); place('th-min', st.minPos, st.min);
       }
       document.getElementById('th-ffc').classList.toggle('hidden', !(TH.freeze > 0));
@@ -5575,7 +5576,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.addEventListener('pointerdown', e => {
       if (!MX4.tool && !MX4.ai) return; if (!mx4On() || state.view !== 'gimbal') return;
       if (e.target.closest && e.target.closest('button, .pe, input, select, textarea, #m4-spk, #m4-bar, #pal-pick')) return;
-      const sx = e.clientX, sy = e.clientY;
+      const sx = sbsX(e.clientX), sy = e.clientY;
       if (!MX4.tool && MX4.ai) {   // a click on an AI box locks Smart Track on it
         const b = MX4.aiRes.find(r => Math.abs(sx - r.x) < r.w / 2 + 8 && Math.abs(sy - r.y) < r.h / 2 + 8);
         if (b && !state.track) { e.stopPropagation(); e.preventDefault(); startTrack(b.c); }
@@ -6107,7 +6108,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       { const B = state.battery, h = THREE.MathUtils.clamp(state.battNeed && state.armed ? state.battNeed.rth : (state.limits.critB ?? 15), 3, 96), q = THREE.MathUtils.clamp(state.limits.lowB, 0, 96), a = Math.min(h, q), b = Math.max(h, q), S = (id, l, r) => { const e = vyE(id).style; e.left = l + '%'; e.width = Math.max(0, r - l) + '%'; }; S('vy-l0', 0, Math.min(B, a)); S('vy-l1', a, Math.min(B, b)); S('vy-l2', b, B); vyE('vy-lh').style.left = h + '%'; vyE('vy-lb').style.left = q + '%'; const t = vyE('vy-lt'); t.style.left = THREE.MathUtils.clamp(B, 2.500, 97) + '%'; t.className = B <= a ? 'r' : B <= b ? 'o' : ''; vyT('vy-lt', state.phase === 'air' ? (r => `${String(Math.floor(r / 3600)).padStart(2, '0')}:${String(Math.floor(r / 60) % 60).padStart(2, '0')}:${String(Math.floor(r % 60)).padStart(2, '0')}`)(VY.rem = VY.rem ? VY.rem + (dfRemain() - VY.rem) * .06 : dfRemain()) : (VY.rem = 0, '00:00')); }
       { const w = vyE('vy-w2'); if (air) vyE('vy-w6').style.top = w.offsetTop + 'px'; vyC('vy-w1', 'hidden', state.armed && state.phase === 'air'); [2, 3, 4, 6].forEach(i => vyC('vy-w' + i, 'hidden', !air)); vyE('vy-w6').firstChild.classList.toggle('on', !!M && M.nm === 'Cruise'); vyC('vy-w5', 'hidden', !(air && (M || state.auto))); vyE('vy-w3').firstChild.classList.toggle('on', !!M && M.k === 'home'); vyE('vy-w4').firstChild.classList.toggle('on', !!M && M.k === 'divert' || state.auto === 'land'); }
       const nw = W.length; vyT('vy-bn', nw); vyE('vy-bn').style.display = nw ? '' : 'none'; if (VY.bell) vyH('vy-al', (W.length ? W : [['No alarms', '']]).map(x => `<div class="${x[1]}">${x[0]}</div>`).join(''));
-      vyE('vy-views').querySelectorAll('button').forEach(b => b.classList.toggle('on', !VY.map && b.dataset.vv === state.view));
+      vyE('vy-views').querySelectorAll('[data-vv]').forEach(b => b.classList.toggle('on', !VY.map && b.dataset.vv === state.view));
       if (cam) {
         const lk = !!(state.track || DF.geo); document.querySelector('#voy [data-vy="lock"]').classList.toggle('on', lk || VY.tap === 'lock'); vyC('vy-lockb', 'hidden', !(DF.geo && !state.track)); vyC('vy-cross', 'hidden', !!MX4.sbs); vyCross(hdg);
         vyE('vy-lens').querySelectorAll('button').forEach(b => b.classList.toggle('on', MX4.sbs ? b.dataset.vl === 'split' : b.dataset.vl === state.lens)); const dk = sunElev < .1; vyT('vy-iso', dk ? 3200 : state.weather === 'overcast' || state.weather === 'rain' ? 400 : 100); vyT('vy-sh', dk ? '1/30' : '1/1000'); vyT('vy-ap', state.lens === 'wide' ? 'F2.8' : 'F' + (2 + 2.8 * Math.min(1, (curZoom() - 1) / 19)).toFixed(1));
@@ -6178,8 +6179,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (V.big) { x = 0; y = 0; w = W; h = H; }
       else {
         const vr = document.getElementById('p2-views').getBoundingClientRect(), lr = document.getElementById('p2-lenstabs').getBoundingClientRect(), t0 = vr.height ? vr.bottom + 8 : 80, b0 = lr.height ? lr.top - 8 : H - 220;
-        w = Math.min(300, Math.max(160, W * 0.2)); h = Math.min(w * 0.5625 | 0, b0 - t0); if (h < 60) { el.classList.add('hidden'); return; }
+        w = Math.min(300, Math.max(160, W * 0.2)); h = Math.min(w * 0.5625 | 0, b0 - t0); if (h < 60 && HX.kind !== 'p2') { el.classList.add('hidden'); return; }
         w = Math.round(h / 0.5625); x = Math.round(vr.height ? vr.left : 70); y = Math.round(b0 - h);
+        if (HX.kind === 'p2') { w = Math.round(372 * HX.u); h = Math.round(w * 0.5625); x = Math.round(240 * HX.u); y = Math.round(942 * HX.u - h); }
       }
       const k = [x, y, w, h].join(); if (V.k !== k) { V.k = k; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; el.classList.toggle('big', V.big); }
       const yaw = euler.setFromQuaternion(craft.quat, 'YXZ').y, vf = -craft.vel.x * Math.sin(yaw) - craft.vel.z * Math.cos(yaw), vr = craft.vel.x * Math.cos(yaw) - craft.vel.z * Math.sin(yaw);
@@ -6409,6 +6411,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       cv.classList.toggle('hidden', !gv);
       const cnt = document.getElementById('m4-cnt'); cnt.classList.toggle('hidden', !(gv && MX4.ai));
       if (!gv) return;
+      cv.style.visibility = MX4.ai || MX4.fly || MX4.poi || MX4.look || MX4.meas.pts.length || MX4.cruise || MX4.tool || state.track ? '' : 'hidden';   // PERF: an empty full-screen layer is not composited
+      const sb = sbsOn(); x.save(); if (sb) { x.beginPath(); x.rect(0, 0, W / 2, H); x.clip(); x.translate(-W / 4, 0); if (state.track && state._trkR) { const [l, t, w, h, s2] = state._trkR, q = 14; x.strokeStyle = '#2fd27a'; x.lineWidth = 2; x.beginPath(); [[l, t, 1, 1], [l + w, t, -1, 1], [l, t + h, 1, -1], [l + w, t + h, -1, -1]].forEach(([a, b, sx, sy]) => { x.moveTo(a + sx * q, b); x.lineTo(a, b); x.lineTo(a, b + sy * q); }); x.stroke(); x.font = 'bold 12px Heebo'; x.textAlign = 'center'; const tw = x.measureText(s2).width + 14; x.fillStyle = '#2fd27a'; x.fillRect(l + w / 2 - tw / 2, t - 22, tw, 18); x.fillStyle = '#04130a'; x.fillText(s2, l + w / 2, t - 8); x.textAlign = 'left'; } }
       // AI boxes (scan at ~6 Hz, draw every frame at the projected position)
       if (MX4.ai) {
         MX4.aiT += dt; if (MX4.aiT > 0.16) { MX4.aiT = 0; const res = mx4AiScan(); let fresh = 0; res.forEach(r => { if (!MX4.aiSeen.has(r.id)) { MX4.aiSeen.add(r.id); if (r.cls === 'person') fresh++; } }); if (fresh && MX4.aiAlert && MX4.aiRes.length + fresh > 0) djiBeep([[1568, 0.05, 0]]); MX4.aiRes = res; }
@@ -6439,6 +6443,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else out = `אורך ⁦${L.toFixed(1)} m⁩` + (pts.length > 1 ? ` · ${pts.length - 1} מקטעים` : '');
         document.getElementById('m4-mres').textContent = out;
       } else document.getElementById('m4-mres').textContent = MX4.meas.mode === 'area' ? 'לחץ על פינות השטח בתמונה' : 'לחץ על נקודות בתמונה';
+      x.restore(); if (sb) x.drawImage(cv, 0, 0, W / 2, H, W / 2, 0, W / 2, H);   // the same marks on the visible half
       if (MX4.cruise) { x.fillStyle = '#000a'; x.fillRect(W / 2 - 70, H * 0.22, 140, 24); x.fillStyle = '#7dd3fc'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.fillText(`CRUISE ${(Math.hypot(craft.vel.x, craft.vel.z) * 3.6).toFixed(0)} km/h`, W / 2, H * 0.22 + 16); x.textAlign = 'left'; }
       if (MX4.tool && MX4.tool !== 'meas') { x.fillStyle = '#000a'; x.fillRect(W / 2 - 110, H * 0.22, 220, 24); x.fillStyle = '#fde047'; x.font = 'bold 13px Heebo'; x.textAlign = 'center'; x.fillText({ flyto: 'FlyTo · לחץ על היעד', poi: 'POI · לחץ על מרכז ההקפה', look: 'Look At · לחץ על הנקודה' }[MX4.tool], W / 2, H * 0.22 + 16); x.textAlign = 'left'; }
       const ip = mx4FxParams(); const lab = document.getElementById('m4-mode'); const t = [];
@@ -6537,14 +6542,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3; x.shadowOffsetX = 0; x.shadowOffsetY = 1;
       const T = (s, X, Y, al = 'left') => { x.textAlign = al; x.fillText(s, X, Y); };
       const L = (a, b, c, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
-      const cx = W / 2, cy = H / 2, lh = fs + 5, m = Math.max(16, W * 0.02), top = 64, lx = Math.max(200, W * 0.15);   /* left of lx: the flight buttons and the view menu */
+      const cx = W / 2, cy = H / 2, lh = fs + 5, m = Math.max(16, W * 0.02), top = HX.kind === 'g3' ? Math.max(48, Math.round(80 * HX.u)) : 64, lx = HX.kind === 'g3' ? Math.round(40 * HX.u) : Math.max(200, W * 0.15);   /* left of lx: the flight buttons and the view menu */
       // reticle: open cross with centre dot
       const g0 = 9, g1 = Math.min(40, H * 0.05); L(cx - g1, cy, cx - g0, cy); L(cx + g0, cy, cx + g1, cy); L(cx, cy - g1, cx, cy - g0); L(cx, cy + g0, cx, cy + g1);
       x.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
       // corner field marks
       const fx = W * 0.3, fy = H * 0.3, cl = 16; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const X = cx + sx * fx, Y = cy + sy * fy; L(X, Y, X - sx * cl, Y); L(X, Y, X, Y - sy * cl); });
       // gimbal elevation scale (left)
-      const ex = lx + 4, e0 = cy - H * 0.2, e1 = cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
+      if (HX.kind === 'g3') document.body.style.setProperty('--ksy', Math.round(top + lh * 6 + 16) + 'px');
+      const ex = HX.kind === 'g3' ? lx + 40 * HX.u : lx + 4, e0 = cy - H * 0.2, e1 = cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
       L(ex, e0, ex, e1); for (let v = eMax; v >= eMin; v -= 15) { const Y = ey(v), big = v % 45 === 0; L(ex, Y, ex + (big ? 10 : 5), Y); if (big) T(String(v), ex + 14, Y - fs / 2); }
       const pY = ey(THREE.MathUtils.clamp(state.gimbalPitch, eMin, eMax)); x.beginPath(); x.moveTo(ex - 2, pY); x.lineTo(ex - 11, pY - 6); x.lineTo(ex - 11, pY + 6); x.closePath(); x.fill();
       // pan scale (bottom), relative to the nose
@@ -6597,7 +6603,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const c = P.clone().project(gimbalCam), top = P.clone().add(_mv.set(0, tr.t.size * (tr.t.size > 2 ? 0.25 : 0.55), 0)).project(gimbalCam);
       if (c.z > 1) { box.classList.add('hidden'); return; }
       const cx = (c.x + 1) / 2 * W, cy = (1 - c.y) / 2 * H, hh = Math.max(26, Math.abs(((1 - top.y) / 2 * H) - cy) * 2.2), ww = hh * (tr.t.size > 2 ? 1.7 : 0.6);
-      box.classList.remove('hidden'); Object.assign(box.style, { left: (cx - ww / 2) + 'px', top: (cy - hh / 2) + 'px', width: ww + 'px', height: hh + 'px' });
+      const sbT = sbsOn(); box.classList.toggle('hidden', sbT); if (sbT) state._trkR = [cx - ww / 2, cy - hh / 2, ww, hh, `${tr.t.name} · ${P.distanceTo(gimbalCam.position).toFixed(0)} m`]; Object.assign(box.style, { left: (cx - ww / 2) + 'px', top: (cy - hh / 2) + 'px', width: ww + 'px', height: hh + 'px' });
       const sp = tr.t.vel().length() * UNITS.spd[state.units.spd][1];
       set('trk-lbl', `${tr.t.name} · ${P.distanceTo(gimbalCam.position).toFixed(0)} m · ${sp.toFixed(0)} ${UNITS.spd[state.units.spd][0]}`);
     }
@@ -11588,7 +11594,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       U.va.style.display = show ? 'block' : 'none'; if (!show) return;   // (the display line used to sit inside the comment above, so Vision Assist could never be hidden)
       const map = document.getElementById('p2-map'), mr = map && map.getBoundingClientRect();
       // above the map like DJI's Vision Assist, clear of the left button column
-      const ok = mr && mr.width > 10; let lx = ok ? Math.max(68, mr.left) : 68, vw = Math.round(Math.max(200, (ok ? mr.right : 310) - lx)), bottom = ok ? (H - mr.top) + 8 : 210, vh = Math.round(Math.min(vw * 0.5625, H - bottom - 228));   // never over the view list
+      const ok = mr && mr.width > 10; const hf = HX.kind === 'fc'; let lx = ok ? hf ? mr.left : Math.max(68, mr.left) : 68, vw = Math.round(Math.max(200, (ok ? mr.right : 310) - lx)), bottom = ok ? (H - mr.top) + (hf ? 3 : 8) : 210, vh = Math.round(Math.min(vw * (hf ? 0.62 : 0.5625), H - bottom - (hf ? 640 * HX.u : 228)));   // never over the view list
       const big = FCX.va.big || 0; U.va.classList.toggle('big', big === 1); U.va.classList.toggle('full', big === 2);
       if (big === 1) { const w0 = Math.max(320, Math.min(W * 0.52, W - 500, (H - 190) / 0.5625)); vw = Math.round(Math.max(vw, Math.min(w0 * 1.5, W - lx - 230, (H - bottom - 228) / 0.5625))); vh = Math.round(vw * 0.5625); }   // grows in place: left edge and bottom stay where the small window sits   // large: centred under the payload strip, clear of the operation panel
       else if (big === 2) { vw = W; vh = H; lx = 0; bottom = 0; }   // full screen: becomes the main view, the HUD stays on top
@@ -12253,7 +12259,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function buildLensTabs() {
       const s = DRONE_SPECS[state.droneId], el = document.getElementById('p2-lenstabs');
       const L = [['wide', 'WIDE']].concat(s.hasZoom ? [['zoom', 'ZOOM']] : [], s.hasThermal ? [['thermal', 'IR']] : [], tzOn() ? [['tz20', 'TZ20']] : []), LK = state.lens === 'thermal' && tzUse() ? 'tz20' : state.lens;
-      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${LK === k ? 'on' : ''}">‹ ${n}</button>`).join('') + (sbsOk(s) && !s.m4x ? `<button data-sbs="1" class="${MX4.sbs ? 'on' : ''}" title="SBS: תרמי משמאל וזום מימין (Pilot 2)">◧ SBS</button>` : '') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
+      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${LK === k ? 'on' : ''}"><em>‹ </em>${n}</button>`).join('') + (sbsOk(s) && !s.m4x ? `<button data-sbs="1" class="${MX4.sbs ? 'on' : ''}" title="SBS: תרמי משמאל וזום מימין (Pilot 2)">◧ SBS</button>` : '') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
       el.querySelectorAll('button[data-lens]').forEach(b => b.onclick = () => setLens(b.dataset.lens)); el.querySelectorAll('button[data-ns]').forEach(b => b.onclick = e => { e.stopPropagation(); nsToggle(); }); el.querySelectorAll('button[data-sbs]').forEach(b => b.onclick = e => { e.stopPropagation(); mx4Act('sbs'); buildLensTabs(); }); try { nsUi(); } catch (e) {}
     }
     // Avata 2: ONE mechanical axis (tilt, relative to the body, controllable range -85..+80). Yaw and roll are body-fixed;
@@ -13555,7 +13561,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.render(scene, gimbalCam); renderer.shadowMap.autoUpdate = au;
         renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); gimbalCam.aspect = asp; gimbalCam.updateProjectionMatrix();
       } else if (thMain) renderThermal(gimbalCam, 0, 0, W, H); else { if (fgG && fgDraw(mainCam)) { /* generated frame */ } else if (state.inHub || !renderPost(mainCam, W, H)) { if (!fgReal(mainCam)) renderer.render(scene, mainCam); } else fgCopy(mainCam); const cf = !gDead && camFxParams(W, H); if (cf) try { camFxApply(cf); } catch (e) { if (!CFX.err) { CFX.err = 1; console.warn('camfx', e); } } if (!gDead && !state.inHub) try { m4fxApply(); } catch (e) { if (!MX4.err) { MX4.err = 1; console.warn('m4fx', e); } } if (onboard && !gDead) try { glareApply(mainCam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare', e); } } if (M5F.fus && !gDead) try { m5Fusion(W, H); } catch (e) { if (!M5F.err.f) { M5F.err.f = 1; console.warn('m5 fusion', e); } } }   // start screen: plain render behind the blurred overlay (as in 1.7.4)
-      const showPip = !state.inHub && gfx.pip && spec.osd === 'p2';
+      const auSp = auPanes(W, H, gDead);
+      const showPip = !state.inHub && gfx.pip && spec.osd === 'p2' && !auSp;
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
         const r = pipEl.getBoundingClientRect(), pc = spec.voy ? vyPip() : state.view === 'gimbal' ? fpvCam : gimbalCam;
@@ -16292,6 +16299,244 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function showBanner(id, txt) { const e = $(id); if (!e) return; if (txt) { e.textContent = txt; e.classList.remove('hidden'); } else e.classList.add('hidden'); }
     let hudT = 0, mapT = 0;
+    // --- drone mark for the map (seen from above, nose up) ---
+    function hxDroneMark(c) {
+      c.scale(1.5, 1.5);       c.lineCap = 'round'; [['#0b2a4a', 6.5], ['#fff', 3.5]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(-9, -9); c.lineTo(9, 9); c.moveTo(9, -9); c.lineTo(-9, 9); c.stroke(); });
+      [[-10, -10], [10, -10], [-10, 10], [10, 10]].forEach(([x, y]) => { c.fillStyle = 'rgba(255,255,255,.55)'; c.strokeStyle = '#0b2a4a'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.stroke(); });
+      c.fillStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-4.5, 7); c.lineTo(-4.5, -5); c.lineTo(0, -9); c.lineTo(4.5, -5); c.lineTo(4.5, 7); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e53935'; c.beginPath(); c.arc(0, -4, 2, 0, 7); c.fill();
+    }
+    // --- Autel: split screen (camera + thermal) and three pictures (the chosen lens large, the other two beside it) ---
+    function auPanes(W, H, dead) {
+      const spec = DRONE_SPECS[state.droneId], on = !!(AUH.split && spec && spec.autel && state.view === 'gimbal' && !state.inHub && !dead && !state.dropCam && !state.emg.video && !state.linkVid), el = document.getElementById('au-panes');
+      if (AUH.spOn !== on || AUH.spN !== AUH.split) { AUH.spOn = on; AUH.spN = AUH.split; document.body.classList.toggle('au-sp', on); if (el) el.classList.toggle('on', on); const bs = document.getElementById('au-split'); if (bs) bs.querySelectorAll('button').forEach(b => b.classList.toggle('on', on && +b.dataset.sp === AUH.split)); }
+      if (!on) return false;
+      const cur = state.lens, all = ['wide', 'zoom', 'thermal'], rest = all.filter(l => l !== cur), top = Math.round(108 * (HX.z || 1)), h = H - top;
+      const P = AUH.split === 1 ? [[cur, 0, W / 2, 0, h], [cur === 'thermal' ? (state.zoomIdx > 0 ? 'zoom' : 'wide') : 'thermal', W / 2, W / 2, 0, h]] : [[cur, 0, W * 0.68, 0, h], [rest[1], W * 0.68, W * 0.32, 0, h / 2], [rest[0], W * 0.68, W * 0.32, h / 2, h / 2]];
+      const z = state.lens, f0 = gimbalCam.fov, a0 = gimbalCam.aspect, au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; const nm = { wide: 'Wide', zoom: 'Zoom', thermal: 'IR' };
+      try {
+        P.forEach(([l, x, w, y, ph], i) => {
+          x = Math.round(x); w = Math.round(w); y = Math.round(y); ph = Math.round(ph); const gy = H - top - y - ph;
+          state.lens = l; gimbalCam.fov = lensFov(); state.lens = z; gimbalCam.aspect = w / ph; gimbalCam.updateProjectionMatrix();
+          renderer.setScissorTest(true); renderer.setScissor(x, gy, w, ph); renderer.setViewport(x, gy, w, ph);
+          if (l === 'thermal') renderThermal(gimbalCam, x, gy, w, ph); else { droneParts(false); renderer.render(scene, gimbalCam); }
+          const b = el.children[i], k = [x, y + top, w, ph].map(v => Math.round(v / (HX.z || 1))).join(); if (b._k !== k) { b._k = k; const q = k.split(','); b.style.cssText = `display:block;left:${q[0]}px;top:${q[1]}px;width:${q[2]}px;height:${q[3]}px`; } if (b.firstChild.textContent !== nm[l]) b.firstChild.textContent = nm[l];
+        });
+        for (let i = P.length; i < 3; i++) { el.children[i].style.display = 'none'; el.children[i]._k = ''; }
+        document.body.style.setProperty('--px', (AUH.split === 1 ? 25 : 34) + '%');
+      } finally { state.lens = z; gimbalCam.fov = f0; gimbalCam.aspect = a0; gimbalCam.updateProjectionMatrix(); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.shadowMap.autoUpdate = au; }
+      return true;
+    }
+    function hxPay(spk) {   // EVO Max 4N: payload (DU4 spotlight + speaker) and its speaker, one press each
+      const P = document.getElementById('spot-panel'), d = spotDef();
+      if (state.spotJob) { showToast('ההרכבה עדיין לא הסתיימה'); return; }
+      if (spotReady() && (!spk || (d && d.spk))) { const open = !P.classList.contains('hidden') && P.classList.contains('spk') === !!spk; P.classList.toggle('spk', !!spk); spotPanelOpen(!open); return; }
+      if (spotPadOk()) { showToast(spk ? 'הרמקול הוא חלק ממטע״ד DU4. בחר DU4 להרכבה' : 'בחר מטע״ד להרכבה'); spotPick(true); return; }
+      showToast('אין מטע״ד מורכב. נחת על המנחת, כבה מנועים ולחץ שוב כדי להרכיב DU4');
+    }
+    // --- Sentinel G3 top bar ---
+    function hxG3(W, st, remain) {
+      const E = id => document.getElementById(id), cls = (id, c) => { const e = E(id).parentNode; if (e.dataset.c !== c) { e.dataset.c = c; e.className = 'it' + (c ? ' ' + c : ''); } }, p2 = n => String(Math.floor(n)).padStart(2, '0'), t = state.flightTime || 0;
+      const lost = state.emg.rc || state.linkDrop, gps = state.flightMode === 'ATTI' ? 0 : state.gpsLost || state.emg.gps ? 3 : 21, b = state.battery;
+      const md = !state.armed ? 'DISARMED' : state.auto === 'rth' ? 'RTL' : state.auto === 'land' ? 'LAND' : state.auto === 'takeoff' ? 'TAKEOFF' : state.flightMode === 'ATTI' || gps < 5 ? 'ALT HOLD' : state.flightMode === 'S' ? 'SPORT' : 'LOITER';
+      set('hg-md', md); E('hg-md').className = 'md' + (lost ? ' e' : /RTL|LAND|ALT|SPORT/.test(md) ? ' w' : '');
+      set('hg-ln', lost ? '--' : state.emg.link || state.emg.plink ? '34%' : '98%'); cls('hg-ln', lost ? 'e' : ''); set('hg-gp', String(gps)); cls('hg-gp', gps < 6 ? 'e' : '');
+      set('hg-bt', `${Math.round(b)}%  ${(state.volt || 0).toFixed(1)}V`); cls('hg-bt', b <= (state.limits.critB ?? 10) ? 'e' : b <= state.limits.lowB ? 'w' : '');
+      set('hg-fl', `${p2(t / 3600)}:${p2(t / 60 % 60)}:${p2(t % 60)}`); set('hg-el', mmss(remain));
+      const ws = state.windNow || 0; set('hg-wd', `${ws.toFixed(0)} m/s ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((state.windDirNow || 0) / 45) % 8]}`); cls('hg-wd', ws > 10 ? 'w' : '');
+      set('hg-wn', W.length ? W[0][0] : ''); E('hg-wn').className = 'wn' + (W.length && W[0][1] === 'err' ? ' e' : '');
+    }
+    // --- DJI Delivery: status bar, round compass, wind and the six figures ---
+    function hxFc(hdg, eu, dist, hs, vs, alt, asl, W, st, sc) {
+      const E = id => document.getElementById(id), F = fcS(), spec = DRONE_SPECS.fc100, air = state.armed && state.phase === 'air', lost = state.emg.rc || state.linkDrop, gpsBad = state.gpsLost || state.emg.gps || state.flightMode === 'ATTI';
+      const err = W.find(w => w[1] === 'err'), md = err ? err[0] : W.length ? W[0][0] : state.auto || !state.armed ? st : `Manual Control (${state.flightMode === 'ATTI' ? 'A' : state.flightMode})`; set('hf-fm', md); E('hf-fm').className = 'fm' + (err ? ' e' : W.length ? ' w' : ''); E('hf-fm').title = md;
+      set('hf-cl', lost ? '0 KB/s' : (4.2 + Math.sin(performance.now() / 2100) * 0.5).toFixed(1) + ' KB/s'); set('hf-rc', lost ? '✕' : state.emg.link || state.emg.plink ? '▂' : dist > 2000 ? '▂▄▆' : '▂▄▆█');
+      set('hf-st', gpsBad ? '3' : '26'); set('hf-rk', gpsBad || state.rtkOn === false ? 'GNSS' : 'RTK');
+      const m = F.attached && !FCX.cut ? F.kg : 0, ld = air ? Math.min(99, 17 + 100 * 0.2 * (spec.mass || 65) / 149.9 + m * 0.18 + Math.max(0, vs) * 4) : state.armed ? 6 : 0; HX.mt = (HX.mt ?? 28) + ((28 + ld * 0.75) - (HX.mt ?? 28)) * 0.002; HX.ld = (HX.ld ?? 0) + (ld - (HX.ld ?? 0)) * 0.12;
+      set('hf-bp', Math.round(state.battery) + '%'); set('hf-bt', Math.round(24 + Math.min(16, (state.flightTime || 0) / 45)) + '°C'); set('hf-mt', Math.round(HX.mt) + '°C'); set('hf-ml', Math.round(HX.ld) + '%');
+      const kg = E('fcx-sbkg'); set('hf-kg', kg ? kg.textContent : '0.0'); set('hf-mx', '/ ' + spec.payloadMax.toFixed(1)); set('hf-au', FCX.dual.on ? FCX.dual.cur : ''); const rb = Math.max(15, 100 - (state.flightTime || 0) / 160); set('hf-r1', String(Math.round(rb))); set('hf-r2', String(Math.round(Math.max(10, rb - 8)))); E('hf-r2').className = 'bd' + (rb - 8 < 45 ? ' o' : '');
+      const cv = E('hx-cmp'), dpr = Math.min(2, devicePixelRatio || 1), k = Math.max(0.5, HX.u * dpr), w = Math.round(940 * k), h = Math.round(310 * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const g = HX.g || (HX.g = cv.getContext('2d')); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 940, 310); g.direction = 'ltr'; g.textBaseline = 'alphabetic'; const cx = 156, cy = 156, D = Math.PI / 180;
+      const T = (s, x, y, z, c, a = 'left', wt = 500) => { g.font = `${wt} ${z}px Roboto, Heebo, Arial`; g.textAlign = a; g.fillStyle = c; g.fillText(s, x, y); return g.measureText(s).width; }, line = (x1, y1, x2, y2, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(cx, cy, 136, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke();
+      if (state.radar) oaSectors.forEach((dd, i) => { if (dd > Math.max(16, state.oaWarn)) return; const a0 = -Math.PI / 2 + (i - 0.5) * Math.PI / 6; g.strokeStyle = dd <= state.oaBrake ? '#ff2d2d' : dd <= state.oaWarn ? '#ff8a00' : 'rgba(31,224,138,.75)'; g.lineWidth = 14; g.beginPath(); g.arc(cx, cy, 78 + Math.min(1, dd / 20) * 46, a0 + 0.04, a0 + Math.PI / 6 - 0.04); g.stroke(); });
+      for (let a = 0; a < 360; a += 15) { const q = (a - hdg) * D; line(cx + Math.sin(q) * 134, cy - Math.cos(q) * 134, cx + Math.sin(q) * (a % 45 ? 127 : 121), cy - Math.cos(q) * (a % 45 ? 127 : 121), 'rgba(255,255,255,.7)', a % 45 ? 1.5 : 3); }
+      [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([n, a]) => { const q = (a - hdg) * D; g.save(); g.translate(cx + Math.sin(q) * 105, cy - Math.cos(q) * 105); g.rotate(q); T(n, 0, 8, 23, n === 'N' ? '#ff6b5e' : '#fff', 'center', 700); g.restore(); });
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 69, 0, 7); g.stroke(); [0, 90, 180, 270].forEach(a => { const q = a * D; line(cx + Math.sin(q) * 60 - Math.cos(q) * 11, cy - Math.cos(q) * 60 - Math.sin(q) * 11, cx + Math.sin(q) * 60 + Math.cos(q) * 11, cy - Math.cos(q) * 60 + Math.sin(q) * 11, '#fff', 4); });
+      const sH = Math.hypot(craft.vel.x, craft.vel.z); if (sH > 0.3) { const a = Math.atan2(craft.vel.x, -craft.vel.z) - hdg * D, r = 20 + Math.min(1, sH / 20) * 48; line(cx, cy, cx + Math.sin(a) * r, cy - Math.cos(a) * r, '#fff', 4); }
+      g.fillStyle = '#ff2d2d'; g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 15, cy + 18); g.lineTo(cx, cy + 9); g.lineTo(cx - 15, cy + 18); g.closePath(); g.fill();
+      const hb = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) - hdg * D, hr = Math.min(136, 16 + dist * 0.8); if (dist > 2) hxH(g, cx + Math.sin(hb) * hr, cy - Math.cos(hb) * hr, 14);
+      // wind
+      const UW = UNITS.spd[state.units.spd], ws = (state.windNow || 0) * UW[1], hot = (state.windNow || 0) > 8 ? '#ff8a00' : '#fff'; g.fillStyle = 'rgba(0,0,0,.3)'; g.strokeStyle = hot; g.lineWidth = 4; g.beginPath(); g.arc(354, 42, 34, 0, 7); g.fill(); g.stroke();
+      g.save(); g.translate(354, 42); g.rotate(((state.windDirNow || 0) + 180 - hdg) * D); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 7); g.lineTo(-12, 13); g.closePath(); g.fill(); g.restore();
+      g.shadowColor = '#000a'; g.shadowBlur = 4; const ww = T(ws.toFixed(1), 404, 56, 40, hot, 'left', 700); T(' ' + UW[0], 406 + ww, 56, 25, '#eee'); g.shadowBlur = 0;
+      g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.roundRect ? g.roundRect(310, 82, 620, 218, 8) : g.rect(310, 82, 620, 218); g.fill();
+      const US = UNITS.spd[state.units.spd]; [['Horizontal', (hs * US[1]).toFixed(1), US[0], 330, 118], ['Vertical', (vs * US[1]).toFixed(1), US[0], 534, 118], ['Distance', dist.toFixed(1), 'm', 738, 118], ['AGL', Math.max(0, state.agl || 0).toFixed(1), 'm', 330, 224], ['ALT', alt.toFixed(1), 'm', 534, 224], ['ASL', asl.toFixed(1), 'm', 738, 224]].forEach(([l, v, u, x, y]) => { T(l, x, y, 30, '#fff'); const q = T(v, x, y + 45, 38, '#fff', 'left', 700); T(u, x + q + 7, y + 45, 25, '#ccc'); });
+    }
+    function hxFcPfd(c, g) {   // dotted attitude cross of DJI Delivery over the FPV camera
+      const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+      const u = HX.u; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); euler.setFromQuaternion(craft.quat, 'YXZ'); g.save(); g.translate(W / 2, H / 2); g.scale(u, u); g.shadowColor = '#000b'; g.shadowBlur = 4; g.fillStyle = '#fff'; const dot = (x, y) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); };
+      g.save(); g.rotate(euler.z); const y = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(euler.x) * 6, -140, 140); for (let i = 0; i < 10; i++) { dot(-220 + i * 19, y); dot(50 + i * 19, y); } g.restore();
+      [-90, -74, -58, 56, 74, 92, 110].forEach(q => dot(0, q)); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.restore();
+    }
+    // --- DJI Goggles 3 (Avata 2): figures along the bottom, camera column on the right, moving flight direction circle ---
+    function hxGg(hs, vs, alt, dist, hdg) {
+      const c = document.getElementById('hx-ggc'), W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+      const g = HX.gg || (HX.gg = c.getContext('2d')), u = HX.u, SP = DRONE_SPECS[state.droneId], X = W / u, Y = H / u, GS = UNITS.spd[state.units.spd], LU = state.units.alt === 'ft' ? ['ft', 3.28084] : ['m', 1], bad = state.emg.rc;
+      g.setTransform(dpr * u, 0, 0, dpr * u, 0, 0); g.clearRect(0, 0, X, Y); g.direction = 'ltr'; g.lineJoin = 'round'; g.lineCap = 'round';
+      const T = (s, x, y, z = 28, a = 'left', col = '#fff', w = 800) => { g.font = `italic ${w} ${z}px Rubik, Heebo, Arial`; g.textAlign = a; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 4; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); return g.measureText(s).width; };
+      const L = (x1, y1, x2, y2, lw = 3, col = '#fff') => { g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = lw + 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+      // flight direction circle: in the centre at rest, leads the turn left / right and the tilt up / down
+      const now = performance.now(), dt = Math.min(0.25, (now - (HX.gt || now)) / 1000); HX.gt = now; const v = state.view === 'fpv' || state.view === 'gimbal', yaw = v ? THREE.MathUtils.clamp(state._yawStick || 0, -1, 1) : 0, dp = dt > 0 && HX.gp !== undefined ? THREE.MathUtils.clamp((state.gimbalPitch - HX.gp) / dt / 40, -1, 1) : 0; HX.gp = state.gimbalPitch;
+      const kf = 1 - Math.exp(-9 * dt); HX.gx = (HX.gx || 0) + (-yaw * 300 - (HX.gx || 0)) * kf; HX.gy = (HX.gy || 0) + (-dp * 210 - (HX.gy || 0)) * kf; if (Math.abs(HX.gx) < 0.5) HX.gx = 0; if (Math.abs(HX.gy) < 0.5) HX.gy = 0; document.body.style.setProperty('--gx', (HX.gx * u / (HX.z || 1)).toFixed(1) + 'px'); document.body.style.setProperty('--gy', (HX.gy * u / (HX.z || 1)).toFixed(1) + 'px');
+      const y = Y - 90;
+      const atti = (state.gpsLost || state.emg.gps) && state.flightMode !== 'M', md = atti ? 'A' : state.flightMode === 'ATTI' ? 'A' : state.flightMode;
+      g.save(); g.transform(1, 0, -0.14, 1, 140, y - 52); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 74, 68, 8) : g.rect(0, 0, 74, 68); g.fill(); g.restore(); g.font = 'italic 900 52px Rubik, Arial'; g.textAlign = 'center'; g.fillStyle = '#111'; g.fillText(md, 173, y + 1);
+      T(`${(hs * GS[1]).toFixed(1)} ${GS[0]}`, 246, y - 34, 28); T('H', 246, y + 12, 34); T(`${(alt * LU[1]).toFixed(0)}${LU[0]}`, 290, y + 12, 34); T(`${(vs * GS[1]).toFixed(1)} ${GS[0]}`, 440, y - 34, 28); T('D', 440, y + 12, 34); T(`${(dist * LU[1]).toFixed(0)}${LU[0]}`, 484, y + 12, 34);
+      if (state.agl < 10 && state.phase === 'air') { L(650, y + 14, 692, y + 14, 4); L(671, y - 16, 671, y + 4, 4); L(663, y - 4, 671, y + 6, 4); L(679, y - 4, 671, y + 6, 4); T(state.agl.toFixed(1) + 'm', 706, y + 12, 34, 'left', state.agl < 1.5 ? '#ff5a4d' : '#fff'); }
+      if (state.recActive) { g.fillStyle = '#ff2d2d'; g.beginPath(); g.arc(X / 2 - 60, 90, 9, 0, 7); g.fill(); HX.rec = (HX.rec || 0) + dt; T(mmss(HX.rec), X / 2 - 40, 100, 30); } else HX.rec = 0;
+      // right group: battery, time left, link, bit rate, vision, satellites, goggles battery
+      const R = X - 1920, b = state.battery, bc = b <= 12 ? '#ff5a4d' : b <= 25 ? '#ffb020' : '#fff'; g.strokeStyle = bc; g.lineWidth = 4; g.strokeRect(R + 1068, y - 20, 64, 34); g.fillStyle = bc; g.fillRect(R + 1134, y - 10, 6, 14); g.fillRect(R + 1073, y - 15, 54 * Math.max(0.05, b / 100), 24); g.font = 'italic 900 24px Rubik, Arial'; g.textAlign = 'center'; g.fillStyle = b < 45 ? '#fff' : '#111'; g.fillText(Math.round(b), R + 1100, y + 6);
+      const rem = Math.max(0, b / 100 * SP.flightMin * 60); T(`${Math.floor(rem / 60)}'${String(Math.floor(rem % 60)).padStart(2, '0')}"`, R + 1154, y + 12, 36);
+      const bars = (x, yy, n) => { for (let i = 0; i < 4; i++) { g.fillStyle = i < n ? '#fff' : 'rgba(255,255,255,.3)'; g.fillRect(x + i * 6.5, yy - 4 - i * 4, 4.5, 4 + i * 4); } }, sg = bad ? 0 : state.emg.link || state.emg.plink ? 1 : 4; T('RC', R + 1296, y - 10, 17); T('HD', R + 1296, y + 12, 17); bars(R + 1326, y - 9, sg); bars(R + 1326, y + 13, sg);
+      T(bad ? '0' : (46 + Math.sin(now / 1700) * 1.6).toFixed(0), R + 1400, y - 4, 28, 'center'); T('Mbps', R + 1400, y + 14, 17, 'center');
+      const vis = !state.emg.vision, vc = vis ? '#fff' : '#ff5a4d'; g.strokeStyle = vc; g.lineWidth = 4; g.beginPath(); g.arc(R + 1466, y - 4, 15, 0, 7); g.stroke(); g.fillStyle = vc; g.beginPath(); g.arc(R + 1466, y - 4, 4, 0, 7); g.fill(); L(R + 1494, y - 20, R + 1494, y + 12, 3, vc); L(R + 1488, y - 14, R + 1494, y - 21, 3, vc); L(R + 1500, y - 14, R + 1494, y - 21, 3, vc); L(R + 1488, y + 6, R + 1494, y + 13, 3, vc); L(R + 1500, y + 6, R + 1494, y + 13, 3, vc);
+      const sn = state.gpsLost || state.emg.gps ? 3 : spoofOn() ? 11 : 22, sx = R + 1548, sy = y - 4, scl = sn < 6 ? '#ff5a4d' : '#fff'; g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4); g.fillStyle = scl; g.fillRect(-20, -5, 11, 10); g.fillRect(-6, -7, 12, 14); g.fillRect(9, -5, 11, 10); g.restore(); g.strokeStyle = scl; g.lineWidth = 3; [13, 20].forEach(r => { g.beginPath(); g.arc(sx - 3, sy + 3, r, Math.PI * 0.55, Math.PI * 0.95); g.stroke(); }); T(String(sn), R + 1576, y - 10, 20, 'left', scl);
+      g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(R + 1630, y - 20, 50, 32, 10) : g.rect(R + 1630, y - 20, 50, 32); g.stroke(); g.beginPath(); g.arc(R + 1655, y + 2, 12, Math.PI, 0); g.stroke(); T(Math.max(5, Math.round(83 - state.flightTime / 60 * 0.4)) + '%', R + 1692, y + 12, 34);
+      // home arrow at the side when home is outside the picture
+      { const a = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) * 180 / Math.PI - hdg, r = ((a + 540) % 360) - 180; if (v && dist > 3 && Math.abs(r) > 55) { const l = r < 0, x = l ? 62 : X - 62, d = l ? -1 : 1; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + d * 14, Y / 2); g.lineTo(x, Y / 2 - 11); g.lineTo(x, Y / 2 + 11); g.closePath(); g.stroke(); g.fill(); T('H', x - d * 24, Y / 2 + 13, 36, 'center'); } }
+      if (!v) return;
+      // gimbal tilt scale, storage and digital zoom
+      const x0 = R + 1572, cy = Y / 2 - 50; for (let i = 0; i <= 34; i++) L(x0, cy - 170 + i * 10, x0 + (i % 6 ? 12 : 18), cy - 170 + i * 10, 2, 'rgba(255,255,255,.95)'); L(x0 - 6, cy, x0 + 24, cy, 4); const gy = cy - THREE.MathUtils.clamp(state.gimbalPitch, -90, 90) / 90 * 170; g.fillStyle = '#fff'; g.beginPath(); g.arc(x0 + 8, gy, 11, 0, 7); g.fill(); T(Math.round(state.gimbalPitch) + '°', x0 - 20, gy + 10, 28, 'right');
+      const sto = (yy, t, k) => { T(t, R + 1738, yy, 29, 'right'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(R + 1754, yy - 21, 30, 20); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + 1787, yy - 14); g.lineTo(R + 1798, yy - 20); g.lineTo(R + 1798, yy - 1); g.lineTo(R + 1787, yy - 8); g.fill(); g.font = '800 14px Rubik, Arial'; g.textAlign = 'center'; g.fillText(k, R + 1769, yy - 6); };
+      const used = Math.floor((state.shots || []).length / 4); sto(cy - 120, Math.max(1, 72 - used) + 'min', 'SD'); sto(cy - 66, Math.max(1, 38 - used) + 'min', 'IN');
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(R + 1748, Y / 2 - 4, 41, 0, 7); g.stroke(); g.beginPath(); g.arc(R + 1748, Y / 2 - 64, 5, 0, 7); g.fillStyle = '#fff'; g.fill(); T('1×', R + 1748, Y / 2 + 6, 28, 'center');
+    }
+    // ---------- HX1: flight screens laid out like each aircraft's real app (computer screens only; phones keep their compact layout).
+    // DJI Pilot 2 (M300, M400, M30T, Mavic 3T, M4T, M5T) from DJI's manuals; the simulator's own buttons and the four camera views are merged into every screen ----------
+    const HX = { kind: '', u: 1, err: 0, init: false, map: null, g: null, k: '' };
+    const HXC = { G: '#1fe08a', Y: '#ffc800', R: '#ff2d2d', O: '#ff8a00', B: '#29b6ff' };
+    const HXF = { m300: [2.8, 2.8], m400: [1.7, 2.1], m30t: [2.8, 2.8], mavic3t: [2.8, 4.4], m4t: [1.7, 2.8] };   // lens apertures (wide, zoom) from DJI's specifications
+    function hxKind() {
+      const s = DRONE_SPECS[state.droneId]; if (state.inHub || !s || innerWidth <= 900 || innerHeight <= 500) return '';
+      const mob = document.getElementById('mob'); if (mob && !mob.classList.contains('hid')) return '';   // touch sticks on screen
+      return s.osd === 'gg' ? 'gg' : s.id === 'fc100' ? 'fc' : s.id === 'g3' ? 'g3' : s.autel ? 'au' : s.voy ? 'vy' : 'p2';
+    }
+    function hxAct(a, el) {
+      const E = id => document.getElementById(id), gg = HX.kind === 'gg';
+      if (a === 'emg') E('emg-fab').click(); else if (a === 'adm') E(gg ? 'gg-adm' : 'p2-adm').click(); else if (a === 'min') { const b = E('ui-min'); if (b) b.click(); }
+      else if (a === 'menu') { E(gg ? 'gg-sim' : 'p2-sim').click(); const m = E('menu'); if (!m.classList.contains('hidden')) { const r = el.getBoundingClientRect(), up = r.bottom > innerHeight * 0.6; m.style.right = 'auto'; m.style.left = Math.max(6, Math.min(innerWidth - m.offsetWidth - 6, r.left)) + 'px'; m.style.top = Math.max(6, up ? r.top - m.offsetHeight - 6 : Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 6)) + 'px'; } }
+      else if (a === 'back') goHub(); else if (a === 'cfg' || a === 'more2') { E('menu').classList.add('hidden'); toggleDjiMenu(); } else if (a === 'fcau') { if (FCX.dual.on) fcxAuth(); else showToast('מצב שני שלטים כבוי. ההפעלה בתפריט ···'); }
+      else if (a === 'fcd') document.body.classList.toggle('hx-fcx'); else if (a === 'pay') hxPay(false); else if (a === 'spk') hxPay(true);
+      else if (a === 'rng') toggleLrf(); else if (a === 'track') toggleTrack();
+      else if (a === 'cruise' || a === 'poi') { if (state.view !== 'gimbal' && a === 'poi') setView('gimbal'); mx4Act(a); }
+      else if (a === 'more') { if (state.view !== 'gimbal') setView('gimbal'); document.body.classList.toggle('hx-open'); }
+      else if (a === 'map') { HX.map = !hxMapOn(); LS.set('hx_map', HX.map); }
+      else if (a === 'routes') { const big = hxMapOn() && state.mapSize === 'xl'; HX.map = true; state.mapSize = big ? 'm' : 'xl'; applyMapSize(); }
+      else if (a === 'set') { djimTab = 'gimbal'; toggleDjiMenu(true); }
+      else if (a === 'gim') { state.gimbalPitch = Math.abs(state.gimbalPitch) < 3 ? Math.max(-90, DRONE_SPECS[state.droneId].gimbalRange[0]) : 0; state.gimbalYaw = 0; }
+    }
+    const hxMapOn = () => HX.map !== null ? HX.map : state.mission !== 'free';   // free flight: the map icon, as in Pilot 2; a mission opens with the map
+    function hxSync() {
+      const k = hxKind(), B = document.body.classList, st = document.body.style, E = id => document.getElementById(id);
+      if (!HX.init) {
+        HX.init = true; if (!LS.get('hx_pip1', false)) { LS.set('hx_pip1', true); gfx.pip = 1; try { const q = JSON.parse(localStorage.getItem('dji_sim_gfx') || 'null'); if (q) { q.pip = 1; localStorage.setItem('dji_sim_gfx', JSON.stringify(q)); } } catch (e) {} } HX.map = LS.get('hx_map', null);
+        document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-hx]'); if (b) { e.stopPropagation(); hxAct(b.dataset.hx, b); } }, true);
+      }
+      if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
+      if (!k) return;
+      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, u = Math.min(W / 1920, H / 1200); HX.u = u; HX.z = z;
+      const spec = DRONE_SPECS[state.droneId], v = state.view, cam = v === 'gimbal';
+      const key = [W, H, z, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
+      if (HX.k !== key) {
+        HX.k = key; st.setProperty('--u', (u / z).toFixed(4) + 'px'); st.setProperty('--z', String(z));
+        B.toggle('hx-cam', cam); B.toggle('hx-fpv', v === 'fpv'); B.toggle('hx-zoom', cam && state.lens === 'zoom'); B.toggle('hx-map', hxMapOn()); B.toggle('hx-msm', /^[sm]$/.test(state.mapSize || 'm'));
+        B.toggle('hx-m4', !!spec.m4x); B.toggle('hx-norng', !spec.hasLRF); B.toggle('hx-nortk', spec.id === 'mavic3t'); if (!cam || !spec.m4x) B.remove('hx-open');
+      }
+      const L = (b, t) => { const s = E(b).querySelector('.hxl'); if (s && s.textContent !== t) s.textContent = t; };
+      L('btn-tol', state.armed && state.phase === 'air' ? 'LAND' : 'T/O'); L('btn-oa', state.oaOn ? 'OA ON' : 'OA OFF'); L('btn-aux', state.auxMode === 'auto' || !state.auxMode ? 'AUX' : 'AUX ' + (state.auxMode === 'on' ? 'ON' : 'OFF'));
+      E('hx-strip').querySelector('[data-hx=min]').classList.toggle('on', B.contains('hud-min'));
+      if (k === 'au') { const p = E('spot-panel'), op = !p.classList.contains('hidden'); E('btn-pay').classList.toggle('on', op && !p.classList.contains('spk')); E('btn-spk').classList.toggle('on', SPK.on || VOICE.on || op && p.classList.contains('spk')); }
+      if (k !== 'p2') return;
+      const N = (a, on) => { const b = E('hx-nat').querySelector(`[data-hx=${a}]`); b.classList.toggle('on', !!on); };
+      N('rng', state.lrfOn); N('track', state.track || state.trackArm); N('cruise', MX4.cruise); N('poi', state.auto === 'poi' || MX4.tool === 'poi'); N('more', B.contains('hx-open')); N('routes', hxMapOn() && state.mapSize === 'xl');
+      const lim = state.limits, rthP = Math.max((lim.critB ?? 10) + 2, parseFloat(E('p2-rthmk').style.left) || 20);
+      st.setProperty('--bt', state.battery.toFixed(1) + '%'); st.setProperty('--b', state.battery.toFixed(0) + '%'); st.setProperty('--c1', (W / z * (lim.critB ?? 10) / 100).toFixed(1) + 'px'); st.setProperty('--c2', (W / z * rthP / 100).toFixed(1) + 'px'); st.setProperty('--cl', (lim.lowB ?? 30) + '%');
+      E('p2-batt').classList.toggle('one', !(spec.batteries > 1));
+      E('p2-rc').dataset.n = state.emg.rc || state.linkDrop ? 0 : state.emg.link || state.emg.plink ? 1 : (E('p2-rcbars').textContent.match(/▮/g) || []).length > 2 ? 4 : 3;
+      if (cam) {
+        // green frame = the area the next zoom step looks at: it shrinks as the zoom grows and opens up as the zoom goes down
+        const ir = state.lens === 'thermal', zr = state.lens === 'wide' ? spec.zoomLevels ? spec.zoomLevels[Math.max(1, state.zoomIdx)] || 2 : 2 : curZoom(), f = THREE.MathUtils.clamp((ir ? 1.22 : 0.89) / Math.max(1, zr), 0.055, 0.62) * (sbsOn() ? 0.6 : 1), fh = f * (H - 118 * u) / z;
+        const fw = fh * 4 / 3; if (HX.fh !== fh) { HX.fh = fh; st.setProperty('--fh', fh.toFixed(1) + 'px'); st.setProperty('--fw', fw.toFixed(1) + 'px'); }
+        HX.zr = zr;
+        const F = HXF[spec.id], fe = E('ex-f'); fe.parentNode.style.display = F ? '' : 'none'; if (F) set('ex-f', String(F[state.lens === 'zoom' ? 1 : 0]));
+        const nl = Math.max(MX4.night || 0, NS.lvl || 0); set('ex-ns', nl ? ['', 'Low', 'Mid', 'High'][Math.min(3, nl)] : 'Off'); set('ex-hz', MX4.dehaze ? ['', 'Low', 'Mid', 'High'][MX4.dehaze] : 'Off');
+      }
+    }
+    const hxTxt = (g, s, x, y, z, c, a = 'left', w = 700) => { g.font = `${w} ${z}px "Roboto Condensed", Heebo, Arial`; g.textAlign = a; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
+    const hxH = (g, x, y, r) => { g.fillStyle = HXC.Y; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `800 ${Math.round(r * 1.45)}px "Roboto Condensed", Arial`; g.textAlign = 'center'; g.fillText('H', x, y + r * 0.52); };
+    // Navigation Display + the speed / altitude figures beside it, drawn in controller pixels (700 x 310 above the bottom edge)
+    function hxCompass(hdg, eu, dist, hs, vs, alt, asl) {
+      const cv = document.getElementById('hx-cmp'), dpr = Math.min(2, devicePixelRatio || 1), k = Math.max(0.5, HX.u * dpr), w = Math.round(700 * k), h = Math.round(310 * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      if (state.view === 'gimbal') {
+        const wd = state.lens === 'wide', zt = wd ? HX.zr || 2 : zoomLbl(); set('p2-ztxt', `${zt.toFixed(1)}X`); set('p2-lens', `${lensName()}  ${(wd ? 1 : zt).toFixed(1)}X`);
+      }
+      const g = HX.g || (HX.g = cv.getContext('2d')); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 700, 310); g.direction = 'ltr'; g.textBaseline = 'alphabetic'; g.lineCap = 'butt';
+      const cx = 350, cy = 169, D = Math.PI / 180, { G, Y, B } = HXC, US = UNITS.spd[state.units.spd], UW = UNITS.wind[state.units.wind];
+      const line = (x1, y1, x2, y2, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+      g.fillStyle = 'rgba(12,12,12,.9)'; g.beginPath(); g.arc(cx, cy, 112, 0, 7); g.fill(); g.fillStyle = 'rgba(74,74,74,.8)'; g.beginPath(); g.arc(cx, cy, 88, 0, 7); g.fill();
+      // obstacles around the aircraft (nose up): red inside the braking distance, orange inside the warning distance, green farther
+      if (state.radar) oaSectors.forEach((dd, i) => { if (dd > Math.max(16, state.oaWarn)) return; const c = dd <= state.oaBrake ? 'rgba(255,45,45,.9)' : dd <= state.oaWarn ? 'rgba(255,138,0,.85)' : 'rgba(31,224,138,.5)', a0 = -Math.PI / 2 + (i - 0.5) * Math.PI / 6, a1 = a0 + Math.PI / 6, r0 = 26 + THREE.MathUtils.clamp(dd / 20, 0, 1) * 54;
+        g.fillStyle = c; g.beginPath(); g.arc(cx, cy, 88, a0, a1); g.arc(cx, cy, r0, a1, a0, true); g.closePath(); g.fill(); });
+      g.strokeStyle = 'rgba(255,255,255,.27)'; g.lineWidth = 1.5; [28, 56].forEach(r => { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); });
+      { g.save(); g.beginPath(); g.arc(cx, cy, 88, 0, 7); g.clip(); g.translate(cx, cy); g.rotate(eu.z); const y = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(eu.x) * 1.6, -80, 80); line(-88, y, 88, y, 'rgba(255,255,255,.35)', 1.5); g.restore(); }
+      for (let a = 0; a < 360; a += 30) { const n = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[a] || String(a / 10); g.save(); g.translate(cx, cy); g.rotate((a - hdg) * D); line(0, -112, 0, -105, '#ddd', 2); g.font = `700 ${isNaN(n) ? 21 : 15}px "Roboto Condensed", Arial`; g.textAlign = 'center'; g.fillStyle = a === 0 ? '#fff' : isNaN(n) ? '#fff' : '#ccc'; g.fillText(n, 0, -91); g.restore(); }
+      line(cx, cy - 112, cx, cy - 124, G, 4); hxTxt(g, String(hdg).padStart(3, '0'), cx, 34, 29, G, 'center');
+      // speed vector (where the aircraft moves, relative to the nose)
+      const sH = Math.hypot(craft.vel.x, craft.vel.z); if (sH > 0.2) { const a = Math.atan2(craft.vel.x, -craft.vel.z) - hdg * D, r = 14 + Math.min(1, sH / 15) * 70; line(cx, cy, cx + Math.sin(a) * r, cy - Math.cos(a) * r, '#fff', 4); }
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx, cy - 14); g.lineTo(cx + 14, cy + 14); g.lineTo(cx, cy + 7); g.lineTo(cx - 14, cy + 14); g.closePath(); g.fill();
+      if (state.oaOn && DRONE_SPECS[state.droneId].hasOA) hxTxt(g, 'APAS', cx, cy + 38, 17, '#fff', 'center', 800);
+      const hb = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) - hdg * D, hr = Math.min(72, 10 + dist * 0.6); hxH(g, cx + Math.sin(hb) * hr, cy - Math.cos(hb) * hr, 11);
+      try { g.save(); g.translate(cx, cy); g.scale(0.52, 0.52); m5Pfd(g, hdg, 168); g.restore(); } catch (e) {}
+      // gimbal tilt scale (left) and vertical speed scale (right)
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.strokeStyle = '#bbb'; g.lineWidth = 1; [211, 476].forEach(x => { g.fillRect(x, 109, 12, 118); g.strokeRect(x, 109, 12, 118); });
+      line(206, cy, 230, cy, '#fff', 3); line(470, cy, 494, cy, '#fff', 3);
+      { const y = cy + THREE.MathUtils.clamp(-state.gimbalPitch, -60, 90) / 90 * 57; g.fillStyle = B; g.beginPath(); g.moveTo(202, y - 6); g.lineTo(214, y - 6); g.lineTo(220, y); g.lineTo(214, y + 6); g.lineTo(202, y + 6); g.closePath(); g.fill(); }
+      { const y = THREE.MathUtils.clamp(vs / 6, -1, 1) * 57; if (Math.abs(y) > 1) { g.fillStyle = '#fff'; g.fillRect(479, Math.min(cy, cy - y), 6, Math.abs(y)); } }
+      hxH(g, 475, 251, 12); hxTxt(g, dist < 1000 ? dist.toFixed(0) + 'm' : (dist / 1000).toFixed(2) + 'km', 475, 293, 27, Y, 'center');
+      hxTxt(g, `${Math.round(state.gimbalPitch)}°`, 208, 129, 26, '#fff', 'right');
+      if (state.view === 'fpv') return;
+      const ws = `WS ${((state.windNow || 0) * UW[1]).toFixed(1).padStart(4, '0')}`; hxTxt(g, ws, 38, 128, 25, '#fff'); { g.save(); g.translate(142, 119); g.rotate(((state.windDirNow || 0) + 180 - hdg) * D); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 9); g.lineTo(0, -9); g.moveTo(-5, -3); g.lineTo(0, -9); g.lineTo(5, -3); g.stroke(); g.restore(); }
+      hxTxt(g, 'SPD', 72, 166, 21, G, 'right'); hxTxt(g, US[0], 72, 187, 20, G, 'right'); hxTxt(g, (hs * US[1]).toFixed(1).padStart(4, '0'), 180, 186, 48, G, 'right');
+      hxTxt(g, `${(vs * US[1]).toFixed(1)} VS`, 662, 128, 25, '#fff', 'right'); hxTxt(g, alt.toFixed(1).padStart(5, '0'), 502, 186, 48, G); hxTxt(g, 'ALT', 657, 167, 21, G, 'right'); hxTxt(g, 'm', 657, 187, 20, G, 'right'); hxTxt(g, `${asl.toFixed(1).padStart(6, '0')} ASL`, 662, 228, 25, '#fff', 'right');
+    }
+    // Primary Flight Display over the FPV camera: speed and altitude tapes, horizon, flight path vector, distance to the ground
+    function hxPfd(c, g) {
+      const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+      const u = HX.u, spec = DRONE_SPECS[state.droneId], { G, Y, R, O } = HXC; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.direction = 'ltr'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+      const S = (fn, col = G, lw = 3) => { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = lw + 2.5; fn(); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; fn(); g.stroke(); };
+      fpvCam.updateMatrixWorld(true);
+      const fwd = _pfA.set(0, 0, -1).applyQuaternion(fpvCam.quaternion); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize(); const sx = -fwd.z, sz = fwd.x, fx0 = fwd.x, fz0 = fwd.z;
+      const pt = q => { _pfB.copy(fpvCam.position); _pfB.x += fx0 * 1000 + sx * q; _pfB.z += fz0 * 1000 + sz * q; _pfB.project(fpvCam); return [(_pfB.x + 1) / 2 * W, (1 - _pfB.y) / 2 * H]; };
+      const [ax, ay] = pt(-200), [bx, by] = pt(200), hx = (ax + bx) / 2, hy = (ay + by) / 2, an = Math.atan2(by - ay, bx - ax), ca = Math.cos(an), sa = Math.sin(an), pd = H / fpvCam.fov;
+      const seg = (y0, half, gap) => () => { g.beginPath(); [[-half, -gap], [gap, half]].forEach(([a, b]) => { g.moveTo(hx + ca * a - sa * y0, hy + sa * a + ca * y0); g.lineTo(hx + ca * b - sa * y0, hy + sa * b + ca * y0); }); };
+      S(seg(0, 290 * u, 70 * u), G, 2.5 * u); [-20, -10, 10, 20].forEach(d => S(seg(-d * pd, 80 * u, 45 * u), 'rgba(31,224,138,.75)', 2 * u));
+      // everything else in controller pixels around the screen centre
+      g.save(); g.translate(W / 2, H / 2); g.scale(u, u); const T = (s, x, y, z, col, a, w) => hxTxt(g, s, x, y, z, col, a, w);
+      S(() => { g.beginPath(); g.moveTo(-30, 8); g.lineTo(0, -16); g.lineTo(30, 8); }, '#fff', 5);
+      const v = craft.vel, sp = v.length(); if (sp > 0.6) { const f = _pfB.copy(fpvCam.position).addScaledVector(_pfA.copy(v).normalize(), 200).project(fpvCam); if (f.z < 1 && Math.abs(f.x) < 0.95 && Math.abs(f.y) < 0.9) { const x = f.x * W / 2 / u, y = -f.y * H / 2 / u; S(() => { g.beginPath(); g.arc(x, y, 16, 0, 7); g.moveTo(x - 16, y); g.lineTo(x - 34, y); g.moveTo(x + 16, y); g.lineTo(x + 34, y); g.moveTo(x, y - 16); g.lineTo(x, y - 30); }, G, 4); } }
+      const US = UNITS.spd[state.units.spd], UW = UNITS.wind[state.units.wind], hs = Math.hypot(v.x, v.z) * US[1], alt = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z), asl = homeASL() + alt;
+      const y0 = -205, y1 = 205, box = (x, w) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, -37, w, 74); g.strokeStyle = G; g.lineWidth = 3; g.strokeRect(x, -37, w, 74); };
+      const tape = (x, dir, val, per, big, lbl) => { S(() => { g.beginPath(); g.moveTo(x + dir * 28, y0); g.lineTo(x, y0); g.lineTo(x, y1); g.lineTo(x + dir * 28, y1); }, G, 3.5); const px = 100 / big, a = Math.ceil((val - 200 / px) / per) * per; g.save(); g.beginPath(); g.rect(x - 120, y0, 240, y1 - y0); g.clip();
+        for (let q = a; q <= val + 200 / px; q += per) { const y = -(q - val) * px, m = Math.abs(q / big - Math.round(q / big)) < 1e-6; if (q < (lbl ? 0 : -999)) continue; S(() => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + dir * (m ? 26 : 14), y); }, G, m ? 3 : 1.6); if (m && Math.abs(y) > 48) T(String(Math.round(q)).padStart(2, '0'), x + dir * 36, y + 9, 25, G, dir < 0 ? 'right' : 'left', 600); } g.restore(); };
+      const sm = US[1] > 3 ? 10 : US[1] > 2 ? 5 : 2; tape(-389, -1, hs, sm / 5, sm, 1); tape(391, 1, alt, 5, 25, 0);
+      box(-593, 184); T('SPD', -532, -2, 21, '#fff', 'right'); T(US[0], -532, 19, 20, '#fff', 'right'); T(hs.toFixed(1).padStart(4, '0'), -422, 17, 46, G, 'right');
+      T(`WS ${((state.windNow || 0) * UW[1]).toFixed(1).padStart(4, '0')} ${UW[0]}`, -594, -53, 26, G);
+      box(410, 216); T(alt.toFixed(1).padStart(5, '0'), 548, 17, 46, G, 'right'); T('ALT', 600, -2, 21, '#fff', 'right'); T('m', 600, 19, 20, '#fff', 'right'); T(`${(v.y * US[1]).toFixed(1)}  VS`, 626, -53, 27, G, 'right'); T(`${asl.toFixed(1).padStart(6, '0')} ASL`, 391, 240, 28, G);
+      { const m = (q, txt, col) => { const y = -(q - alt) * 4; if (Math.abs(y) < 200) { S(() => { g.beginPath(); g.moveTo(378, y); g.lineTo(416, y); }, col, 3); T(txt, 372, y + 9, 25, col, 'right'); } }; m(state.limits.maxAlt, 'LIM', R); if (state.limits.rthAlt) m(state.limits.rthAlt, 'RTH', Y); }
+      // distance to the ground or a roof below the aircraft
+      const below = Math.max(0, state.agl || 0); if (below < 30 && state.phase === 'air') { const col = below < 3 ? R : below < 8 ? O : G, bh = 4 * below; g.fillStyle = col; g.fillRect(378, Math.max(0, 0), 9, Math.min(200, bh)); T(below.toFixed(1), 372, Math.min(200, bh) + 8, 23, col, 'right'); }
+      g.restore();
+    }
     // ---------- DJI Pilot 2 Primary Flight Display, drawn over the FPV camera of the enterprise aircraft (per DJI's PFD description):
     // centre crosshair, artificial horizon (pitch + roll), flight-path-vector ball, vertical obstacle bar right of the crosshair ----------
     const PFD = { cv: null, g: null };
@@ -16299,7 +16544,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function drawFpvPFD() {
       const spec = DRONE_SPECS[state.droneId], on = !state.inHub && state.view === 'fpv' && spec.osd !== 'gg';
       if (!PFD.cv) { if (!on) return; const c = document.createElement('canvas'); c.id = 'pfd'; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3'; document.body.appendChild(c); PFD.cv = c; PFD.g = c.getContext('2d'); }
-      const c = PFD.cv, g = PFD.g; c.style.display = on && !state.teleOff ? 'block' : 'none'; if (!on || state.teleOff) return;
+      const c = PFD.cv, g = PFD.g; c.style.display = on && !state.teleOff ? 'block' : 'none'; if (!on || state.teleOff) return; if (HX.kind === 'p2') return hxPfd(c, g); if (HX.kind === 'fc') return hxFcPfd(c, g);
       const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -16355,7 +16600,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         E('au-recb').addEventListener('click', ev => { ev.stopPropagation(); rec(); });
         E('au-zl').addEventListener('click', ev => { ev.stopPropagation(); zoomStep(1); });
         E('au-ffc').addEventListener('click', ev => { ev.stopPropagation(); TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); });
-        E('au-split').querySelectorAll('button').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); click('p2-pip'); }));
+        E('au-split').querySelectorAll('button').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const n = +b.dataset.sp; AUH.split = AUH.split === n ? 0 : n; if (AUH.split && state.view !== 'gimbal') setView('gimbal'); b.blur(); playTone(880, 0.04); }));
         const act = {
           laser: () => click('btn-rng'), recog: () => click('btn-track'), wp: () => click('map-size'), mis: () => click('p2-sim'), aux: () => click('btn-aux'),
           shot, rec, more: () => click('p2-more'),
@@ -16480,6 +16725,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try { mx4Hud(dt); } catch (e) { if (!MX4.herr) { MX4.herr = 1; console.warn('m4hud', e); } }
       hudT -= dt; if (hudT > 0) return; hudT = 0.066;
       try { voyHud(0.066); } catch (e) { if (!VY.err) { VY.err = 1; console.error('voyager', e); } }
+      try { hxSync(); } catch (e) { if (!HX.err) { HX.err = 1; console.error('hx', e); } }
       try { auHud(); } catch (e) { if (!AUH.err) { AUH.err = 1; console.warn('autel hud', e); } }
       const spec = DRONE_SPECS[state.droneId];
       euler.setFromQuaternion(craft.quat, 'YXZ');
@@ -16511,7 +16757,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         $('p2-fill').style.width = state.battery + '%'; $('p2-fill').style.background = state.battery <= state.limits.rthB ? '#e5484d' : state.battery <= state.limits.lowB ? '#f39222' : '#2fd27a';
         $('p2-rthmk').style.left = rthPct + '%'; set('p2-time', mmss(remain));
         const z = curZoom(), zt = zoomLbl(); set('p2-lens', `${lensName()} ${zt.toFixed(1)}X`); set('p2-ztxt', `${zt.toFixed(1)}X`);
-        { const sb = sbsOn(); document.body.classList.toggle('sbs-on', sb); const l2 = document.getElementById('p2-lens2'); if (l2) { l2.classList.toggle('hidden', !sb); if (sb) { const sp2 = DRONE_SPECS[state.droneId], D2R = Math.PI / 180; l2.textContent = `ZOOM ${Math.max(1, Math.tan((sp2.wideDfov || 82) * D2R / 2) / Math.tan((sp2.irDfov || 45) * D2R / 2 / z)).toFixed(1)}X`; } } }
+        { const sb = sbsOn(); document.body.classList.toggle('sbs-on', sb); const l2 = document.getElementById('p2-lens2'); if (l2) { l2.classList.toggle('hidden', !sb); if (sb) { const sp2 = DRONE_SPECS[state.droneId], D2R = Math.PI / 180; const zv = l2.textContent = `ZOOM ${Math.max(1, Math.tan((sp2.wideDfov || 82) * D2R / 2) / Math.tan((sp2.irDfov || 45) * D2R / 2 / z)).toFixed(1)}X`; set('p2-ztxt2', zv.slice(5)); } } }
         const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; { const oz = spec.optZoom || 0, hyb = state.lens === 'thermal' ? (spec.irDig ? spec.irDig[state.irZoomIdx] > 1 : z > 1.001) : state.lens === 'zoom' && z > oz + 0.01 && oz > 0; $('zoom-pill').innerHTML = `Zoom<br>${zt.toFixed(1)}X` + (hyb ? `<br><span style="font-size:9px;color:#b45309">${state.lens === 'thermal' || spec.autel ? 'DIGITAL' : 'HYBRID'}</span>` : ''); }
         const dark = sunElev < 0.1; set('ex-iso', dark ? 3200 : state.weather === 'overcast' || state.weather === 'rain' ? 400 : 100); set('ex-sh', dark ? '1/60' : '1/1000'); set('ex-st', 2944 - (state.shots || []).length);
         $('btn-shutter').className = 'p2-shutter' + (state.videoMode ? ' video' : '') + (state.recActive ? ' rec' : '');
@@ -16528,7 +16774,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         set('pf-spd', (hs * US[1]).toFixed(1).padStart(5, '0')); set('pf-dist', dist.toFixed(0)); set('pf-vs', (vs * US[1]).toFixed(1));
         set('pf-alt', alt.toFixed(1).padStart(5, '0')); set('pf-asl', asl.toFixed(1));
         senseObstacles(spec); euler.setFromQuaternion(craft.quat, 'YXZ');
-        drawPFD(hdg, euler, dist);
+        if (HX.kind === 'p2') hxCompass(hdg, euler, dist, hs, vs, alt, asl); else if (HX.kind === 'fc') hxFc(hdg, euler, dist, hs, vs, alt, asl, W, st, sc); else drawPFD(hdg, euler, dist); if (HX.kind === 'g3') hxG3(W, st, remain);
         mapT -= 0.066; if (mapT <= 0) { mapT = 0.2; drawMiniMap(); }
       } else {
         const SP = DRONE_SPECS[state.droneId], GS = UNITS.spd[state.units.spd], LU = state.units.alt === 'ft' ? ['ft', 3.28084] : ['m', 1];
@@ -16552,7 +16798,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const html = W.map(w => `<div class='gg-w ${w[1]}'>${w[0]}</div>`).join(''); if (html !== state._ggw) { state._ggw = html; $('gg-warn').innerHTML = html; } }
         { const hm = $('gg-home'), cm = state.view === 'fpv' ? fpvCam : state.view === 'gimbal' ? gimbalCam : null;
           if (cm) { cm.updateMatrixWorld(true); const hp = _pv.set(HOME.x, terrainHeight(HOME.x, HOME.z) + 0.5, HOME.z).project(cm), ok = hp.z < 1 && Math.abs(hp.x) < 0.95 && Math.abs(hp.y) < 0.9; hm.style.display = ok ? 'block' : 'none'; if (ok) { hm.style.left = ((hp.x + 1) * 50) + '%'; hm.style.top = ((1 - hp.y) * 50) + '%'; } } else hm.style.display = 'none'; }
-        drawGgCompass(hdg);
+        if (HX.kind === 'gg') hxGg(hs, vs, alt, dist, hdg); else drawGgCompass(hdg);
       }
       try { drawFpvPFD(); } catch (e) { if (!window._pfdE) { window._pfdE = 1; console.warn('pfd', e); } }
     }
@@ -16683,7 +16929,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       euler.setFromQuaternion(craft.quat, 'YXZ');
       ctx.save(); ctx.translate(w / 2, h / 2);
       ctx.rotate(-euler.y); ctx.fillStyle = 'rgba(26,115,232,0.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46, -Math.PI / 2 - 0.4, -Math.PI / 2 + 0.4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (state.droneId === 'g3') hxDroneMark(ctx); else { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.restore();
       ctx.fillStyle = '#000'; ctx.font = 'bold 19px Arial'; ctx.textAlign = 'left'; const bar = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter(v => v <= range * 0.45).pop() || 5;
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(12, h - 14, bar * sc, 3); ctx.fillRect(12, h - 14, bar * sc, 3); mmText(ctx, (bar >= 1000 ? bar / 1000 + ' km' : bar + ' m') + ((state.mapZoom || 1) !== 1 ? `  ·  ×${(state.mapZoom).toFixed(state.mapZoom < 1 ? 2 : 1)}` : ''), 12, h - 20);
       ctx.textAlign = 'right'; mmText(ctx, 'N ↑', w - 10, h - 12);
@@ -17072,7 +17318,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.addEventListener('click', e => {
       if (state.inHub || state.view !== 'gimbal' || (!state.trackArm && !state.track)) return;
       if (VY.on || e.target.closest('button,select,input,#djim,#menu,.p2-map,#p2-pip,#trk-panel,.modal,#admin,#gallery')) return;
-      const t = pickTarget(e.clientX, e.clientY);
+      const t = pickTarget(sbsX(e.clientX), e.clientY);
       if (t) startTrack(t); else if (state.trackArm) showToast('לא זוהה רכב או אדם במקום שנלחץ');
     });
     document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.add('hidden'); });

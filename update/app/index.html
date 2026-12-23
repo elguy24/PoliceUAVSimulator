@@ -10,7 +10,7 @@
   // --- phone graphics preset on first run (the sim's own auto-tune/pixel cap still apply) ---
   try {
     if (!localStorage.getItem('dji_sim_gfx')) {
-      localStorage.setItem('dji_sim_gfx', JSON.stringify({ aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 50, veg: 0.25, view: 0.6, pip: 0, grass: false, env: false, clouds: false, ao: false, fx: false, post: false, dyn: true, fps: false }));
+      localStorage.setItem('dji_sim_gfx', JSON.stringify({ aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 50, veg: 0.25, view: 0.6, pip: 1, grass: false, env: false, clouds: false, ao: false, fx: false, post: false, dyn: true, fps: false }));
     }
   } catch (e) {}
 
@@ -415,6 +415,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <div id="scr-brief" class="hidden"></div>
     <div id="scr-msg" class="hidden"></div>
     <div id="mission-brief" class="hidden"></div>
+    <!-- HX1: camera views + simulator buttons (emergency, menu, minimal, admin), merged into each aircraft's own flight screen on a computer -->
+    <div id="hx-strip" class="pe"><div class="hx-row hx-vw"><button data-view="chase" title="מצלמת מעקב מאחורי הרחפן [1]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 0 1.500 2 1.500 4.500V10H23v2l-9.500 1V18l3 2v1.200L12 20.200 7.500 21.200V20l3-2v-5L1 12v-2h9.500V7.500C10.500 5 11 3 12 3z" fill="currentColor" stroke="none"/></svg></button><button data-view="gimbal" title="מצלמת הגימבל [2]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.500 5h7l1.500 2.500h4V19H3V7.500h4zM12 9.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z" fill="currentColor" fill-rule="evenodd" stroke="none"/></svg></button><button data-view="fpv" title="מצלמת FPV קדמית [3]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 12S5.500 5.500 12 5.500 22.500 12 22.500 12 18.500 18.500 12 18.500 1.500 12 1.500 12z"/><circle cx="12" cy="12" r="3.200"/></svg></button><button data-view="los" title="מבט מעיני המטיס על הקרקע [4]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-6 3-9 8-9s8 3 8 9"/></svg></button></div><div class="hx-row hx-sys"><button data-hx="emg" title="מצבי חירום [`]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L22 20H2z"/><path d="M12 9.500v5M12 17v.3" stroke-width="2.600"/></svg></button><button data-hx="menu" title="תפריט סימולטור"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button data-hx="more2" title="הגדרות רחפן"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.140 12.940c.040-.300.060-.610.060-.940 0-.320-.020-.640-.070-.940l2.030-1.580a.490.490 0 0 0 .120-.610l-1.920-3.320a.488.488 0 0 0-.590-.220l-2.390.960c-.500-.380-1.030-.700-1.620-.940l-.360-2.540a.484.484 0 0 0-.480-.410h-3.840c-.240 0-.430.170-.470.410l-.360 2.540c-.590.240-1.130.570-1.620.940l-2.390-.960c-.220-.080-.470 0-.590.220L2.740 8.870c-.120.210-.080.470.120.610l2.030 1.580c-.050.300-.090.630-.090.940s.020.640.070.940l-2.030 1.580a.490.490 0 0 0-.120.610l1.920 3.320c.120.220.370.290.590.220l2.390-.960c.500.380 1.030.700 1.620.940l.360 2.540c.050.240.240.410.480.410h3.840c.240 0 .440-.170.470-.410l.360-2.540c.590-.240 1.130-.560 1.620-.940l2.390.960c.220.080.470 0 .590-.220l1.920-3.320c.120-.220.070-.470-.120-.610l-2.010-1.580zM12 15.600c-1.980 0-3.600-1.620-3.600-3.600s1.620-3.600 3.600-3.600 3.600 1.620 3.600 3.600-1.620 3.600-3.600 3.600z"/></svg></button><button data-hx="min" title="מצב מינימלי: מסתיר כפתורים צדדיים [Shift+`]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg></button><button data-hx="adm" title="כניסת מנהל (גם בזמן טיסה)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div></div>
     <!-- DJI Pilot 2 (Matrice 300 / Matrice 30T / Mavic 3T) -->
     <div id="p2">
       <div id="voy">
@@ -432,7 +434,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <button data-vy="help" title="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.800 9.200a3.200 3.200 0 1 1 4.700 2.800c-1 .6-1.500 1.200-1.500 2.300M12 17.500v.2"/></svg></button>
           <button data-vy="apps" title="תפריט הסימולטור"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M17.500 2.500l4.200 4.200-4.200 4.200-4.200-4.200z"/></svg></button></div>
         <div class="vy-line" id="vy-line"><i id="vy-l0" style="background:#ff1c1c"></i><i id="vy-l1" style="background:#ffa514"></i><i id="vy-l2" style="background:#62cc12"></i><u id="vy-lh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 12h3.500v10h15V12H23z"/></svg></u><u id="vy-lb"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2.500h3V22H6V4.500h3zm0 5.500V19h6V7.500z" fill-rule="evenodd"/></svg></u><b id="vy-lt">00:00</b></div>
-        <div class="vy-views pe" id="vy-views"><button data-vv="chase" title="מצלמת מעקב [1]"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c1 0 1.500 2 1.500 4.500V10H23v2l-9.500 1V18l3 2v1.200L12 20.200 7.500 21.200V20l3-2v-5L1 12v-2h9.500V7.500C10.500 5 11 3 12 3z"/></svg></button><button data-vv="gimbal" title="מצלמת גימבל [2]"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.500 5h7l1.500 2.500h4V19H3V7.500h4zM12 9.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z" fill-rule="evenodd"/></svg></button><button data-vv="fpv" title="מצלמת אף [3]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button data-vv="los" title="עין המטיס [4]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="4"/><path d="M4 22c0-7 4-10 8-10s8 3 8 10"/></svg></button></div>
+        <div class="vy-views pe" id="vy-views"><button data-vv="chase" title="מצלמת מעקב [1]"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c1 0 1.500 2 1.500 4.500V10H23v2l-9.500 1V18l3 2v1.200L12 20.200 7.500 21.200V20l3-2v-5L1 12v-2h9.500V7.500C10.500 5 11 3 12 3z"/></svg></button><button data-vv="gimbal" title="מצלמת גימבל [2]"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.500 5h7l1.500 2.500h4V19H3V7.500h4zM12 9.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z" fill-rule="evenodd"/></svg></button><button data-vv="fpv" title="מצלמת אף [3]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button data-vv="los" title="עין המטיס [4]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="4"/><path d="M4 22c0-7 4-10 8-10s8 3 8 10"/></svg></button><button data-hx="emg" title="מצבי חירום [`]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L22 20H2z"/><path d="M12 9.500v5M12 17v.3" stroke-width="2.600"/></svg></button></div>
         <div class="vy-left"><button class="vy-bell" data-vy="bell" title="Alarms"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.500a1.800 1.800 0 0 1 1.800 1.900A7 7 0 0 1 19 10v6l2.500 3h-19L5 16v-6a7 7 0 0 1 5.200-6.600A1.800 1.800 0 0 1 12 1.500zM9.500 20.500h5a2.500 2.500 0 0 1-5 0z"/></svg><b><span id="vy-bn">0</span></b></button>
           <span class="cam cg"><button class="vy-sq " data-vy="lock" title="Gimbal lock [Y]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><path d="M12 6.500v2M12 15.500v2M6.500 12h2M15.500 12h2"/></svg></button></span><span class="cam cg"><button class="vy-sq mn" data-vy="grec" title="Gimbal quick return"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9.500" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="9.500"/><rect x="9" y="10" width="6" height="4.500" rx=".6" fill="currentColor"/><circle cx="12" cy="12.200" r="1.100" fill="#fff" stroke="none"/></svg></button></span>
           <span id="vy-w1"><button class="vy-sq " data-vy="tko" title="One-tap takeoff [T]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="18" rx="9" ry="3.500"/><path d="M12 14V3M8.500 6.500L12 3l3.500 3.500M9.500 18l1-3h3l1 3"/></svg></button></span><span id="vy-w2"><button class="vy-sq " data-vy="alt" title="One-tap altitude change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3.500 7.500L7 4l3.500 3.500M17 4v16M13.500 16.500L17 20l3.500-3.500"/></svg></button></span><span id="vy-w6"><button class="vy-sq mn" data-vy="cruise" title="Cruise without sticks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.500 9A8 8 0 1 0 20 13"/><path d="M20 4.500V9h-4.500"/><path d="M12 8.500v7M8.500 12.500l3.500-1.500 3.500 1.500"/></svg></button></span><span id="vy-w3"><button class="vy-sq " data-vy="home" title="Go Home [H]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.500L12 4l9 7.500M5.500 9.800V20h13V9.800"/><path d="M9.500 20v-6h5v6"/></svg></button></span><span id="vy-w4"><button class="vy-sq mn" data-vy="land" title="Landing [T]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="18.500" rx="9" ry="3.200"/><path d="M12 3v11M8.500 10.500L12 14l3.500-3.500"/></svg></button></span><span id="vy-w5"><button class="vy-sq " data-vy="exit" title="Exit mission"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12M17 8l4 4-4 4"/></svg></button></span></div>
@@ -488,9 +490,10 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <button data-aut="night" title="Night Mode — מצלמת Starlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5a4.5 4.5 0 0 0 0 9z" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg><span>Night Mode</span></button>
           <button data-aut="more" title="More — הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><circle cx="7.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16.5" cy="12" r="1.2" fill="currentColor"/></svg><span>More</span></button>
         </div>
+        <div id="au-panes"><i><b></b></i><i><b></b></i><i><b></b></i></div>
         <div class="au-lens" id="au-lens"></div>
         <div class="au-gc" id="au-gc" title="זווית גימבל"><span id="au-gp">0°</span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#ffffff55" stroke-width="3"/><path id="au-garc" d="M20 7a13 13 0 0 1 0 26" fill="none" stroke="#2fd27a" stroke-width="3"/><rect x="12" y="15.5" width="10" height="9" rx="1.5" fill="#fff"/><path d="M22 17l6-3v12l-6-3z" fill="#2fd27a"/></svg></div>
-        <div class="au-split" id="au-split"><button title="מסך מפוצל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16"/></svg></button><button title="תמונה בתוך תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16M12 12h9"/></svg></button></div>
+        <div class="au-split" id="au-split"><button data-sp="1" title="מסך מפוצל: מצלמה רגילה ותרמית זו לצד זו"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16"/></svg></button><button data-sp="2" title="שלוש תמונות: המצלמה הנבחרת גדולה, שתי האחרות לצידה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16M12 12h9"/></svg></button></div>
         <div class="au-ir hidden" id="au-ir">
           <button id="au-irpal" title="פלטה תרמית"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5l9-2 5 15-9 3z"/><path d="M9 4.3l5 14.9" /></svg></button>
           <div class="au-irbar"><canvas id="au-irc" width="120" height="8"></canvas><div><span id="au-irlo">10</span><span id="au-irhi">40</span></div></div>
@@ -520,8 +523,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <span class="p2-status ok" id="p2-status">N mode - Ready to Go (GPS)</span>
         <div class="p2-right">
           <span class="p2-rtk" id="p2-rtk">RTK</span>
-          <span class="p2-sat"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 3l4 4-2 2-4-4zm8 8l4 4-2 2-4-4zM9.5 9.5l5 5-3 3-5-5zM4 15a5 5 0 005 5v-2a3 3 0 01-3-3z"/></svg><b id="p2-sat">24</b></span>
-          <span class="p2-rc" id="p2-rc">RC<br><span id="p2-rcbars">▮▮▮</span></span>
+          <span class="p2-sat"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M14.200 1.800l4 4-3 3-4-4zM19.200 6.800l4 4-3 3-4-4z" transform="translate(-1.500 0)"/><path d="M12.500 6.700l4.800 4.800-3.200 3.200-4.800-4.800z"/><path d="M3 12.500a8.500 8.500 0 0 0 8.500 8.500M6.500 12.500a5 5 0 0 0 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="p2-sat">24</b></span>
+          <span class="p2-rc" id="p2-rc">RC<br><span id="p2-rcbars">▮▮▮</span><span class="hxo"><i></i><i></i><i></i><i></i></span></span>
           <span class="p2-batt" id="p2-batt"></span>
           <button class="p2-ic" id="p2-adm" title="כניסת מנהל (גם בזמן טיסה)" style="color:#fca5a5">🔒</button>
           <button class="p2-ic" id="p2-sim" title="תפריט סימולטור">☰</button>
@@ -531,16 +534,26 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div class="p2-line"><div class="bar"><div class="fill" id="p2-fill" style="width:90%"></div><div class="rth" id="p2-rthmk" style="left:20%">H</div></div><span class="time" id="p2-time">00:00</span></div>
 
       <div class="p2-left">
-        <button class="p2-lbtn" id="btn-tol" title="המראה / נחיתה אוטומטית [T]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v12M6 9l6-6 6 6M4 21h16"/></svg><span style="font-size:9px">T/O</span></button>
-        <button class="p2-lbtn" id="btn-rth" title="חזרה הביתה [H]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/><text x="12" y="18" font-size="8" fill="#fff" stroke="none" text-anchor="middle">H</text></svg></button>
-        <button class="p2-lbtn" id="btn-aux" title="אורות עזר תחתונים [U]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M6 21l3-8M18 21l-3-8M12 21v-8"/></svg><span id="aux-lbl" style="font-size:9px">AUTO</span></button>
-        <button class="p2-lbtn" id="btn-beacon" title="נורת אזהרה (Beacon)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 20h8v-8a4 4 0 00-8 0z"/><path d="M12 2v3M4 8l2 1M20 8l-2 1" stroke="#fff" stroke-width="2"/></svg></button>
-        <button class="p2-lbtn" id="btn-spot" title="זרקור [L]">SPOT</button>
-        <button class="p2-lbtn on" id="btn-oa" title="חיישני מניעת התנגשות [O]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a10 10 0 0116 0M7 18a6 6 0 0110 0"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg><span style="font-size:9px" id="oa-lbl">OA ON</span></button>
-        <button class="p2-lbtn hidden" id="btn-mreset" title="איפוס המשימה — התחלה מחדש"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span style="font-size:8px">איפוס</span></button>
-        <button class="p2-lbtn" id="btn-stealth" title="Stealth Mode — כיבוי כל הנורות [N]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-0.4 1-1.3 2.4-2.6 3.7M6.3 6.6C4.2 8 2.6 10 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.6-1.3M9.9 9.9a3 3 0 004.2 4.2"/></svg><span style="font-size:8px">STEALTH</span></button>
-        <button class="p2-lbtn" id="btn-tele" title="הסתרת נתוני טיסה וטלמטריה במסך [0]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg><span style="font-size:8px">DATA</span></button>
+        <button class="p2-lbtn" id="btn-tol" title="המראה / נחיתה אוטומטית [T]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v12M6 9l6-6 6 6M4 21h16"/></svg><span style="font-size:9px">T/O</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.500 10l4.500 4.500L16.500 10M4 20h16"/></svg><span class="hxl">LAND</span></button>
+        <button class="p2-lbtn" id="btn-rth" title="חזרה הביתה [H]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/><text x="12" y="18" font-size="8" fill="#fff" stroke="none" text-anchor="middle">H</text></svg><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9.500 12v5M14.500 12v5M9.500 14.500h5"/></svg><span class="hxl">RTH</span></button>
+        <button class="p2-lbtn" id="btn-aux" title="אורות עזר תחתונים [U]"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M6 21l3-8M18 21l-3-8M12 21v-8"/></svg><span id="aux-lbl" style="font-size:9px">AUTO</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><path d="M6 21l3-9M18 21l-3-9M12 21v-8"/></svg><span class="hxl">AUX</span></button>
+        <button class="p2-lbtn" id="btn-beacon" title="נורת אזהרה (Beacon)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 20h8v-8a4 4 0 00-8 0z"/><path d="M12 2v3M4 8l2 1M20 8l-2 1" stroke="#fff" stroke-width="2"/></svg><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8v-8a4 4 0 0 0-8 0z" fill="currentColor"/><path d="M12 2v3M4 8l2 1M20 8l-2 1"/></svg><span class="hxl">BEACON</span></button>
+        <button class="p2-lbtn" id="btn-spot" title="זרקור [L]">SPOT<svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 6H8zM8 9l-4 12M16 9l4 12M12 12v8"/></svg><span class="hxl">SPOT</span></button>
+        <button class="p2-lbtn on" id="btn-oa" title="חיישני מניעת התנגשות [O]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a10 10 0 0116 0M7 18a6 6 0 0110 0"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg><span style="font-size:9px" id="oa-lbl">OA ON</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a10 10 0 0 1 18 0M7 18a6 6 0 0 1 10 0"/><circle cx="12" cy="19" r="1.500" fill="currentColor"/></svg><span class="hxl">OA ON</span></button>
+        <button class="p2-lbtn hidden" id="btn-mreset" title="איפוס המשימה — התחלה מחדש"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span style="font-size:8px">איפוס</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.400-5.700"/><path d="M4 4v5h5"/></svg><span class="hxl">RESET</span></button>
+        <button class="p2-lbtn" id="btn-stealth" title="Stealth Mode — כיבוי כל הנורות [N]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-0.4 1-1.3 2.4-2.6 3.7M6.3 6.6C4.2 8 2.6 10 2 12c1 2.5 5 7 10 7 1.7 0 3.3-.5 4.6-1.3M9.9 9.9a3 3 0 004.2 4.2"/></svg><span style="font-size:8px">STEALTH</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.600 5.200A9.800 9.800 0 0 1 12 5c5 0 9 4.500 10 7-.4 1-1.300 2.400-2.600 3.700M6.300 6.600C4.200 8 2.600 10 2 12c1 2.500 5 7 10 7 1.700 0 3.300-.5 4.600-1.300"/></svg><span class="hxl">STEALTH</span></button>
+        <button class="p2-lbtn" id="btn-tele" title="הסתרת נתוני טיסה וטלמטריה במסך [0]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg><span style="font-size:8px">DATA</span><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg><span class="hxl">DATA</span></button>
+        <button class="p2-lbtn hxo" id="btn-pay" data-hx="pay" title="מטע״ד: זרקור ורמקול DU4. על המנחת: הרכבה והסרה. באוויר: פאנל ההפעלה"><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="6" rx="1.500"/><path d="M12 9v4M7 21a5 5 0 0 1 10 0z"/><circle cx="8" cy="6" r=".6"/></svg><span class="hxl">Payload</span></button>
+        <button class="p2-lbtn hxo" id="btn-spk" data-hx="spk" title="רמקול: סירנה, הודעות מוכנות והודעה חופשית"><svg class="hxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg><span class="hxl">Speaker</span></button>
       </div>
+      <div id="hx-nat" class="pe"><button data-hx="routes" title="מפה גדולה עם מסלול הטיסה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20c-3 0-5-1-5-3s2-3 5-3h6c3 0 5-1 5-3s-2-3-5-3H8M8 8l9-5M17 3l3.500 0-2 2.500"/></svg><span>Routes</span></button><button data-hx="rng" title="מד טווח לייזר [K]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.500 3.500M15.500 15.500L19 19M5 19l3.500-3.500M15.500 8.500L19 5"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/></svg><span>RNG</span></button><button data-hx="track" title="Smart Track: מעקב אחר אובייקט [Y]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3"/></svg><span>Track</span></button><button data-hx="cruise" title="Cruise: שמירת מהירות וכיוון"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20a10 10 0 1 1 12 0M12 14l5-6" stroke-width="2.400"/><circle cx="12" cy="14" r="1.800"/></svg><span>Cruise</span></button><button data-hx="poi" title="POI: הקפת נקודה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20a10 10 0 1 1 10 0" stroke-width="2.400"/><circle cx="12" cy="10" r="1.800"/><path d="M12 14l-3.500 8 3.500-1.800 3.500 1.800z" fill="currentColor"/></svg><span>POI</span></button><button data-hx="more" class="mr" title="עוד פעולות חכמות"><b>•••</b></button></div>
+      <button id="hx-mapic" class="pe" data-hx="map" title="הצגה / הסתרה של המפה"><svg viewBox="0 0 92 92"><rect width="92" height="92" rx="8" fill="#4c9f6a"/><path d="M0 50L45 92H8q-8 0-8-8z" fill="#69a7e0"/><path d="M0 20L70 92H84q8 0 8-8V70L20 0H8Q0 0 0 8z" fill="#e9eee9"/><path d="M50 0L30 22M92 40L60 50" stroke="#e9eee9" stroke-width="12"/><path d="M66 66c-14-18-17-22-17-30a17 17 0 0 1 34 0c0 8-3 12-17 30z" fill="#ffc21a"/><circle cx="66" cy="36" r="6" fill="#fff"/></svg></button>
+      <div id="hx-front" class="osd">Front</div>
+      <button id="hx-set" class="pe" data-hx="set" title="הגדרות מצלמה וגימבל"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"><path d="M2 5h20M2 12h20M2 19h20M16 2v6M7 9v6M14 16v6"/></svg></button>
+      <button id="hx-gim" class="pe" data-hx="gim" title="איפוס הגימבל: קדימה / מטה"><svg viewBox="0 0 44 64"><path d="M4 2h36L28 32H16z" fill="#1fe08a" opacity=".45"/><path d="M22 18l18 42-18-9-18 9z" fill="#fff"/></svg></button>
+      <div id="hx-g3" class="pe"><button class="bk" data-hx="back" title="מסך פתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600"><path d="M15 4l-8 8 8 8"/></svg></button><span class="nm">SENTINEL G3</span><span class="md" id="hg-md">LOITER</span><span class="it" style="left:21.900%"><small>LINK</small><b id="hg-ln">98%</b></span><span class="it" style="left:28%"><small>GPS</small><b id="hg-gp">21</b></span><span class="it" style="left:33%"><small>BATT</small><b id="hg-bt">--</b></span><span class="it" style="left:43%"><small>FLIGHT</small><b id="hg-fl">00:00:00</b></span><span class="it" style="left:51.500%"><small>EST. LEFT</small><b id="hg-el">--</b></span><span class="it" style="left:59%"><small>WIND</small><b id="hg-wd">--</b></span><span class="wn" id="hg-wn"></span><button class="st" data-hx="cfg" title="הגדרות רחפן"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.140 12.940c.040-.300.060-.610.060-.940 0-.320-.020-.640-.070-.940l2.030-1.580a.490.490 0 0 0 .120-.610l-1.920-3.320a.488.488 0 0 0-.590-.220l-2.390.960c-.500-.380-1.030-.700-1.620-.940l-.360-2.540a.484.484 0 0 0-.480-.410h-3.840c-.240 0-.430.170-.470.410l-.360 2.540c-.590.240-1.130.570-1.620.940l-2.390-.960c-.220-.080-.470 0-.590.220L2.740 8.870c-.120.210-.080.470.120.610l2.030 1.580c-.050.300-.090.630-.090.940s.020.640.070.940l-2.030 1.580a.490.490 0 0 0-.120.610l1.920 3.320c.120.220.370.290.590.220l2.390-.960c.500.380 1.030.700 1.620.940l.360 2.540c.050.240.240.410.480.410h3.840c.240 0 .440-.170.470-.410l.360-2.540c.590-.240 1.130-.560 1.620-.940l2.390.960c.220.080.470 0 .590-.220l1.920-3.320c.120-.220.070-.470-.120-.610l-2.010-1.580zM12 15.600c-1.980 0-3.600-1.620-3.600-3.600s1.620-3.600 3.600-3.600 3.600 1.620 3.600 3.600-1.620 3.600-3.600 3.600z"/></svg></button></div>
+      <div id="hx-fc" class="pe"><button class="bk" data-hx="back" title="מסך פתיחה"><svg viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M34 9h20M34 17h20M44 17v18"/><circle cx="44" cy="40" r="5"/><path d="M44 45c0 6 14 8 14 20a14 14 0 0 1-28 0l8 4"/></svg></button><span class="fm" id="hf-fm">Manual Control (N)</span><div class="rt"><span class="g l" title="קישור לענן ולשלט"><div><small>☁ <span id="hf-cl">4.3 KB/s</span></small><small>➤ <span id="hf-rc">▂▄▆█</span></small></div></span><span class="g l" title="לוויינים ו-RTK"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M14.200 1.800l4 4-3 3-4-4zM19.200 6.800l4 4-3 3-4-4z" transform="translate(-1.500 0)"/><path d="M12.500 6.700l4.800 4.800-3.200 3.200-4.800-4.800z"/><path d="M3 12.500a8.500 8.500 0 0 0 8.500 8.500M6.500 12.500a5 5 0 0 0 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><small id="hf-st">26</small><b id="hf-rk">RTK</b></div></span><span class="g" title="סוללת הרחפן: טמפרטורה ואחוז"><svg viewBox="0 0 48 48" fill="#fff"><rect x="4" y="4" width="17" height="40" rx="3"/><rect x="27" y="4" width="17" height="40" rx="3"/></svg><div><small id="hf-bt" style="color:#5cc0ff">24°C</small><b id="hf-bp">100%</b></div></span><span class="g" title="משקל על הוו / מטען מרבי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3h8M12 3v7a4.500 4.500 0 1 1-4.500 5"/></svg><div><small id="hf-mx">/ 85.0</small><b><span id="hf-kg">0.0</span><i>kg</i></b></div></span><span class="g" title="מנועים: טמפרטורה ועומס"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12M18 6L6 18"/></svg><div><small id="hf-mt">30°C</small><b id="hf-ml">0%</b></div></span><button class="g" id="hx-fau" data-hx="fcau" title="סוללות השלטים. במצב שני שלטים: מי שולט במטוס"><svg viewBox="0 0 24 24" fill="#1fe08a"><path d="M3 19c0-9 1-10 5-10h8c4 0 5 1 5 10l-4-3H7z"/><path d="M7 9V5M17 9V5" stroke="#1fe08a" stroke-width="2"/></svg><b id="hf-au"></b><div><span class="bd" id="hf-r1">100</span><span class="bd o" id="hf-r2">92</span></div></button><button class="ab" data-hx="menu" title="תפריט סימולטור"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.500"/><rect x="13" y="3" width="8" height="8" rx="1.500"/><rect x="3" y="13" width="8" height="8" rx="1.500"/><circle cx="17" cy="17" r="4"/></svg></button><button class="ab" data-hx="cfg" title="הגדרות רחפן"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.140 12.940c.040-.300.060-.610.060-.940 0-.320-.020-.640-.070-.940l2.030-1.580a.490.490 0 0 0 .120-.610l-1.920-3.320a.488.488 0 0 0-.590-.220l-2.390.960c-.500-.380-1.030-.700-1.620-.940l-.360-2.540a.484.484 0 0 0-.480-.410h-3.840c-.240 0-.430.170-.470.410l-.360 2.540c-.590.240-1.130.570-1.620.940l-2.390-.960c-.220-.080-.470 0-.590.220L2.740 8.870c-.120.210-.080.470.120.610l2.030 1.580c-.050.300-.090.630-.090.940s.020.640.070.940l-2.030 1.580a.490.490 0 0 0-.120.610l1.920 3.320c.120.220.370.290.590.220l2.390-.960c.500.380 1.030.700 1.620.940l.360 2.540c.050.240.240.410.480.410h3.840c.240 0 .440-.170.470-.410l.360-2.540c.590-.240 1.130-.560 1.620-.940l2.390.960c.220.080.470 0 .590-.220l1.920-3.320c.120-.220.070-.470-.120-.610l-2.010-1.580zM12 15.600c-1.980 0-3.600-1.620-3.600-3.600s1.620-3.600 3.600-3.600 3.600 1.620 3.600 3.600-1.620 3.600-3.600 3.600z"/></svg></button></div></div>
+      <button id="hx-fcd" class="pe" data-hx="fcd" title="הצגה / הסתרה של כפתורי התצוגה והרחפן"></button>
       <div class="p2-views" id="p2-views">
         <button data-view="chase"><i class="vk">1</i><span>מצלמת מעקב</span></button>
         <button data-view="gimbal"><i class="vk">2</i><span>מצלמת גימבל</span></button>
@@ -549,11 +562,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       </div>
       <div id="p2-camui">
         <div class="p2-lens osd" id="p2-lens">WIDE 1.0X</div><div class="p2-lens osd hidden" id="p2-lens2">ZOOM 1.0X</div>
-        <div class="p2-expo osd"><div><small>ISO</small><span id="ex-iso">100</span></div><div><small>Shutter</small><span id="ex-sh">1/1000</span></div><div><small>EV</small>0</div><div><small>AE</small>🔓</div><div style="align-self:center;font-size:18px">AF</div><div><small>Storage</small><span id="ex-st">2944</span></div></div><div class="p2-expo p2-exir osd hidden" id="p2-exir"><div class="pal"><span id="exir-lo">0</span><canvas id="exir-c" width="120" height="8"></canvas><span id="exir-hi">0</span></div><div class="mm"><span><i style="color:#ff4d4d">●</i> <b id="exir-max">--</b></span><span><i style="color:#4da6ff">●</i> <b id="exir-min">--</b></span></div><div><small>Mode</small><span id="exir-mode">-20~150</span></div><div id="exir-ffc" style="align-self:center;font-size:18px">FFC</div><div><small>Storage</small><span id="exir-st">2944</span></div></div>
+        <div class="p2-expo osd"><div><small>ISO</small><span id="ex-iso">100</span></div><div class="hxo"><small>F</small><span id="ex-f">1.7</span></div><div><small>Shutter</small><span id="ex-sh">1/1000</span></div><div><small>EV</small>0</div><div><small>AE</small><span class="lk0">🔓</span><svg class="lk1" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="margin:0 auto"><rect x="4" y="11" width="16" height="11" rx="2"/><path d="M7.500 11V8a4.500 4.500 0 0 1 8.700-1.500" fill="none" stroke="currentColor" stroke-width="2.400"/></svg></div><div style="align-self:center;font-size:18px">AFC</div><div class="hxo off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4a8 8 0 1 0 8 11A9 9 0 0 1 12 4zM3 3l18 18"/></svg><span id="ex-ns">Off</span></div><div class="hxo off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5l6 3v8l-6 3zM20 5l-6 3v8l6 3zM3 3l18 18"/></svg><span id="ex-hz">Off</span></div><div><small>Storage</small><span id="ex-st">2944</span></div><div class="hxo auto">AUTO</div></div><div class="p2-expo p2-exir osd hidden" id="p2-exir"><div class="pal"><span id="exir-lo">0</span><canvas id="exir-c" width="120" height="8"></canvas><span id="exir-hi">0</span></div><div class="mm"><span><i style="color:#ff4d4d">●</i> <b id="exir-max">--</b></span><span><i style="color:#4da6ff">●</i> <b id="exir-min">--</b></span></div><div><small>Mode</small><span id="exir-mode">-20~150</span></div><div id="exir-ffc" style="align-self:center;font-size:18px">FFC</div><div><small>Storage</small><span id="exir-st">2944</span></div></div>
         <svg class="p2-grid hidden" id="p2-grid" viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" stroke="#ffffff66" stroke-width="1"><path vector-effect="non-scaling-stroke" d="M100 0V300M200 0V300M0 100H300M0 200H300"/><path id="p2-diag" vector-effect="non-scaling-stroke" d="M0 0L300 300M300 0L0 300"/></svg>
         <div class="p2-reticle"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+          <svg class="x" viewBox="0 0 34 34" stroke="#fff" stroke-width="2"><path d="M4 4l9 9M30 4l-9 9M4 30l9-9M30 30l-9-9"/></svg></div><div class="p2-reticle r2"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
           <svg class="x" viewBox="0 0 34 34" stroke="#fff" stroke-width="2"><path d="M4 4l9 9M30 4l-9 9M4 30l9-9M30 30l-9-9"/></svg></div>
-        <div class="p2-ztxt osd" id="p2-ztxt">1.0X</div>
+        <div class="p2-ztxt osd" id="p2-ztxt">1.0X</div><div class="p2-ztxt r2 osd" id="p2-ztxt2">1.0X</div>
         <div class="p2-lrf hidden" id="p2-lrf"></div>
         <div class="p2-zoom" id="p2-zoom"><button id="btn-zin">+</button><div class="scale"><div class="pill" id="zoom-pill" style="top:100%">Zoom<br>1.0X</div></div><button id="btn-zout">−</button></div>
       </div>
@@ -561,12 +575,12 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="p2-shutter" id="btn-shutter"><i></i></div>
         <button class="p2-lbtn" id="btn-pv" title="תמונה / וידאו" data-ico="camera"></button>
         <button class="p2-lbtn" id="btn-rng" title="מד טווח לייזר [K]">RNG</button>
-        <button class="p2-lbtn hidden" id="drop-chip" title="מצלמת הטלה [A / C] · הטלה [RT / F]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v10M8 9l4 4 4-4M5 17h14M8 21h8"/></svg><span id="drop-chip-n" style="font-size:9px">6/6</span></button>
+        <span class="hxx"><button class="p2-lbtn hidden" id="drop-chip" title="מצלמת הטלה [A / C] · הטלה [RT / F]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v10M8 9l4 4 4-4M5 17h14M8 21h8"/></svg><span id="drop-chip-n" style="font-size:9px">6/6</span></button>
         <button class="p2-lbtn" id="btn-track" title="Smart Track — מעקב אחר אובייקט [Y]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-        <button class="p2-lbtn" id="btn-pal" title="פלטה תרמית">IR</button>
+        <button class="p2-lbtn" id="btn-pal" title="פלטה תרמית">IR</button></span>
         <button class="p2-lbtn" id="btn-gal" title="גלריה [G]">▶</button>
-        <button class="p2-lbtn hidden" id="btn-ap1" title="מצנח חירום AP1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10a9 7.5 0 0118 0c-1.5-1.4-3-1.4-4.500 0-1.500-1.400-3-1.400-4.500 0-1.500-1.400-3-1.400-4.500 0-1.500-1.400-3-1.400-4.500 0zM3 10l7.500 8M21 10l-7.500 8M12 10v8"/><rect x="9.500" y="18" width="5" height="3.500" rx="1" fill="currentColor"/></svg></button>
-        <button class="p2-lbtn hidden" id="btn-psdk" title="פאנל זרקור (PSDK)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2" fill="#facc15"/><rect x="7" y="4" width="10" height="5" rx="1" fill="#facc15"/><text x="12" y="17.5" font-size="6.4" font-weight="700" text-anchor="middle" fill="#111">PSDK</text></svg></button>
+        <span class="hxx hxx2"><button class="p2-lbtn hidden" id="btn-ap1" title="מצנח חירום AP1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10a9 7.5 0 0118 0c-1.5-1.4-3-1.4-4.500 0-1.500-1.400-3-1.400-4.500 0-1.500-1.400-3-1.400-4.500 0-1.500-1.400-3-1.400-4.500 0zM3 10l7.500 8M21 10l-7.500 8M12 10v8"/><rect x="9.500" y="18" width="5" height="3.500" rx="1" fill="currentColor"/></svg></button>
+        <button class="p2-lbtn hidden" id="btn-psdk" title="פאנל זרקור (PSDK)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2" fill="#facc15"/><rect x="7" y="4" width="10" height="5" rx="1" fill="#facc15"/><text x="12" y="17.5" font-size="6.4" font-weight="700" text-anchor="middle" fill="#111">PSDK</text></svg></button></span>
       </div>
       <div class="p2-lenstabs" id="p2-lenstabs"></div>
       <div id="th-ui" class="hidden">
@@ -606,7 +620,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <div style="display:flex;align-items:flex-end;gap:6px;justify-content:flex-end"><span class="p2-unit">SPD<br><span id="pf-spdu">km/h</span></span><span class="p2-num" id="pf-spd">00.0</span></div>
           <div class="p2-sm" style="color:#cbd5e1">D <span id="pf-dist">0</span> m</div>
         </div>
-        <canvas id="pfd-canvas" width="400" height="400"></canvas>
+        <canvas id="pfd-canvas" width="400" height="400"></canvas><canvas id="hx-cmp" width="700" height="310"></canvas>
         <div>
           <div class="p2-sm"><span id="pf-vs">0.0</span> VS <small style="font-size:12px" id="pf-vsu">km/h</small></div>
           <div style="display:flex;align-items:flex-end;gap:6px"><span class="p2-num" id="pf-alt">000.0</span><span class="p2-unit">ALT<br>m</span></div>
@@ -624,7 +638,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <div id='gg' class='hidden osd'>
       <div class='gg-rec'><span id='gg-rec' class='gg-recdot'></span><span id='gg-time'>00:00</span></div>
       <div class='gg-mode' id='gg-mode'>N</div>
-      <div class='gg-warn' id='gg-warn'></div>
+      <canvas id='hx-ggc'></canvas><div class='gg-warn' id='gg-warn'></div>
       <canvas class='gg-compass' id='gg-compass' width='720' height='52'></canvas>
       <svg class='gg-cross' width='260' height='260' viewBox='-130 -130 260 260'><g id='gg-hz' stroke='#fff' stroke-width='2'><line x1='-110' y1='0' x2='-40' y2='0'/><line x1='40' y1='0' x2='110' y2='0'/></g><circle r='4' fill='none' stroke='#fff' stroke-width='2'/><path d='M-14 0h-8M14 0h8' stroke='#fff' stroke-width='2'/></svg>
       <div class='gg-home' id='gg-home'>H</div>
@@ -1166,7 +1180,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.513c6405a9.js" charset="utf-8"></script>
+<script src="f/app.bb99bc4021.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1863,7 +1877,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
-<script src="f/hubart.2ddfd37e79.js" charset="utf-8" id="ui-trial-a-js"></script>
+<script src="f/hubart.3d36e8320b.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
 #score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
 #score-card.hidden{display:none!important}
@@ -2004,5 +2018,344 @@ body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"]
   window.__statHe=he;
 })();
 </script>
+<style id="hx-css">
+/* ===== HX1: flight screens laid out like the real apps (computer screens). calc(var(--u)*1) = 1 px of a 1920x1200 controller screen; set by hxSync() ===== */
+#hx-strip,#hx-nat,#hx-mapic,#hx-front,#hx-set,#hx-gim,#hx-cmp,.hxi,.hxl,.hxo{display:none}
+#hx-strip{position:absolute;z-index:7;direction:ltr}
+#hx-strip button,#hx-nat button{border:0;margin:0;cursor:pointer;background:none;color:#fff;padding:0;font-family:'Roboto Condensed',Heebo,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+body.hx #hx-strip svg{width:calc(var(--u)*36);height:calc(var(--u)*36);display:block}
+body.hx #hx-strip [data-hx=emg]{color:#ff5a4d}
+body.hx #hx-strip button:hover,body.hx #hx-nat button:hover{background:#ffffff1f}
+body.hx #hx-strip button.on{background:#fff;color:#111}
+body.hx #emg-fab,body.hx .p2-views,body.hx #gg-views{display:none!important}
+body.hx .p2-lbtn .hxi{display:block}
+body.hx .p2-lbtn .hxl{display:block}
+body.hx .p2-left .p2-lbtn>:not(.hxi):not(.hxl){display:none!important}
+body.hx .p2-left #btn-spot,body.hx .p2-left #btn-beacon,body.hx .p2-left #btn-rth{font-size:0}
+body.hx .p2-left .p2-lbtn{transition:none}
+
+/* --- DJI Pilot 2 --- */
+body.hx-p2 #hx-strip{display:block;left:calc(var(--u)*10);top:calc(var(--u)*136);width:calc(var(--u)*216)}
+body.hx-p2 .hx-row{display:flex;background:#1c1c1cee;border-radius:calc(var(--u)*9);overflow:hidden}
+body.hx-p2 .hx-vw button{width:calc(var(--u)*54);height:calc(var(--u)*58);border-radius:calc(var(--u)*9);min-width:0;min-height:0}
+body.hx-p2 .hx-sys{margin-top:calc(var(--u)*12)}
+body.hx-p2 .hx-sys button{width:calc(var(--u)*54);height:calc(var(--u)*54);min-width:0;min-height:0}
+body.hx-p2 .hx-sys svg{width:calc(var(--u)*32)!important;height:calc(var(--u)*32)!important}
+body.hx-p2 .p2-top{height:calc(var(--u)*118);background:#000;padding:0;display:block;z-index:5;font-size:calc(var(--u)*28)}
+body.hx-p2 .p2-top>*{position:absolute}
+body.hx-p2 #p2-back{left:calc(var(--u)*34);top:calc(var(--u)*16);width:calc(var(--u)*60);height:calc(var(--u)*86);font-size:0;padding:0}
+body.hx-p2 #p2-back::before{content:'';position:absolute;left:calc(var(--u)*22);top:calc(var(--u)*28);width:calc(var(--u)*26);height:calc(var(--u)*26);border:solid #fff;border-width:0 0 calc(var(--u)*5) calc(var(--u)*5);transform:rotate(45deg)}
+body.hx-p2 .p2-warnnum{left:calc(var(--u)*120);top:calc(var(--u)*21);width:calc(var(--u)*45);height:calc(var(--u)*73);padding:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*28);border-radius:calc(var(--u)*5);border:0!important;color:#fff!important;background:#ff8a00}
+body.hx-p2 .p2-warnnum.zero{background:#1f9d55}
+body.hx-p2 .p2-warnnum.err{background:#e5282e}
+body.hx-p2 .p2-warntxt{left:calc(var(--u)*178);top:calc(var(--u)*21);width:calc(var(--u)*527);max-width:none;box-sizing:border-box;height:calc(var(--u)*73);line-height:calc(var(--u)*73);padding:0 calc(var(--u)*30);font-size:calc(var(--u)*30);border-radius:calc(var(--u)*5);border:0!important;color:#fff!important;background:#ff8a00!important}
+body.hx-p2 .p2-warntxt.ok{background:#1f9d55!important;text-align:center}
+body.hx-p2 .p2-warntxt.err{background:#e5282e!important}
+body.hx-p2 .p2-status{left:50%;top:0;transform:translateX(-50%);line-height:calc(var(--u)*114);font-size:calc(var(--u)*34);color:#fff;max-width:calc(var(--u)*520);overflow:hidden;text-overflow:ellipsis}
+body.hx-p2 .p2-status.err{color:#ff5a5a}
+body.hx-p2 .p2-right{right:0;top:0;height:calc(var(--u)*114);gap:0;margin:0}
+body.hx-p2 .p2-right #ui-min,body.hx-p2 .p2-right #p2-adm,body.hx-p2 .p2-right #p2-sim{display:none!important}
+body.hx-p2 .p2-sat{margin:calc(var(--u)*34) calc(var(--u)*42) 0 0;font-size:calc(var(--u)*27);gap:calc(var(--u)*5)}
+body.hx-p2 .p2-sat svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
+body.hx-p2 .p2-rtk{position:absolute;left:0;top:calc(var(--u)*20);font-size:calc(var(--u)*25);line-height:1.1}
+body.hx-p2 .p2-rtk.hidden{display:block!important;color:#8b8b8b;text-decoration:line-through}
+body.hx-nortk .p2-rtk{display:none!important}
+body.hx-p2 .p2-rc{border:0;color:#fff;font-size:calc(var(--u)*28);padding:0;margin-right:calc(var(--u)*46);display:flex;align-items:flex-end;gap:calc(var(--u)*7);line-height:1}
+body.hx-p2 .p2-rc br,body.hx-p2 #p2-rcbars{display:none}
+body.hx-p2 .p2-rc .hxo{display:flex;align-items:flex-end;gap:calc(var(--u)*3)}
+body.hx-p2 .p2-rc .hxo i{width:calc(var(--u)*6);background:#ffffff50;border-radius:calc(var(--u)*1)}
+body.hx-p2 .p2-rc .hxo i:nth-child(1){height:calc(var(--u)*6)}body.hx-p2 .p2-rc .hxo i:nth-child(2){height:calc(var(--u)*12)}body.hx-p2 .p2-rc .hxo i:nth-child(3){height:calc(var(--u)*18)}body.hx-p2 .p2-rc .hxo i:nth-child(4){height:calc(var(--u)*24)}
+body.hx-p2 .p2-rc[data-n="1"] i:nth-child(-n+1),body.hx-p2 .p2-rc[data-n="2"] i:nth-child(-n+2),body.hx-p2 .p2-rc[data-n="3"] i:nth-child(-n+3),body.hx-p2 .p2-rc[data-n="4"] i{background:#fff!important}
+body.hx-p2 .p2-rc.bad{color:#ff5a5a}
+body.hx-p2 .p2-batt{gap:calc(var(--u)*9);margin-right:calc(var(--u)*42)}
+body.hx-p2 .p2-bcell{position:relative;box-sizing:border-box;border:0;border-radius:calc(var(--u)*5);width:calc(var(--u)*54);height:calc(var(--u)*46);min-width:0!important;padding:0!important;line-height:calc(var(--u)*46);font-size:calc(var(--u)*28);font-weight:800;margin-top:calc(var(--u)*6)}
+body.hx-p2 .p2-bcell::after{content:'';position:absolute;left:calc(var(--u)*18);top:calc(var(--u)*-7);width:calc(var(--u)*18);height:calc(var(--u)*7);border-radius:calc(var(--u)*2) calc(var(--u)*2) 0 0;background:inherit}
+body.hx-p2 .p2-batt.one .p2-bcell{width:calc(var(--u)*28);height:calc(var(--u)*44);font-size:0;background:linear-gradient(0deg,#fff var(--b),#0000 0) content-box!important;padding:calc(var(--u)*5)!important;border:calc(var(--u)*3) solid #fff;color:#fff}
+body.hx-p2 .p2-batt.one .p2-bcell::after{left:calc(var(--u)*4);top:calc(var(--u)*-9);width:calc(var(--u)*14);height:calc(var(--u)*6);background:#fff}
+body.hx-p2 .p2-batt.one .p2-bcell.low{border-color:#ff8a00}body.hx-p2 .p2-batt.one .p2-bcell.crit{border-color:#ff2d2d}
+body.hx-p2 .p2-bsingle{font-size:calc(var(--u)*25);line-height:calc(var(--u)*29);font-weight:700;display:block}
+body.hx-p2 #p2-more{width:calc(var(--u)*122);height:calc(var(--u)*50);border-left:calc(var(--u)*2) solid #555;font-size:calc(var(--u)*26);letter-spacing:calc(var(--u)*3);padding:0;display:flex;align-items:center;justify-content:center}
+body.hx-p2 .p2-line{top:calc(var(--u)*115);height:calc(var(--u)*6);z-index:5}
+body.hx-p2 .p2-line .bar{top:0;right:0;height:calc(var(--u)*6);background:#666}
+body.hx-p2 .p2-line .fill{background:linear-gradient(90deg,#ff2d2d 0 var(--c1),#ff8a00 var(--c1) var(--c2),#1fe08a var(--c2))!important}
+body.hx-p2 .p2-line .bar::after{content:'';position:absolute;left:var(--cl);top:calc(var(--u)*-3);width:calc(var(--u)*12);height:calc(var(--u)*12);margin-left:calc(var(--u)*-6);border-radius:50%;background:#fff}
+body.hx-p2 .p2-line .rth{left:var(--c2)!important;top:calc(var(--u)*-12);width:calc(var(--u)*30);height:calc(var(--u)*30);line-height:calc(var(--u)*30);font-size:calc(var(--u)*22);font-weight:800;background:#ffc800}
+body.hx-p2 .p2-line .time{top:calc(var(--u)*-14);right:auto;left:min(var(--bt),calc(100% - calc(var(--u)*92)));font-size:calc(var(--u)*27);line-height:calc(var(--u)*34);padding:0 calc(var(--u)*7);border:calc(var(--u)*1.5) solid #1fe08a;border-left-width:calc(var(--u)*4);border-radius:calc(var(--u)*3);color:#1fe08a;background:#111e;box-shadow:none;font-weight:700}
+body.hx-p2 .p2-left{left:calc(var(--u)*118);top:calc(var(--u)*270);width:calc(var(--u)*108);gap:0;background:#1c1c1cf0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*4) 0;height:calc(var(--u)*672);box-sizing:border-box;z-index:3}
+body.hx-p2 .p2-left .p2-lbtn{flex:1 1 0;width:calc(var(--u)*108);height:auto;min-width:0;min-height:0;border:0;background:none;border-radius:calc(var(--u)*10);gap:calc(var(--u)*5);color:#eee;padding:0}
+body.hx-p2 .p2-left .p2-lbtn.on{color:#1fe08a}
+body.hx-p2 .p2-left .p2-lbtn:hover{background:#ffffff18}
+body.hx .p2-left .hxi{width:calc(var(--u)*38);height:calc(var(--u)*38)}
+body.hx .p2-left .hxl{font:500 calc(var(--u)*18)/1 'Roboto Condensed',Heebo,Arial,sans-serif}
+body.hx-p2 #hx-nat{display:flex;flex-direction:column;justify-content:space-around;position:absolute;left:0;top:calc(var(--u)*270);width:calc(var(--u)*108);height:calc(var(--u)*672);background:#1c1c1cf0;border-radius:0 calc(var(--u)*14) calc(var(--u)*14) 0;z-index:3;box-sizing:border-box;padding:calc(var(--u)*6) 0}
+body.hx-p2 #hx-nat button{flex-direction:column;gap:calc(var(--u)*14);width:calc(var(--u)*108);height:calc(var(--u)*120);min-height:0;border-radius:0 calc(var(--u)*10) calc(var(--u)*10) 0}
+body.hx-p2 #hx-nat svg{width:calc(var(--u)*54);height:calc(var(--u)*54)}
+body.hx-p2 #hx-nat span{font-size:calc(var(--u)*25);color:#ccc;line-height:1}
+body.hx-p2 #hx-nat button.on,body.hx-p2 #hx-nat button.on span{color:#1fe08a}
+body.hx-p2 #hx-nat .mr{width:calc(var(--u)*72);height:calc(var(--u)*72);margin:0 auto;border-radius:calc(var(--u)*6);background:#3a3a3a}
+body.hx-p2 #hx-nat .mr b{font-size:calc(var(--u)*24);letter-spacing:calc(var(--u)*3)}
+body.hx-p2:not(.hx-m4) #hx-nat{height:auto;gap:calc(var(--u)*8);padding:calc(var(--u)*12) 0}
+body.hx-p2:not(.hx-m4) #hx-nat :is([data-hx=cruise],[data-hx=poi],[data-hx=more]),body.hx-p2.hx-m4 #hx-nat [data-hx=track],body.hx-p2.hx-norng #hx-nat [data-hx=rng]{display:none}
+body.hx-p2 .p2-rightcol #btn-rng{display:none!important}
+body.hx-p2:not(.hx-m4) .p2-rightcol #btn-track{display:none!important}
+body.hx-p2 #m4-bar{left:calc(var(--u)*240);top:calc(var(--u)*282);transform:none;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*6);padding:calc(var(--u)*12);border-radius:calc(var(--u)*12);background:#1c1c1cf5;border:0;z-index:8}
+body.hx-p2 #m4-bar.hidden,body.hx-p2:not(.hx-open) #m4-bar{display:none!important}
+body.hx-p2 #m4-bar .sep{display:none}
+body.hx-p2 #m4-bar button{min-width:calc(var(--u)*104);height:calc(var(--u)*92);padding:0;font:500 calc(var(--u)*21)/1.1 'Roboto Condensed',Heebo,Arial,sans-serif;gap:calc(var(--u)*8)}
+body.hx-p2 #m4-bar button i{font-size:calc(var(--u)*32);line-height:1}
+body.hx-p2 #m4-bar button small{font-size:calc(var(--u)*16)}
+body.hx-p2 .p2-lenstabs{left:0;bottom:calc(var(--u)*12);top:auto;gap:0;z-index:3}
+body.hx-p2 .p2-lenstabs button{background:none!important;border:0;min-width:0;height:calc(var(--u)*54);padding:0 0 0 calc(var(--u)*28);position:relative;font:700 calc(var(--u)*29)/calc(var(--u)*54) 'Roboto Condensed',Heebo,sans-serif;color:#eee;text-shadow:0 0 calc(var(--u)*4) #000,0 1px 3px #000;backdrop-filter:none;white-space:nowrap;font-size:calc(var(--u)*29)}
+body.hx-p2 .p2-lenstabs button::before{content:'';position:absolute;left:calc(var(--u)*9);top:calc(var(--u)*19);border:calc(var(--u)*8) solid #0000;border-left-width:0;border-right:calc(var(--u)*9) solid #fff}
+body.hx-p2 .p2-lenstabs em{display:none}
+body.hx-p2 .p2-lenstabs button.on[data-lens]{display:none}
+body.hx-p2 .p2-lenstabs button.on{color:#1fe08a}
+body.hx-p2 #hx-mapic{display:block;position:absolute;left:calc(var(--u)*134);bottom:calc(var(--u)*18);width:calc(var(--u)*92);height:calc(var(--u)*92);padding:0;border:0;background:none;cursor:pointer;z-index:3}
+body.hx-p2 #hx-mapic svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 3px #0008)}
+body.hx-p2:not(.hx-map) #p2-map{display:none}
+body.hx-p2 #p2-map{left:calc(var(--u)*240);bottom:calc(var(--u)*18);border-radius:calc(var(--u)*8);z-index:4}
+body.hx-p2.hx-msm #p2-map{width:calc(var(--u)*372)!important;height:calc(var(--u)*236)!important}
+body.hx-p2.hx-cam #hx-set,body.hx-p2.hx-cam #hx-gim{display:block;position:absolute;border:0;background:none;padding:0;cursor:pointer;z-index:3}
+body.hx-p2 #hx-set{right:calc(var(--u)*44);top:calc(var(--u)*288);width:calc(var(--u)*48);height:calc(var(--u)*48)}
+body.hx-p2 #hx-gim{right:calc(var(--u)*46);top:calc(var(--u)*832);width:calc(var(--u)*44);height:calc(var(--u)*64)}
+body.hx-p2 #hx-set svg,body.hx-p2 #hx-gim svg{width:100%;height:100%;filter:drop-shadow(0 1px 2px #000a)}
+body.hx-p2 .p2-rightcol{right:0;top:calc(var(--u)*270);width:calc(var(--u)*260);height:0;gap:0;display:block;z-index:3}
+body.hx-p2 .p2-shutter{position:absolute;right:calc(var(--u)*24);top:calc(var(--u)*274);width:calc(var(--u)*88);height:calc(var(--u)*88);box-sizing:border-box;border:calc(var(--u)*4) solid #fff;background:#000;box-shadow:0 1px 5px #0007}
+body.hx-p2 .p2-shutter i{width:calc(var(--u)*72);height:calc(var(--u)*72)}
+body.hx-p2 .p2-shutter.rec i{width:calc(var(--u)*34);height:calc(var(--u)*34);border-radius:calc(var(--u)*5)}
+body.hx-p2 .p2-rightcol .p2-lbtn{min-width:0;min-height:0}
+body.hx-p2 #btn-pv{position:absolute;right:calc(var(--u)*30);top:calc(var(--u)*142);width:calc(var(--u)*76);height:calc(var(--u)*76);background:none;border:0;filter:drop-shadow(0 1px 2px #000a)}
+body.hx-p2 #btn-pv svg{width:calc(var(--u)*62);height:calc(var(--u)*62)}
+body.hx-p2 #btn-gal{position:absolute;right:calc(var(--u)*41);top:calc(var(--u)*434);width:calc(var(--u)*54);height:calc(var(--u)*42);border:0;border-radius:calc(var(--u)*4);background:#fff;color:#000;font-size:calc(var(--u)*22);padding:0}
+body.hx-p2 #btn-gal svg{width:calc(var(--u)*26);height:calc(var(--u)*26)}
+body.hx-p2 .p2-rightcol .hxx{display:flex;flex-direction:column;gap:calc(var(--u)*10);position:absolute;right:calc(var(--u)*128);top:calc(var(--u)*10)}
+body.hx-p2 .p2-rightcol .hxx .p2-lbtn{width:calc(var(--u)*68);height:calc(var(--u)*68);border-radius:calc(var(--u)*10);background:#1c1c1cd9;border-color:#ffffff30;font-size:calc(var(--u)*19)}
+body.hx-p2 .p2-rightcol .hxx .p2-lbtn svg{width:calc(var(--u)*36);height:calc(var(--u)*36)}
+.hxx{display:contents}
+body.hx-p2 .p2-zoom{background:none;right:0;top:auto;bottom:0;width:calc(var(--u)*130);height:0;z-index:3}
+body.hx-p2 .p2-zoom .scale{display:none}
+body.hx-p2 .p2-zoom button{position:absolute;right:calc(var(--u)*16);width:calc(var(--u)*98);height:calc(var(--u)*60);font:700 calc(var(--u)*30)/calc(var(--u)*56) 'Roboto Condensed',Arial;color:#eee;text-shadow:0 1px 3px #000}
+body.hx-p2 #btn-zin{bottom:calc(var(--u)*190)}body.hx-p2 #btn-zout{bottom:calc(var(--u)*98)}
+body.hx-p2 .p2-zoom button::before{content:'';position:absolute;left:calc(var(--u)*12);top:calc(var(--u)*14);width:calc(var(--u)*34);height:calc(var(--u)*30);border:calc(var(--u)*3) solid #eee;border-width:0 calc(var(--u)*3);-webkit-mask:linear-gradient(#000,#000);background:linear-gradient(#eee,#eee) 0 0/calc(var(--u)*8) calc(var(--u)*3) no-repeat,linear-gradient(#eee,#eee) 100% 0/calc(var(--u)*8) calc(var(--u)*3) no-repeat,linear-gradient(#eee,#eee) 0 100%/calc(var(--u)*8) calc(var(--u)*3) no-repeat,linear-gradient(#eee,#eee) 100% 100%/calc(var(--u)*8) calc(var(--u)*3) no-repeat;filter:drop-shadow(0 1px 2px #000a)}
+body.hx-p2 .p2-zoom button::after{content:'';position:absolute;right:calc(var(--u)*16);top:calc(var(--u)*21);border:calc(var(--u)*8) solid #0000;border-right-width:0;border-left:calc(var(--u)*9) solid #eee}
+body.hx-p2 .p2-zoom button{text-align:left;padding-left:calc(var(--u)*23)}
+body.hx-p2 .p2-lens{top:calc(var(--u)*180);height:calc(var(--u)*56);box-sizing:border-box;line-height:calc(var(--u)*50);padding:0 calc(var(--u)*20);font-size:calc(var(--u)*30);border:calc(var(--u)*3) solid #1fe08a;border-radius:calc(var(--u)*5);color:#1fe08a;background:#0003;white-space:pre}
+body.hx-p2 #hx-front{position:absolute;left:50%;top:calc(var(--u)*180);transform:translateX(-50%);height:calc(var(--u)*56);box-sizing:border-box;line-height:calc(var(--u)*50);padding:0 calc(var(--u)*18);font-size:calc(var(--u)*30);font-weight:700;border:calc(var(--u)*3) solid #1fe08a;border-radius:calc(var(--u)*5);color:#1fe08a;background:#0003}
+body.hx-p2.hx-fpv #hx-front{display:block}
+body.hx-p2 .p2-expo{right:calc(var(--u)*25);top:calc(var(--u)*145);height:calc(var(--u)*95);box-sizing:border-box;border-radius:calc(var(--u)*12);background:#1a1a1ab8;gap:calc(var(--u)*30);padding:calc(var(--u)*10) calc(var(--u)*26);font-size:calc(var(--u)*26);font-weight:600;align-items:center;white-space:nowrap}
+body.hx-p2 .p2-expo.hidden{display:none}
+body.hx-p2 .p2-expo small{font-size:calc(var(--u)*24);font-weight:500;color:#ccc;line-height:1.25}
+body.hx-p2 .p2-expo>div{font-size:calc(var(--u)*26)!important;line-height:1.3}
+body.hx-p2 .p2-expo .hxo{display:block}
+body.hx-p2 .p2-expo .hxo svg{width:calc(var(--u)*32);height:calc(var(--u)*32);display:block;margin:0 auto}
+body.hx-p2 .p2-expo .hxo.off{color:#bbb}
+body.hx-p2 .p2-expo .auto{background:#fff;color:#111;font-size:calc(var(--u)*16)!important;font-weight:900;border-radius:calc(var(--u)*3);padding:calc(var(--u)*6) calc(var(--u)*5) calc(var(--u)*3)}
+body.hx-p2 .p2-exir .pal{font-size:calc(var(--u)*23);gap:calc(var(--u)*3) calc(var(--u)*120)}
+body.hx-p2 .p2-exir .pal canvas{width:calc(var(--u)*260);height:calc(var(--u)*13)}
+body.hx-p2 .p2-exir .mm{font-size:calc(var(--u)*24)}body.hx-p2 .p2-exir .mm i{font-size:calc(var(--u)*16)}
+body.hx-p2 .p2-reticle{width:var(--fw,30vw);height:var(--fh,30vh);transition:width .18s,height .18s}
+body.hx-p2 .p2-reticle .c{width:24%;height:33%;border-color:#1fe08a;filter:drop-shadow(0 0 1px #0009)}
+body.hx-p2 .p2-reticle .tl{border-left-width:calc(var(--u)*4.5);border-top-width:calc(var(--u)*4.5)}body.hx-p2 .p2-reticle .tr{border-right-width:calc(var(--u)*4.5);border-top-width:calc(var(--u)*4.5)}
+body.hx-p2 .p2-reticle .bl{border-left-width:calc(var(--u)*4.5);border-bottom-width:calc(var(--u)*4.5)}body.hx-p2 .p2-reticle .br{border-right-width:calc(var(--u)*4.5);border-bottom-width:calc(var(--u)*4.5)}
+body.hx-p2 .p2-reticle .x{width:calc(var(--u)*72);height:calc(var(--u)*72);stroke-width:1.500;filter:drop-shadow(0 0 1px #000)}
+body.hx-p2.hx-zoom .p2-reticle .x{transform:translate(-50%,-50%) rotate(45deg)}
+body.hx-p2 .p2-ztxt{left:calc(50% + var(--fw,30vw)/2);top:calc(50% + var(--fh,30vh)/2 + calc(var(--u)*6));transform:translateX(-100%);font-size:calc(var(--u)*32);color:#1fe08a;transition:left .18s,top .18s;white-space:nowrap}
+body.hx-p2 .p2-lrf{left:calc(50% + calc(var(--u)*74));top:calc(50% + calc(var(--u)*46));font-size:calc(var(--u)*22);border-radius:calc(var(--u)*6);padding:calc(var(--u)*6) calc(var(--u)*14)}
+body.hx-p2 .p2-lrf b{font-size:calc(var(--u)*28)}
+body.hx-p2 .p2-pip{right:calc(var(--u)*128);bottom:calc(var(--u)*17);width:calc(var(--u)*340);height:calc(var(--u)*212);border-radius:calc(var(--u)*10);border:0;box-shadow:0 0 0 1px #0006}
+body.hx-p2 .p2-pip span{left:calc(var(--u)*14);right:auto;top:calc(var(--u)*10);font-size:calc(var(--u)*28)}
+body.hx-p2 .p2-pip .sw{left:0;top:auto;bottom:0;width:calc(var(--u)*60);height:calc(var(--u)*56);background:#444b;border-radius:0 0 0 calc(var(--u)*10);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*34)}
+body.hx-p2 .p2-pfd{left:0;right:0;bottom:0;height:0;transform:none;display:block}
+body.hx-p2 .p2-pfd>*{display:none}
+body.hx-p2 .p2-pfd #hx-cmp{display:block;position:absolute;left:50%;bottom:0;width:calc(var(--u)*700);height:calc(var(--u)*310);margin-left:calc(var(--u)*-350)}
+body.hx-p2 #th-ui .th-pal{display:none}
+body.hx-p2 .th-mk{font-size:calc(var(--u)*20)}body.hx-p2 .th-mk i{font-size:calc(var(--u)*34)}
+body.hx-p2 .th-spot{top:calc(50% + calc(var(--u)*50));font-size:calc(var(--u)*24)}
+body.hx-p2 .th-ffc{top:calc(var(--u)*250);font-size:calc(var(--u)*26)}
+body.hx-p2 #m4-mode{top:calc(var(--u)*246);font-size:calc(var(--u)*20)}
+body.hx-p2 #m4-cnt{left:calc(var(--u)*240);top:calc(var(--u)*960);bottom:auto}
+body.hx-p2 #m4-mpanel{top:calc(var(--u)*290)}
+body.hx-p2 #m4-spk{left:calc(var(--u)*240);top:calc(var(--u)*270);z-index:9}
+body.hx-p2 #m5-pn{left:calc(var(--u)*240);top:calc(var(--u)*270)}
+body.hx-p2 #pal-pick{right:calc(var(--u)*215);top:calc(var(--u)*270);max-height:calc(100vh - calc(var(--u)*290))}
+body.hx-p2 #trk-panel{bottom:calc(var(--u)*318)}
+body.hx-p2 #los-zoom{right:calc(var(--u)*26)}
+body.hx-p2 .msgc{top:calc(var(--u)*252)}
+body.hx-p2 #crs-hud{top:calc(var(--u)*252)}
+body.hx-p2 #toast{top:calc(var(--u)*128)}
+body.hx-p2 #mission-brief{bottom:calc(var(--u)*322)}
+body.hx-p2 .dmg{right:calc(var(--u)*215)}
+body.hx-p2 #lidar-panel{right:calc(var(--u)*129);bottom:calc(var(--u)*250)}
+body.hx-p2.sbs-on #p2-lens{left:25%}body.hx-p2.sbs-on #p2-lens2{left:75%}
+body.hx-p2.sbs-on .p2-expo{top:auto;bottom:calc(var(--u)*250);right:calc(var(--u)*122)}
+body.hud-min #hx-nat,body.hud-min #hx-strip .hx-vw,body.hud-min #hx-set,body.hud-min #hx-gim,body.hud-min #hx-mapic{display:none!important}
+body.hud-min #hx-strip .hx-sys{margin-top:0!important}
+#hx-strip [data-hx=min].on{background:#fff}
+#p2.tele-off #hx-front{visibility:hidden}
+body.ui-basic #hx-nat{display:none!important}
+body.hx-p2 .p2-rightcol .hxx2{right:calc(var(--u)*206)}
+.p2-lenstabs em{font-style:normal}
+body:not(.hx-gg) #hx-strip [data-hx=more2]{display:none}
+.lk0{display:inline-block}.lk1{display:none}body.hx-p2 .lk0{display:none}body.hx-p2 .lk1{display:block}
+
+/* --- Autel Enterprise (EVO Max 4N): the simulator's buttons sit in the gap of the app's own toolbar --- */
+body.hx-au{--aw:calc((100vw/var(--z,1) - 20px)/20)}
+body.hx-au #hx-strip{display:block;left:100px;top:124px;background:#2b3036e0;border-radius:10px;overflow:hidden}
+body.hx-au .hx-row{display:flex}body.hx-au #hx-strip{display:flex}
+body.hx-au #hx-strip button{width:54px;height:54px;min-width:0;min-height:0;border-radius:10px}
+body.hx-au #hx-strip svg{width:30px;height:30px}
+body.hx-au #hx-strip :is([data-hx=menu],[data-hx=adm],[data-hx=min]){display:none}
+body.hx-au #au .au-bar button{min-width:0;width:var(--aw);flex:none;font-size:clamp(11px,.93vw,16px);white-space:nowrap;padding:4px 0}
+body.hx-au #au .au-bar .sp{flex:none;width:calc(var(--aw)*9)}
+body.hx-au .p2-left{left:calc(10px + var(--aw)*5);top:40px;width:calc(var(--aw)*9);height:68px;flex-direction:row;background:none;border:0;padding:0;border-radius:0;z-index:8;box-sizing:border-box;box-shadow:inset 1px 0 #ffffff40,inset -1px 0 #ffffff40}
+body.hx-au .p2-left .p2-lbtn{flex:1 1 0;width:auto;min-width:0;min-height:0;height:68px;transform:none;gap:5px;color:#fff;border-radius:0}
+body.hx-au .p2-left .p2-lbtn:hover{background:#ffffff14}
+body.hx-au .p2-left .p2-lbtn.on{color:#ffd43b}
+body.hx-au .p2-left .hxi{width:29px;height:29px;stroke-width:1.700}
+body.hx-au .p2-left .hxl{font:400 clamp(11px,.93vw,16px)/1.15 Roboto,Heebo,Arial,sans-serif;white-space:nowrap}
+body.hx-au .p2-left #btn-aux{display:none}
+body.hx-au .p2-left .p2-lbtn.hxo{display:flex}
+body.hx-au .p2-map .mapbtns{opacity:0;transition:opacity .15s}body.hx-au .p2-map:hover .mapbtns{opacity:1}
+body.hx-au .p2-pip{left:282px;right:auto;bottom:12px;width:300px;height:176px}
+body.hx-au #au .au-ll{left:392px}
+body.hx-au #spot-panel{top:178px;right:140px}
+#au .au-split button{border-radius:7px}
+#au .au-split button.on{outline:2px solid #ffa726;color:#ffa726}
+#au-panes{position:absolute;inset:0;display:none;pointer-events:none;z-index:1}
+#au-panes.on{display:block}
+#au-panes i{position:absolute;box-sizing:border-box;border:1px solid #000}
+#au-panes i b{position:absolute;left:10px;bottom:10px;font:500 15px Roboto,Heebo,Arial;color:#fff;background:#0009;border-radius:5px;padding:3px 9px;font-style:normal}
+body.hx-au.au-sp .p2-pip,body.hx-au.au-sp #trk-box,body.hx-au.au-sp #au .au-spot{display:none!important}
+body.hx-au.au-sp #au .au-lz{left:var(--px,50%);top:calc(50% + 54px)}
+#spot-panel.spk :is(.spp-g,#spp-bri,.spp-list){display:none}
+
+/* --- Autel Voyager (Dragonfish): the emergency button joins the view strip --- */
+#voy .vy-views [data-hx=emg]{color:#ff5a4d!important}body:not(.hx-vy) #voy .vy-views [data-hx=emg]{display:none}
+
+/* --- Sentinel G3: own ground-station bar, the overlay data keeps its place --- */
+#hx-g3{display:none}
+body.hx-g3 .p2-top,body.hx-g3 .p2-line,body.hx-g3 .p2-lenstabs{display:none!important}
+body.hx-g3 #hx-g3{display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--u)*64);background:#0a0f14ee;z-index:6;font-family:'Roboto Condensed',Heebo,Arial,sans-serif;direction:ltr}
+#hx-g3>*{position:absolute;white-space:nowrap}
+#hx-g3 .nm{left:calc(var(--u)*62);top:0;font:700 calc(var(--u)*27)/calc(var(--u)*64) 'Roboto Condensed',Arial}
+#hx-g3 .md{left:calc(var(--u)*236);top:calc(var(--u)*14);min-width:calc(var(--u)*112);height:calc(var(--u)*36);box-sizing:border-box;padding:0 calc(var(--u)*12);text-align:center;border-radius:calc(var(--u)*4);background:#1f9d55;font:700 calc(var(--u)*22)/calc(var(--u)*36) 'Roboto Condensed',Arial}
+#hx-g3 .md.w{background:#d97706}#hx-g3 .md.e{background:#dc2626}
+#hx-g3 .it{top:calc(var(--u)*7);font:700 calc(var(--u)*24)/calc(var(--u)*27) 'Roboto Condensed',Arial;color:#fff}
+#hx-g3 .it small{display:block;font:600 calc(var(--u)*16)/calc(var(--u)*20) 'Roboto Condensed',Arial;color:#93a4b1}
+#hx-g3 .it.w{color:#fbbf24}#hx-g3 .it.e{color:#ff6b6b}
+#hx-g3 .wn{right:calc(var(--u)*140);top:calc(var(--u)*13);max-width:calc(var(--u)*470);overflow:hidden;text-overflow:ellipsis;font:600 calc(var(--u)*21)/calc(var(--u)*38) 'Roboto Condensed',Heebo,Arial;padding:0 calc(var(--u)*14);border-radius:calc(var(--u)*4);background:#d97706}
+#hx-g3 .wn.e{background:#dc2626}#hx-g3 .wn:empty{display:none}
+#hx-g3 button{border:0;background:none;color:#fff;padding:0;cursor:pointer;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#hx-g3 .bk{left:calc(var(--u)*12);top:calc(var(--u)*8);width:calc(var(--u)*42);height:calc(var(--u)*48)}#hx-g3 .st{right:calc(var(--u)*16);top:calc(var(--u)*8);width:calc(var(--u)*48);height:calc(var(--u)*48)}
+#hx-g3 button svg{width:calc(var(--u)*32);height:calc(var(--u)*32)}
+body.hx-g3 #hx-strip{display:flex;left:calc(var(--u)*40);top:var(--ksy,calc(var(--u)*272));background:#0c1014d0;border-radius:calc(var(--u)*8);overflow:hidden;z-index:4}
+body.hx-g3 .hx-row{display:flex}
+body.hx-g3 #hx-strip button{width:calc(var(--u)*54);height:calc(var(--u)*52);min-width:0;min-height:0;border-radius:calc(var(--u)*8)}
+body.hx-g3 #hx-strip svg{width:calc(var(--u)*32);height:calc(var(--u)*32)}
+body.hx-g3 .p2-left{left:50%;top:calc(var(--u)*82);transform:translateX(-50%);flex-direction:row;gap:calc(var(--u)*10);z-index:3}
+body.hx-g3 .p2-left .p2-lbtn{width:auto;min-width:calc(var(--u)*112);height:calc(var(--u)*48);min-height:0;padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*4);background:#0c1014a8;border:1px solid #e5e7eb80;color:#fff}
+body.hx-g3 .p2-left .p2-lbtn.on{border:2px solid #1fe08a;color:#1fe08a}
+body.hx-g3 .p2-left .hxi{display:none}
+body.hx-g3 .p2-left .hxl{font:700 calc(var(--u)*21)/1 'Roboto Condensed',Heebo,Arial;white-space:nowrap}
+body.hx-g3 .p2-map{left:calc(var(--u)*40);bottom:calc(var(--u)*38);border-radius:calc(var(--u)*6)}
+body.hx-g3.hx-msm .p2-map{width:calc(var(--u)*330)!important;height:calc(var(--u)*222)!important}
+body.hx-g3 .p2-map .mapbtns{opacity:0;transition:opacity .15s}body.hx-g3 .p2-map:hover .mapbtns{opacity:1}
+body.hx-g3.hx-cam .p2-pip{right:calc(110px + 2vw);bottom:112px;width:calc(var(--u)*256);height:calc(var(--u)*156);border-radius:calc(var(--u)*6)}
+body.hx-g3 .msgc,body.hx-g3 #crs-hud{top:calc(var(--u)*148)}body.hx-g3 #toast{top:calc(var(--u)*148)}
+body.hx-g3 #hx-cmp{display:none}
+
+/* --- DJI Delivery (FlyCart 100) --- */
+#hx-fc,#hx-fcd{display:none}
+body.hx-fc{--fbg:#3c4248d8}
+body.hx-fc .p2-top,body.hx-fc .p2-line{display:none!important}
+body.hx-fc #hx-fc{display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--u)*121);background:#5b6066d9;z-index:6;direction:ltr;font-family:Roboto,Heebo,Arial,sans-serif;color:#fff}
+#hx-fc>*{position:absolute;white-space:nowrap}
+#hx-fc button{border:0;background:none;color:#fff;padding:0;cursor:pointer;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#hx-fc button:hover{background:#ffffff1c}
+#hx-fc .bk{left:0;top:0;width:calc(var(--u)*125);height:calc(var(--u)*121);border-right:calc(var(--u)*2) solid #ffffff30;border-radius:0}#hx-fc .bk svg{width:calc(var(--u)*88);height:calc(var(--u)*88)}
+#hx-fc .fm{left:calc(var(--u)*152);top:0;font:500 calc(var(--u)*41)/calc(var(--u)*121) Roboto,Heebo,Arial;max-width:calc(var(--u)*670);overflow:hidden;text-overflow:ellipsis}
+#hx-fc .fm.w{color:#ffd28a}#hx-fc .fm.e{color:#fff;background:#c62828;left:calc(var(--u)*126);padding-left:calc(var(--u)*26);padding-right:calc(var(--u)*26);height:calc(var(--u)*121)}
+#hx-fc .rt{right:0;top:0;height:calc(var(--u)*121);display:flex;align-items:center;gap:calc(var(--u)*30)}
+#hx-fc .g{display:flex;align-items:center;gap:calc(var(--u)*9);text-align:left}
+#hx-fc .g svg{width:calc(var(--u)*48);height:calc(var(--u)*48)}
+#hx-fc .g div{display:flex;flex-direction:column;align-items:flex-end}
+#hx-fc .g small{font:500 calc(var(--u)*25)/calc(var(--u)*34) Roboto,Heebo,Arial}#hx-fc .g b{font:700 calc(var(--u)*37)/calc(var(--u)*42) Roboto,Heebo,Arial}#hx-fc .g b i{font-style:normal;font-size:calc(var(--u)*24)}
+#hx-fc .g.l div{align-items:flex-start}
+#hx-fc .bd{width:calc(var(--u)*42);height:calc(var(--u)*26);border-radius:calc(var(--u)*6);background:#1fe08a;color:#06331e;font:800 calc(var(--u)*20)/calc(var(--u)*26) Roboto,Heebo,Arial;text-align:center;margin:calc(var(--u)*3) 0}#hx-fc .bd.o{background:#ff8a00;color:#2a1700}
+#hx-fc .ab{height:calc(var(--u)*121);width:calc(var(--u)*92);border-left:calc(var(--u)*2) solid #ffffff30;border-radius:0}#hx-fc .ab svg{width:calc(var(--u)*62);height:calc(var(--u)*62)}
+#hx-fc #hx-fau{display:flex}#hx-fc #hx-fau b{font:800 calc(var(--u)*30)/1 Roboto,Heebo,Arial;margin-left:calc(var(--u)*4)}
+body.hx-fc #hx-strip{display:flex;left:calc(var(--u)*12);top:calc(var(--u)*136);background:var(--fbg);border-radius:calc(var(--u)*10);overflow:hidden;z-index:5}
+body.hx-fc .hx-row{display:flex}
+body.hx-fc #hx-strip button{width:calc(var(--u)*61.7);height:calc(var(--u)*64);min-width:0;min-height:0;border-radius:calc(var(--u)*9)}
+body.hx-fc #hx-strip [data-hx=min]{display:none}
+body.hx-fc .p2-left{left:calc(var(--u)*12);top:calc(var(--u)*210);width:calc(var(--u)*432);display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--fbg);border-radius:calc(var(--u)*10);padding:0;z-index:5}
+body.hx-fc .p2-left .p2-lbtn{width:auto;height:calc(var(--u)*98);min-width:0;min-height:0;border:0;background:none;gap:calc(var(--u)*6);color:#fff;border-radius:calc(var(--u)*10)}
+body.hx-fc .p2-left .p2-lbtn.on{color:#1fe08a}body.hx-fc .p2-left .p2-lbtn:hover{background:#ffffff1c}
+body.hx-fc .p2-left .hxi{width:calc(var(--u)*42);height:calc(var(--u)*42)}body.hx-fc .p2-left .hxl{font:500 calc(var(--u)*20)/1 Roboto,Heebo,Arial}
+body.hx-fc #hx-fcd{display:block;position:absolute;left:calc(var(--u)*12);top:calc(var(--u)*490);width:calc(var(--u)*84);height:calc(var(--u)*144);min-width:0;min-height:0;border:0;border-radius:calc(var(--u)*10);background:#ffffff55;cursor:pointer;z-index:5;padding:0}
+#hx-fcd::before{content:'';position:absolute;left:calc(var(--u)*26);top:calc(var(--u)*52);border:calc(var(--u)*20) solid #0000;border-left-width:0;border-right:calc(var(--u)*28) solid #fff}
+body.hx-fcx #hx-fcd::before{border-right-width:0;border-left:calc(var(--u)*28) solid #fff;left:calc(var(--u)*30)}
+body.hx-fcx.hx-fc #hx-strip,body.hx-fcx.hx-fc .p2-left{display:none!important}
+body.hx-fc .p2-map{left:calc(var(--u)*12);bottom:calc(var(--u)*10);border:0;border-radius:0 0 calc(var(--u)*18) calc(var(--u)*18)}
+body.hx-fc.hx-msm .p2-map{width:calc(var(--u)*430)!important;height:calc(var(--u)*268)!important}
+body.hx-fc #fcx-va:not(.big):not(.full){border:0;border-radius:calc(var(--u)*18) calc(var(--u)*18) 0 0}
+body.hx-fc .p2-map .mapbtns{opacity:0;transition:opacity .15s}body.hx-fc .p2-map:hover .mapbtns{opacity:1}
+body.hx-fc #fcx-pay{left:calc(var(--u)*553);top:calc(var(--u)*132);transform:none;gap:0;font-family:Roboto,Heebo,Arial,sans-serif}
+body.hx-fc #fcx-pay .grp{background:var(--fbg);border-radius:0;backdrop-filter:none;height:calc(var(--u)*122)}
+body.hx-fc #fcx-pay .grp:first-child{border-radius:calc(var(--u)*10) 0 0 calc(var(--u)*10)}body.hx-fc #fcx-pay .grp:nth-child(3){border-radius:0 calc(var(--u)*10) calc(var(--u)*10) 0}body.hx-fc #fcx-pay .grp:nth-child(n+2):not(:last-child){border-left:calc(var(--u)*2) solid #ffffff90}
+body.hx-fc #fcx-pay .grp:last-child{border-radius:calc(var(--u)*10);margin-left:calc(var(--u)*12)}
+body.hx-fc #fcx-pay .c{padding:calc(var(--u)*10) calc(var(--u)*24) 0;min-width:0;border:0;box-sizing:border-box}
+body.hx-fc #fcx-pay .grp:first-child .c{width:calc(var(--u)*243)}body.hx-fc #fcx-pay .grp:nth-child(2) .c{width:calc(var(--u)*195)}body.hx-fc #fcx-pay .grp:nth-child(3) .c{width:calc(var(--u)*350)}
+body.hx-fc #fcx-pay b{font:600 calc(var(--u)*39)/calc(var(--u)*50) Roboto,Heebo,Arial}body.hx-fc #fcx-pay b small{font-size:calc(var(--u)*28)}
+body.hx-fc #fcx-pay span{font-size:calc(var(--u)*32);line-height:calc(var(--u)*50);color:#ddd}
+body.hx-fc #fcx-pay .hk{height:calc(var(--u)*50);gap:calc(var(--u)*10)}body.hx-fc #fcx-pay .hk i{width:calc(var(--u)*36);height:calc(var(--u)*36)}body.hx-fc #fcx-pay .hk em{font:600 calc(var(--u)*31)/1 Roboto,Heebo,Arial;padding:0}
+body.hx-fc #fcx-pay .chute{width:calc(var(--u)*302);padding-top:calc(var(--u)*14)}body.hx-fc #fcx-pay .chute svg{width:calc(var(--u)*44);height:calc(var(--u)*44);margin:0 auto}
+body.hx-fc #fcx-ops{right:calc(var(--u)*12);top:calc(var(--u)*378);width:calc(var(--u)*378);padding:0;border:0;background:none;gap:calc(var(--u)*12);font:500 calc(var(--u)*40)/1 Roboto,Heebo,Arial,sans-serif}
+body.hx-fc #fcx-ops button{height:calc(var(--u)*84);min-height:0;border-radius:calc(var(--u)*9);gap:calc(var(--u)*20);background:#fff}
+body.hx-fc #fcx-ops button svg{width:calc(var(--u)*50);height:calc(var(--u)*50)}
+body.hx-fc #fcx-ops .row{gap:calc(var(--u)*4)}body.hx-fc #fcx-ops .row button:first-child{width:calc(var(--u)*84)}
+body.hx-fc #fcx-ops .more{font-size:calc(var(--u)*44);letter-spacing:calc(var(--u)*5)}
+body.hx-fc #fcx-ops button.tri::before{left:calc(var(--u)*8);bottom:calc(var(--u)*8);border-width:calc(var(--u)*7)}
+body.hx-fc #fcx-ops :is(.sys,.crew){font-size:calc(var(--u)*22);padding:calc(var(--u)*5)}
+body.hx-fc #fcx-ops .sys{position:absolute;right:0;left:0;bottom:calc(100% + calc(var(--u)*8))}
+body.hx-fc.fcx-los #fcx-ops{right:calc(var(--u)*12)}
+body.hx-fc #fcx-menu,body.hx-fc.fcx-los #fcx-menu{right:calc(var(--u)*404);top:calc(var(--u)*270)}
+body.hx-fc #fcx-warn{top:calc(var(--u)*268);font-size:calc(var(--u)*26)}
+body.hx-fc #fcx-va.full .lb{top:calc(var(--u)*270);left:calc(var(--u)*460)}body.hx-fc #fcx-va.full .vb{top:calc(var(--u)*270);right:calc(var(--u)*410)}
+body.hx-fc .p2-pfd{left:0;right:0;bottom:0;height:0;transform:none;display:block}body.hx-fc .p2-pfd>*{display:none}
+body.hx-fc .p2-pfd #hx-cmp{display:block;position:absolute;left:calc(var(--u)*650);bottom:0;width:calc(var(--u)*940);height:calc(var(--u)*310)}
+body.hx-fc .msgc,body.hx-fc #crs-hud{top:calc(var(--u)*268)}body.hx-fc #toast{top:calc(var(--u)*268)}body.hx-fc #mission-brief{bottom:calc(var(--u)*322)}
+body.hx-fc #los-zoom{right:calc(var(--u)*404)}body.hx-fc #trk-panel{bottom:calc(var(--u)*318)}body.hx-fc .dmg{right:calc(var(--u)*404)}
+body.hx-fc #lidar-panel{right:calc(var(--u)*12);bottom:calc(var(--u)*12)}
+.hx-min0{}
+
+/* --- DJI Goggles 3 (Avata 2) --- */
+#hx-ggc{display:none}
+body.hx-gg #hx-ggc{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.hx-gg :is(.gg-rec,.gg-mode,.gg-side,.gg-bar,#gg-more,#gg-sim,#gg-adm){display:none!important}
+body.hx-gg #hx-strip{display:flex;left:calc(var(--u)*60);top:calc(var(--u)*56);background:#0f1318a8;border-radius:calc(var(--u)*10);overflow:hidden}
+body.hx-gg .hx-row{display:flex}
+body.hx-gg #hx-strip button{width:calc(var(--u)*70);height:calc(var(--u)*62);min-width:0;min-height:0;border-radius:calc(var(--u)*9)}
+body.hx-gg #hx-strip :is([data-view=gimbal],[data-hx=min]){display:none}
+body.hx-gg .gg-cross{width:calc(var(--u)*200);height:calc(var(--u)*200);transition:left .09s linear,top .09s linear;left:calc(50% + var(--gx,0px));top:calc(50% + var(--gy,0px));filter:drop-shadow(0 0 1.5px #000)}
+body.hx-gg .gg-cross #gg-hz,body.hx-gg .gg-cross path{display:none}
+body.hx-gg .gg-cross circle{r:31px;stroke-width:5.500}
+body.hx-gg .gg-warn{right:calc(var(--u)*122);top:auto;bottom:calc(var(--u)*290);gap:calc(var(--u)*10);max-width:none;align-items:stretch;width:calc(var(--u)*480)}
+body.hx-gg .gg-w{border:0;border-radius:calc(var(--u)*6);background:#141414d9!important;color:#fff!important;font:500 calc(var(--u)*26)/1.3 Rubik,Heebo,Arial;padding:calc(var(--u)*12) calc(var(--u)*16) calc(var(--u)*12) calc(var(--u)*30);position:relative;text-shadow:none}
+body.hx-gg .gg-w::before{content:'';position:absolute;left:calc(var(--u)*14);top:calc(var(--u)*12);bottom:calc(var(--u)*12);width:calc(var(--u)*6);background:#ff8a00}
+body.hx-gg .gg-w.warn{color:#ff9a1f!important}body.hx-gg .gg-w.err{color:#ff5a4d!important}body.hx-gg .gg-w.err::before{background:#ff2d2d}
+body.hx-gg #toast{top:calc(var(--u)*140)}
+body.hx-gg .msgc{top:calc(var(--u)*140)}
+
+/* --- side by side: a frame and an X for each half --- */
+.p2-reticle.r2,.p2-ztxt.r2{display:none}
+body.sbs-on :is(.p2-reticle,.p2-ztxt,.th-spot){left:25%}body.sbs-on :is(.p2-reticle.r2,.p2-ztxt.r2){display:block;left:75%}
+body.sbs-on .p2-lrf{left:calc(25% + 60px)}
+body.hx-p2.sbs-on .p2-ztxt{left:calc(25% + var(--fw,30vw)/2)}body.hx-p2.sbs-on .p2-ztxt.r2{left:calc(75% + var(--fw,30vw)/2)}
+body.hx-p2.sbs-on .p2-lrf{left:calc(25% + calc(var(--u)*74))}
+#p2.tele-off #p2-ztxt2{visibility:hidden!important}
+#au-panes i::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);background:linear-gradient(#fff,#fff) 50%/100% 1.5px no-repeat,linear-gradient(#fff,#fff) 50%/1.5px 100% no-repeat;opacity:.85}
+body.hx-p2 .p2-lenstabs :is([data-ns],[data-sbs]){font-size:calc(var(--u)*23)}
+</style>
 </body>
 </html>
