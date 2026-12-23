@@ -756,7 +756,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
                 <option value="course3">חישוקים · רמה 3 · מתקדם</option>
                 <option value="course4">חישוקים · רמה 4 · מומחה</option>
               </optgroup>
-              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option></optgroup>
+              <optgroup label="אימוני הטסה — מפת הבטון"><option value="dr1">סלאלום עמודים</option><option value="dr2">ריבוע ושמינייה — אף בכיוון הטיסה</option><option value="dr3">מסלול נוז-אין</option><option value="dr4">הקפה סביב נקודה</option><option value="dr5">ריחוף מדויק ונחיתה</option><option value="dr6">חיפוש בבית דו-קומתי</option><option value="dr7">מסלול נגד הרוח</option><option value="dr8">טיסה במצלמה בלבד</option><option value="dr9">מסלול לילה</option><option value="dr10">מסלול אקראי</option><option value="dr11">המראה ונחיתה על ספינה</option></optgroup>
               <optgroup label="משימות">
                 
                 <option value="search">חיפוש תרמי: אתר 3 מטרות</option>
@@ -1166,7 +1166,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
   <script>window.bootStep&&bootStep(3,'טוען את מפות העולם…',6,600)</script>
 <script src="f/textures.d246f607bc.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(6,'טוען את דגמי הרחפנים…',22,600)</script>
-<script src="f/models.dc12f8504d.js" charset="utf-8"></script>
+<script src="f/models.e38253960f.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(22,'טוען דגמים תלת-ממדיים…',32,600)</script>
 <script src="f/fc100.b4575dbbab.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(32,'טוען דמויות וכלי רכב…',36,600)</script>
@@ -1180,7 +1180,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.70bf0cb494.js" charset="utf-8"></script>
+<script src="f/app.fafd0d986a.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1268,7 +1268,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae', 'fcfa', 'fcfd']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
+  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10', 'dr11']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae', 'fcfa', 'fcfd']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient' || (window.CIVIL && window.CIVIL_MIS_OFF.includes(b.dataset.mission))) { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
@@ -1877,7 +1877,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
-<script src="f/hubart.37be95b3a4.js" charset="utf-8" id="ui-trial-a-js"></script>
+<script src="f/hubart.7a0ebbaf2a.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
 #score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
 #score-card.hidden{display:none!important}

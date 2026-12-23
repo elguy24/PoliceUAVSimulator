@@ -1,16 +1,16 @@
 {
- "version": "1.9.314",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.314.html",
- "sha256": "3f9fbefbf7827d22e4de6672326d04d919c5ef3cb1b8ff2f0b69e31701e9bad4",
- "size": 118370485,
- "notes": "בניינים חדשים בכל המפות: בתים עם גג רעפים משופע, בניינים גבוהים עם קומות נסוגות, אולמות תעשייה בקצה העיר, ומסגד עם כיפה ומינרט. במפת ישראל האמיתית: גגות לפי סוג המבנה האמיתי (אולמות ורפתות עם גג מתכת, חממות, מסגדים, כנסיות, גגות משופעים לפי OpenStreetMap)",
+ "version": "1.9.319",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.319.html",
+ "sha256": "7b3a1404347502c788008ae3ea46750a50b74f331adf642f16a81b738f266b71",
+ "size": 118809502,
+ "notes": "תמונת ה-Avata 2 בתפריט הראשי צולמה מחדש עם הגוף החדש, בגודל דומה לשאר הרחפנים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e05e7da0e6210f01f065d27fcc786450b31e781a409ab2ee278e2ceeb2b23954",
-    "size": 322111
+    "sha256": "b11611a6acf56b7a113fa771eddf628a786ea73c2148265219923c813255733a",
+    "size": 322188
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.70bf0cb494.js",
-    "sha256": "70bf0cb49463c11d39025d114071f253d2378a36af07d269950942f8c79a25f8",
-    "size": 3399867
+    "p": "f/app.fafd0d986a.js",
+    "sha256": "fafd0d986a407c44bd4f29249dd0150c49aa82944ed55d6d8d5c62680fd7eace",
+    "size": 3573487
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.37be95b3a4.js",
-    "sha256": "37be95b3a4c81b3ab35afddaffa68e78cab204c048ce764af57d7ec2504a5210",
-    "size": 3286622
+    "p": "f/hubart.7a0ebbaf2a.js",
+    "sha256": "7a0ebbaf2a934711ab905c35e5c35f9641f40ed9045351a243193d141ab2b546",
+    "size": 3255454
    },
    {
-    "p": "f/models.dc12f8504d.js",
-    "sha256": "dc12f8504d6890b9ccc9f9fe9fd126147945114172c523fb03d04d8d9687781a",
-    "size": 57419891
+    "p": "f/models.e38253960f.js",
+    "sha256": "e38253960fdb8501cfdef9799c349b34f3fc1f4d68388a27baec30b77cb4cf73",
+    "size": 57716379
    },
    {
     "p": "f/people.6dab62b129.js",
