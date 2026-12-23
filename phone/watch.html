@@ -58,7 +58,7 @@ input.code{width:100%;font:800 34px monospace;letter-spacing:10px;text-align:cen
 #sess{display:flex;height:100%}#vwrap{flex:1;background:#000;position:relative;min-height:0;display:flex;align-items:center;justify-content:center}#vid{width:100%;height:100%;object-fit:contain;background:#000}
 #vmsg{position:absolute;color:#8ea2bd;font-size:15px;text-align:center;padding:20px}#vbar{position:absolute;top:8px;inset-inline:8px;display:flex;gap:8px;align-items:center;pointer-events:none}#vbar>*{pointer-events:auto}
 #vbar .lv{background:#0b4a8fcc;border-radius:10px;padding:5px 10px;font-weight:700;font-size:13px}#vbar button{min-height:36px;padding:4px 12px;flex-direction:row}
-#sess #app{width:100%;max-width:520px;height:100%}body.ro [data-c],body.ro [data-hold],body.ro [data-emg],body.ro #emg-clr,body.ro #spk-go,body.ro #b-cut,body.ro #b-chute,body.ro .pg button{opacity:.4;pointer-events:none}
+#sess #app{width:100%;max-width:520px;height:100%}body.ro [data-c],body.ro [data-hold],body.ro [data-emg],body.ro #emg-clr,body.ro #spk-all,body.ro #spk-go,body.ro #b-cut,body.ro #b-chute,body.ro .pg button{opacity:.4;pointer-events:none}
 body.op #nav-emg,body.op [data-p="p-fly"],body.op #p-fly,body.op #p-emg{display:none!important}
 @media(max-width:899px){#sess{flex-direction:column}#vwrap{flex:none;aspect-ratio:16/9;width:100%}#sess #app{max-width:none;flex:1;min-height:0}}
 #p-cam>.card:first-child{display:none}#err{color:#f87171;min-height:20px;font-size:14px;margin:6px 0}#fs{display:none!important}
@@ -116,7 +116,8 @@ body.op #nav-emg,body.op [data-p="p-fly"],body.op #p-fly,body.op #p-emg{display:
   <textarea id="spk-t" placeholder="הקלד הודעה להשמעה דרך הרמקול"></textarea>
   <div class="g g2" style="margin-top:8px"><button class="go" id="spk-go"><i>📢</i><span>השמע</span></button><button data-c="siren" id="b-sir"><i>🚨</i><span>סירנה</span></button>
   <button class="danger" data-c="spkstop"><i>⏹</i><span>עצור</span></button><button id="spk-pre1"><span>משטרה! עצור במקום!</span></button>
-  <button id="spk-pre2"><span>התרחקו מהאזור</span></button><button id="spk-pre3"><span>הרימו ידיים</span></button></div></div>
+  <button id="spk-pre2"><span>התרחקו מהאזור</span></button><button id="spk-pre3"><span>הרימו ידיים</span></button></div>
+  <select id="spk-all" aria-label="הודעות מוכנות" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #ffffff30;background:#111316;color:#fff;font:inherit"><option value="">הודעות מוכנות…</option><option>משטרה! עצור במקום!</option><option>התרחקו מהאזור</option><option>הישארו במקום, עזרה בדרך</option><option>הרימו ידיים</option><option>כאן משטרת ישראל. הישארו במקומכם ושתפו פעולה.</option><option>משטרה! זרוק את הנשק והרם ידיים!</option><option>שכב על הקרקע והנח את הידיים במקום גלוי</option><option>צאו החוצה עם ידיים מורמות</option><option>נהג, עצור בצד. דומם מנוע.</option><option>נא לפנות את הדרך לכוחות ההצלה</option><option>זוהי התקהלות בלתי חוקית. עליכם להתפזר מיד.</option><option>אם אתם שומעים אותנו, סמנו לנו עם הידיים</option></select></div>
 </section>
 <section class="pg" id="p-emg"><div class="card"><h3>חירומים (על המטיס)</h3><div class="g g2" id="emgs"><button data-emg="motor"><i>⚙</i><span>כשל מנוע</span></button><button data-emg="prop"><i>🌀</i><span>פגיעה במדחף (רעידות)</span></button><button data-emg="gps"><i>🛰</i><span>אובדן GPS (ATTI)</span></button><button data-emg="compass"><i>🧭</i><span>הפרעת מצפן</span></button><button data-emg="rc"><i>📡</i><span>אובדן קשר RC</span></button><button data-emg="video"><i>📺</i><span>אובדן שידור וידאו</span></button><button data-emg="batlow"><i>🔋</i><span>סוללה קריטית</span></button><button data-emg="cell"><i>⚡</i><span>כשל תא סוללה</span></button><button data-emg="gust"><i>💨</i><span>משב רוח חזק</span></button><button data-emg="imu"><i>📐</i><span>שגיאת IMU</span></button><button data-emg="vision"><i>👁</i><span>כשל חיישני ראייה</span></button><button data-emg="spoof"><i>🎭</i><span>ספופינג GNSS (הטעיית מיקום)</span></button><button data-emg="link"><i>📶</i><span>קשר לסירוגין (אובדן חלקי)</span></button><button data-emg="rain"><i>🌧</i><span>טיסה בגשם (חדירת מים)</span></button></div><div class="g" style="margin-top:8px"><button class="go" id="emg-clr"><i>✔</i><span>בטל את כל החירומים</span></button></div></div></section><section class="pg" id="p-fc">
  <div class="card"><h3>כננת · <span id="fc-sys"></span></h3>
@@ -178,6 +179,7 @@ document.querySelectorAll('.hold').forEach(b=>{const v=+b.dataset.hold;b.addEven
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&hi)hold(0)});
 // speaker
 $('spk-go').onclick=()=>{const t=$('spk-t').value.trim();if(t)send('say',{t})};[['spk-pre1','משטרה! עצור במקום!'],['spk-pre2','התרחקו מהאזור'],['spk-pre3','הרימו ידיים']].forEach(([id,t])=>$(id).onclick=()=>{$('spk-t').value=t;send('say',{t})});
+$('spk-all').onchange=e=>{const t=e.target.value;e.target.value='';if(t){$('spk-t').value=t;send('say',{t})}};
 // confirm-by-holding for emergency actions
 let cft=null,cfa=null;function ask(t,p,cmd){$('cf-t').textContent=t;$('cf-p').textContent=p;cfa=cmd;$('cf').classList.add('on')}
 $('b-cut').onclick=()=>ask('ניתוק כבל','הוו, הכבל והמטען ייפלו. ודא שאין אנשים מתחת לרחפן. לא ניתן לבטל.','cut');
