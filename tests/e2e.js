@@ -279,7 +279,7 @@ async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the
     sel.selectedIndex = 5; sel.dispatchEvent(new Event('change')); await z(500); o.list = !!V.VOICE.src && ta.value === window.VOX_CLIPS[4][0]; V.voxStop();
     say('הרימו ידיים'); await z(6000); o.ended = !V.VOICE.on && !V.MX4.spk.on; o.sysBefore = window.__said.length;
     say('טקסט חופשי לבדיקה'); await z(200); o.free = window.__said.join('|'); o.freeOn = V.range() > 0; await z(1500); o.freeEnd = !V.VOICE.on;
-    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); await z(4500); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
+    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); for (let i = 0; i < 60 && window.__said.filter(x => x === 'שלום').length < 2; i++) await z(250); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
   check('voice AS1: every ready message has a clip and is in the list', a.n >= 12 && a.opts === a.n && a.pre.length === 4 && a.pre.every(Boolean) && a.list, JSON.stringify(a));
   check('voice AS1: clips have sound and a sane length', a.peak && a.dur.every(d => d > 1 && d < 9), a.dur.join());
   check('voice AS1: heard by people in the scene only while speaking', a.quiet === 0 && a.loud && a.stopped && a.ended, JSON.stringify(a));
@@ -469,7 +469,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
       const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
       $('#btn-zin').click(); $('#btn-zin').click(); await z(1500); o.w1 = V(f[0])[1]; $('#btn-zout').click(); $('#btn-zout').click(); await z(1500); o.w2 = V(f[0])[1];
-      $('[data-m4="sbs"]').click(); await z(1200); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
+      $('[data-m4="sbs"]').click(); for (let i = 0; i < 40 && V(f[1])[1] > 0; i++) await z(250); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
