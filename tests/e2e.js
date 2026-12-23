@@ -530,6 +530,21 @@ async function suiteIsr(b) {   // ISRAIR1: Israel launch picker offers "start in
   noErrors('isr', errors); await ctx.close();
 }
 
+async function suiteIsrPick(b) {   // the "בחר אזור על מפת ישראל" button: opens the map, a click picks a point, the area moves there
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }, { id: 'g3', k: 'map', i: 'airfield', s: 'all' }] } });
+  await p.evaluate(() => document.querySelector('.map-btn[data-map="israel"]').click());
+  const vis = await p.evaluate(() => { const b = document.getElementById('isr-pick'); return !!b && b.offsetParent !== null; });
+  await p.evaluate(() => document.getElementById('isr-pick').click()); await p.waitForTimeout(1500);
+  const open = await p.evaluate(() => document.getElementById('modal-isrpick').style.display === 'flex');
+  await p.evaluate(() => { const c = document.getElementById('ip-c'), r = c.getBoundingClientRect(), o = { clientX: r.left + r.width * 0.45, clientY: r.top + r.height * 0.45, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); });
+  const info = await p.evaluate(() => ({ en: !document.getElementById('ip-go').disabled, t: document.getElementById('ip-info').textContent }));
+  const before = await p.evaluate(() => JSON.stringify(window.__state.isr));
+  await p.evaluate(() => document.getElementById('ip-go').click()); await p.waitForTimeout(4000);
+  const after = await p.evaluate(() => ({ s: JSON.stringify(window.__state.isr), lat: document.getElementById('isr-lat').value, shown: document.getElementById('modal-isrpick').style.display }));
+  check('isrpick: button opens the map, a click picks a point, the flight area moves there', vis && open && info.en && after.s !== before && after.shown === 'none', JSON.stringify({ vis, open, info, before, after }));
+  noErrors('isrpick', errors); await ctx.close();
+}
+
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -633,7 +648,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrpick: suiteIsrPick, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
