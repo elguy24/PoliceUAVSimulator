@@ -8380,6 +8380,153 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       minimapBuildings.push({ x, z, w, d }); colliders.push({ type: 'box', x, z, hx: w / 2, hz: d / 2, topY: top + rh }); aoAdd(x, z, w + 5, d + 5);
       return top + rh;
     }
+    // BLD3: twelve more building types (villa, school, offices, mall, parking garage, filling station, building site with a crane, hospital, church, synagogue, fire station, farm)
+    const BLD = { n: 0, m: {}, types: ['villa', 'school', 'offices', 'mall', 'gas', 'church', 'site', 'synagogue', 'parking', 'fire', 'hospital', 'farm'] };
+    function bm(hex, rough = 0.7, metal = 0.05) { const k = hex + '/' + rough + '/' + metal; return BLD.m[k] || (BLD.m[k] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: metal })); }
+    function bbox(cx, y, cz, w, h, d, mat, heat = 0.45, ry = 0) {   // a box standing on y; facade materials get real window bays + a flat roof
+      const g = new THREE.BoxGeometry(w, h, d), facade = mat === FM.white || mat === FM.cream || mat === FM.stone || mat === FM.grey || mat === FM.peach || mat === FM.glass;
+      if (facade) boxUV(g, w, h, d, mat === FM.glass ? 24 : 12, mat === FM.glass ? 24 : 12, 10);
+      return addMesh(g, facade ? [mat, mat, FM.roof, FM.concrete, mat, mat] : mat, cx, y + h / 2, cz, heat, ry);
+    }
+    const bcol = (cx, cz, w, d, top) => colliders.push({ type: 'box', x: cx, z: cz, hx: w / 2, hz: d / 2, topY: top });
+    function bsign(text, cx, y, cz, w, h, bg, fg = '#ffffff', ry = 0) {
+      const k = 'sign/' + text + bg; if (!BLD.m[k]) { const t = toTex(cnv(512, 128, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.font = 'bold 76px Heebo, Arial, sans-serif'; x.fillText(text, W / 2, H / 2 + 4, W - 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); }
+      return addMesh(new THREE.PlaneGeometry(w, h), BLD.m[k], cx, y, cz, 0.35, ry);
+    }
+    function bflat(cx, y, cz, w, d, mat, heat = 0.35) { return addMesh(new THREE.BoxGeometry(w, 0.06, d), mat, cx, y + 0.03, cz, heat); }
+    function bparapet(cx, top, cz, w, d, mat) { const m = mat || FM.concrete; [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]].forEach(([dx, dz, a, b]) => bbox(cx + dx, top, cz + dz, a, 0.8, b, m)); }
+    function bprism(cx, y, cz, r, h, seg, mat, heat = 0.4, rTop) { return addMesh(new THREE.CylinderGeometry(rTop === undefined ? r : rTop, r, h, seg), mat, cx, y + h / 2, cz, heat); }
+    const BKIT = {
+      villa(x, z, w, d, y, hv) {   // walled plot, two staggered floors, timber deck and a small pool
+        const wall = bm(0xe9e4d8), pw = w - 0.6, pd = d - 0.6;
+        [[0, -pd / 2, pw, 0.25], [-pw / 2, 0, 0.25, pd], [pw / 2, 0, 0.25, pd], [-pw / 4 - 1, pd / 2, pw / 2 - 2, 0.25], [pw / 4 + 1, pd / 2, pw / 2 - 2, 0.25]].forEach(([dx, dz, a, b]) => { bbox(x + dx, y, z + dz, a, 1.7, b, wall); bcol(x + dx, z + dz, a, b, y + 1.7); });
+        const hw = Math.min(12, w - 4), hd = Math.min(9, d * 0.5), hz = z - d / 2 + hd / 2 + 1.5, m = hv < 0.5 ? FM.white : FM.cream;
+        bbox(x, y, hz, hw, 3.2, hd, m); bbox(x - hw * 0.17, y + 3.2, hz - 0.6, hw * 0.62, 3, hd - 1.2, hv < 0.3 ? FM.stone : m);
+        bldGable(x - hw * 0.17, y + 6.2, hz - 0.6, hw * 0.62, hd - 1.2, m, FM.tile);
+        bparapet(x + hw * 0.31, y + 3.2, hz, hw * 0.36, hd, wall); bcol(x, hz, hw, hd, y + 6.2);
+        bflat(x - 1, y, hz + hd / 2 + 1.7, hw * 0.7, 3, bm(0x8a6238, 0.8));
+        if (d > 17) { bflat(x + w / 4 - 0.5, y, z + d / 2 - 3.6, 3.6, 4.6, bm(0xdedad0)); bflat(x + w / 4 - 0.5, y + 0.05, z + d / 2 - 3.6, 3, 4, bm(0x2a9ec4, 0.08, 0.4), 0.15); }
+      },
+      school(x, z, w, d, y) {   // L-shaped two-wing school, painted yard with a basketball court, fence and flag
+        const sh = Math.min(10, d * 0.34), sw = Math.min(8, w * 0.32);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x9a9a94, 0.95));
+        bbox(x, y, z - d / 2 + sh / 2 + 0.4, w - 1, 9.3, sh, FM.cream); bcol(x, z - d / 2 + sh / 2 + 0.4, w - 1, sh, y + 9.3); bparapet(x, y + 9.3, z - d / 2 + sh / 2 + 0.4, w - 1, sh);
+        const wl = (d - sh) * 0.6, wz = z - d / 2 + sh + wl / 2 + 0.4;
+        bbox(x - w / 2 + sw / 2 + 0.5, y, wz, sw, 6.2, wl, FM.peach); bcol(x - w / 2 + sw / 2 + 0.5, wz, sw, wl, y + 6.2); bparapet(x - w / 2 + sw / 2 + 0.5, y + 6.2, wz, sw, wl);
+        [0, 3.1, 6.2].forEach(f => bbox(x + 1, y + f + 2.7, z - d / 2 + sh + 0.55, w - 3, 0.18, 0.4, bm(0x2f7fc1)));
+        bsign('בית ספר', x, y + 8.6, z - d / 2 + sh + 0.83, Math.min(9, w - 4), 1.3, '#1f5f99');
+        const cw = Math.min(11, w - sw - 3), cl = Math.min(14, d - sh - 4), cx = x + sw / 2, cz = z - d / 2 + sh + 2 + cl / 2, white = bm(0xf4f4f4);
+        bflat(cx, y + 0.02, cz, cw, cl, bm(0xb8603a, 0.85)); [-1, 1].forEach(s => { bflat(cx, y + 0.05, cz + s * cl / 2, cw, 0.12, white); bflat(cx + s * cw / 2, y + 0.05, cz, 0.12, cl, white); bbox(cx, y, cz + s * (cl / 2 - 0.2), 0.14, 3.1, 0.14, FM.pole, 0.2); bbox(cx, y + 2.6, cz + s * (cl / 2 - 0.35), 1.6, 0.95, 0.08, white); });
+        bflat(cx, y + 0.05, cz, cw, 0.12, white);
+        [[0, d / 2 - 0.3, w - 6, 0.06, -3], [w / 2 - 0.3, sh / 2, 0.06, d - sh - 0.8, 0]].forEach(([dx, dz, a, b, o]) => { bbox(x + dx + o, y + 1.5, z + dz, a, 0.1, b, FM.pole, 0.2); const L = Math.max(a, b); for (let t = -L / 2; t <= L / 2; t += 1.6) bbox(x + dx + o + (a > b ? t : 0), y, z + dz + (a > b ? 0 : t), 0.08, 1.6, 0.08, FM.pole, 0.2); });
+        bprism(x + w / 2 - 2, y, z + d / 2 - 2, 0.07, 8, 8, FM.whiteMetal); bbox(x + w / 2 - 2.9, y + 6.8, z + d / 2 - 2, 1.8, 1.1, 0.05, white); [7.02, 7.64].forEach(f => bbox(x + w / 2 - 2.9, y + f, z + d / 2 - 2, 1.82, 0.14, 0.07, bm(0x1d4ed8)));
+      },
+      offices(x, z, w, d, y, hv) {   // office block: dark glass core with a white slab edge at every floor
+        const n = 5 + Math.floor(hv * 5), bw = Math.min(w - 2, 22), bd = Math.min(d - 2, 18), slab = bm(hv < 0.5 ? 0xf1f0ea : 0xc9b28f, 0.55);
+        for (let i = 0; i < n; i++) { bbox(x, y + i * 3.4, z, bw - 0.8, 3.1, bd - 0.8, FM.glass); bbox(x, y + i * 3.4 + 3.1, z, bw, 0.32, bd, slab); }
+        const top = y + n * 3.4; [-1, 1].forEach(s => bbox(x + s * (bw / 2 - 0.3), y, z + bd / 2 - 0.3, 0.6, n * 3.4 + 1, 0.6, slab));
+        bbox(x - bw * 0.15, top, z, bw * 0.4, 2.2, bd * 0.45, FM.whiteMetal); for (let i = 0; i < 3; i++) bbox(x + bw * 0.2, top, z - bd / 3 + i * bd / 3, 1.6, 1, 1.4, FM.whiteMetal, 0.8);
+        bsign('בניין משרדים', x, y + 3.9, z + bd / 2 + 0.06, Math.min(10, bw - 2), 1.2, '#20262e'); bcol(x, z, bw, bd, top);
+      },
+      mall(x, z, w, d, y, hv) {   // two-storey shopping centre: glass front, coloured fascia with the sign, canopy and rooftop plant
+        const bw = w - 1, bd = Math.min(d - 6, 24), bz = z - d / 2 + bd / 2 + 0.5, top = y + 8;
+        bbox(x, y, bz, bw, 8, bd, bm(0xe6ddcb, 0.8)); bbox(x, y + 0.3, bz + bd / 2 + 0.05, bw - 2, 3.4, 0.12, FM.darkGlass, 0.5);
+        bbox(x, y + 4.4, bz + bd / 2 + 0.1, bw, 2.2, 0.2, bm(hv < 0.5 ? 0xb3261e : 0x14655a)); bsign('מרכז מסחרי', x, y + 5.5, bz + bd / 2 + 0.22, Math.min(12, bw - 2), 1.7, hv < 0.5 ? '#b3261e' : '#14655a');
+        bbox(x, y + 3.9, bz + bd / 2 + 1.3, bw, 0.22, 2.6, FM.concrete); for (let t = -bw / 2 + 1; t <= bw / 2 - 1; t += 5) bbox(x + t, y, bz + bd / 2 + 2.4, 0.18, 3.9, 0.18, FM.pole, 0.2);
+        bparapet(x, top, bz, bw, bd); for (let i = 0; i < 5; i++) bbox(x - bw / 3 + i * bw / 6, top, bz - 2 + (i % 2) * 4, 1.8, 1.1, 1.5, FM.whiteMetal, 0.8);
+        bflat(x, y, z + d / 2 - 2.6, w - 1, 4.8, bm(0x4a4c50, 0.95)); for (let t = -w / 2 + 2; t <= w / 2 - 2; t += 2.7) bflat(x + t, y + 0.04, z + d / 2 - 2.6, 0.1, 4, bm(0xf4f4f4)); bcol(x, bz, bw, bd, top);
+      },
+      parking(x, z, w, d, y, hv) {   // open multi-storey car park: decks on columns, edge walls, a stair tower and cars on the roof
+        const bw = Math.min(w - 1, 26), bd = Math.min(d - 1, 26), con = bm(0xb9b6ae, 0.9), n = 3 + Math.floor(hv * 2);
+        for (let k = 1; k <= n; k++) { const h = y + k * 3; bbox(x, h - 0.3, z, bw, 0.3, bd, con); bparapet(x, h, z, bw, bd, con); }
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) bbox(x - bw / 2 + 0.4 + (bw - 0.8) * i / 3, y, z - bd / 2 + 0.4 + (bd - 0.8) * j / 3, 0.45, n * 3 - 0.3, 0.45, con);
+        bbox(x - bw / 2 + 1.8, y, z - bd / 2 + 1.8, 3.4, n * 3 + 3, 3.4, FM.grey);
+        const C = [0xf4f4f2, 0x8b8f94, 0x1d2a44, 0x7f1d1d, 0x111111]; for (let i = 0; i < 5; i++) { const cx = x - bw / 2 + 3.5 + i * (bw - 7) / 4, cz = z + bd / 2 - 3.2, m = bm(C[(i + Math.floor(hv * 5)) % 5], 0.3, 0.5); bbox(cx, y + n * 3 + 0.35, cz, 1.8, 0.6, 4.2, m); bbox(cx, y + n * 3 + 0.95, cz - 0.3, 1.66, 0.55, 2.2, FM.darkGlass); }
+        bsign('חניון', x, y + 3.9, z + bd / 2 + 0.05, 4.5, 1.1, '#1d4ed8'); bcol(x, z, bw, bd, y + n * 3 + 0.8);
+      },
+      gas(x, z, w, d, y) {   // filling station: canopy on four columns, two pump islands, shop and price sign
+        const cw = Math.min(14, w - 2), cd = Math.min(9, d * 0.45), cz = z + d / 2 - cd / 2 - 1, red = bm(0xc62a1f, 0.45), white = bm(0xf1f1ee, 0.5);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x55575a, 0.95));
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(x + a * (cw / 2 - 1.2), y, cz + b * (cd / 2 - 1.2), 0.35, 4.8, 0.35, white));
+        bbox(x, y + 4.8, cz, cw, 0.35, cd, white); bbox(x, y + 5.15, cz, cw + 0.1, 0.6, cd + 0.1, red); bsign('תחנת דלק', x, y + 5.45, cz + cd / 2 + 0.07, 5, 0.55, '#c62a1f'); bcol(x, cz, cw, cd, y + 5.75);
+        [-1, 1].forEach(s => { bbox(x + s * cw / 5, y, cz, 1, 0.22, 3.4, FM.concrete); [-0.9, 0.9].forEach(o => { bbox(x + s * cw / 5, y + 0.22, cz + o, 0.7, 1.5, 0.45, red, 0.5); bbox(x + s * cw / 5, y + 1.15, cz + o, 0.72, 0.4, 0.47, FM.darkGlass); }); });
+        const sz = z - d / 2 + 3.2, sw = Math.min(10, w - 3); bbox(x, y, sz, sw, 3.6, 5, white); bbox(x, y + 0.2, sz + 2.53, sw - 1.4, 2.4, 0.08, FM.darkGlass, 0.55); bbox(x, y + 3.6, sz + 0.3, sw + 0.4, 0.3, 5.8, red); bcol(x, sz, sw, 5, y + 3.9);
+        bbox(x - w / 2 + 1.2, y, z + d / 2 - 1.2, 0.3, 7, 0.3, FM.pole, 0.2); bbox(x - w / 2 + 1.2, y + 5, z + d / 2 - 1.2, 1.7, 2.6, 0.25, red); bsign('95 · סולר', x - w / 2 + 1.2, y + 6.3, z + d / 2 - 1.06, 1.6, 0.6, '#111111');
+      },
+      site(x, z, w, d, y, hv) {   // building site: concrete frame going up, tower crane, sand heap, fence
+        const con = bm(0xa9a59c, 0.95), bw = Math.min(16, w - 5), bd = Math.min(13, d - 5), bx0 = x + 1.5, bz0 = z - 1, n = 3 + Math.floor(hv * 3);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xb29c74, 1));
+        for (let k = 0; k < n; k++) { for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, y + k * 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.4, 2.75, 0.4, con); bbox(bx0, y + k * 3 + 2.75, bz0, bw, 0.25, bd, con); }
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, y + n * 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.08, 1.2, 0.08, bm(0x7a4a2a, 0.6, 0.5));
+        bcol(bx0, bz0, bw, bd, y + n * 3 + 1.2);
+        const yel = bm(0xe6b01e, 0.5, 0.3), mx = x - w / 2 + 2, mz = z - d / 2 + 2, H = n * 3 + 14, J = Math.min(26, w + 6);
+        [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(([a, b]) => bbox(mx + a, y, mz + b, 0.14, H, 0.14, yel));
+        for (let h = 0; h < H - 1.4; h += 1.4) [[0, -0.6, 0], [0, 0.6, 0], [-0.6, 0, Math.PI / 2], [0.6, 0, Math.PI / 2]].forEach(([a, b, ry], i) => { const m = addMesh(new THREE.BoxGeometry(1.84, 0.07, 0.07), yel, mx + a, y + h + 0.7, mz + b, 0.3, ry); m.rotation.order = 'YXZ'; m.rotation.z = (Math.round(h / 1.4) + i) % 2 ? 0.86 : -0.86; });
+        bbox(mx, y + H, mz, 1.7, 1.6, 1.7, yel); bbox(mx + 0.4, y + H + 0.1, mz + 0.95, 1, 1.2, 0.3, FM.darkGlass);
+        bbox(mx + J / 2, y + H + 1.6, mz, J, 0.14, 0.14, yel); bbox(mx + J / 2, y + H + 2.5, mz, J - 2, 0.14, 0.14, yel); for (let t = 1; t < J - 1; t += 1.5) bbox(mx + t, y + H + 1.6, mz, 0.08, 0.95, 0.08, yel);
+        bbox(mx - 4, y + H + 1.6, mz, 8, 0.14, 0.8, yel); bbox(mx - 7, y + H + 0.5, mz, 2, 1.1, 1.4, con);
+        bbox(mx + J * 0.7, y + H - 6, mz, 0.05, 7.6, 0.05, FM.pole, 0.2); bbox(mx + J * 0.7, y + H - 6.5, mz, 0.5, 0.5, 0.5, bm(0xb3261e)); bbox(mx + J * 0.7, y + H - 7.4, mz, 3, 0.3, 0.6, bm(0x7a4a2a, 0.6, 0.5));
+        bcol(mx, mz, 1.6, 1.6, y + H + 2.6);
+        bprism(x + w / 2 - 3, y, z + d / 2 - 3, 2.2, 1.6, 12, bm(0xcdb27e, 1), 0.35, 0.05);
+        const fz = bm(0x2f6b4f, 0.8); bbox(x, y, z + d / 2 - 0.2, w - 7, 2, 0.08, fz); bbox(x + w / 2 - 0.2, y, z, 0.08, 2, d - 0.5, fz); bbox(x - w / 2 + 0.2, y, z + 2, 0.08, 2, d - 4.5, fz);
+      },
+      hospital(x, z, w, d, y) {   // main block + wing, red cross, and a rooftop helipad
+        const bw = Math.min(w - 2, 24), bd = Math.min(d - 2, 16), bz = z - d / 2 + bd / 2 + 1, top = y + 18.6, red = bm(0xd0202a, 0.5);
+        bbox(x, y, bz, bw, 18.6, bd, FM.white); bparapet(x, top, bz, bw, bd); bcol(x, bz, bw, bd, top);
+        const rest = d - bd - 2; if (rest > 4) { bbox(x - bw / 4, y, bz + bd / 2 + rest / 2, bw / 2, 6.2, rest, FM.cream); bparapet(x - bw / 4, y + 6.2, bz + bd / 2 + rest / 2, bw / 2, rest); bcol(x - bw / 4, bz + bd / 2 + rest / 2, bw / 2, rest, y + 6.2); }
+        const fx = x + bw / 2 - 2.6, f = bz + bd / 2; bbox(fx, y + 13.8, f + 0.05, 3.2, 3.2, 0.1, bm(0xffffff)); bbox(fx, y + 14.3, f + 0.12, 0.8, 2.2, 0.1, red); bbox(fx, y + 15, f + 0.12, 2.2, 0.8, 0.1, red);
+        bsign('בית חולים', x - 2, y + 17.2, f + 0.08, Math.min(10, bw - 8), 1.5, '#b3161f');
+        bbox(x + bw / 4 - 1, y + 3.4, f + 1.6, 6, 0.25, 3.2, red); [-2.7, 2.7].forEach(o => bbox(x + bw / 4 - 1 + o, y, f + 3, 0.2, 3.4, 0.2, FM.pole, 0.2)); bbox(x + bw / 4 - 1, y, f + 0.06, 4, 3, 0.1, FM.darkGlass, 0.55);
+        if (!BLD.m.pad) { const t = toTex(cnv(256, 256, (c) => { c.fillStyle = '#4b5057'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#f2c230'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.fillStyle = '#ffffff'; c.fillRect(72, 60, 24, 136); c.fillRect(160, 60, 24, 136); c.fillRect(72, 116, 112, 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m.pad = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); }
+        const r = Math.min(bd / 2 - 0.8, 6); addMesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), BLD.m.pad, x - bw / 4 + 1, top + 0.9, bz, 0.35); bbox(x - bw / 4 + 1, top, bz, r * 1.4, 0.85, r * 1.4, FM.concrete); bbox(x + bw / 4, top, bz, 4, 2.6, 4, FM.whiteMetal);
+      },
+      church(x, z, w, d, y) {   // stone nave with a tiled gable, apse and a bell tower with a spire and cross
+        const nw = Math.min(9, w - 5), nd = Math.min(15, d - 4), nz = z - 0.5, top = y + 7.5, dk = FM.darkGlass;
+        bbox(x, y, nz, nw, 7.5, nd, FM.stone); bldGable(x, top, nz, nw, nd, FM.stone, FM.tile, 3.2); bcol(x, nz, nw, nd, top + 3.2);
+        bprism(x, y, nz - nd / 2, nw * 0.3, 5.5, 12, bm(0xcdbb95, 0.85)); addMesh(new THREE.ConeGeometry(nw * 0.33, 1.8, 12), FM.tile, x, y + 6.4, nz - nd / 2, 0.4);
+        for (let t = -nd / 2 + 2.5; t < nd / 2 - 2; t += 3) [-1, 1].forEach(s => { bbox(x + s * (nw / 2 + 0.02), y + 2.2, nz + t, 0.08, 2.6, 1, dk, 0.5); addMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.09, 12, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2), dk, x + s * (nw / 2 + 0.02), y + 4.8, nz + t, 0.5); });
+        const tx = x + nw / 2 + 1.6, tz = nz + nd / 2 - 1.8; bbox(tx, y, tz, 3.4, 15, 3.4, FM.stone); [[0, 1.72, 1, 0.08], [0, -1.72, 1, 0.08], [1.72, 0, 0.08, 1], [-1.72, 0, 0.08, 1]].forEach(([a, b, ww, dd]) => bbox(tx + a, y + 11.8, tz + b, ww, 2, dd, dk, 0.5));
+        bbox(tx, y + 15, tz, 3.8, 0.35, 3.8, bm(0xd8cbaa)); addMesh(new THREE.ConeGeometry(2.6, 5, 4).rotateY(Math.PI / 4), FM.tile, tx, y + 17.85, tz, 0.4); bbox(tx, y + 20.2, tz, 0.16, 1.8, 0.16, FM.pole, 0.3); bbox(tx, y + 21.2, tz, 1, 0.16, 0.16, FM.pole, 0.3); bcol(tx, tz, 3.4, 3.4, y + 20);
+        bbox(x, y, nz + nd / 2 + 0.05, 2.2, 3.4, 0.1, bm(0x5a3a22, 0.7)); addMesh(new THREE.CircleGeometry(1.1, 20), dk, x, y + 5.6, nz + nd / 2 + 0.07, 0.5);
+      },
+      synagogue(x, z, w, d, y) {   // Jerusalem-stone hall: arched windows, low dome, Tablets of the Law and a sign
+        const bw = Math.min(14, w - 2), bd = Math.min(13, d - 3), top = y + 7.6, dk = FM.darkGlass, trim = bm(0xe7dcc0, 0.8);
+        bbox(x, y, z, bw, 7.6, bd, FM.stone); bbox(x, top, z, bw + 0.5, 0.4, bd + 0.5, trim); bparapet(x, top + 0.4, z, bw, bd, trim); bcol(x, z, bw, bd, top + 1.2);
+        bprism(x, top + 0.4, z, Math.min(bw, bd) * 0.26, 1.4, 16, trim); addMesh(new THREE.SphereGeometry(Math.min(bw, bd) * 0.26, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), bm(0xc8a24a, 0.35, 0.7), x, top + 1.8, z, 0.4);
+        const f = z + bd / 2 + 0.04, arch = (ax, ay, az, ry) => { addMesh(new THREE.BoxGeometry(1.1, 2.6, 0.08), dk, ax, ay, az, 0.5, ry); addMesh(new THREE.CircleGeometry(0.55, 16, 0, Math.PI), dk, ax, ay + 1.3, az + (ry ? 0 : 0.05), 0.5, ry); };
+        [-bw / 2 + 2, bw / 2 - 2].forEach(o => arch(x + o, y + 3.6, f, 0)); [-1, 1].forEach(s => [-bd / 4, bd / 4].forEach(o => arch(x + s * (bw / 2 + 0.05), y + 3.6, z + o, s * Math.PI / 2)));
+        bbox(x, y, f, 2.4, 3.2, 0.1, bm(0x4e3320, 0.7)); bsign('בית כנסת', x, y + 4.2, f + 0.08, 4.6, 0.9, '#e7dcc0', '#3b2a14');
+        [-0.62, 0.62].forEach(o => { bbox(x + o, y + 5.2, f + 0.06, 1.1, 1.5, 0.12, trim); addMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), trim, x + o, y + 6.7, f + 0.06, 0.4); });
+        bflat(x, y, z + d / 2 - 1, bw, 1.8, bm(0xcfc3a3, 0.95));
+      },
+      fire(x, z, w, d, y) {   // fire station: three red doors, drill tower, apron with a fire engine
+        const bw = Math.min(16, w - 4), bd = Math.min(10, d * 0.5), bz = z - d / 2 + bd / 2 + 1, top = y + 6.4, red = bm(0xb5201a, 0.45), white = bm(0xf1f1ee);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x6b6d70, 0.95));
+        bbox(x, y, bz, bw, 6.4, bd, FM.peach); bparapet(x, top, bz, bw, bd, red); bcol(x, bz, bw, bd, top);
+        [-1, 0, 1].forEach(i => { const dx = x + i * bw / 3.2; bbox(dx, y, bz + bd / 2 + 0.04, bw / 4, 4, 0.1, red); for (let h = 1; h < 4; h += 1) bbox(dx, y + h, bz + bd / 2 + 0.1, bw / 4, 0.06, 0.04, white); });
+        bsign('כיבוי והצלה', x, y + 5.1, bz + bd / 2 + 0.08, Math.min(9, bw - 3), 1.1, '#b5201a');
+        const tx = x + bw / 2 + 1.5; bbox(tx, y, bz - bd / 4, 2.6, 13, 2.6, FM.grey); bbox(tx, y + 13, bz - bd / 4, 3, 0.3, 3, red); bcol(tx, bz - bd / 4, 2.6, 2.6, y + 13.3);
+        const ex = x - bw / 4, ez = bz + bd / 2 + 4; if (ez + 1.4 < z + d / 2) { bbox(ex, y + 0.6, ez, 6, 1.7, 2.4, red, 0.6); bbox(ex + 3.7, y + 0.6, ez, 1.6, 2.1, 2.4, red, 0.7); bbox(ex + 3.7, y + 1.7, ez, 1.62, 0.7, 2.42, FM.darkGlass); bbox(ex, y + 2.35, ez, 5.6, 0.12, 1, FM.whiteMetal); [-2, 1, 3.7].forEach(o => [-1.15, 1.15].forEach(s => addMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14).rotateX(Math.PI / 2), bm(0x17181a, 0.9), ex + o, y + 0.55, ez + s, 0.6))); bbox(ex + 3.7, y + 2.7, ez, 0.4, 0.2, 1.4, bm(0x2563eb, 0.3)); }
+      },
+      farm(x, z, w, d, y, hv) {   // moshav yard: a long poultry house under a metal roof, two feed silos, hay bales and a water trough
+        const bw = Math.min(8, w * 0.45), bd = Math.min(d - 2, 24), bx0 = x - w / 2 + bw / 2 + 1, wall = bm(0xd8d3c6, 0.8), roof = bm(0x9aa3a8, 0.5, 0.35), steel = bm(0xc7ccd0, 0.35, 0.6);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x9c8560, 1));
+        bbox(bx0, y, z, bw, 3.2, bd, wall); bldGable(bx0, y + 3.2, z, bw, bd, wall, roof, 1.5, 0.4); bcol(bx0, z, bw, bd, y + 4.7);
+        for (let t = -bd / 2 + 2; t < bd / 2 - 1; t += 2.6) bbox(bx0 + bw / 2 + 0.03, y + 1.3, z + t, 0.08, 0.9, 1.4, FM.darkGlass, 0.5);
+        [0, 1].forEach(i => { const sx = x + w / 2 - 2.4, sz = z - d / 2 + 2.6 + i * 3.6; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(sx + a, y, sz + b, 0.16, 2.2, 0.16, FM.pole, 0.2)); bprism(sx, y + 1.2, sz, 0.3, 1.4, 16, steel, 0.4, 1.45); bprism(sx, y + 2.6, sz, 1.45, 4.6, 16, steel); addMesh(new THREE.ConeGeometry(1.55, 1.2, 16), steel, sx, y + 7.8, sz, 0.4); colliders.push({ type: 'cyl', x: sx, z: sz, r: 1.5, topY: y + 8.4 }); });
+        for (let i = 0; i < 6; i++) { const hx = x + w / 2 - 3 - (i % 3) * 1.5, hz = z + d / 2 - 3, lv = i < 3 ? 0 : 1; addMesh(new THREE.CylinderGeometry(0.65, 0.65, 1.3, 14).rotateX(Math.PI / 2), bm(0xcbb05a, 1), hx - lv * 0.7, y + 0.65 + lv * 1.15, hz, 0.35); }
+        bbox(x + 1, y, z + 2, 0.7, 0.6, 3.4, steel);
+      },
+    };
+    // place one of the types on a lot w x d centred at x,z (flat floor at the highest corner, concrete plinth down the slope)
+    function bldPlace(type, x, z, w, d) {
+      const hs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2)), lo = Math.min(...hs), y = Math.max(...hs) + 0.05;
+      if (y - lo > 0.12) bbox(x, lo - 0.4, z, w - 0.2, y - lo + 0.4, d - 0.2, FM.concrete);
+      BKIT[type](x, z, w, d, y, gaHash(x, z, 51));
+      minimapBuildings.push({ x, z, w: w - 2, d: d - 2 }); aoAdd(x, z, w + 2, d + 2);
+    }
+    const bldNext = (x, z, w, d) => bldPlace(BLD.types[BLD.n++ % BLD.types.length], x, z, w, d);
+    function bldNear(px, pz, types, w, d) { types.forEach((t, i) => { const a = i * 2.4; for (let k = 0; k < 90; k++) { const r = 10 + k * 4, x = px + Math.cos(a + k * 0.9) * r, z = pz + Math.sin(a + k * 0.9) * r; if (freeSpot(x, z, Math.max(w, d) / 2 + 1) && slopeAt(x, z) < 0.22 && Math.abs(terrainHeight(x + w / 2, z) - terrainHeight(x - w / 2, z)) < 2.5 && Math.abs(terrainHeight(x, z + d / 2) - terrainHeight(x, z - d / 2)) < 2.5 && !(state.map === 'airfield' && onRunway(x, z, w))) { bldPlace(t, x, z, w, d); return; } } }); }
     function building(x, z, w, d, h, kind, opts = {}) {
       if (kind === 'white') { const q = rnd(); kind = q < 0.4 ? 'white' : q < 0.65 ? 'cream' : q < 0.85 ? 'grey' : 'peach'; }
       const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2));
@@ -10036,6 +10183,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
             building(x, z, w, d, h, rnd() < 0.6 ? 'stone' : 'white', { details: true, tileRoof: rnd() < 0.25 }); n--;
           }
         });
+        bldNear(-160, 70, ['school', 'synagogue', 'villa'], 18, 18); bldNear(170, -130, ['gas', 'farm', 'church'], 18, 20); bldNear(-60, 210, ['fire', 'villa', 'mall'], 20, 20); bldNear(200, 120, ['site', 'hospital'], 22, 22);   // BLD3
         flushRoofProps();
         // Vegetation
         const okLand = m => (x, z) => clearOf(x, z, m) && !onRunway(x, z, 10) && !inWater(x, z, 3) && slopeAt(x, z) < 0.55 && !minimapBuildings.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) && Math.hypot(x + 22, z + 10) > 14 && Math.hypot(x + 46, z - 30) > 8 && Math.hypot(x + 38, z + 31) > 8;
@@ -10065,6 +10213,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => addMesh(new THREE.CylinderGeometry(0.1, 0.12, 6, 6), FM.pole, ox - 10 + a * 1.5, ty + 3, oz + 2 + b * 1.5, 0.2));
         colliders.push({ type: 'cyl', x: ox - 10, z: oz + 2, r: 2.2, topY: ty + 9.2 });
         building(ox + 4, oz - 12, 12, 7, 3.4, 'white', { details: true });
+        bldNear(-140, 90, ['gas', 'villa', 'synagogue'], 18, 18); bldNear(160, -150, ['site', 'farm', 'school'], 20, 20);   // BLD3: a small desert settlement and a building site
         flushRoofProps();
         placeCars([{ x: ox - 4, z: oz - 4, ry: 0.4, kind: 'pickup', color: 0xc8b58f }, { x: 26, z: -32, ry: 0.3, kind: 'police', color: 0xf4f4f2 }, { x: 22, z: 24, ry: -0.4, kind: 'pickup', color: 0x5a5f66 }, { x: -42, z: -15, ry: 2.0, kind: 'car', color: 0xe8e6df }]);
         windsock(10, 4);
@@ -10081,6 +10230,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           addGrass(Math.round(9000 * dense), 600, (x, z) => slopeAt(x, z) < 0.5 && Math.hypot(x, z - 12) > 7, 120, 0.6);
           const vs = mtnFlat(380, 720, 0.14, -1.0, 0.6, 40);
           if (vs) for (let i = 0; i < 28; i++) { const x = vs[0] + (rnd() - 0.5) * 80, z = vs[1] + (rnd() - 0.5) * 80; if (!clearOf(x, z, 8) || slopeAt(x, z) > 0.3 || minimapBuildings.some(b => Math.abs(b.x - x) < 14 && Math.abs(b.z - z) < 14)) continue; building(x, z, 8 + rnd() * 5, 8 + rnd() * 4, 6 + Math.floor(rnd() * 2) * 3, rnd() < 0.7 ? 'stone' : 'white', { details: true, tileRoof: rnd() < 0.4 }); }
+          if (vs) bldNear(vs[0], vs[1], ['synagogue', 'school', 'villa', 'farm'], 16, 16);   // BLD3
           flushRoofProps();
         } else {   // Eilat mountains: bare granite, boulders, sparse acacia in the wadis, a Bedouin camp
           plantTrees('acacia', scatter(Math.round(80 * dense), 50, 1100, (x, z) => slopeAt(x, z) < 0.22 && clearOf(x, z, 3)));
@@ -10142,6 +10292,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         plantTrees('ficus', parkTrees);
         addGrass(Math.round(5000 * dense), 330, (x, z) => Math.abs(Math.abs(x) - 15) < 6.5 && Math.hypot(x, z - 12) > 7 && Z.every(rz => Math.abs(z - rz) > 7));
         const lights = [], heads = [], voids = [];
+        BLD.n = 0;
         for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
           const x0 = X[i] + 9, x1 = X[i + 1] - 9, z0 = Z[j] + 9, z1 = Z[j + 1] - 9;
           if (X[i] >= -30 && X[i + 1] <= 30) continue;
@@ -10154,6 +10305,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           lots.forEach(([bx, bz, w, d, kind]) => {
             if (!clearOf(bx, bz, Math.max(w, d) / 2 + 4)) { voids.push([bx, bz, w + 2, d + 2]); return; }
             const h = kind === 'glass' ? 42 + rnd() * 55 * (1 - dist / 220) : 12 + Math.floor(rnd() * 6) * 3;
+            if (kind !== 'glass' && w >= 12 && d >= 12 && gaHash(bx, bz, 50) < 0.34) { bldNext(bx, bz, w, d); return; }
             if (kind !== 'glass' && dist > 150 && gaHash(bx, bz, 40) < 0.3) { industrialHall(bx, bz, Math.min(w, 34), Math.min(d, 26), 7 + Math.floor(gaHash(bx, bz, 42) * 3)); return; }   // BLD2: depots and workshops at the edge of the grid
             building(bx, bz, w, d, h, kind, { details: inner, crown: kind === 'glass' });
           });
@@ -10265,6 +10417,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const okLand = m => (x, z) => clearOf(x, z, m) && !inWater(x, z, 4) && slopeAt(x, z) < 0.6 && !onRoad(x, z) && !minimapBuildings.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3);
       // Streets + buildings on a 40 m grid
       const G = 40, R = Math.round(5 + 2 * Math.min(1.5, dense)), roads = [], cars = [], lights = [], heads = [];
+      BLD.n = 0;
       for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
         const cx = i * G, cz = j * G, U = urb(cx, cz);
         if (U.u < 0.16 || inWater(cx, cz, 12)) continue;
@@ -10277,6 +10430,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           const tower = U.u > 0.72 && rnd() < towerFrac;
           const kind = tower ? 'glass' : style === 'stone' ? 'stone' : rnd() < 0.82 ? 'white' : 'stone';
           const floors = tower ? 14 + Math.floor(rnd() * 26) : Math.max(1, Math.round((1 + U.u * 6) * (0.45 + rnd() * 0.8)));
+          if (!tower && w >= 11 && gaHash(bx, bz, 50) < 0.2) { bldNext(bx, bz, w, d); return; }
           if (!tower && U.u < 0.6 && gaHash(bx, bz, 41) < 0.12) { industrialHall(bx, bz, 20, 16, 7 + Math.floor(gaHash(bx, bz, 43) * 3)); return; }   // BLD2: workshops / depots outside the centre
           building(bx, bz, w, d, floors * 3.1, kind, { details: true, crown: tower, tileRoof: !tower && floors <= 2 && rnd() < 0.3, mosque: !tower && floors <= 3 && U.u < 0.7 && gaHash(bx, bz, 44) < 0.05 });
         });
@@ -18898,8 +19052,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (b.pitch || b.metal || b.gab) {} else if (st !== 'glass' && b.k !== 'roof') { quad(y1, y1 + 0.95, 0.02, 0.05, 0, 0, P); quad(y1 + 0.95, y1 + 1.0, 0.02, 0.05, nx * 0.12, nz * 0.12, P); }   // parapet + coping around the roof
           else if (st === 'glass') quad(y1, y1 + 1.6, 0.02, 0.05, 0, 0, P);
         }
-        if (b.metal) { rmGableRoof(b, y1, MR, b.rh); if (b.k === 'mosque' || b.mosque) rmMosque(b, y1); return; }
-        if (b.gab) { rmGableRoof(b, y1, TR, b.rh); return; }
+        if (b.metal) { rmGableRoof(b, y1, MR, b.rh, W.hall); if (b.k === 'mosque' || b.mosque) rmMosque(b, y1); return; }
+        if (b.gab) { rmGableRoof(b, y1, TR, b.rh, A); return; }
         if (b.pitch) { rmHipRoof(b, y1, TR); return; }
         if (b.mosque) rmMosque(b, y1);
         THREE.ShapeUtils.triangulateShape(b.p.map(([x, z]) => new THREE.Vector2(x, -z)), []).forEach(t => {
@@ -18930,13 +19084,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; b.p.forEach(([x, z]) => { const a = (x - cx) * ux + (z - cz) * uz, c = (x - cx) * vx + (z - cz) * vz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, c); b1 = Math.max(b1, c); });
       return { cx, cz, ux, uz, vx, vz, a0, a1, b0, b1 };
     }
-    function rmGableRoof(b, y, A, rhIn) {
+    function rmGableRoof(b, y, A, rhIn, E) {   // E: wall arrays for the two gable ends under the slopes
       const o = rmObb(b), e = 0.35; let { a0, a1, b0, b1 } = o; a0 -= e; a1 += e; b0 -= e; b1 += e;
       const longA = (a1 - a0) >= (b1 - b0), P = (a, c, yy) => [o.cx + o.ux * a + o.vx * c, yy, o.cz + o.uz * a + o.vz * c], rh = rhIn || 2, am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
       const c00 = P(a0, b0, y), c10 = P(a1, b0, y), c11 = P(a1, b1, y), c01 = P(a0, b1, y);
       const r0 = longA ? P(a0, bm, y + rh) : P(am, b0, y + rh), r1 = longA ? P(a1, bm, y + rh) : P(am, b1, y + rh);
       const tri = (p, q, r) => { const ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2], bx = r[0] - p[0], by = r[1] - p[1], bz = r[2] - p[2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { [q, r] = [r, q]; nx = -nx; ny = -ny; nz = -nz; } [p, q, r].forEach(v => { A.p.push(v[0], v[1], v[2]); A.n.push(nx / l, ny / l, nz / l); A.u.push(v[0] / 3, v[2] / 3); }); };
       if (longA) { tri(c00, c10, r1); tri(c00, r1, r0); tri(c11, c01, r0); tri(c11, r0, r1); } else { tri(c00, c01, r1); tri(c00, r1, r0); tri(c11, c10, r0); tri(c11, r0, r1); }
+      if (!E) return;
+      [0, 1].forEach(end => {   // gable end wall, on the wall line (the slopes overhang it by e)
+        const s = end ? 1 : -1, at = longA ? (end ? a1 - e : a0 + e) : (end ? b1 - e : b0 + e), lo = longA ? b0 + e : a0 + e, hi = longA ? b1 - e : a1 - e, mid = (lo + hi) / 2;
+        const hz = rh * e / ((hi - lo) / 2 + e), V = (t, yy) => longA ? P(at, t, yy) : P(t, at, yy), n = longA ? [o.ux * s, 0, o.uz * s] : [o.vx * s, 0, o.vz * s];
+        const p0 = V(lo, y), p1 = V(hi, y), q1 = V(hi, y + hz), q0 = V(lo, y + hz), top = V(mid, y + rh);
+        [[p0, p1, q1], [p0, q1, q0], [q0, q1, top]].forEach(([u, v, w]) => {
+          const cx = (v[1] - u[1]) * (w[2] - u[2]) - (v[2] - u[2]) * (w[1] - u[1]), cz = (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+          (cx * n[0] + cz * n[2] < 0 ? [u, w, v] : [u, v, w]).forEach(k => { E.p.push(...k); E.n.push(...n); E.u.push((longA ? (k[0] - o.cx) * o.vx + (k[2] - o.cz) * o.vz : (k[0] - o.cx) * o.ux + (k[2] - o.cz) * o.uz) / 12, (k[1] - b.base) / 12); });
+        });
+      });
     }
     function rmMosque(b, y) {   // dome in the middle of the footprint, minaret at its outermost corner
       const o = rmObb(b), a = (o.a0 + o.a1) / 2, c = (o.b0 + o.b1) / 2, x = o.cx + o.ux * a + o.vx * c, z = o.cz + o.uz * a + o.vz * c, w = o.a1 - o.a0, d = o.b1 - o.b0;
