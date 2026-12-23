@@ -112,7 +112,7 @@ body.op #nav-emg,body.op [data-p="p-fly"],body.op #p-fly,body.op #p-emg{display:
   <div class="g g2" style="margin-top:10px">
    <button class="danger" data-c="drop" id="b-drop"><i>⬇️</i><span>הטל</span></button><button data-c="dropcam" id="b-dcam"><i>🎥</i><span>מצלמת הטלה</span><small id="s-dcam"></small></button>
    <button data-c="load" style="grid-column:1/3"><i>📦</i><span>טעינת קפסולות</span><small>על הקרקע, מנועים כבויים</small></button></div></div>
- <div class="card hide" id="c-spk"><h3>רמקול AS1</h3>
+ <div class="card hide" id="c-spk"><h3 id="spk-n">רמקול AS1</h3>
   <textarea id="spk-t" placeholder="הקלד הודעה להשמעה דרך הרמקול"></textarea>
   <div class="g g2" style="margin-top:8px"><button class="go" id="spk-go"><i>📢</i><span>השמע</span></button><button data-c="siren" id="b-sir"><i>🚨</i><span>סירנה</span></button>
   <button class="danger" data-c="spkstop"><i>⏹</i><span>עצור</span></button><button id="spk-pre1"><span>משטרה! עצור במקום!</span></button>
@@ -147,6 +147,7 @@ const EMB=(()=>{try{return parent!==window&&parent.NETAPI?parent.NETAPI:null}cat
 async function api(path,body){if(EMB)return EMB(path,body);const r=await fetch((window.API_BASE||'')+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},TOK?{Authorization:'Bearer '+TOK}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('שגיאה '+r.status)),{status:r.status});return j}
 const scr=n=>{['home','login','peers','sess'].forEach(x=>$(x).classList.toggle('hide',x!==n))};
 function send(c,o){if(dc&&dc.readyState==='open'&&lvl!=='view')dc.send(JSON.stringify(Object.assign({c},o||{})))}
+let lpSpk=false;const say=t=>send(lpSpk?'lp12say':'say',{t});   // DU4SPK1: a light with a loudspeaker (LP12, DU4) uses the same card
 function feed(){}
 const show=(el,on)=>$(el).classList.toggle('hide',!on),tog=(id,on,sub,txt)=>{const b=$(id);if(!b)return;b.classList.toggle('on',!!on);if(sub&&txt!==undefined)$(sub).textContent=txt};
 function render(){if(S&&feedOn&&$('s-feed'))$('s-feed').textContent='פעיל · '+(S.feedFps||0)+' תמ/ש (סימולטור '+(S.simFps||0)+')';
@@ -162,7 +163,7 @@ function render(){if(S&&feedOn&&$('s-feed'))$('s-feed').textContent='פעיל ·
   tog('b-spot',s.spot,'s-spot',s.spot?'דולק':'כבוי');tog('b-aux',s.aux!=='off','s-aux',{auto:'אוטומטי',on:'דולקים',off:'כבויים'}[s.aux]);
   show('b-bcn',s.hasBeacon);tog('b-bcn',s.beacon,'s-bcn',s.beacon?'פעילה':'כבויה');tog('b-stl',s.stealth,'s-stl',s.stealth?'פעיל':'כבוי');
   show('c-drop',s.drop&&s.drop.has);if(s.drop){$('d-left').textContent=s.drop.left+' / '+s.drop.n;tog('b-dcam',s.drop.cam,'s-dcam',s.drop.cam?'פעילה':'כבויה')}
-  show('c-spk',!!s.spk);if(s.spk){$('b-sir').classList.toggle('on',s.spk.siren)}
+  const lp=!s.spk&&s.sp&&s.sp.lp12&&s.sp.ready;lpSpk=!!lp;show('c-spk',!!s.spk||lp);$('spk-n').textContent='רמקול '+(lp?s.sp.spk||'LP12':s.id==='m5t'?'AS2':'AS1');$('b-sir').dataset.c=lp?'lp12siren':'siren';if(s.spk||lp)$('b-sir').classList.toggle('on',!!(lp?s.sp:s.spk).siren)
   show('nav-fc',!!s.fc);if(s.fc){const f=s.fc;$('fc-sys').textContent=f.lift?'מערכת הרמה (כבל קבוע)':'כננת 0–30 מ׳';$('fc-len').textContent=f.L.toFixed(1)+' / '+f.max+' מ׳';$('fc-bar').style.width=Math.min(100,f.L/f.max*100)+'%';
     $('fc-kg').textContent='מטען: '+f.kg.toFixed(1)+' ק״ג'+(f.attached?'':' (לא מחובר)');$('fc-hk').textContent='וו: '+(f.cut?'נותק':f.open?'פתוח':'סגור');$('hk-l').textContent=f.open||!f.attached?'סגירת וו':'פתיחת וו';
     $('b-out').disabled=f.lift||f.cut||f.L>=f.max-.01;$('b-in').disabled=f.lift||f.cut||f.L<=.01;$('b-cut').disabled=f.cut||!f.sw;$('b-hook').disabled=f.cut;
@@ -178,8 +179,8 @@ let hi=null;function hold(v){if(hi){clearInterval(hi);hi=null}document.querySele
 document.querySelectorAll('.hold').forEach(b=>{const v=+b.dataset.hold;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}hold(v)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{if(b.classList.contains('act'))hold(0)}));b.addEventListener('contextmenu',e=>e.preventDefault())});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&hi)hold(0)});
 // speaker
-$('spk-go').onclick=()=>{const t=$('spk-t').value.trim();if(t)send('say',{t})};[['spk-pre1','משטרה! עצור במקום!'],['spk-pre2','התרחקו מהאזור'],['spk-pre3','הרימו ידיים']].forEach(([id,t])=>$(id).onclick=()=>{$('spk-t').value=t;send('say',{t})});
-$('spk-all').onchange=e=>{const t=e.target.value;e.target.value='';if(t){$('spk-t').value=t;send('say',{t})}};
+$('spk-go').onclick=()=>{const t=$('spk-t').value.trim();if(t)say(t)};[['spk-pre1','משטרה! עצור במקום!'],['spk-pre2','התרחקו מהאזור'],['spk-pre3','הרימו ידיים']].forEach(([id,t])=>$(id).onclick=()=>{$('spk-t').value=t;say(t)});
+$('spk-all').onchange=e=>{const t=e.target.value;e.target.value='';if(t){$('spk-t').value=t;say(t)}};
 // confirm-by-holding for emergency actions
 let cft=null,cfa=null;function ask(t,p,cmd){$('cf-t').textContent=t;$('cf-p').textContent=p;cfa=cmd;$('cf').classList.add('on')}
 $('b-cut').onclick=()=>ask('ניתוק כבל','הוו, הכבל והמטען ייפלו. ודא שאין אנשים מתחת לרחפן. לא ניתן לבטל.','cut');

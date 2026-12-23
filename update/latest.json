@@ -1,16 +1,16 @@
 {
- "version": "1.9.295",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.295.html",
- "sha256": "766e780b70c0ff6eb167881d91c56e28142f31ea42c3cba82121dff11ed0ed1e",
- "size": 112343641,
- "notes": "מצב אזרחי \"drone master\": כפתור בהגדרות (בקוד מנהל) שמציג את הסימולטור בלי סממני משטרה",
+ "version": "1.9.310",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.310.html",
+ "sha256": "6ead40456f30c8718509c9014ec880fe6eca2098618bbf684a7285426756f014",
+ "size": 118356619,
+ "notes": "מים: חוף חולי עם קו מים טבעי, קצף עדין שנשטף על החוף, אדוות בגודל אמיתי שנסחפות לאט עם הרוח, והשתקפות של השמיים והגדות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7c955b03ddec53c079ea36cceb8c3f14cee26b0fd99987825f3105ccc45347c2",
-    "size": 250953
+    "sha256": "3e787bae1d9d819149b60d109d1add89b36e6600dc9049d526e5e497088587a2",
+    "size": 322111
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.b1ae032288.js",
-    "sha256": "b1ae032288b927f599fe0022fad1744b72dfaedc12a34c0fb57b3127de2359b3",
-    "size": 3199016
+    "p": "f/app.48a2f52353.js",
+    "sha256": "48a2f52353d8890ab4d9d64339cdee3cb994379f1a9fb522178134eb955add2a",
+    "size": 3386115
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.ee8bb74835.js",
-    "sha256": "ee8bb748353652e6a70980fa91b69e3f01c729ad8d266e110067b12b1dca3843",
-    "size": 29263106
+    "p": "f/fc100.b4575dbbab.js",
+    "sha256": "b4575dbbabd31126b4c23234513701dc0bfc975870e16df7a4230ff901334f83",
+    "size": 30357598
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.c4bcf267c8.js",
-    "sha256": "c4bcf267c8e0a3587ba34b64400b85dda2f4de859d392cf64ba0e8e2982d372d",
-    "size": 3186820
+    "p": "f/hubart.262eace59a.js",
+    "sha256": "262eace59a8b75e384d26fc9b775eb83dd9382fb7cf957051357787f09784628",
+    "size": 3286508
    },
    {
-    "p": "f/models.b2b02b0a79.js",
-    "sha256": "b2b02b0a79b9762b9dad64ef9bb58aff19d3ce989c6ace567fbcb1618409395b",
-    "size": 52876316
+    "p": "f/models.dc12f8504d.js",
+    "sha256": "dc12f8504d6890b9ccc9f9fe9fd126147945114172c523fb03d04d8d9687781a",
+    "size": 57419891
    },
    {
     "p": "f/people.6dab62b129.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.0014013597.css",
-    "sha256": "00140135974daac38e24a5270fd87a3c59c24a257ab37f4c7ff6e5e109e994fa",
-    "size": 69755
+    "p": "f/ui.93489fbd09.css",
+    "sha256": "93489fbd097d693588f603e9ac55d97f9bb7eb1ce56fd4604f79f6450529a281",
+    "size": 86721
    },
    {
     "p": "f/voice.1786d37763.js",

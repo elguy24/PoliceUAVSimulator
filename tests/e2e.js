@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
@@ -206,6 +206,11 @@ async function suiteWorld(b) {   // map features ported from the web copy (1.9.1
       const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector(`.map-btn[data-map="${map}"]`).click(); }, [map, city]);
     await p.waitForTimeout(4000); return p.evaluate(() => window.__built.slice());
   };
+  // the water shader must really use the per-vertex depth (aDep): without it a lake turns into a flat grey sheet (1.9.304)
+  await go('airfield'); const wat = await p.evaluate(() => { const X = window.__phys, r = X.renderer; let m = null; X.scene.traverse(o => { if (!m && o.isMesh && o.geometry.attributes.aDep) m = o; }); if (!m) return 'no water mesh';
+    m.geometry.computeBoundingSphere(); const c = new THREE.PerspectiveCamera(60, 1.6, 0.1, 3000); c.position.set(m.position.x, 40, m.position.z + 1); c.lookAt(m.position); c.updateMatrixWorld(); r.render(X.scene, c);
+    const q = (r.info.programs || []).find(q => /water-v/.test(q.cacheKey)); return q ? (r.getContext().getProgramParameter(q.program, r.getContext().LINK_STATUS) ? (q.getAttributes().aDep >= 0 ? 'ok' : 'aDep unused') : 'link failed') : 'no water program'; });
+  check('world: the lake is drawn with its depth (colour, waves, reflection, foam)', wat === 'ok', String(wat));
   const tex = await p.evaluate(() => ['asphalt_a.jpg', 'pavers_i.jpg', 'plaster_w.jpg', 'roof_b.jpg', 'roof_b_n.jpg', 'ground_rock.jpg'].filter(f => !(window.TEXDATA && /^data:image\/jpeg;base64,/.test(window.TEXDATA[f] || ''))));
   check('world: the 6 photo textures of the web copy are embedded (TEXDATA)', !tex.length, tex.join());
   const u = await go('urban'); await p.waitForTimeout(8000);
@@ -262,7 +267,7 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
 const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
 const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
   await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
-async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b))]); }
+async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b)), suiteVoiceDu4(b)]); }
 async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
   const a = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), ta = sp.querySelector('textarea'), o = {};
@@ -289,6 +294,20 @@ async function suiteVoiceAs2(b) {   // the Matrice 5T's AS2 shares the AS1 panel
     V.mute(); o.off = !V.VOICE.on && !V.VOICE.src && !V.range(); sp.querySelector('textarea').value = 'בדיקה חופשית'; sp.querySelector('[data-sp="say"]').click(); await z(200); o.free = window.__said.join(); V.voxStop(); return o; });
   check('voice AS2 (Matrice 5T): ready and free messages play, taking it off silences it', r.clip && r.range > 160 && r.off && r.free === 'בדיקה חופשית', JSON.stringify(r));
   noErrors('voice AS2', errors); await ctx.close();
+}
+async function suiteVoiceDu4(b) {   // DU4 light + loudspeaker on the EVO Max 4N: mounted on the pad, weighs on the flight, speaks from the panel and from the phone
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'evo4n');
+  const l = await p.evaluate(async () => { const V = window.__voice, S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), P = document.getElementById('spot-panel'), o = { bare: V.spotKey(), kg0: S.payloadKg || 0 };
+    for (let i = 0; i < 40 && document.getElementById('btn-spotmount').classList.contains('hidden'); i++) await z(250);
+    document.getElementById('btn-spotmount').click(); const pick = document.querySelector('#spot-pick [data-sp="du4"]'); o.offered = !!pick; if (!pick) return o; pick.click(); o.job = !!S.spotJob;
+    for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); o.key = V.spotKey(); o.kg = S.payloadKg;
+    document.getElementById('btn-psdk').click(); o.title = P.querySelector('.spp-h').textContent; o.panel = !P.querySelector('.spp-spk').classList.contains('hidden');
+    P.querySelector('[data-sp="light"]').click(); o.light = !!S.spotlight;
+    P.querySelector('[data-sp="say"]').click(); await z(600); o.say = !!V.VOICE.src; o.r = V.range(); V.voxStop(); o.r0 = V.range();
+    window.PHONE.cmd({ c: 'lp12siren' }); await z(100); o.siren = V.SPK.on; window.PHONE.cmd({ c: 'lp12say', t: window.VOX_CLIPS[3][0] }); await z(600); o.phone = !!V.VOICE.src; window.PHONE.cmd({ c: 'spkstop' }); await z(100); o.quiet = !V.SPK.on && !V.VOICE.on && !V.range(); return o; });
+  check('DU4 on the EVO Max 4N: mounted on the pad, 195 g, light', !l.bare && l.kg0 === 0 && l.offered && l.job && l.key === 'du4' && Math.abs(l.kg - 0.195) < 1e-6 && l.light, JSON.stringify(l));
+  check('DU4 loudspeaker: panel, siren and phone', /DU4/.test(l.title || '') && l.panel && l.say && l.r > 100 && l.r0 === 0 && l.siren && l.phone && l.quiet, JSON.stringify(l));
+  noErrors('voice DU4', errors); await ctx.close();
 }
 async function suiteVoiceLp12(b) {
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm30'); await p.evaluate(() => { window.__state.spotM = { m30: 'lp12' }; });   // every flight starts with no kit mounted (NOPAYLOAD1)
@@ -402,7 +421,8 @@ async function suiteMobileFit(b) {
   await drag(330, 200, 190);   // the first touch only starts full screen
   { // main menu screens: the scaled stage fits the screen
     const r = await p.evaluate(async () => { const out = {}; for (const a of ['settings', 'mission', 'drone']) { document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector(`#ax-h [data-a="${a}"]`).click(); await new Promise(r => setTimeout(r, 400));
-      const s = document.querySelector('#ax .axs.on'); out[a] = [...s.querySelectorAll('button,.srow,.mt,.tile,.ml')].filter(e => e.getClientRects().length).every(e => { const q = e.getBoundingClientRect(); return q.bottom <= innerHeight + 1 && q.right <= innerWidth + 1 && q.left >= -1 && q.top >= -1; }); }
+      const s = document.querySelector('#ax .axs.on'); for (let i = 0; i < 80 && s.getAnimations({ subtree: true }).some(q => q.playState === 'running' && q.effect.getComputedTiming().endTime !== Infinity); i++) await new Promise(r => setTimeout(r, 50));   // the slide-in runs late on a busy machine
+      out[a] = [...s.querySelectorAll('button,.srow,.mt,.tile,.ml')].filter(e => e.getClientRects().length).every(e => { const q = e.getBoundingClientRect(); return q.bottom <= innerHeight + 1 && q.right <= innerWidth + 1 && q.left >= -1 && q.top >= -1; }); }
       document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); return out; });
     check('mobile 667x375: main-menu settings, mission and drone screens fit the screen', Object.values(r).every(Boolean), JSON.stringify(r));
   }
@@ -442,6 +462,27 @@ async function suiteMobileFit(b) {
   noErrors('mobile 667x375', errors); await ctx.close();
 }
 
+async function suiteHud(b) {   // the flight screens laid out like each aircraft's real app (HX1)
+  const seed = { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, z = 'const z = ms => new Promise(r => setTimeout(r, ms)), V = e => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, r.width]; };';
+  const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
+    const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
+      $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
+      const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
+      $('#btn-zin').click(); $('#btn-zin').click(); await z(1500); o.w1 = V(f[0])[1]; $('#btn-zout').click(); $('#btn-zout').click(); await z(1500); o.w2 = V(f[0])[1];
+      $('[data-m4="sbs"]').click(); await z(1200); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
+    check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
+    check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
+  const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
+    const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, P = $('#spot-panel'), o = {}, shown = e => { const r = e.getBoundingClientRect(); return r.width > 20 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button') === e; };
+      for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && shown($('#btn-spk'));
+      $('#btn-pay').click(); await z(200); const d = $('#spot-pick [data-sp="du4"]'); o.pick = !!d; if (!d) return o; d.click(); for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); P.classList.add('hidden');
+      $('#btn-spk').click(); await z(200); o.spk = !P.classList.contains('hidden') && P.querySelector('[data-sp="say"]').offsetParent !== null; $('#btn-pay').click(); await z(200); o.pay = !P.classList.contains('hidden') && P.querySelector('[data-sp="light"]').offsetParent !== null; $('#btn-pay').click(); o.shut = P.classList.contains('hidden');
+      const panes = () => [...document.querySelectorAll('#au-panes i')].map(e => Math.round(e.getBoundingClientRect().width / innerWidth * 100)).filter(Boolean).join();
+      $('#au-split [data-sp="1"]').click(); await z(1500); o.two = panes(); o.names = [...document.querySelectorAll('#au-panes b')].slice(0, 2).map(e => e.textContent).join(); $('#au-split [data-sp="2"]').click(); await z(1500); o.three = panes(); $('#au-split [data-sp="2"]').click(); await z(800); o.off = panes() === '' && !document.body.classList.contains('au-sp'); return o; })()`);
+    check('hud EVO Max 4N: payload and speaker buttons open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
+    check('hud EVO Max 4N: both split buttons really divide the picture', r.two === '50,50' && /IR/.test(r.names) && r.three === '68,32,32' && r.off, JSON.stringify(r)); noErrors('hud EVO Max 4N', errors); await ctx.close(); };
+  await Promise.all([dji(), evo()]);
+}
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
   let online = true;
@@ -481,6 +522,12 @@ async function suiteHub(b) {
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
   await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
   await p.click('text=מרכז קורסים ומטיסים'); await p.waitForTimeout(1000);
+  { // Dragonfish Pro on the drone-choice screen: each wingtip propeller sits on its tilted motor (the pods and the rotors share one pose)
+    const r = await p.waitForFunction(() => { const L = window.__HL && window.__HL.HUBLIVE.dfish; if (!L || !L.cad) return false; const T = window.THREE, out = []; L.obj.updateMatrixWorld(true);
+      const sp = [], mo = []; let blades = 0, dark = 0; L.obj.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'df_carbon') { blades++; if (o.material.map && o.geometry.attributes.uv) dark++; } const c = new T.Box3().setFromObject(o).getCenter(new T.Vector3()); if (o.material.name === 'df_spinner') sp.push(c); let q = o; while (q && !/^tip[LR]$/.test(q.name)) q = q.parent; if (q && o.material.name === 'df_motorb') mo.push(c); });
+      sp.forEach(c => out.push(+Math.min(...mo.map(m => m.distanceTo(c))).toFixed(3))); return { gap: out, n: mo.length, carbon: blades > 0 && blades === dark }; }, null, { timeout: 60000 }).then(h => h.jsonValue(), () => null);
+    check('hub: Dragonfish Pro carbon propellers sit on their motors', !!r && r.gap.length === 2 && r.n >= 2 && r.gap.every(d => d < 0.12) && r.carbon, JSON.stringify(r));
+  }
   check('hub: instructor centre opens', await p.evaluate(() => document.getElementById('ihub').classList.contains('on')));
   for (const t of ['pl', 'cr', 'rs', 'ov']) { await p.click(`[data-ih="${t}"]`); await p.waitForTimeout(500); }
   await p.click('[data-ih="cr"]'); await p.click('[data-ihx="newc"]'); await p.fill('#ihc-name', 'קורס בדיקה'); await p.click('.ih-mis label:nth-child(1)'); await p.click('[data-ihx="savec"]'); await p.waitForTimeout(400);
@@ -573,7 +620,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
