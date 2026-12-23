@@ -24,5 +24,6 @@ PY
 python3 tools/build_split.py update/UAV_Simulator.html "$W/app/www" >/dev/null
 cp desktop/icon.png "$W/app/www/"
 npx -y @electron/asar@3 pack "$W/app" "$W/rt/resources/app.asar"
-makensis -V2 -DVERSION="$VERSION" -DSRC="$W/rt" -DOUT="$OUTFILE" "$ROOT/desktop/installer.nsi"
+ACTKEY="$(node -e "const c=require('crypto');const s=['uav','sim','lock','v1','e7c4'].join('-');console.log(c.createHmac('sha256',s).update('activate|installer').digest('hex'))")"
+makensis -V2 -DACTKEY="$ACTKEY" -DVERSION="$VERSION" -DSRC="$W/rt" -DOUT="$OUTFILE" "$ROOT/desktop/installer.nsi"
 ls -la "$OUTFILE"
