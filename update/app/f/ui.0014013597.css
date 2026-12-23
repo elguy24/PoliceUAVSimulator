@@ -20,6 +20,7 @@
     .hub-fly .streak{position:absolute;border-radius:10px;filter:blur(5px);background:linear-gradient(90deg,rgba(186,230,253,0) 0,#bae6fd 22%,rgba(125,211,252,.55) 52%,transparent);z-index:1}
     @media(max-width:900px){.hub-fly{display:none}}
     .hub-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+    html.civil #hub-net-admin,html.civil #p2-adm,html.civil #gg-adm,html.civil #hub-admin{display:none!important}
     .hub-kicker { font-family: 'Heebo'; font-size: 13px; font-weight: 700; color: #7dd3fc; letter-spacing: .02em; }
     .hub-title { font-family: 'Rubik', 'Heebo', sans-serif; font-weight: 800; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.05; color: #fff; margin: 2px 0 4px; }
     .hub-sub { font-family: 'Heebo'; font-size: 16px; color: #cbd5e1; font-weight: 500; }

@@ -1,16 +1,16 @@
 {
- "version": "1.9.294",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.294.html",
- "sha256": "2ff348816985701c0bcafa7f8846ee8352d99a13f16b88840c5d24bfabbc3fed",
- "size": 112337427,
- "notes": "מצלמת ההטלה: התמונה נשארת בתוך המסגרת בכל סקאלת ממשק",
+ "version": "1.9.295",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.295.html",
+ "sha256": "766e780b70c0ff6eb167881d91c56e28142f31ea42c3cba82121dff11ed0ed1e",
+ "size": 112343641,
+ "notes": "מצב אזרחי \"drone master\": כפתור בהגדרות (בקוד מנהל) שמציג את הסימולטור בלי סממני משטרה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ce44bf36d62ce66e52d74a585e06a4203a309911e87d0a99607b245aa5acf73f",
-    "size": 246575
+    "sha256": "7c955b03ddec53c079ea36cceb8c3f14cee26b0fd99987825f3105ccc45347c2",
+    "size": 250953
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.79251d16de.js",
-    "sha256": "79251d16de5bc03d947833b027cca660dd0413099980234769f3bb3811b517e4",
-    "size": 3197720
+    "p": "f/app.b1ae032288.js",
+    "sha256": "b1ae032288b927f599fe0022fad1744b72dfaedc12a34c0fb57b3127de2359b3",
+    "size": 3199016
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.731d4f34b3.js",
-    "sha256": "731d4f34b35c61c19a36102a20aa91514dbfd29c630b4a4d5f69edb17743a647",
-    "size": 3186394
+    "p": "f/hubart.c4bcf267c8.js",
+    "sha256": "c4bcf267c8e0a3587ba34b64400b85dda2f4de859d392cf64ba0e8e2982d372d",
+    "size": 3186820
    },
    {
     "p": "f/models.b2b02b0a79.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.4f4c1966e4.css",
-    "sha256": "4f4c1966e40ee8cff0532af47728739e37f6d7ea9f066dc00809bff2413aaff0",
-    "size": 69641
+    "p": "f/ui.0014013597.css",
+    "sha256": "00140135974daac38e24a5270fd87a3c59c24a257ab37f4c7ff6e5e109e994fa",
+    "size": 69755
    },
    {
     "p": "f/voice.1786d37763.js",

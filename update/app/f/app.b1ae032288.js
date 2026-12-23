@@ -2028,6 +2028,7 @@
       return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
     }
     function placeCars(list) {
+      if (window.CIVIL) list = list.map(c => c.kind === 'police' ? Object.assign({}, c, { kind: 'car', color: 0xb8bcc2 }) : c);
       const by = {}; list.forEach((c, i) => { if (c.kind === 'car') c.kind = ['car', 'hatch', 'suv', 'car', 'hatch', 'suv', 'car'][i % 7]; (by[c.kind] = by[c.kind] || []).push(c); });
       for (const k in by) {
         const parts = carParts(k), arr = by[k];
@@ -2276,7 +2277,7 @@
     // the real (ara3d) police officer replaces the built pilot once people.js is in: texting pose holds the controller, head and body follow the drone
     function humanizePilot() {
       const g = pilotGroup; if (!g || !g.userData.body || g.userData.hum || HUM.st !== 2) return;
-      const U = g.userData, i = Math.max(0, HUM.chars.findIndex(c => c.userData.nm === 'pilot_light'), HUM.chars.findIndex(c => c.userData.nm === 'pilot_light') < 0 ? HUM.chars.findIndex(c => /Police_Officer/.test(c.userData.nm)) : 0);
+      const U = g.userData, i = window.CIVIL ? Math.max(0, HUM.chars.findIndex(c => !/Police|Security|pilot/.test(c.userData.nm))) : Math.max(0, HUM.chars.findIndex(c => c.userData.nm === 'pilot_light'), HUM.chars.findIndex(c => c.userData.nm === 'pilot_light') < 0 ? HUM.chars.findIndex(c => /Police_Officer/.test(c.userData.nm)) : 0);
       const old = new Set(); U.body.traverse(o => { if (o.isMesh && !U.rc.getObjectById(o.id) && o !== U.rc) old.add(o); });
       for (let k = thermalObjects.length - 1; k >= 0; k--) if (old.has(thermalObjects[k].mesh)) thermalObjects.splice(k, 1);
       U.chest.remove(U.rc); g.remove(U.body); g.add(U.rc);
@@ -2648,7 +2649,7 @@
       putGroup(g, x, z); cylCol(x, z, 1, groundY(x, z) + 30);
     }
     const PDEC = {};
-    function propDecal(g, text, w, x, y, z, ry, color = '#1c3f8f', font = 'bold 70px Arial') {   // painted lettering (alpha-cut, no box)
+    function propDecal(g, text, w, x, y, z, ry, color = '#1c3f8f', font = 'bold 70px Arial') { if (window.CIVIL && /משטרה|POLICE/i.test(text)) return;   // painted lettering (alpha-cut, no box)
       const k = text + color + font;
       if (!PDEC[k]) { const c = cnv(512, 128, (cx, W, H) => { cx.clearRect(0, 0, W, H); cx.direction = /[\u0590-\u05FF]/.test(text) ? 'rtl' : 'ltr'; cx.fillStyle = color; cx.font = font; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, W / 2, H / 2); }); PDEC[k] = new THREE.MeshStandardMaterial({ map: toTex(c, true), transparent: true, alphaTest: 0.3, roughness: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), PDEC[k]); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
@@ -2781,6 +2782,7 @@
       return g;
     }
     function propHelicopter(x, z, ry) {
+      if (window.CIVIL) return;
       if (window.CARS_J && window.CARS_J.h125) {
         const g = heliH125();
         const pad = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 0.06, 40), new THREE.MeshStandardMaterial({ map: TX.heli, roughness: 0.8 })); pad.position.set(x, groundY(x, z) + 0.03, z); pad.receiveShadow = true; worldGroup.add(pad); clearGrassDisc(x, z, 6.6);
@@ -4401,6 +4403,7 @@
         g.scale.setScalar(k); g.position.set(0, 0.03 * k, 0.015 * k); hd.add(g); H.helmet = g; }
     }
     function realPerson(opt = {}) {
+      if (window.CIVIL && opt.police) opt = Object.assign({}, opt, { police: false });
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
       const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm)), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
       const H = humanInstance(idx >= 0 ? idx : undefined); g.add(H.wrap);
@@ -4986,6 +4989,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const sg = mv.segs[lo], f = (s - sg.L0) / (sg.l || 1); return [sg.a[0] + (sg.b[0] - sg.a[0]) * f, sg.a[1] + (sg.b[1] - sg.a[1]) * f, sg];
     }
     function addMover(kind, pts, speed, color, s0, opt = {}) {
+      if (window.CIVIL && kind === 'police') kind = 'car';
       const animal = !!(ANI[kind] || ANIM[kind]), home = pts.c;
       if (kind === 'person') pts = footPath(pts); else if (animal) pts = footPath(pts, 1.0); else if (opt.lane !== false && (state.map !== 'israel' || opt.laneW)) pts = lanePath(pts, opt.laneW || 1.75);
       const g = kind === 'person' ? personMesh(color, true) : ANI[kind] ? animalMesh(kind, color) : ANIM[kind] ? animalMeshOld(kind) : carMesh(kind, color); moverGroup.add(g);
@@ -16664,6 +16668,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try { window.accAdminOn && window.accAdminOn(); } catch (e) {} document.getElementById('admin').classList.remove('hidden'); syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent(owner ? 'כניסת מנהל ראשי (חשבון בעלים)' : 'כניסת מנהל');
     }
     let pinBusy = false;
+    window.civilToggle = () => { showToast(window.CIVIL ? 'לחזרה לגרסה הרגילה נדרש קוד מנהל' : 'להפעלת מצב אזרחי נדרש קוד מנהל'); askPin(() => { try { if (window.CIVIL) localStorage.removeItem('dji_civil'); else localStorage.setItem('dji_civil', '1'); } catch (e) {} location.reload(); }); };
     // keep the 2 h admin window alive while the owner account is signed in (so no 'needs code' toast appears); drop it when the owner signs out
     let ownerSet = false;
     const ownerTick = () => ownerCheck().then(ok => { if (ok) { window._admPinT = Date.now(); ownerSet = true; } else if (ownerSet) { ownerSet = false; window._admPinT = 0; } });
@@ -17022,7 +17027,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let base = (LS.get('dji_net_url', '').replace(/hebrew-sky-pilot\.lovable\.app/, 'police-uav-sim.lovable.app') || qs || (app && app.serverUrl) || 'https://police-uav-sim.lovable.app').replace(/\/+$/, '');
       // central registration is the default everywhere (Guy, 2026-12-14); opt out with config.json "networkOff": true, ?offline=1 or LS dji_net_off.
       // If the server can't be reached at all (no internet, blocked host), the simulator falls back to local mode instead of locking the pilot out.
-      let enabled = !((app && app.networkOff) || LS.get('dji_net_off', false) || new URLSearchParams(location.search).get('offline') === '1');
+      let enabled = !((app && app.networkOff) || LS.get('dji_net_off', false) || window.CIVIL || new URLSearchParams(location.search).get('offline') === '1');
       let tok = sessionStorage.getItem('dji_net_tok') || LS.get('dji_net_tok', ''), user = null, mode = 'in', liveT = 0, track = [], trackT = 0;
       const $ = id => document.getElementById(id), msg = (t, ok) => { const m = $('ng-msg'); m.textContent = t || ''; m.className = 'text-xs min-h-4 ' + (ok ? 'text-emerald-400' : 'text-rose-400'); };
       async function api(path, body, method) {
@@ -17174,6 +17179,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
     function accOpen(k, i) {
       try {
+        if (window.CIVIL) return k === 'map' ? !window.CIVIL_MAPS_OFF.includes(i) : k === 'mis' ? !window.CIVIL_MIS_OFF.includes(i) : false;
         if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je])$/.test(i)) || (k === 'scn' && /^(fc)?mtn_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
@@ -17232,6 +17238,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('ac-instr').addEventListener('change', e => { accInstr = e.target.checked; accApply(); showToast(accInstr ? 'מצב מדריך: כל המפות והמשימות פתוחות בעמדה הזו' : 'מצב מדריך כבוי — ההרשאות חלות שוב'); });
     document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) accAdm(); });
     if (!Array.isArray(LS.get('dji_sim_access', null))) LS.set('dji_sim_access', accAll());
+    if (window.CIVIL) { document.querySelectorAll('.map-btn[data-map]').forEach(b => { if (window.CIVIL_MAPS_OFF.includes(b.dataset.map)) b.style.display = 'none'; }); if (window.CIVIL_MAPS_OFF.includes(state.map)) document.querySelector('.map-btn[data-map="airfield"]').click(); }
     accApply(); window.__accOn = true;
 
     // ---------- Israel map: at mission start the pilot picks the take-off point on the loaded area (click or coordinates) ----------
@@ -20876,7 +20883,7 @@ var qrcode = function() {
         const d = P.dlg = document.createElement('div'); d.id = 'phone-dlg';
         d.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Heebo,system-ui,sans-serif';
         d.addEventListener('pointerdown', e => e.stopPropagation()); d.addEventListener('click', e => { if (e.target === d) phoneDlg(false); }); d.addEventListener('keydown', e => e.stopPropagation()); d.addEventListener('wheel', e => e.stopPropagation());
-        document.body.appendChild(d); PH.setPage(PAGE); phoneDlgRender();
+        document.body.appendChild(d); PH.setPage(window.civilText ? window.civilText(PAGE) : PAGE); phoneDlgRender();
         PH.start().then(i => { P.info = i; phoneDlgRender(); });
       }
       let ipSel = 0;

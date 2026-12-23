@@ -21,20 +21,21 @@ ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">
 // SETTINGS
 '<div class="axs" id="ax-s"><div class="h2">OPTIONS<span>הגדרות</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="set"></div><div class="pv"><img alt=""><i>תצוגה מקדימה של הרחפן שנבחר</i></div></div>';
 ov.insertBefore(ax,inner);
+if(window.CIVIL)ax.querySelector('.ax-logo').innerHTML='<b>drone master</b> · סימולטור להטסת רחפנים';
 const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top').appendChild(tools);
 // the original mission panel moves into the mission screen (all its logic and ids stay)
 // conditional parts of the original panel (Israel location, scenario picker) live in the briefing panel
 ['isr-panel','hub-scn'].forEach(id=>{const e=$(id); if(e)ax.querySelector('#ax-m .bx').appendChild(e)});
 const MAPSUB={airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function mTabs(){return [...ov.querySelectorAll('#hub-mbtns .mg-tabs .mg-tab')]}
+function mTabs(){return [...ov.querySelectorAll('#hub-mbtns .mg-tabs .mg-tab')].filter(t=>t.style.display!=='none')}
 function mGrids(){return [...ov.querySelectorAll('#hub-mbtns .mg-grid')]}
 function drawMission(){
   const m=$('ax-m'), tabs=mTabs(), grids=mGrids(); if(!m)return;
   const on=Math.max(0,grids.findIndex(g=>g.classList.contains('on')));
   m.querySelector('.mgrid').innerHTML=tabs.map((t,i)=>{const adm=i>=grids.length, sm=t.querySelector('small'), name=t.textContent.replace(sm?sm.textContent:'','').trim(), n=sm?sm.textContent:'';
     return '<div class="mt'+(i===on&&!adm?' sel':'')+(adm?' lock':'')+'" data-tab="'+i+'"><i>'+String(i+1).padStart(2,'0')+'</i><h3>'+esc(name)+'</h3><p>'+(adm?'קוד מדריך':n+' משימות')+'</p></div>'}).join('');
-  m.querySelector('.mmap').innerHTML=[...ov.querySelectorAll('.map-btn[data-map]')].map(b=>{const lk=b.dataset.lock==='1';
+  m.querySelector('.mmap').innerHTML=[...ov.querySelectorAll('.map-btn[data-map]')].filter(b=>b.style.display!=='none').map(b=>{const lk=b.dataset.lock==='1';
     return '<div class="mt mp'+(/bg-sky-500/.test(b.className)?' sel':'')+(lk?' lock':'')+'" data-map="'+b.dataset.map+'"><h3>'+(lk?'🔒 ':'')+esc(b.textContent.trim())+'</h3><p>'+(MAPSUB[b.dataset.map]||'')+'</p></div>'}).join('');
   const g=grids[on], ms=g?[...g.querySelectorAll('[data-mission]')].filter(b=>b.style.display!=='none'):[], cb=ms.find(b=>/bg-sky-500/.test(b.className));
   m.querySelector('.bt').textContent=cb?cb.textContent.trim():''; const md=$('hub-mdesc'); m.querySelector('.bd').textContent=md?md.textContent.trim():'';
@@ -84,7 +85,8 @@ function vals(){
 // settings rows proxy the original buttons / slider
 function buildSettings(){
   const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
-  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒']];
+  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · drone master',null,window.CIVIL?'פעיל':'כבוי']];
+  if(window.CIVIL)rows.splice(rows.findIndex(r=>r[0]==='admin'),1);
   set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':'<b>'+r[3]+'</b>')+'</div>').join('');
   const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
   try{refreshSettings()}catch(e){} updRow();
@@ -158,7 +160,7 @@ ax.addEventListener('click',e=>{
   const tile=e.target.closest('.tile'); if(tile){cur=tile.dataset.id; drawDrone();return}
   const mt=e.target.closest('.mt'); if(mt){ if(mt.dataset.map){const b=ov.querySelector('.map-btn[data-map="'+mt.dataset.map+'"]'); if(b)b.click()} else {const t=mTabs()[+mt.dataset.tab]; if(t){t.click(); const g=mGrids()[+mt.dataset.tab]; if(g){const ms=[...g.querySelectorAll('[data-mission]')].filter(b=>b.style.display!=='none'&&b.dataset.lock!=='1'); if(ms.length&&![...g.querySelectorAll('[data-mission]')].some(b=>/bg-sky-500/.test(b.className)))ms[0].click()}}} setTimeout(()=>{drawMission();vals()},60); return}
   const ml=e.target.closest('.ml'); if(ml){const b=ov.querySelector('[data-mission="'+ml.dataset.mis+'"]'); if(b)b.click(); setTimeout(()=>{drawMission();vals()},60); return}
-  const r=e.target.closest('.srow'); if(r&&r.dataset.s==='upd'){updRowTap();return} if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
+  const r=e.target.closest('.srow'); if(r&&r.dataset.s==='upd'){updRowTap();return} if(r&&r.dataset.s==='civil'){window.civilToggle&&window.civilToggle();return} if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
 });
 ax.querySelectorAll('.mb').forEach(b=>b.addEventListener('mouseenter',()=>{ax.querySelectorAll('.mb').forEach(x=>x.classList.toggle('act',x===b))}));
 document.addEventListener('keydown',e=>{ if(ov.classList.contains('hidden')||view==='hub')return; if(e.key!=='Escape')return;
