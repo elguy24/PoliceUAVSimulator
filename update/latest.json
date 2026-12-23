@@ -1,15 +1,15 @@
 {
- "version": "1.9.303",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.303.html",
- "sha256": "9c08a1ed4fe4e737be7d6cca4d7af35322f05f13e2033e3f3272a9ed60054488",
- "size": 117262466,
- "notes": "משימות מוכנות: בחירת רחפן ומפה אוטומטית, ללא תפריט תרחיש",
+ "version": "1.9.304",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.304.html",
+ "sha256": "4e3b36522a566f572793f4cc1697abe63595f1425682d0c7caeaea5ba91288ca",
+ "size": 117263036,
+ "notes": "המים: תנועה רגועה וטבעית. גלים נעים בכיוון אחד במקום פעימה במקום, הריפל לא קופץ ברוח משתנה, גובה הגלים מתעדכן חלק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "58c65a07ce940b4a0ed7297c8f00e79dc2037f3b28eeb71fec8a6a801825fb49",
+    "sha256": "da904b2e81c1027eb13159aaa5688050c88e3a2899ff171d0943d7d911b018f7",
     "size": 266217
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c2fe5c57be.js",
-    "sha256": "c2fe5c57bef238875c2af504f8ca03602d170ed97674f5989c665e0eabc670f4",
-    "size": 3335773
+    "p": "f/app.d24734d045.js",
+    "sha256": "d24734d0452c3656fe93290380ce71b2bb70d712e7ca60f675c37d182ba1fba1",
+    "size": 3336343
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
