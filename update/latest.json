@@ -1,16 +1,16 @@
 {
- "version": "1.9.298",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.298.html",
- "sha256": "4fde55ee532c2e1c9c301867bb1547675ace1f560bbf791de506537272a9d28d",
- "size": 114411240,
- "notes": "מטריס 300: מצלמה תרמית כפולה FLIR Vue TZ20 להרכבה בשקע השני על המנחת [9]: לשונית TZ20 בסרגל העדשות, זום 1/2/5/10/20, עשר פלטות צבע של FLIR, נעילת AGC, וזמן טיסה לפי המשקל",
+ "version": "1.9.299",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.299.html",
+ "sha256": "f6966b7d0bfa87dc05945ed9d6e46bdb46113c8ac12a8d02e0a20681a49f63e7",
+ "size": 117256178,
+ "notes": "רחפן חדש: Autel Dragonfish Pro (\"דיה\"): המראה אנכית ומעבר לטיסת כנף, מסך טיסה לפי אפליקציית Voyager המקורית, מצלמה כסופה לאורך (זום, תרמית, מד-טווח ורחבה), אורות ניווט, וזמן טיסה לפי המשקל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "72fdca4b52a25690e73002367ee422084def44a434569a02e868212438227a54",
-    "size": 250969
+    "sha256": "432a5e11fb9948ffd3194134d6a42c277538d83ee9f9eaf6d7f3349e2a698488",
+    "size": 265854
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8cbc22e770.js",
-    "sha256": "8cbc22e770484d4c1ba74436aa5549155c0b17c64be62f341ddb98ffdbd2a02c",
-    "size": 3227433
+    "p": "f/app.931faf1fef.js",
+    "sha256": "931faf1fef3d30e89a10390656729375725cdc5f7def616b928dd4fd34d84380",
+    "size": 3329968
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.c4bcf267c8.js",
-    "sha256": "c4bcf267c8e0a3587ba34b64400b85dda2f4de859d392cf64ba0e8e2982d372d",
-    "size": 3186820
+    "p": "f/hubart.2ddfd37e79.js",
+    "sha256": "2ddfd37e792ee5a1e6f44860c961dc9fe9b067a5bfa97bd45937877c1777906e",
+    "size": 3285710
    },
    {
-    "p": "f/models.e29259f23f.js",
-    "sha256": "e29259f23fdadd023950dc1370eac1812ff6a9367021f493584bab7dd2ca7219",
-    "size": 53820990
+    "p": "f/models.63cd262dd5.js",
+    "sha256": "63cd262dd5728de5679e3460b48f78af87cc6a6153545c5f18048e982548761c",
+    "size": 56432772
    },
    {
     "p": "f/people.6dab62b129.js",
@@ -83,9 +83,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.0014013597.css",
-    "sha256": "00140135974daac38e24a5270fd87a3c59c24a257ab37f4c7ff6e5e109e994fa",
-    "size": 69755
+    "p": "f/ui.7ebbe16f61.css",
+    "sha256": "7ebbe16f617d6af87ad003620a2770eb5408c072fadb97f7219e9c518dd25cef",
+    "size": 86601
    },
    {
     "p": "f/voice.1786d37763.js",

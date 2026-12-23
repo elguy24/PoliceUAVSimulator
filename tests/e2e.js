@@ -416,7 +416,8 @@ async function suiteMobileFit(b) {
   await drag(330, 200, 190);   // the first touch only starts full screen
   { // main menu screens: the scaled stage fits the screen
     const r = await p.evaluate(async () => { const out = {}; for (const a of ['settings', 'mission', 'drone']) { document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector(`#ax-h [data-a="${a}"]`).click(); await new Promise(r => setTimeout(r, 400));
-      const s = document.querySelector('#ax .axs.on'); out[a] = [...s.querySelectorAll('button,.srow,.mt,.tile,.ml')].filter(e => e.getClientRects().length).every(e => { const q = e.getBoundingClientRect(); return q.bottom <= innerHeight + 1 && q.right <= innerWidth + 1 && q.left >= -1 && q.top >= -1; }); }
+      const s = document.querySelector('#ax .axs.on'); for (let i = 0; i < 80 && s.getAnimations({ subtree: true }).some(q => q.playState === 'running' && q.effect.getComputedTiming().endTime !== Infinity); i++) await new Promise(r => setTimeout(r, 50));   // the slide-in runs late on a busy machine
+      out[a] = [...s.querySelectorAll('button,.srow,.mt,.tile,.ml')].filter(e => e.getClientRects().length).every(e => { const q = e.getBoundingClientRect(); return q.bottom <= innerHeight + 1 && q.right <= innerWidth + 1 && q.left >= -1 && q.top >= -1; }); }
       document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); return out; });
     check('mobile 667x375: main-menu settings, mission and drone screens fit the screen', Object.values(r).every(Boolean), JSON.stringify(r));
   }
