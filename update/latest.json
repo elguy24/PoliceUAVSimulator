@@ -1,16 +1,16 @@
 {
- "version": "1.9.325",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.325.html",
- "sha256": "4f424f3859ae0e6320c1d14ffcc18cbd30d61276a8f983f18a0501487c32967c",
- "size": 119194244,
- "notes": "העיר העתיקה והר הבית: קירות אבן עם חלונות מקושתים, עצים בגינות, גג עופרת באל-אקצא, סמטאות ברורות יותר (OLDCITY3)",
+ "version": "1.9.326",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.326.html",
+ "sha256": "4e058a3567fa28433048171c9187d3c58cd2e8c37f81555fff681023e49ca1e9",
+ "size": 119663846,
+ "notes": "קבר רבי שמעון בר יוחאי במירון נוסף לנקודות הציון במפת ישראל: מתחם הציון, רחבות, קירות תומכים, כבישים ושבילים אמיתיים, ישיבה, בית קברות והמושב, גם בלי אינטרנט (MERON1)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d483e9575987c3986b717efe7e91dbc76f5f4007888191721cd78d3a19767550",
-    "size": 332650
+    "sha256": "204ffffbe67fe88094bfdaa335b9f0ce476784902a822bc832495d921900b0cf",
+    "size": 332712
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8a11dd1cea.js",
-    "sha256": "8a11dd1cea781f3382408085aede56225f1f39fff4777694c90c01b7bb64829d",
-    "size": 3947767
+    "p": "f/app.5faab6efbb.js",
+    "sha256": "5faab6efbbf8ecf00a33e55fc50a0adfbd9f82da5bc19737b56579e470262aaa",
+    "size": 4012679
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -71,6 +71,11 @@
     "p": "f/people.6dab62b129.js",
     "sha256": "6dab62b1296ca18fd43b0e0a66a25a217cfad8623b7446b2a27b0809002a1a40",
     "size": 7913714
+   },
+   {
+    "p": "f/sites.2eed658419.js",
+    "sha256": "2eed6584190de5cdaf8ea1c9e026abdacd5ab6358ac9ca794016cb558dc3fb39",
+    "size": 404672
    },
    {
     "p": "f/textures.d246f607bc.js",

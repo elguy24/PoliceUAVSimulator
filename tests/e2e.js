@@ -17,7 +17,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX, siteTest: () => { const w = state.realMap; state.map = \'israel\'; state.realMap = false; setIsrael(32.981148, 35.439765, \'Meron\'); buildWorld(); const h = RM.d ? RM.d.h0 : 0, S = (x, z) => surfaceHeight(x + SITE.ox, z + SITE.oz, 900) + h; state.realMap = w; return { on: SITE.on, rm: RM.on, bad: isrSiteProblem(), bld: RM.d.bld.length, court: S(11.18, -8.43), dome: S(0, 0), pad: Math.abs(terrainHeight(0, 12)) }; } };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -228,6 +228,9 @@ async function suiteWorld(b) {   // map features ported from the web copy (1.9.1
   const dc = await p.evaluate(() => { let boxes = 0, dup = 0; window.__phys.scene.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } }); return { boxes, dup }; });
   check('world: Israel map city landmark gets its plaza and real façades', i.includes('lmPlaza') && i.includes('lmFacade'), i.join());
   check('world: landmark façades draw once per material', dc.boxes > 0 && dc.dup === 0, JSON.stringify(dc));
+  // event site (Meron): built from the embedded data when the live map is unreachable, fine terrain, real levels, a clear take-off pad
+  const mo = await p.evaluate(() => window.__world.siteTest());
+  check('world: Meron site: tomb, levels, buildings and take-off pad from the built-in data', mo.on && mo.rm && !mo.bad && mo.bld > 300 && Math.abs(mo.court - 727.4) < 0.6 && mo.dome > 736 && mo.pad < 0.6, JSON.stringify(mo));
   noErrors('world', errors); await ctx.close();
 }
 
