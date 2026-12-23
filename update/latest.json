@@ -1,15 +1,15 @@
 {
- "version": "1.9.301",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.301.html",
- "sha256": "8ca0e3e8dbe4ab91a316d18bab69718770494d55156202dfc9a365c410917fde",
- "size": 117261743,
- "notes": "דיה (Dragonfish Pro): המדחפים מחוברים למנועים בתפריט ובצבע קרבון, תפריט המצלמה נפתח שמאלה ונשאר על המסך, כפתור שיוט ללא ידיים (מעגל, מעגל סביב נקודה, קו ישר) עם שליטה נפרדת בגימבל, ומסך מותאם לטלפון",
+ "version": "1.9.302",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.302.html",
+ "sha256": "1c12871ea3d050dbbb469387ba691b594eef49a6bb9c5a204ed911785d4c508e",
+ "size": 117261735,
+ "notes": "דיה (Dragonfish Pro): בהבהוב אורות הניווט כל נורה בצבע שלה בלבד: שמאל אדום, ימין ירוק, זנב לבן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f4b70635193abf93a36ba18572049282025b004d11468ac5bfed3a55c9bfeda7",
+    "sha256": "c98037d72dfa2a0758b0d44c77185ee7f9817a526725ed91f04daa18253a07be",
     "size": 266217
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.feb14bc2fc.js",
-    "sha256": "feb14bc2fc60e4ed0ecfb34111e947b4c694c8395cad8cb5935d361bb23e0b09",
-    "size": 3335050
+    "p": "f/app.c854011d76.js",
+    "sha256": "c854011d76c5e35af7d44bbd8064fc471bd21a13bed74e40c5da5ad931c3ff77",
+    "size": 3335042
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

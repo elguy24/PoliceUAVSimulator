@@ -5844,7 +5844,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     const _dfA = new THREE.Vector3(), _dfB = new THREE.Vector3();
     // navigation lights: Dragonfish Standard flight manual (blink table); the Pro manual does not print one
-    const DF_NAV = { L: [['g', 0.25], ['', 0.1], ['r', 0.75], ['', 0.1], ['r', 0.5], ['', 0.1]], R: [['g', 0.25], ['', 0.95], ['g', 0.5], ['', 0.1]], T: [['g', 0.25], ['', 0.1], ['y', 0.75], ['', 0.1], ['y', 0.5], ['', 0.1]] }, DF_NHEX = { r: 0xff2020, g: 0x22ff55, y: 0xffb400, w: 0xfff4e0 }, DF_NLIT = { r: 0xd00404, g: 0x00b818, y: 0xd88800, w: 0xfff4e0 }, DF_STD = { L: 'r', R: 'g', T: 'w' };   // steady colours: photos of the real aircraft; flashing code: Standard manual, table 3-4
+    const DF_NB = c => [[c, 0.25], ['', 0.1], [c, 0.75], ['', 0.1], [c, 0.5], ['', 0.1]], DF_NAV = { L: DF_NB('r'), R: DF_NB('g'), T: DF_NB('w') }, DF_NHEX = { r: 0xff2020, g: 0x22ff55, y: 0xffb400, w: 0xfff4e0 }, DF_NLIT = { r: 0xd00404, g: 0x00b818, y: 0xd88800, w: 0xfff4e0 }, DF_STD = { L: 'r', R: 'g', T: 'w' };   // steady colours: photos of the real aircraft; flashing rhythm: Standard manual, table 3-4, each lamp in its own colour only (left red, right green, tail white)
     // soft glow at each lamp (wing tips: rear end of the motor pods, tail: rear end of the boom), as in the photos: green right, red left, white tail
     const dfGv = new THREE.Vector3();
     function dfGlow(s, c) {
