@@ -1,15 +1,15 @@
 {
- "version": "1.9.297",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.297.html",
- "sha256": "928aa0f2844a22d0349d061a8eaa77a96193795ba0615c6cb1c6b67a8e79e795",
- "size": 113309289,
- "notes": "Autel EVO Max 4N: זרקור ורמקול DU4 להרכבה על המנחת [9]: אור שעוקב אחרי המצלמה, צופר והודעות קוליות מהפאנל ומהטלפון, וזמן טיסה לפי המשקל וההספק",
+ "version": "1.9.298",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.298.html",
+ "sha256": "4fde55ee532c2e1c9c301867bb1547675ace1f560bbf791de506537272a9d28d",
+ "size": 114411240,
+ "notes": "מטריס 300: מצלמה תרמית כפולה FLIR Vue TZ20 להרכבה בשקע השני על המנחת [9]: לשונית TZ20 בסרגל העדשות, זום 1/2/5/10/20, עשר פלטות צבע של FLIR, נעילת AGC, וזמן טיסה לפי המשקל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "85c4c6740ae288de50afd98b42f55212a86367dcdea55bc3247c0f3524d5d538",
+    "sha256": "72fdca4b52a25690e73002367ee422084def44a434569a02e868212438227a54",
     "size": 250969
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.878ea5f1f4.js",
-    "sha256": "878ea5f1f49322202c05494a24a96ad441678a96a96eb4c01865ba9922c45295",
-    "size": 3219974
+    "p": "f/app.8cbc22e770.js",
+    "sha256": "8cbc22e770484d4c1ba74436aa5549155c0b17c64be62f341ddb98ffdbd2a02c",
+    "size": 3227433
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.ee8bb74835.js",
-    "sha256": "ee8bb748353652e6a70980fa91b69e3f01c729ad8d266e110067b12b1dca3843",
-    "size": 29263106
+    "p": "f/fc100.b4575dbbab.js",
+    "sha256": "b4575dbbabd31126b4c23234513701dc0bfc975870e16df7a4230ff901334f83",
+    "size": 30357598
    },
    {
     "p": "f/fonts.76a2445492.css",

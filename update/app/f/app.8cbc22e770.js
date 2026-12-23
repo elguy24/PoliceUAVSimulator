@@ -3993,6 +3993,11 @@
       tint: ['Tint', [[0, '#000000'], [0.65, '#9a9a9a'], [0.8, '#d6b06e'], [1, '#ffcf6e']]]
     };
     const PAL_KEYS = Object.keys(PALETTES);
+    Object.assign(PALETTES, {   // TZ20A: the ten palettes of the FLIR app, colours taken by eye from the pictures in the TZ20 user manual, p. 8
+      f_iron: ['Iron', ['#00000a', '#25006b', '#7a0a8f', '#c72f5a', '#f07818', '#fdbb1f', '#fffbd0']], f_rain: ['Rainbow', ['#00003a', '#0032c8', '#00a0c8', '#1fbf4a', '#e8e820', '#f08018', '#d81818', '#ffd8d8']],
+      f_lava: ['Lava', ['#041a3a', '#0a4a78', '#1f7f8c', '#8a1f2a', '#d81a1a', '#f06a1a', '#ffd070']], f_arctic: ['Arctic', ['#0a0a8c', '#1040e0', '#30c0f0', '#70e0f0', '#a07040', '#d87010', '#ffb040']],
+      f_cold: ['Coldest', [[0, '#0000ff'], [0.08, '#0000c0'], [0.1, '#141414'], [1, '#ffffff']]], f_hot: ['Hottest', [[0, '#000000'], [0.9, '#e6e6e6'], [0.92, '#ff8000'], [1, '#ff2000']]],
+      f_drain: ['DRainbow', ['#200030', '#c080e0', '#30a090', '#a0c020', '#f0e020', '#e07020', '#a02060', '#40b060', '#f0f040']], f_wheel: ['Color Wheel 6', ['#000000', '#108020', '#c020c0', '#20c0e0', '#e02040', '#2020c0', '#f0f0ff']] });
     const palKeys = () => (DRONE_SPECS[state.droneId] || {}).irPalettes || PAL_KEYS;   // some payloads (Sentinel G3) offer White Hot / Black Hot only
     function lutTex(stops) {
       const st = stops.map((s, i) => Array.isArray(s) ? s : [i / (stops.length - 1), s]);
@@ -4004,7 +4009,7 @@
       }
       const tx = new THREE.DataTexture(d, 256, 1, THREE.RGBAFormat); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true; return tx;
     }
-    const LUTS = {}; PAL_KEYS.forEach(k => { LUTS[k] = lutTex(PALETTES[k][1]); });
+    const LUTS = {}; Object.keys(PALETTES).forEach(k => { LUTS[k] = lutTex(PALETTES[k][1]); });
     const TH = { pal: 'whitehot', gain: 'high', measure: true, iso: false, isoLo: 32, isoHi: 40, ffcAuto: true, ffcT: 45 + Math.random() * 45, freeze: 0, lo: 0.3, hi: 0.5, tLo: null, tHi: null, stats: null, readT: 0, mats: new Map() };
     const thRT = new THREE.WebGLRenderTarget(640, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType });
     const thSmall = new THREE.WebGLRenderTarget(80, 64, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -4111,8 +4116,9 @@
     const thQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), thQuadMat); thQuad.frustumCulled = false;
     const thScene = new THREE.Scene(); thScene.add(thQuad); const thCam = new THREE.Camera();
     function thStats() {
+      const tzS = DRONE_SPECS[state.droneId].irNoTemp, roi = tzS && TH.roi || 1; if (tzS && TH.agcLock && TH.tLo !== null) return;   // TZ20: AGC lock, AGC region (row 0 of the read-back is the bottom of the picture)
       let mn = 255, mx = 0, mi = 0, ma = 0; const hist = new Uint32Array(256), N0 = 80 * 64, sk = TH.skyB === undefined ? -1 : TH.skyB + 1;
-      let N = 0; for (let i = 0; i < N0; i++) { const v = thBuf[i * 4]; if (v < mn) { mn = v; mi = i; } if (v > mx) { mx = v; ma = i; } if (v > sk) { hist[v]++; N++; } }
+      let N = 0; for (let i = 0; i < N0; i++) { const v = thBuf[i * 4]; if (v < mn) { mn = v; mi = i; } if (v > mx) { mx = v; ma = i; } if (v > sk && (roi === 1 || i < N0 * roi)) { hist[v]++; N++; } }
       // AGC ignores the cold sky so it can't stretch the range and wash the ground out; a frame that is (almost) all sky keeps the last range
       if (N < N0 * 0.04) { N = N0; hist.fill(0); for (let i = 0; i < N0; i++) hist[thBuf[i * 4]]++; if (sk >= 0 && TH.tLo !== null) { const toT0 = b => b / 255 * 120 - 20; TH.stats = { min: toT0(mn), max: toT0(mx), spot: toT0(thBuf[(32 * 80 + 40) * 4]), minPos: [mi % 80, Math.floor(mi / 80)], maxPos: [ma % 80, Math.floor(ma / 80)] }; return; } }
       let acc = 0, p1 = 0, p99 = 255;
@@ -4124,9 +4130,9 @@
       TH.tLo = p1 / 255; TH.tHi = Math.max(p99 / 255, TH.tLo + span);
     }
     function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
-    function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3'); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
+    function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3' && !(sp.irNoTemp && state.lens === 'thermal')); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
-      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
+      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, tsp.irDig ? tsp.irDig[state.irZoomIdx] || 1 : curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
       if (thRT.width !== tw || thRT.height !== rh) thRT.setSize(tw, rh);
       thQuadMat.uniforms.uRes.value.set(tw, rh);
@@ -4143,7 +4149,7 @@
       renderer.setRenderTarget(null);
       const U = thQuadMat.uniforms;
       U.tLut.value = LUTS[TH.pal]; U.uTime.value = (performance.now() * 0.001) % 100; U.uLo.value = TH.lo; U.uHi.value = TH.hi;
-      U.uIso.value = TH.iso ? 1 : 0; U.uIsoLo.value = (TH.isoLo + 20) / 120; U.uIsoHi.value = (TH.isoHi + 20) / 120;
+      U.uIso.value = TH.iso && !tsp.irNoTemp ? 1 : 0; U.uIsoLo.value = (TH.isoLo + 20) / 120; U.uIsoHi.value = (TH.isoHi + 20) / 120;
       renderer.setViewport(x, y, w, h); renderer.render(thScene, thCam);
       if (!x && !y && w === renderer.domElement.width / renderer.getPixelRatio() && typeof glareThermal === 'function' && state.view === 'gimbal') try { glareThermal(cam); } catch (e) { if (!GLR.err) { GLR.err = 1; console.warn('glare ir', e); } }
       renderer.shadowMap.autoUpdate = au; droneGroup.visible = dv;
@@ -4173,7 +4179,8 @@
           if (xi.dataset.pal !== TH.pal) { xi.dataset.pal = TH.pal; try { const c = document.getElementById('exir-c'), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 120, 0), stops = PALETTES[TH.pal][1];
             stops.forEach((q, i) => Array.isArray(q) ? gr.addColorStop(q[0], q[1]) : gr.addColorStop(i / (stops.length - 1), q)); g.fillStyle = gr; g.fillRect(0, 0, 120, 8); c.title = PALETTES[TH.pal][0]; } catch (e) {} }
           set('exir-lo', tT(TH.lo).toFixed(0)); set('exir-hi', tT(TH.hi).toFixed(0)); set('exir-mode', rg[0] + '~' + rg[1]);
-          if (TH.stats) { set('exir-max', TH.stats.max.toFixed(0)); set('exir-min', TH.stats.min.toFixed(0)); }
+          if (sp.irNoTemp) { set('exir-lo', 'Lo'); set('exir-hi', 'Hi'); set('exir-mode', TH.gain === 'high' ? 'Normal' : 'Hot'); set('exir-max', '--'); set('exir-min', '--'); }
+          else if (TH.stats) { set('exir-max', TH.stats.max.toFixed(0)); set('exir-min', TH.stats.min.toFixed(0)); }
           const fe = document.getElementById('exir-ffc'); fe.style.color = TH.freeze > 0 ? '#ffd43b' : '#fff';
           const st = document.getElementById('ex-st'); if (st) set('exir-st', st.textContent);
         }
@@ -4182,9 +4189,10 @@
       if (TH._bar !== TH.pal) drawThBar();
       const toT = v => v * 120 - 20;
       if (!palKeys().includes(TH.pal)) TH.pal = palKeys()[0];
-      set('th-pal', PALETTES[TH.pal][0] + (TH.iso ? ` · Isotherm ${TH.isoLo}~⁦${TH.isoHi}°C⁩` : '') + ' · ' + (TH.gain === 'high' ? 'High Gain' : 'Low Gain'));
-      set('th-hi', '⁦' + toT(TH.hi).toFixed(1) + '°C⁩'); set('th-lo', '⁦' + toT(TH.lo).toFixed(1) + '°C⁩');
-      const st = TH.stats, meas = TH.measure && st && !(MX4.uhr && DRONE_SPECS[state.droneId].uhr), W = window.innerWidth, H = window.innerHeight;
+      const nT = DRONE_SPECS[state.droneId].irNoTemp;
+      set('th-pal', nT ? PALETTES[TH.pal][0] + ' · ' + (TH.gain === 'high' ? 'Normal' : 'Hot') + (TH.agcLock ? ' · AGC Lock' : '') : PALETTES[TH.pal][0] + (TH.iso ? ` · Isotherm ${TH.isoLo}~⁦${TH.isoHi}°C⁩` : '') + ' · ' + (TH.gain === 'high' ? 'High Gain' : 'Low Gain'));
+      set('th-hi', nT ? 'Hi' : '⁦' + toT(TH.hi).toFixed(1) + '°C⁩'); set('th-lo', nT ? 'Lo' : '⁦' + toT(TH.lo).toFixed(1) + '°C⁩');
+      const st = TH.stats, meas = TH.measure && st && !DRONE_SPECS[state.droneId].irNoTemp && !(MX4.uhr && DRONE_SPECS[state.droneId].uhr), W = window.innerWidth, H = window.innerHeight;
       mx4TempAlarm(st);
       ['th-spot', 'th-max', 'th-min'].forEach(id => document.getElementById(id).classList.toggle('hidden', !meas));
       if (meas) {
@@ -6159,7 +6167,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'inf', l: 'טווח גימבל', v: () => `הטיה ⁦${spec.gimbalRange[0]}°⁩~+⁦${spec.gimbalRange[1]}°⁩${spec.gimbalYawRange ? ` · פנייה ±⁦${spec.gimbalYawRange}°⁩` : ''}` }
         ]],
         ['ir', DJIC.ir, 'תרמי', spec.hasThermal ? [
+          ...(tzOn() ? [{ t: 'sel', l: 'מצלמה תרמית', o: [['h20t', 'Zenmuse H20T'], ['tz20', 'FLIR Vue TZ20']], g: () => tzUse() ? 'tz20' : 'h20t', s: v => { setLens(v === 'tz20' ? 'tz20' : 'thermal'); } }] : []),
           { t: 'pal', l: 'פלטת צבעים' },
+          ...(spec.irNoTemp ? [
+            { t: 'sel', l: 'טווח סצנה', o: [['high', 'Normal (−25~⁦135°C⁩)'], ['low', 'Hot (−40~⁦550°C⁩)']], g: () => TH.gain, s: v => { TH.gain = v; } },
+            { t: 'tog', l: 'נעילת AGC (AGC Lock)', g: () => !!TH.agcLock, s: v => { TH.agcLock = v; } },
+            { t: 'sel', l: 'אזור AGC', o: [['1', 'כל התמונה'], ['0.67', '67% תחתונים'], ['0.5', '50% תחתונים']], g: () => String(TH.roi || 1), s: v => { TH.roi = +v; TH.readT = 0; } },
+            { t: 'tog', l: 'FFC אוטומטי', g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } },
+            { t: 'btn', l: 'בצע FFC עכשיו', a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } },
+            { t: 'inf', l: 'חיישן', v: () => 'שתי מצלמות Boson ‏640×512 · רחבה ⁦95°⁩ · צרה ⁦18°⁩ · זום ×20 · ללא מדידת טמפרטורה' }
+          ] : [
           ...(spec.uhr ? [{ t: 'tog', l: 'UHR — רזולוציה תרמית גבוהה ⁦' + (spec.id === 'm5t' ? '2560×2048' : '1280×1024') + '⁩ (ללא מדידת טמפרטורה)', g: () => MX4.uhr, s: v => { MX4.uhr = v; } }] : []),
           ...(spec.m4x ? [{ t: 'tog', l: 'התראת טמפרטורה (Temp Alarm)', g: () => MX4.alarm, s: v => { MX4.alarm = v; } },
             { t: 'rng', l: 'סף התראת טמפרטורה', min: 30, max: 300, step: 5, u: '°C', g: () => MX4.thr, s: v => { MX4.thr = v; } }] : []),
@@ -6171,6 +6188,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'tog', l: 'FFC אוטומטי', g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } },
           { t: 'btn', l: 'בצע FFC עכשיו', a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } },
           { t: 'inf', l: 'חיישן', v: () => `VOx ${(spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · DFOV ⁦${spec.irDfov}°⁩ · זום דיגיטלי ×${spec.irZoom[spec.irZoom.length - 1]}` }
+          ])
         ] : [{ t: 'inf', l: 'מצלמה תרמית', v: () => 'לא קיימת ברחפן זה' }]],
         ['gen', DJIC.gen, 'כללי', [
           { t: 'sel', l: 'יחידות מהירות', o: [['kmh', 'קמ״ש (km/h)'], ['ms', 'מ׳/ש (m/s)'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } },
@@ -6460,6 +6478,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const SPOTS = {
       s1: { n: 'DJI Zenmuse S1', kg: 0.76, W: { m300: 68, m400: 120 }, info: '15° / 4° · עד 500 מ׳ · IP54', drones: ['m300', 'm400'], beams: { low: 15, high: 4, both: 15 }, inten: 7, dist: 190, T: 16, belly: true },
       gl60p: { n: 'CZI GL60 Plus', kg: 0.75, W: { m300: 120 }, info: '13,400 לומן · 15°', drones: ['m300'], beams: { both: 15 }, inten: 8, dist: 170, T: 16, belly: true },
+      tz20: { n: 'FLIR Vue TZ20', kg: 0.64, W: { m300: 8 }, info: 'מצלמה תרמית כפולה 640×512 · 95° / 18° · זום ×20 · ללא מדידת טמפרטורה', drones: ['m300'], beams: { both: 15 }, inten: 0, dist: 1, T: 16, belly: true, cam: true },   // TZ20A: two FLIR Boson cores, not radiometric (Teledyne FLIR datasheet)
       gl60m: { n: 'CZI GL60 Mini', kg: 0.24, W: { m30: 65 }, info: '7,000 לומן · עד 150 מ׳', drones: ['m30'], beams: { both: 20 }, inten: 5.5, dist: 150, T: 12 },
       lp12: { n: 'CZI LP12 (זרקור + רמקול)', kg: 0.27, W: { m30: 40 }, info: '2,000 לומן · 13° · רמקול 15 וואט', spk: { n: 'LP12', r: 110 }, drones: ['m30'], beams: { both: 13 }, inten: 3.6, dist: 100, T: 12 },
       gl10: { n: 'CZI GL10', kg: 0.13, W: { mavic3t: 28 }, info: '1,800 לומן · 12.5° · עד 150 מ׳', drones: ['mavic3t'], beams: { both: 12.5 }, inten: 3.2, dist: 150, T: 10 },
@@ -6495,7 +6514,21 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function spotLoad() { if (!state.spotM) { try { state.spotM = JSON.parse(localStorage.getItem('dji_spotmount')) || {}; } catch (e) { state.spotM = {}; } } return state.spotM; }
     function spotKey(id) { id = id || state.droneId; const k = spotLoad()[id]; return k && SPOTS[k] && SPOTS[k].drones.includes(id) ? k : null; }
     function spotDef(id) { const k = spotKey(id); return k ? SPOTS[k] : null; }
-    function spotReady() { return !!spotKey() && !state.spotJob; }   // fully mounted
+    function spotReady() { const d = spotDef(); return !!d && !d.cam && !state.spotJob; }   // a lamp is fully mounted (the TZ20 camera is not a lamp)
+    // ---- TZ20A: FLIR Vue TZ20 on the right port of the M300 dual connector. Pilot picks the thermal source: H20T or TZ20 ----
+    // zoom steps of the FLIR app: 1x / 2x on the 95° camera, 5x / 10x / 20x on the 18° camera; f = tan ratio to the 95° view, dig = digital part (sensor crop)
+    const TZ20 = { irDfov: 108.8, irZoom: [1, 2, 6.89, 13.78, 27.56], irLbl: [1, 2, 5, 10, 20], irDig: [1, 2, 1, 2, 4], irNoTemp: true, irPalettes: ['whitehot', 'blackhot', 'f_iron', 'f_rain', 'f_lava', 'f_arctic', 'f_cold', 'f_hot', 'f_drain', 'f_wheel'], irBase: null };
+    function tzOn() { return state.droneId === 'm300' && spotKey() === 'tz20' && !state.spotJob; }
+    function tzUse() { return tzOn() && state.irCam === 'tz20'; }
+    function tzSync() {   // the thermal fields of the M300 spec follow the chosen camera
+      const s = DRONE_SPECS.m300, on = tzUse(); if (!!s.irNoTemp === on) return;
+      if (!TZ20.irBase) TZ20.irBase = { irDfov: s.irDfov, irZoom: s.irZoom, irPalettes: s.irPalettes };
+      if (on) Object.assign(s, { irDfov: TZ20.irDfov, irZoom: TZ20.irZoom, irLbl: TZ20.irLbl, irDig: TZ20.irDig, irNoTemp: true, irPalettes: TZ20.irPalettes });
+      else { Object.assign(s, TZ20.irBase); delete s.irLbl; delete s.irDig; delete s.irNoTemp; }
+      if (!s.irPalettes.includes(TH.pal)) TH.pal = 'whitehot';
+      state.irZoomIdx = 0; TH.readT = 0; TH.tLo = null;
+    }
+    function zoomLbl() { const s = DRONE_SPECS[state.droneId], z = curZoom(); return state.lens === 'thermal' && s.irLbl ? s.irLbl[Math.min(state.irZoomIdx, s.irLbl.length - 1)] : z; }
     function spotKg(id) { const d = spotDef(id || state.droneId); return d && !(state.spotJob && (id || state.droneId) === state.droneId) ? d.kg : 0; }
     function spotSpk(id) { const d = spotDef(id); return d && d.spk || null; }   // DU4SPK1: the mounted light has a loudspeaker (LP12, DU4)
     function spotWatts(id) { const d = spotDef(id || state.droneId); return d ? (d.W[id || state.droneId] || 0) : 0; }
@@ -6525,10 +6558,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (n === 'led') { led = led || o.material.clone(); led.emissive = new THREE.Color(0xfff4d0); led.emissiveIntensity = 0; o.material = led; } });
       root.userData.glow = [glass || { emissiveIntensity: 0 }, ring || { emissiveIntensity: 0 }, led || { emissiveIntensity: 0 }];
       if (key === 'al2') m5pLamp(root);
+      if (key === 'tz20') { root.traverse(o => { if (o.isMesh && /^t_ge_/.test(o.material.name)) o.visible = false; }); putLens(head, 'tz20n', LENSD.tz20n, [-0.0277, 0, -0.0299], [0, 0, -1], [0, 1, 0], 0.001); putLens(head, 'tz20w', LENSD.tz20w, [0.0041, 0, -0.03135], [0, 0, -1], [0, 1, 0], 0.001); }
       root.userData.axis = [head.position.x, head.position.y, head.position.z]; return root;
     }
     function spotBuild(key) {
       if (typeof CADM !== 'undefined' && CADM['sp_' + key]) return spotBuildGlb(key, CADM['sp_' + key]);
+      if (SPOTS[key].cam) { const e = new THREE.Group(), h = new THREE.Group(); e.add(h); e.userData.head = h; e.userData.glow = [{}, {}, {}]; return e; }   // no stand-in shape while the model is loading
       const def = SPOTS[key], M = spotMats(key), root = new THREE.Group(), head = new THREE.Group(); root.add(head); root.userData.head = head;
       const bx = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || root).add(o); return o; };
       // soft-edged box: rounded rectangle section (radius r) extruded with a bevel, so no hard "cube" edges
@@ -6666,9 +6701,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!opts.length) { showToast('לרחפן ' + nm + ' אין זרקור ייעודי להרכבה (הוא מצויד בנורות ניווט / עזר בלבד)'); return; }
       if (th4On()) { showToast('השקע השני של ה-Matrice 400 תפוס על ידי CZI TH4. החלף מתקן הטלה כדי להרכיב זרקור'); return; }
       if (!spotPadOk()) { showToast('הרכבת זרקור: נחת על המנחת וכבה מנועים'); return; }
-      P.innerHTML = `<div style="font-weight:800;font-size:15px;margin-bottom:8px">${id === 'm4t' ? '🧰 זרקור ורמקול' : '🔦 זרקור'} ל־${nm}</div>` + opts.map(k => { const d = SPOTS[k]; return `<button data-sp="${k}" ${cur === k ? 'disabled' : ''}><b>${d.n}</b>${cur === k ? ' ✓ מורכב' : ''}<br><small>${Math.round(d.kg * 1000)} ג׳ · ${d.W[id]} וואט · ${d.info}</small></button>`; }).join('') +
+      P.innerHTML = `<div style="font-weight:800;font-size:15px;margin-bottom:8px">${id === 'm4t' ? '🧰 זרקור ורמקול' : id === 'm300' ? '🔦 זרקור או מצלמה תרמית' : '🔦 זרקור'} ל־${nm}</div>` + opts.map(k => { const d = SPOTS[k]; return `<button data-sp="${k}" ${cur === k ? 'disabled' : ''}><b>${d.n}</b>${cur === k ? ' ✓ מורכב' : ''}<br><small>${Math.round(d.kg * 1000)} ג׳ · ${d.W[id]} וואט · ${d.info}</small></button>`; }).join('') +
         (id === 'm4t' ? `<button data-sp="as1"><b>רמקול DJI AS1</b>${as1On() ? ' ✓ מורכב' : ''}<br><small>${cur ? 90 : 92.5} ג׳ · 114dB · עד 300 מ׳${cur ? ' · מורכב על הזרקור' : ''}<br>${as1On() ? 'לחץ להסרה' : 'לחץ להרכבה'}</small></button>` : '') +
-        (cur ? `<button data-sp="none"><b>הסרת הזרקור</b><br><small>חוזר למשקל ולזמן הטיסה ללא זרקור</small></button>` : '') + `<button data-sp="x" style="background:#1e293b"><b>סגור</b></button>`;
+        (cur ? `<button data-sp="none"><b>${SPOTS[cur].cam ? 'הסרת המצלמה' : 'הסרת הזרקור'}</b><br><small>חוזר למשקל ולזמן הטיסה ללא ${SPOTS[cur].cam ? 'המצלמה' : 'זרקור'}</small></button>` : '') + `<button data-sp="x" style="background:#1e293b"><b>סגור</b></button>`;
       P.classList.remove('hidden');
     }
     function spotJobStart(to) {
@@ -6678,12 +6713,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.spotJob = { id, from, to, t: 0, rem, ins, phase: from ? 'out' : 'in' }; state.spotlight = false;
       document.getElementById('spot-prog').classList.remove('hidden'); spotPlace(); playTone(420, 0.08);
       const nm = to ? SPOTS[to].n : SPOTS[from].n;
-      document.querySelector('#spot-prog div').textContent = from && !to ? `מסיר את ${nm} ...` : from ? `מחליף זרקור: ${SPOTS[from].n} ← ${nm} ...` : `מרכיב ${nm} ...`;
+      document.querySelector('#spot-prog div').textContent = from && !to ? `מסיר את ${nm} ...` : from ? `מחליף: ${SPOTS[from].n} ← ${nm} ...` : `מרכיב ${nm} ...`;
     }
     function spotStep(dt) {
-      const btn = document.getElementById('btn-spotmount'), spotBtn = document.getElementById('btn-spot');
+      const btn = document.getElementById('btn-spotmount'), spotBtn = document.getElementById('btn-spot'); tzSync();
       const hasOpts = spotOptions().length > 0 && !th4On(), ok = hasOpts && spotPadOk();
-      if (btn) { btn.classList.toggle('hidden', !ok); if (ok) btn.textContent = spotKey() ? `🔦 זרקור: ${SPOTS[spotKey()].n} · החלפה / הסרה [9]` : '🔦 הרכבת זרקור [9]'; if (ok && state.droneId === 'm5t') btn.textContent = m5pLabel(); if (ok && state.droneId === 'm4t') btn.textContent = spotKey() || as1On() ? `🧰 מורכב: ${[spotKey() && 'AL1', as1On() && 'AS1'].filter(Boolean).join(' + ')} · שינוי [9]` : '🧰 הרכבת זרקור / רמקול [9]'; }
+      if (btn) { btn.classList.toggle('hidden', !ok); if (ok) btn.textContent = spotKey() ? `${spotDef().cam ? '🌡️ מצלמה' : '🔦 זרקור'}: ${SPOTS[spotKey()].n} · החלפה / הסרה [9]` : state.droneId === 'm300' ? '🔦 הרכבת זרקור / מצלמה תרמית [9]' : '🔦 הרכבת זרקור [9]'; if (ok && state.droneId === 'm5t') btn.textContent = m5pLabel(); if (ok && state.droneId === 'm4t') btn.textContent = spotKey() || as1On() ? `🧰 מורכב: ${[spotKey() && 'AL1', as1On() && 'AS1'].filter(Boolean).join(' + ')} · שינוי [9]` : '🧰 הרכבת זרקור / רמקול [9]'; }
       if (!ok) spotPick(false);
       if (spotBtn) { spotBtn.classList.toggle('hidden', !spotReady()); const d = spotDef(); spotBtn.title = d ? `זרקור ${d.n} [L]` : 'זרקור [L]'; }
       if (state.spotlight && !spotReady()) { state.spotlight = false; spotBeam(); }
@@ -6700,7 +6735,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           state.spotJob = null; document.getElementById('spot-prog').classList.add('hidden');
           if (J.to) spotSave(J.id, J.to); else spotSave(J.id, null);
           spotCamShift(!!J.to); spotPlace(); djiBeep([[988, 0.07, 0], [1319, 0.1, 110]]);
-          showToast(J.to ? `זרקור ${SPOTS[J.to].n} הורכב · ${Math.round(SPOTS[J.to].kg * 1000)} ג׳ · לחץ L להדלקה` : 'הזרקור הוסר'); logEvent(J.to ? `הרכבת זרקור ${SPOTS[J.to].n}` : 'הסרת זרקור', 'ok');
+          if (J.to && SPOTS[J.to].cam) { state.irCam = 'tz20'; tzSync(); buildLensTabs(); showToast(`מצלמה תרמית ${SPOTS[J.to].n} הורכבה · ${Math.round(SPOTS[J.to].kg * 1000)} ג׳ · לחצן TZ20 בסרגל העדשות`); logEvent(`הרכבת מצלמה תרמית ${SPOTS[J.to].n}`, 'ok'); }
+          else if (!J.to && J.from && SPOTS[J.from].cam) { showToast('המצלמה התרמית הוסרה'); logEvent('הסרת מצלמה תרמית ' + SPOTS[J.from].n, 'ok'); }
+          else showToast(J.to ? `זרקור ${SPOTS[J.to].n} הורכב · ${Math.round(SPOTS[J.to].kg * 1000)} ג׳ · לחץ L להדלקה` : 'הזרקור הוסר'), logEvent(J.to ? `הרכבת זרקור ${SPOTS[J.to].n}` : 'הסרת זרקור', 'ok');
+          tzSync(); buildLensTabs();
         }
       }
       if (spotHead) { const pt = THREE.MathUtils.degToRad(state.spotSync === false ? (state.spotPitch || 0) : (state.gimbalPitch || 0)); spotHead.rotation.x = pt; if (state.spotStrobe && state.spotlight) spotBeam(); }
@@ -7465,7 +7503,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'sp_du4', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
+      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'sp_du4', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_tz20', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
@@ -7688,6 +7726,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // FlyCart 100: small wide-angle camera under the nose, looking 45 degrees down
       fccam: { r: 6.3, p: [[6.3, 0], [6.0, 0.5], [5.4, 0.6, 1], [5.2, 1.3], [4.2, 1.6, 1], [4.0, 2.6], [2.7, 2.8, 3], [2.5, 3.4], [1.9, 3.5, 1], [1.7, 6], [0, 6]], e: [[0.2, 15, 5.9, 0.045, [0.62, 0.88, 1.0], 0.95], [1.8, 5.5, 4.0, 0.07, [0.5, 1.0, 0.8], 0.9], [3.6, -4, 2.4, 0.09, [0.85, 0.8, 1.0], 0.85]] },
       // Mavic 3T (sizes from the straight-on flight photo, 0.059 mm / px)
+      // FLIR Vue TZ20 (TZ20A): 18° lens with a large pink-coated front element, 95° lens with a small green-coated one
+      tz20n: { r: 11.5, p: [[11.5, 0, 0], [10.6, 2.4, 0], [10.25, 2.45, 3], [10.2, 3.2, 0], [10.2, 8, 0], [0, 8, 0]], e: [[1.3, 21.7, 10.25, 0.36, [1.0, 0.74, 0.84], 0.05]] },
+      tz20w: { r: 3.3, p: [[3.3, 0, 1], [3.0, 0.35, 1], [3.0, 0.85, 0], [2.97, 3, 0], [0, 3, 0]], e: [[-0.35, 5.35, 2.97, 0.36, [0.82, 1.0, 0.88], 0.05]] },
       m3ir: { r: 3.42, p: [[3.42, 0], [3.35, 0.5], [0, 0.5]], e: [[0.12, 11, 3.35, 0.46, [0.90, 0.93, 1.0], 0.05]] },
       m3wide: { r: 2.36, p: [[2.36, 0], [2.2, 0.5], [1.65, 0.6, 1], [1.6, 0.9], [1.2, 1.0, 3], [1.05, 1.5], [0.8, 1.6, 1], [0.7, 3], [0, 3]], e: [[0.08, 11, 2.3, 0.045, [0.70, 0.86, 1.0], 0.95], [0.9, 2.4, 1.6, 0.08, [0.45, 1.0, 0.78], 0.9], [1.7, -2.4, 1.0, 0.09, [0.9, 0.7, 1.0], 0.85]] },
       m3zoom: { poly: [[-4.75, 2.92], [4.75, 2.92], [4.75, -2.92], [-4.75, -2.92]], cr: 0.6, off: [0.15, -0.15], p: [[60, 0.9], [2.75, 0.9, 1], [2.7, 0.5, 1], [2.45, 0.55, 3], [2.35, 1.4, 1], [1.8, 1.6, 3], [1.7, 3], [1.2, 3.1, 1], [1.1, 5], [0, 5]], e: [[0.02, 0, 60, 0.04, [0.88, 0.94, 1.0], 0.97], [0.8, 8, 2.4, 0.07, [0.55, 0.78, 1.0], 0.92], [2.0, -6, 1.8, 0.07, [0.9, 0.6, 1.0], 0.9], [3.3, 4, 1.2, 0.07, [0.5, 1.0, 0.8], 0.88]] }
@@ -11488,7 +11529,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // a lit lamp draws its real power on top of the hover power (battery Wh / rated hover time)
     function spotDrain(spec) {
-      const W = (state.spotlight && spotReady() ? spotWatts() * (state.spotBri == null ? 100 : state.spotBri) / 100 : 0) + m5pWatts(); if (!W) return 1;
+      const W = (state.spotlight && spotReady() ? spotWatts() * (state.spotBri == null ? 100 : state.spotBri) / 100 : 0) + (tzOn() ? 8 : 0) + m5pWatts(); if (!W) return 1;
       const t0 = spec._ft0 || spec.flightMin, hoverW = spec.volt * spec.mah * spec.batteries / 1000 / (t0 / 60); return 1 + W / Math.max(60, hoverW);
     }
     function stepBattery(dt) {
@@ -11635,8 +11676,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('p2-camui').classList.toggle('hidden', v !== 'gimbal');
       document.getElementById('pip-lbl').textContent = v === 'gimbal' ? 'FPV' : lensName();
     }
-    function lensName() { return state.lens === 'thermal' ? 'IR' : state.lens === 'zoom' ? (DRONE_SPECS[state.droneId].autel ? 'NV' : 'ZOOM') : 'WIDE'; }
+    function lensName() { return state.lens === 'thermal' ? (tzUse() ? 'TZ20' : 'IR') : state.lens === 'zoom' ? (DRONE_SPECS[state.droneId].autel ? 'NV' : 'ZOOM') : 'WIDE'; }
     function setLens(l) {
+      if (l === 'tz20' || l === 'thermal') { state.irCam = l === 'tz20' && tzOn() ? 'tz20' : 'h20t'; if (l === 'tz20') l = 'thermal'; tzSync(); }
       const spec = DRONE_SPECS[state.droneId];
       if (l === 'thermal' && !spec.hasThermal) return; if (l === 'zoom' && !spec.hasZoom) return;
       if (M5F.link && m5On() && l !== state.lens && l !== 'wide' && state.lens !== 'wide') m5Match(l, lensFov());   // Link Zoom
@@ -11645,7 +11687,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       buildLensTabs(); setView(state.view);
       playTone(880, 0.04);
     }
-    function cycleLens() { const s = DRONE_SPECS[state.droneId], L = ['wide'].concat(s.hasZoom ? ['zoom'] : [], s.hasThermal ? ['thermal'] : []); setLens(L[(L.indexOf(state.lens) + 1) % L.length]); }
+    function cycleLens() { const s = DRONE_SPECS[state.droneId], L = ['wide'].concat(s.hasZoom ? ['zoom'] : [], s.hasThermal ? ['thermal'] : [], tzOn() ? ['tz20'] : []); setLens(L[(L.indexOf(state.lens === 'thermal' && tzUse() ? 'tz20' : state.lens) + 1) % L.length]); }
     function zoomStep(dir) {
       const s = DRONE_SPECS[state.droneId];
       if (state.lens === 'thermal') { state.irZoomIdx = THREE.MathUtils.clamp(state.irZoomIdx + dir, 0, s.irZoom.length - 1); return; }
@@ -11656,8 +11698,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function buildLensTabs() {
       const s = DRONE_SPECS[state.droneId], el = document.getElementById('p2-lenstabs');
-      const L = [['wide', 'WIDE']].concat(s.hasZoom ? [['zoom', 'ZOOM']] : [], s.hasThermal ? [['thermal', 'IR']] : []);
-      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${state.lens === k ? 'on' : ''}">‹ ${n}</button>`).join('') + (sbsOk(s) && !s.m4x ? `<button data-sbs="1" class="${MX4.sbs ? 'on' : ''}" title="SBS: תרמי משמאל וזום מימין (Pilot 2)">◧ SBS</button>` : '') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
+      const L = [['wide', 'WIDE']].concat(s.hasZoom ? [['zoom', 'ZOOM']] : [], s.hasThermal ? [['thermal', 'IR']] : [], tzOn() ? [['tz20', 'TZ20']] : []), LK = state.lens === 'thermal' && tzUse() ? 'tz20' : state.lens;
+      el.innerHTML = L.map(([k, n]) => `<button data-lens="${k}" class="${LK === k ? 'on' : ''}">‹ ${n}</button>`).join('') + (sbsOk(s) && !s.m4x ? `<button data-sbs="1" class="${MX4.sbs ? 'on' : ''}" title="SBS: תרמי משמאל וזום מימין (Pilot 2)">◧ SBS</button>` : '') + (s.nightScene && !s.autel && s.hasZoom ? `<button data-ns="1" title="Night Scene (מצלמת זום, בתאורה חלשה)">🌙 NIGHT</button>` : '');
       el.querySelectorAll('button[data-lens]').forEach(b => b.onclick = () => setLens(b.dataset.lens)); el.querySelectorAll('button[data-ns]').forEach(b => b.onclick = e => { e.stopPropagation(); nsToggle(); }); el.querySelectorAll('button[data-sbs]').forEach(b => b.onclick = e => { e.stopPropagation(); mx4Act('sbs'); buildLensTabs(); }); try { nsUi(); } catch (e) {}
     }
     // Avata 2: ONE mechanical axis (tilt, relative to the body, controllable range -85..+80). Yaw and roll are body-fixed;
@@ -15910,9 +15952,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if ($('p2-batt').innerHTML !== bh) $('p2-batt').innerHTML = bh;
         $('p2-fill').style.width = state.battery + '%'; $('p2-fill').style.background = state.battery <= state.limits.rthB ? '#e5484d' : state.battery <= state.limits.lowB ? '#f39222' : '#2fd27a';
         $('p2-rthmk').style.left = rthPct + '%'; set('p2-time', mmss(remain));
-        const z = curZoom(); set('p2-lens', `${lensName()} ${z.toFixed(1)}X`); set('p2-ztxt', `${z.toFixed(1)}X`);
+        const z = curZoom(), zt = zoomLbl(); set('p2-lens', `${lensName()} ${zt.toFixed(1)}X`); set('p2-ztxt', `${zt.toFixed(1)}X`);
         { const sb = sbsOn(); document.body.classList.toggle('sbs-on', sb); const l2 = document.getElementById('p2-lens2'); if (l2) { l2.classList.toggle('hidden', !sb); if (sb) { const sp2 = DRONE_SPECS[state.droneId], D2R = Math.PI / 180; l2.textContent = `ZOOM ${Math.max(1, Math.tan((sp2.wideDfov || 82) * D2R / 2) / Math.tan((sp2.irDfov || 45) * D2R / 2 / z)).toFixed(1)}X`; } } }
-        const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; { const oz = spec.optZoom || 0, hyb = state.lens === 'thermal' ? z > 1.001 : state.lens === 'zoom' && z > oz + 0.01 && oz > 0; $('zoom-pill').innerHTML = `Zoom<br>${z.toFixed(1)}X` + (hyb ? `<br><span style="font-size:9px;color:#b45309">${state.lens === 'thermal' || spec.autel ? 'DIGITAL' : 'HYBRID'}</span>` : ''); }
+        const zl = state.lens === 'thermal' ? spec.irZoom : spec.zoomLevels; $('zoom-pill').style.top = (100 - Math.log(z) / Math.log(Math.max(2, zl[zl.length - 1])) * 100) + '%'; { const oz = spec.optZoom || 0, hyb = state.lens === 'thermal' ? (spec.irDig ? spec.irDig[state.irZoomIdx] > 1 : z > 1.001) : state.lens === 'zoom' && z > oz + 0.01 && oz > 0; $('zoom-pill').innerHTML = `Zoom<br>${zt.toFixed(1)}X` + (hyb ? `<br><span style="font-size:9px;color:#b45309">${state.lens === 'thermal' || spec.autel ? 'DIGITAL' : 'HYBRID'}</span>` : ''); }
         const dark = sunElev < 0.1; set('ex-iso', dark ? 3200 : state.weather === 'overcast' || state.weather === 'rain' ? 400 : 100); set('ex-sh', dark ? '1/60' : '1/1000'); set('ex-st', 2944 - (state.shots || []).length);
         $('btn-shutter').className = 'p2-shutter' + (state.videoMode ? ' video' : '') + (state.recActive ? ' rec' : '');
         $('btn-rng').classList.toggle('on', state.lrfOn); $('btn-rng').classList.toggle('hidden', !spec.hasLRF);
@@ -16115,7 +16157,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (dr) pay += box('text-violet-300', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה (או <b>P</b> כשמצלמת ההטלה פתוחה)') + L('8', 'טעינת קפסולות (על המנחת, מנועים כבויים)'));
       if (fc) pay += box('text-violet-300', 'מטען FlyCart', L('] / [', 'כננת: הורדה / הרמה של הכבל') + L('F', 'שחרור הוו') + L('Numpad 2 / 8 / 5', 'מפעיל מטען (מצב שני מפעילים): כבל למטה / למעלה / וו') +
         L('Numpad *', 'גודל מצלמת הבטן') + L('Numpad + / −', 'זום במצלמת הבטן') + L('Numpad 0', 'כיוון מצלמת הבטן (מטה / קדימה)') + '<span class="text-slate-400">מערכת ההרמה (כבל קבוע) וצוות — בתפריט •••.</span>');
-      let tools = (spotKey() ? L('L', 'זרקור ' + spotDef().n + ' (Shift+L: ' + (spotDef().strobe ? 'סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'מצב קרן' : 'קרן אחת') + ')') : '') + (spotOptions(id).length ? L('9', 'הרכבה / החלפה / הסרת זרקור (על המנחת, מנועים כבויים)') : '') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
+      let tools = (spotKey() && !spotDef().cam ? L('L', 'זרקור ' + spotDef().n + ' (Shift+L: ' + (spotDef().strobe ? 'סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'מצב קרן' : 'קרן אחת') + ')') : '') + (spotOptions(id).length ? L('9', id === 'm300' ? 'הרכבה / החלפה / הסרה: זרקור או מצלמה תרמית FLIR TZ20 (על המנחת, מנועים כבויים)' : 'הרכבה / החלפה / הסרת זרקור (על המנחת, מנועים כבויים)') : '') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
       if (s.hasOA !== false) tools += L('O', 'חיישני מניעת התנגשות On/Off' + (s.sensing === 'down' ? ' (חיישנים תחתונים בלבד)' : ''));
       tools += L('` / 🚨', 'מצבי חירום') + L('Shift + `', 'ממשק מינימלי') + L('•••', 'הגדרות הרחפן · <b>☰</b> תפריט הסימולטור') + L('Home', 'מקרא זה · <b>Esc</b> סגירת חלונות / חזרה לתפריט') +
         '<br><span class="text-slate-400">הגבלות ובקרה — באזור המנהל. מבחן מיון — דורש סיסמת מנהל.</span>';
@@ -16157,7 +16199,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function cycleFlightMode() { const md = DRONE_SPECS[state.droneId].modes; setFlightMode(md[(md.indexOf(state.flightMode) + 1) % md.length]); }
     function toggleSpotlight() {
-      if (!spotReady()) { if (state.spotJob) showToast('הזרקור עדיין בהרכבה'); else if (!spotOptions().length) showToast('לרחפן ' + DRONE_SPECS[state.droneId].name + ' אין זרקור (נורות ניווט ועזר בלבד)'); else showToast('אין זרקור מורכב — על המנחת, מנועים כבויים, לחץ [9] להרכבת זרקור'); return; }
+      if (!spotReady()) { if (state.spotJob) showToast('ההרכבה עדיין לא הסתיימה'); else if (spotDef() && spotDef().cam) showToast('בשקע השני מורכבת מצלמה תרמית ולא זרקור'); else if (!spotOptions().length) showToast('לרחפן ' + DRONE_SPECS[state.droneId].name + ' אין זרקור (נורות ניווט ועזר בלבד)'); else showToast('אין זרקור מורכב — על המנחת, מנועים כבויים, לחץ [9] להרכבת זרקור'); return; }
       state.spotlight = !state.spotlight; spotBeam(); playTone(state.spotlight ? 900 : 600, 0.04, 'square', 0.03);
     }
     function cycleAux() { const m = ['auto', 'on', 'off']; state.auxMode = m[(m.indexOf(state.auxMode) + 1) % 3]; showToast('אורות עזר תחתונים: ' + { auto: 'אוטומטי (באור חלש בהמראה/נחיתה)', on: 'דולקים', off: 'כבויים' }[state.auxMode]); }
@@ -21120,7 +21162,7 @@ var qrcode = function() {
         const sp = spec(), fcOn = state.droneId === 'fc100' && document.body.classList.contains('fcx') && !state.inHub, o = {
           v: 1, inHub: !!state.inHub, id: state.droneId, name: sp.name || '', armed: !!state.armed, phase: state.phase, agl: +state.agl || 0, spd: craft.vel ? Math.hypot(craft.vel.x, craft.vel.z) : 0,
           batt: +state.battery || 0, mode: (sp.modeLbl && sp.modeLbl[state.flightMode]) || state.flightMode, view: state.view, lens: state.lens, hasZoom: !!sp.hasZoom, hasThermal: !!sp.hasThermal, hasLRF: !!sp.hasLRF, hasBeacon: !!sp.hasBeacon,
-          zoomTxt: (() => { try { const z = curZoom(); return (z >= 10 ? z.toFixed(0) : z.toFixed(1)) + 'x'; } catch (e) { return '1x'; } })(), lrf: !!state.lrfOn, track: !!state.track,
+          zoomTxt: (() => { try { const z = zoomLbl(); return (z >= 10 ? z.toFixed(0) : z.toFixed(1)) + 'x'; } catch (e) { return '1x'; } })(), lrf: !!state.lrfOn, track: !!state.track,
           spot: !!state.spotlight, aux: state.auxMode, beacon: !!state.beacon, stealth: !!state.stealth, oa: !!state.oaOn, rec: !!state.recActive, video: !!state.videoMode, pal: (() => { try { return PALETTES[TH.pal][0]; } catch (e) { return ''; } })(), g3: state.droneId === 'g3', feedFps: P.fps | 0, simFps: Math.round(typeof lastFps === 'number' ? lastFps : 0) };
         if (!state.inHub && hasDropper()) o.drop = { has: true, left: state.dropLeft | 0, n: DROP_N, cam: !!state.dropCam };
         if (sp.m4x && typeof MX4 !== 'undefined') { o.m4x = { ai: !!MX4.ai, night: MX4.night | 0, bw: !!MX4.bw }; if (!sp.spkNeed) o.spk = { on: !!MX4.spk.on, siren: !!MX4.spk.siren }; }
