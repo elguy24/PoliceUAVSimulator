@@ -1,15 +1,15 @@
 {
- "version": "1.9.302",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.302.html",
- "sha256": "1c12871ea3d050dbbb469387ba691b594eef49a6bb9c5a204ed911785d4c508e",
- "size": 117261735,
- "notes": "דיה (Dragonfish Pro): בהבהוב אורות הניווט כל נורה בצבע שלה בלבד: שמאל אדום, ימין ירוק, זנב לבן",
+ "version": "1.9.303",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.303.html",
+ "sha256": "9c08a1ed4fe4e737be7d6cca4d7af35322f05f13e2033e3f3272a9ed60054488",
+ "size": 117262466,
+ "notes": "משימות מוכנות: בחירת רחפן ומפה אוטומטית, ללא תפריט תרחיש",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c98037d72dfa2a0758b0d44c77185ee7f9817a526725ed91f04daa18253a07be",
+    "sha256": "58c65a07ce940b4a0ed7297c8f00e79dc2037f3b28eeb71fec8a6a801825fb49",
     "size": 266217
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c854011d76.js",
-    "sha256": "c854011d76c5e35af7d44bbd8064fc471bd21a13bed74e40c5da5ad931c3ff77",
-    "size": 3335042
+    "p": "f/app.c2fe5c57be.js",
+    "sha256": "c2fe5c57bef238875c2af504f8ca03602d170ed97674f5989c665e0eabc670f4",
+    "size": 3335773
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
