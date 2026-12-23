@@ -6171,7 +6171,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         // 21 m/s fwd / 19 side / 18 back, ascent 10 / descent 8 m/s, pitch 35°, wind 12 m/s, 6000 m, -10…40 °C, 49 min, 6741 mAh 14.76 V; gimbal tilt controllable -90…+35° (mechanical -140…+113°, tilt speed 120°/s, no pan control);
         // wide 48 MP 24 mm (82°), medium tele 48 MP 70 mm, tele 48 MP 168 mm (16× digital, 112× hybrid), IR 640×512 DFOV 45° (1280×1024 SR) 28× digital, LRF 1–1800 m,
         // NIR light, built-in beacon, omni binocular vision 0.4–22.5 m + 3D infrared below, 10.8" props, O4 Enterprise. Normal-mode speed / yaw rates: not published (estimates).
-        id: 'm4t', name: 'DJI Matrice 4T', short: 'M4T', mass: 1.219, mtow: 1.42, osd: 'p2', modes: ['N', 'S', 'ATTI'],
+        id: 'm4t', name: 'DJI Matrice 4T', short: 'M4T', mass: 1.219, mtow: 1.42, osd: 'p2', modes: ['N', 'S', 'ATTI'], get spkNeed() { return !as1On(); },
         maxSpeed: { N: 15, S: 21, ATTI: 21 }, ascent: { N: 6, S: 10, ATTI: 6 }, descent: { N: 6, S: 8, ATTI: 6 },
         tilt: { N: 30, S: 35, ATTI: 35 }, yawRate: { N: 90, S: 200, ATTI: 90 }, pitchRate: 200,
         windRes: 12, windTO: 12, ceiling: 6000, temp: [-10, 40], ip: null, flightMin: 49, volt: 14.76, mah: 6741, batteries: 1, batName: 'Matrice 4', hotSwap: false,
@@ -12278,6 +12278,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         ['gen', DJIC.gen, 'כללי', [
           { t: 'sel', l: 'יחידות מהירות', o: [['kmh', 'קמ״ש (km/h)'], ['ms', 'מ׳/ש (m/s)'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } },
           { t: 'sel', l: 'יחידות רוח', o: [['kn', 'קשר (kn)'], ['ms', 'מ׳/ש (m/s)'], ['kmh', 'קמ״ש (km/h)']], g: () => state.units.wind, s: v => { state.units.wind = v; } },
+          ...(spec.dropper && kitOn(state.droneId) && (KIT_TYPES[state.droneId] || []).length > 1 ? [{ t: 'sel', l: 'מתקן הטלה', o: KIT_TYPES[state.droneId].map(k => [k, KIT_NAME[k]]), g: () => kitType(state.droneId), s: v => kitSwap(v) }] : []),
           ...(spec.dropper ? [{ t: 'sel', l: 'מטען מתקן ההטלה', o: [['rescue', 'קפסולות חילוץ (כתום)'], ['smoke', 'רימוני עשן אדום לסימון']], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : []),
         ]]
       ];
@@ -12569,10 +12570,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     };
     // mount geometry per aircraft, metres in the seated airframe frame. mavic3t / m4t: the origin is the midpoint of the two threaded points on the rear top shell (x +-0.030 m, measured from top-view renders of the CAD)
     const SPOT_MNT = {
-      m300: { kind: 'belly', dx: 0.105, drop: 0.008, dgc: 'dgc300', pb: 0.0102 }, m400: { kind: 'belly', dx: 0.108, drop: 0.02, dgc: 'dgc400', pb: 0.0079 },   // DJI Dual Gimbal Connector: ports +-dx, payloads hang drop lower (store-photo estimates)
+      // DGC2: DJI Dual Gimbal Connectors rebuilt from DJI photos (drones/payloads/dgc300, dgc400), in the airframe GLB's own frame (metres, y up): port = top of the payload's SkyPort metal at the right port, cam = camera shift from the single port to the left one
+      m300: { kind: 'belly', dx: 0.0833, drop: 0.0006, dgc: 'dgc300', port: [0.0833, 0.2254, -0.1169], cam: [-0.0833, -0.0006, 0.0091], off: [0, 0.2504, -0.1022] },
+      m400: { kind: 'belly', dx: 0.0899, drop: 0.0202, dgc: 'dgc400', port: [0.0899, 0.2548, -0.1659], cam: [-0.0899, -0.0202, 0.0098], off: [0, 0, 0] },
       m30: { kind: 'top', p: [0, 0.082, -0.035], gl60m: { p: [0, 0.08036, -0.05345], rx: -0.02915 }, lp12: { p: [0, 0.08036, -0.05345], rx: -0.02915 } }, mavic3t: { kind: 'top', p: [0, 0.03, -0.0545] }, m4t: { kind: 'top', p: [0, 0.05, -0.0514] }, m5t: { kind: 'cad', p: [0, 0, 0] },   /* cad: the GLB is already in the airframe's own frame */   // PAYLOADS2: thread points measured on the CAD shells; GL60 Mini has its own seat (4 feet on the M30 top deck, which slopes 1.67° nose-down)
     };
+    const _dgV = new THREE.Vector3();
     const SPOT_MASS = { m30: 3.77, mavic3t: 0.92, m4t: 1.219 };   // kg, take-off weight with batteries (DJI specs)
+    const TH4_Y = 0;   // top of the SkyPort metal above the spotlight anchor (same port, same metal part as the S1)
     let spotRoot = null, spotHead = null, spotGlass = null, spotAnc = null, spotDgc = null, spotCone = null;
     // SPOTCONE1 (Guy, Dec 21): visible light shaft, ONE additive unlit cone (1 draw call, no extra lights/shadows), only while the lamp is on; stronger at night
     const SPOTCONE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false,
@@ -12723,40 +12728,50 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       spotCone = new THREE.Mesh(SPOTCONE_GEO, SPOTCONE_MAT); spotCone.frustumCulled = false; spotCone.renderOrder = 5; spotCone.visible = false; spotCone.userData.noMerge = true; spotHead.add(spotCone);
       spotlight.target = spotTarget; spotBeam();
     }
+    // DJI's single gimbal connector is part of the airframe CAD: its triangles (runs of [skip, take] per mesh) become separate 'gcon' meshes, hidden while the dual connector hangs on the same bolts
+    const GCON = {"m300":[["shell",134383,[66201,1730,256,1025,61240,165,4,103]],["trim",43331,[37277,1620,4207,61]],["metal",6347,[2629,159,2259,6]],["carbon",91217,[62575,11142,16717,423]],["rubber",1328,[0,1328]],["cavity",89833,[84168,202]]],"m400":[["shell",365923,[329208,13601,2,1069,2,16,2,1081,1,1,1,2,2,1423,2,2075,1,207,2,60,1,1765,2,326,1,6,1,52,1,1348,2,2643,1,187,2,10,1,2723,1,198,1,40,1,38,1,23,1,67,2,45,1,22,1,3628,2,431,256,1964,256,427,1,686]],["trim",191139,[189813,428]]]};
+    function gconSplit(root, f) {
+      (GCON[f] || []).forEach(([mat, n, R]) => { let o = null; root.traverse(m => { if (m.isMesh && m.material.name === mat && m.geometry.index && m.geometry.index.count === n * 3) o = m; }); if (!o) { console.warn('gcon', f, mat); return; }
+        const G0 = o.geometry, A = G0.index.array, take = new Uint8Array(n), K = [], C = []; let p = 0; for (let i = 0; i < R.length; i += 2) { p += R[i]; take.fill(1, p, p + R[i + 1]); p += R[i + 1]; }
+        for (let t = 0; t < n; t++) (take[t] ? C : K).push(A[t * 3], A[t * 3 + 1], A[t * 3 + 2]);
+        const part = I => { const g = new THREE.BufferGeometry(); for (const a in G0.attributes) g.setAttribute(a, G0.attributes[a]); g.setIndex(new THREE.BufferAttribute(new A.constructor(I), 1)); g.boundingBox = G0.boundingBox; g.boundingSphere = G0.boundingSphere; return g; };
+        const c = new THREE.Mesh(part(C), o.material); c.name = 'gcon'; c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; Object.assign(c.userData, o.userData, { gcon: true, noMerge: true }); o.geometry = part(K); o.parent.add(c); });
+    }
     function spotCamShift(on) {   // dual-port airframes: the camera slides to the left port while a spotlight hangs on the right one
       const m = SPOT_MNT[state.droneId]; if (!m || m.kind !== 'belly' || !gimbalPivot) return; const rk = DRONE_SPECS[state.droneId].realK || 1;
-      const p0 = gimbalPivot.userData.p0x != null ? gimbalPivot.userData.p0x : (gimbalPivot.userData.p0x = gimbalPivot.position.x);
-      const p0y = gimbalPivot.userData.p0y != null ? gimbalPivot.userData.p0y : (gimbalPivot.userData.p0y = gimbalPivot.position.y);
-      gimbalPivot.position.x = p0 + (on ? -m.dx / rk : 0); gimbalPivot.position.y = p0y - (on ? (m.drop || 0) / rk : 0); gimbalPivot.userData.p0 = gimbalPivot.position.clone();
-      // the Dual Gimbal Connector frame itself: bolted under the nose in place of the single port, shown only while two payloads hang
-      const G = m.dgc && typeof CADM !== 'undefined' && CADM['sp_' + m.dgc];
-      if (on && G && !spotDgc) { spotDgc = G.clone(true); spotDgc.scale.setScalar(1 / rk); spotDgc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noMerge = true; } });
-        spotDgc.position.set(p0, gimbalPivot.position.y + (m.pb || 0) / rk, gimbalPivot.position.z); /* port faces sit on the payload connectors */ (gimbalPivot.parent || droneGroup).add(spotDgc); }
+      const b0 = gimbalPivot.userData.b0 || (gimbalPivot.userData.b0 = gimbalPivot.position.clone()), body = droneGroup.children.find(c => c.userData.cad);
+      gimbalPivot.position.copy(b0); if (on) gimbalPivot.position.addScaledVector(_dgV.fromArray(m.cam), 1 / rk); gimbalPivot.userData.p0 = gimbalPivot.position.clone();
+      const G = typeof CADM !== 'undefined' && CADM['sp_' + m.dgc];
+      if (on && G && body && !spotDgc) { spotDgc = G.clone(true); spotDgc.scale.copy(body.scale); spotDgc.position.fromArray(m.off).multiplyScalar(body.scale.x).add(body.position); spotDgc.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.noMerge = true; } }); droneGroup.add(spotDgc); }
       else if (!on && spotDgc) { spotDgc.parent && spotDgc.parent.remove(spotDgc); spotDgc = null; }
+      if (body) body.traverse(o => { if (o.userData.gcon) o.visible = !spotDgc; });
     }
     function spotRebuild(spec) {   // called from buildDroneMesh right after the airframe is seated (group at the origin, scale realK)
       spotRoot = spotHead = spotGlass = null; spotAnc = null; if (spotDgc) { spotDgc.parent && spotDgc.parent.remove(spotDgc); spotDgc = null; } const m = SPOT_MNT[state.droneId]; if (!m) return;
-      const rk = spec.realK || 1; if (gimbalPivot) { delete gimbalPivot.userData.p0x; delete gimbalPivot.userData.p0y; }
-      if (m.kind === 'belly') { const g = gimbalPivot.position; spotAnc = { pos: new THREE.Vector3(m.dx / rk, g.y - (m.drop || 0) / rk, g.z) }; }
+      const rk = spec.realK || 1; if (gimbalPivot) delete gimbalPivot.userData.b0;
+      if (m.kind === 'belly') { const g = gimbalPivot.position, b = droneGroup.children.find(c => c.userData.cad); if (b) spotAnc = { pos: new THREE.Vector3().fromArray(m.port).multiplyScalar(b.scale.x).add(b.position) }; else spotAnc = { pos: new THREE.Vector3(m.dx / rk, g.y - (m.drop || 0) / rk, g.z) }; }
       else spotAnc = { pos: new THREE.Vector3(m.p[0] / rk, m.p[1] / rk + (spec.groundClearance ? 0 : 0), m.p[2] / rk) };
       if (m.kind === 'cad') { const b = droneGroup.children.find(c => c.userData.cad); if (b) spotAnc.pos.copy(b.position); }
       if (m.kind === 'top') { /* top points are given in the seated frame already (ground at -groundClearance) */ }
-      spotCamShift(!!spotKey() && !state.spotJob || !!state.spotJob); spotPlace(); m5pPlace(true);
+      spotCamShift(!!spotKey() && !state.spotJob || !!state.spotJob || th4On() && !!CADM.sp_th4); spotPlace(); th4Place(); m5pPlace(true); as1G = null; as1Place();
     }
     // ---- ground job: mount / remove, takes time like a battery swap ----
-    function spotPadOk() { if (state.m5pJob) return false; const onPad = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 5.2 && state.agl < 0.3; return onPad && !state.armed && !state.crashed && !state.swapT && state.loadT == null && !state.spotJob && !state.inHub; }
+    function spotPadOk() { if (state.m5pJob || state.as1Job) return false; const onPad = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 5.2 && state.agl < 0.3; return onPad && !state.armed && !state.crashed && !state.swapT && state.loadT == null && !state.spotJob && !state.inHub; }
     function spotPick(open) {
       const P = document.getElementById('spot-pick'); if (!P) return;
       if (open === false || (open === undefined && !P.classList.contains('hidden'))) { P.classList.add('hidden'); return; }
       const id = state.droneId, opts = spotOptions(id), cur = spotKey(), nm = DRONE_SPECS[id].name;
       if (id === 'm5t') { m5pPick(); return; }
       if (!opts.length) { showToast('לרחפן ' + nm + ' אין זרקור ייעודי להרכבה (הוא מצויד בנורות ניווט / עזר בלבד)'); return; }
+      if (th4On()) { showToast('השקע השני של ה-Matrice 400 תפוס על ידי CZI TH4. החלף מתקן הטלה כדי להרכיב זרקור'); return; }
       if (!spotPadOk()) { showToast('הרכבת זרקור: נחת על המנחת וכבה מנועים'); return; }
-      P.innerHTML = `<div style="font-weight:800;font-size:15px;margin-bottom:8px">🔦 זרקור ל־${nm}</div>` + opts.map(k => { const d = SPOTS[k]; return `<button data-sp="${k}" ${cur === k ? 'disabled' : ''}><b>${d.n}</b>${cur === k ? ' ✓ מורכב' : ''}<br><small>${Math.round(d.kg * 1000)} ג׳ · ${d.W[id]} וואט · ${d.info}</small></button>`; }).join('') +
+      P.innerHTML = `<div style="font-weight:800;font-size:15px;margin-bottom:8px">${id === 'm4t' ? '🧰 זרקור ורמקול' : '🔦 זרקור'} ל־${nm}</div>` + opts.map(k => { const d = SPOTS[k]; return `<button data-sp="${k}" ${cur === k ? 'disabled' : ''}><b>${d.n}</b>${cur === k ? ' ✓ מורכב' : ''}<br><small>${Math.round(d.kg * 1000)} ג׳ · ${d.W[id]} וואט · ${d.info}</small></button>`; }).join('') +
+        (id === 'm4t' ? `<button data-sp="as1"><b>רמקול DJI AS1</b>${as1On() ? ' ✓ מורכב' : ''}<br><small>${cur ? 90 : 92.5} ג׳ · 114dB · עד 300 מ׳${cur ? ' · מורכב על הזרקור' : ''}<br>${as1On() ? 'לחץ להסרה' : 'לחץ להרכבה'}</small></button>` : '') +
         (cur ? `<button data-sp="none"><b>הסרת הזרקור</b><br><small>חוזר למשקל ולזמן הטיסה ללא זרקור</small></button>` : '') + `<button data-sp="x" style="background:#1e293b"><b>סגור</b></button>`;
       P.classList.remove('hidden');
     }
     function spotJobStart(to) {
+      if (th4On()) { showToast('השקע השני של ה-Matrice 400 תפוס על ידי CZI TH4. החלף מתקן הטלה כדי להרכיב זרקור'); return; }
       const id = state.droneId, from = spotKey(); if (to === from) return; if (id === 'm5t' && to && !m5pFits(to)) return;
       const def = to ? SPOTS[to] : null, rem = from ? 6 : 0, ins = def ? def.T : 0;
       state.spotJob = { id, from, to, t: 0, rem, ins, phase: from ? 'out' : 'in' }; state.spotlight = false;
@@ -12766,8 +12781,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function spotStep(dt) {
       const btn = document.getElementById('btn-spotmount'), spotBtn = document.getElementById('btn-spot');
-      const hasOpts = spotOptions().length > 0, ok = hasOpts && spotPadOk();
-      if (btn) { btn.classList.toggle('hidden', !ok); if (ok) btn.textContent = spotKey() ? `🔦 זרקור: ${SPOTS[spotKey()].n} · החלפה / הסרה [9]` : '🔦 הרכבת זרקור [9]'; if (ok && state.droneId === 'm5t') btn.textContent = m5pLabel(); }
+      const hasOpts = spotOptions().length > 0 && !th4On(), ok = hasOpts && spotPadOk();
+      if (btn) { btn.classList.toggle('hidden', !ok); if (ok) btn.textContent = spotKey() ? `🔦 זרקור: ${SPOTS[spotKey()].n} · החלפה / הסרה [9]` : '🔦 הרכבת זרקור [9]'; if (ok && state.droneId === 'm5t') btn.textContent = m5pLabel(); if (ok && state.droneId === 'm4t') btn.textContent = spotKey() || as1On() ? `🧰 מורכב: ${[spotKey() && 'AL1', as1On() && 'AS1'].filter(Boolean).join(' + ')} · שינוי [9]` : '🧰 הרכבת זרקור / רמקול [9]'; }
       if (!ok) spotPick(false);
       if (spotBtn) { spotBtn.classList.toggle('hidden', !spotReady()); const d = spotDef(); spotBtn.title = d ? `זרקור ${d.n} [L]` : 'זרקור [L]'; }
       if (state.spotlight && !spotReady()) { state.spotlight = false; spotBeam(); }
@@ -12858,7 +12873,31 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (d.bn) { showToast(d.n.replace('DJI ', '') + ': ' + { low: 'הצפה', high: 'ממוקד', both: 'שני הפנסים' }[state.spotMode] + ' (' + d.beams[state.spotMode] + '°)'); spotBeam(); spotPanelSync(); return; }
       showToast({ low: 'S1: קרן נמוכה (15°)', high: 'S1: קרן גבוהה (4° ממוקדת)', both: 'S1: שתי הקרניים (15° + 4°)' }[state.spotMode]); spotBeam();
     }
-    (function () { const P = document.getElementById('spot-pick'); if (P) P.addEventListener('click', e => { const b = e.target.closest('button[data-sp]'); if (!b || b.disabled) return; e.stopPropagation(); const k = b.dataset.sp; spotPick(false); if (k === 'x') return; if (b.dataset.m5p) { m5pToggle(b.dataset.m5p); return; } if (spotPadOk()) spotJobStart(k === 'none' ? null : k); }); const B = document.getElementById('btn-spotmount'); if (B) B.addEventListener('click', e => { e.stopPropagation(); spotPick(); }); })();
+    (function () { const P = document.getElementById('spot-pick'); if (P) P.addEventListener('click', e => { const b = e.target.closest('button[data-sp]'); if (!b || b.disabled) return; e.stopPropagation(); const k = b.dataset.sp; spotPick(false); if (k === 'x') return; if (k === 'as1') { as1Toggle(); return; } if (b.dataset.m5p) { m5pToggle(b.dataset.m5p); return; } if (spotPadOk()) spotJobStart(k === 'none' ? null : k); }); const B = document.getElementById('btn-spotmount'); if (B) B.addEventListener('click', e => { e.stopPropagation(); spotPick(); }); })();
+    // ---------- AS1MNT1: DJI AS1 speaker on the Matrice 4T (drones/payloads/as1). Alone it sits on its adapter bracket; together with the AL1 the bracket comes off and it is screwed onto the spotlight (DJI M4 FAQ) ----------
+    const AS1 = { kg: 0.0925, kgTop: 0.090, T: 8, solo: [0, 0.0050, -0.0171], top: [0, 0.01965, -0.03623] }; let as1G = null;
+    function as1On() { return !!state.as1 && !state.as1Job; }
+    function as1Kg(id) { return id === 'm4t' && as1On() ? (spotKey('m4t') ? AS1.kgTop : AS1.kg) : 0; }
+    function as1Place() {   // follows the AL1 when one is mounted
+      const want = state.droneId === 'm4t' && !state.inHub && !!state.as1 && CADM.sp_as1 && spotAnc;
+      if (!want) { if (as1G && as1G.parent) as1G.parent.remove(as1G); as1G = null; return; }
+      const rk = DRONE_SPECS.m4t.realK || 1;
+      if (!as1G || as1G.parent !== droneGroup) { as1G = CADM.sp_as1.clone(true); as1G.scale.setScalar(1 / rk); as1G.traverse(o => { if (!o.isMesh) return; o.userData.noMerge = true; o.castShadow = !o.material.transparent; if (o.material.transparent) o.material.depthWrite = false; }); as1G.userData.br = as1G.getObjectByName('bracket_mat'); droneGroup.add(as1G); dsDirty = true; }
+      const top = !!spotRoot, J = state.as1Job, u = J ? Math.min(1, J.t / J.T) : 1; as1G.position.copy(top ? spotRoot.position : spotAnc.pos).addScaledVector(_dgV.fromArray(top ? AS1.top : AS1.solo), 1 / rk);
+      if (J) as1G.position.y += 0.1 * (J.out ? u : 1 - Math.pow(u, 0.7)) / rk; if (as1G.userData.br) as1G.userData.br.visible = !top;
+    }
+    function as1Toggle() {
+      if (!spotPadOk()) { showToast('הרכבת רמקול: נחת על המנחת וכבה מנועים'); return; }
+      const out = as1On(); state.as1Job = { out, t: 0, T: out ? 5 : AS1.T }; state.as1 = true; if (out) m5pMute(); spotPick(false);
+      document.querySelector('#spot-prog div').textContent = `${out ? 'מסיר' : 'מרכיב'} רמקול DJI AS1 ...`; document.getElementById('spot-prog').classList.remove('hidden'); playTone(420, 0.08); as1Place();
+    }
+    function as1Step(dt) {
+      const J = state.as1Job;
+      if (J) { J.t += dt; document.getElementById('spot-bar').style.width = Math.min(1, J.t / J.T) * 100 + '%'; const stop = state.droneId !== 'm4t' || state.armed || state.crashed || state.inHub;
+        if (stop || J.t >= J.T) { state.as1Job = null; state.as1 = stop ? J.out : !J.out; document.getElementById('spot-prog').classList.add('hidden');
+          if (stop) showToast('ההרכבה הופסקה'); else { djiBeep([[988, 0.07, 0], [1319, 0.1, 110]]); showToast(J.out ? 'הרמקול הוסר' : `רמקול DJI AS1 הורכב · ${spotKey() ? '90 ג׳, על זרקור AL1' : '92.5 ג׳'} · כפתור הרמקול בסרגל המצלמה`); logEvent(J.out ? 'הסרת רמקול DJI AS1' : 'הרכבת רמקול DJI AS1', 'ok'); } mx4Ui(); } }
+      if (state.as1 || as1G) as1Place();
+    }
     // ---------- M5TPAY1: Matrice 5T accessories: AL2 spotlight (E-Port 3, runs through the spotlight code above), AS2 speaker (E-Port 2), AP1 parachute (USB-C assistant port) ----------
     // DJI user manual v1.0 + specs: AL2 175 g, AS2 194 g, AP1 with bracket and cable 127.5 g; payload limit 400 g (MTOW 2639 g), so any two fit and all three never do. Ceiling 4500 m with AL2 / AS2.
     const M5P = {
@@ -12973,9 +13012,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return st === 'fire' || st === 'open' ? fcxChutePhys(dt, spec, gy) : false;
     }
     function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] === true; }   /* NOPAYLOAD1: the drop kit is off until the pilot installs it */
+    // KITSEL1 (Guy, Dec 23): which release system hangs on the aircraft: 'six' = the six-tube unit, 'th4' = CZI TH4 V2 with four hooks (DJI gimbal port, so Matrice 400 only; the G3 has no such port)
+    const KIT_N = { six: 6, th4: 4 }, KIT_NAME = { six: 'מתקן 6 קנים', th4: '4 ווים · CZI TH4 V2' }, KIT_TYPES = { m400: ['six', 'th4'], g3: ['six'] };
+    function kitType(id) { if (!state.kitT) { try { state.kitT = JSON.parse(localStorage.getItem('dji_dropkit_type')) || {}; } catch (e) { state.kitT = {}; } } const t = state.kitT[id]; return (KIT_TYPES[id] || []).includes(t) ? t : 'six'; }
+    const th4On = (id) => { id = id || state.droneId; return !!(DRONE_SPECS[id] || {}).dropper && kitOn(id) && kitType(id) === 'th4'; };
+    function setKitType(id, t) { kitType(id); if (!(KIT_TYPES[id] || []).includes(t)) return; state.kitT[id] = t; try { localStorage.setItem('dji_dropkit_type', JSON.stringify(state.kitT)); } catch (e) {} dropSync(); }
+    function dropSync() { DROP_N = KIT_N[kitType(state.droneId)]; }
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
-      dsDirty = true;
+      dsDirty = true; dropSync(); th4G = null; kit6 = null;
       droneGroup.children.forEach(c => freeObj(c, false, true));
       clearGrp(droneGroup);
       droneGroup.add(spotlight, spotTarget, auxLight, auxTarget);
@@ -13123,7 +13168,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             dp(B(0.047, 0.042, 0.065, 0.012), M.carbon, sx * 0.26, -0.4, 0);
             dp(B(0.012, 0.09, 0.012, 0.004), M.label, sx * 0.21, -0.3, 0.0, 0, 0, sx * 0.63);
           }); }
-        if (kitOn('m400')) {
+        if (kitOn('m400') && kitType('m400') === 'six') {
         // 6-tube rescue-capsule release unit under the rear belly
         dp(B(0.2, 0.04, 0.17, 0.014), M.black, 0, -0.12, 0.11);
         for (let k = 0; k < 6; k++) { const cx = (k % 3 - 1) * 0.06, cz = 0.075 + Math.floor(k / 3) * 0.07; dp(Cy(0.027, 0.027, 0.02, 16), M.darkMetal, cx, -0.145, cz); const c = dp(Cy(0.022, 0.022, 0.08, 16), (state.slots && state.slots[k]) === 'smoke' ? capRed : capMat, cx, -0.19, cz); c.visible = !state.slots || k >= DROP_N - state.dropLeft; dropperParts.push(c); }
@@ -13486,11 +13531,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // coordinates below are the CAD frame in metres (x right, y forward, z up, ground at z = 0); three.js = (x, z, -y)
     const CAD = {
       m300: { bea: [0, -0.0251, 0.423], aux: [-0.0888, 0.2545, 0.025], auxMe: 0.3, beaMe: 0.2, leds: { f: [0.393, 0.3, 0.279], r: [0.344, -0.323, 0.277] }, f: 'm300', prop: 'm300', R: 0.2644, motors: [[-0.363, 0.285, 0.212], [0.363, 0.285, 0.212], [-0.316, -0.307, 0.212], [0.316, -0.307, 0.212]], h20t: [0, 0.126, 0.223] },
-      m400: { bea: [0, -0.0316, 0.4568], aux: null /* M400LAMP1 */, leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1707, 0.2786] },
+      m400: { bea: [0, -0.0316, 0.4568], aux: null /* M400LAMP1 */, leds: { f: [0.4955, 0.3232, 0.2992], r: [0.4105, -0.4068, 0.3128] }, f: 'm400', prop: 'm400', R: 0.3178, kit: [0, -0.1176, 0.2015], kit6: [0, -0.128, 0.2155], motors: [[-0.459, 0.3002, 0.248], [0.459, 0.3002, 0.248], [-0.374, -0.3828, 0.2618], [0.374, -0.3828, 0.2618]], h30t: [0, 0.1707, 0.2786] },
       m30: { bea: [0, -0.018, 0.2035], aux: [-0.041, 0.0395, 0.0265], auxMe: 0.35, beaMe: 0.25, /* M30LAMP1 */ leds: { f: [0.267, 0.171, 0.0865], r: [0.242, -0.287, 0.1305] }, f: 'm30t', prop: 'm30t', R: 0.2, motors: [[-0.267, 0.1495, 0.131], [0.267, 0.1495, 0.131], [-0.242, -0.2655, 0.117], [0.242, -0.2655, 0.117]], gim: [0, 0.2, 0.06] },
       avata2: { f: 'avata', prop: 'avata', R: 0.034, motors: [[-0.0572, 0.045, 0.029], [0.0603, 0.045, 0.029], [-0.0572, -0.045, 0.029], [0.0603, -0.045, 0.029]], gim: [0, 0.076, 0.043] },
       fc100: { bea: [0, 0.205, 0.275], aux: [0.28, 0.09, 0.1], leds: { f: [0.90, 0.80, -0.10], r: [0.894, -0.982, -0.10] }, f: 'fc100', prop: 'fc100', R: 0.8, coax: true, motors: [[0.834, -0.915, -0.133], [0.824, -0.903, 0.129], [0.834, 0.737, -0.135], [0.823, 0.727, 0.13], [-0.834, -0.915, -0.135], [-0.824, -0.903, 0.13], [-0.835, 0.738, -0.134], [-0.823, 0.727, 0.13]], gim: [0, 0.3, 0] },
-      g3: { aux: [0.085, 0.2200, 0.04], leds: { f: [0.419, 0.419, 0.318], r: [0.419, -0.419, 0.318] }, f: 'g3', prop: 'g3', R: 0.368, skin: true, motors: [[-0.4, 0.4, 0.37], [0.4, 0.4, 0.37], [-0.4, -0.4, 0.37], [0.4, -0.4, 0.37]], gim: [0, 0.160, 0.216], kit: [0, -0.030, 0.2205] },   // G3 v6 CAD from Guy's photos (drones/g3/cad_v6): motors on the measured 0.8 m square, NextVision Raptor under the nose
+      g3: { aux: [0.085, 0.2200, 0.04], leds: { f: [0.419, 0.419, 0.318], r: [0.419, -0.419, 0.318] }, f: 'g3', prop: 'g3', R: 0.368, skin: true, motors: [[-0.4, 0.4, 0.37], [0.4, 0.4, 0.37], [-0.4, -0.4, 0.37], [0.4, -0.4, 0.37]], gim: [0, 0.160, 0.216], kit: [0, -0.030, 0.2205], kit6: [0, -0.0163, 0.2085, 1] },   // G3 v6 CAD from Guy's photos (drones/g3/cad_v6): motors on the measured 0.8 m square, NextVision Raptor under the nose
       mavic3t: { bea: [0, -0.0575, 0.1035], aux: [0.045, 0.0295, 0], leds: { f: [0.1605, 0.1095, 0.0325], r: [0.1275, -0.1555, 0.0265] }, f: 'm3e', prop: 'm3e', R: 0.12, motors: [[-0.1605, 0.098, 0.0635], [0.1605, 0.098, 0.0635], [-0.1275, -0.144, 0.0585], [0.1275, -0.144, 0.0585]], gim: [0, 0.12, 0.056] },
       evo4n: { bea: [0, 0.047, 0.1250], beaMe: 0.12, aux: [-0.0535, 0.0247, 0.0062], auxMe: 0.2, leds: { f: [0.2040, 0.1056, 0.0684], r: [0.1980, -0.1934, 0.0229] }, f: 'evo4n', prop: 'evo4n', R: 0.1392, motors: [[-0.18823, 0.10273, 0.10096], [0.18823, 0.10273, 0.10096], [-0.18224, -0.18822, 0.05096], [0.18224, -0.18822, 0.05096]], cant: [[-0.0554, 0.0212], [0.0554, 0.0212], [-0.0510, -0.0302], [0.0510, -0.0302]], gim: [0, 0.092, 0.0435], evg: [0, 0.092, 0.0435] },   // EVO5: Autel EVO Max 4N v5, rebuilt from Autel photos (drones/evomax4n/v5); top deck = Thingiverse thing:7360352 by Dima-Lozbin (CC-BY-SA 4.0); cant = motor-axis lean (right, forward)
       m4t: { aux: [-0.0346, 0.0335, 0], auxMe: 0.3, leds: { f: [0.1886, 0.1238, 0.048], r: [0.1666, -0.1737, 0.046] }, f: 'm4t', prop: 'm4t', R: 0.137, motors: [[-0.1797, 0.115, 0.077], [0.1797, 0.115, 0.077], [-0.1572, -0.1643, 0.0684], [0.1572, -0.1643, 0.0684]], gim: [0, 0.12, 0.053] },   // DJI M4T STEP (M4T_v2.stp) via cad/m4t; points measured in Blender
@@ -13518,15 +13563,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead'];
+      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'sp_al2', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
       .then(() => new Promise((ok, no) => { if (window.CAD_GLB.fc100) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models3.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }))   // models3.js: FC100 transport airframe, cut out of models.js by tools/build_web.py (32 MiB file limit); elsewhere it is already in models.js
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models2.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
-      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|^sp_|m3thead/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
+      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|^sp_|^cg_|m3thead/.test(f) ? ok() : no(new Error('missing ' + f)); L.parse(b64(window.CAD_GLB[f]), '', g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
         if (/^(prop_)?m5t|^sp_al2/.test(f)) m5tFinish(g.scene);
+        try { gconSplit(g.scene, f); } catch (e) { console.warn('gcon ' + f, e); }
         try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
         CADM[f] = g.scene; ok();
       }, no); })))).then(() => { try { let n = 0; for (const k in window.CAD_GLB) n += window.CAD_GLB[k].length; localStorage.setItem('thumb_mlen', String(n)); } catch (e) {} window.CAD_GLB = null;
@@ -13972,11 +14018,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (C.cant) { const c = C.cant[i]; r.rotation.order = 'XZY'; u.tz = -Math.asin(c[0]); u.tx = -Math.asin(c[1] / Math.cos(u.tz)); r.rotation.x = u.tx; r.rotation.z = u.tz; }   // the motor axis leans; the prop spins about it
       });
       if (C.kit && dropperParts.length) {
-        const [bx, by, bz] = C.kit;
-        if (window.CARS_J && window.CARS_J.dropper && CAPJ()) {
+        const kn = CADM.sp_kit6 && C.kit6, [bx, by, bz] = kn ? C.kit6 : C.kit;
+        if (kn || (window.CARS_J && window.CARS_J.dropper && CAPJ())) {
           // the Blender release unit (6 carbon tubes, servo release pins, controller) bolted flat under the belly; its capsules become the drop slots
           dropperParts.forEach(c => { if (c.parent) c.parent.remove(c); });
-          const K = dropKit(); K.g.scale.setScalar(k); K.g.position.copy(P([bx, by, bz])); droneGroup.add(K.g); dropperParts.length = 0; dropperParts.push(...K.caps);
+          const K = kn ? dropKit6(C.f === 'g3' ? 'sp_kit6g' : 'sp_kit6m', !!C.kit6[3]) : dropKit(); K.g.scale.setScalar(k); K.g.position.copy(P([bx, by, bz])); droneGroup.add(K.g); dropperParts.length = 0; dropperParts.push(...K.caps);
         } else {
         // rescue-capsule release unit bolted flat under the rear belly of the real airframe (the capsules keep their drop logic)
         const plate = new THREE.Mesh(new THREE.BoxGeometry(0.17 * k, 0.03 * k, 0.15 * k), DM.black); plate.position.copy(P([bx, by, bz - 0.015])); plate.castShadow = true; droneGroup.add(plate);
@@ -16186,7 +16232,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (FC.pax) { showToast('יש נפגע בסל: הנח את הסל על הקרקע באזור הבטוח והוא ירד בעצמו'); return; }
       if (FC.Lv < 0.3 && state.agl > 1.5) { showToast('אי אפשר לשחרר מטען שצמוד לגוף באוויר — הורד אותו עם הכבל'); return; }
       const w = new THREE.Vector3(); FC.crate.getWorldPosition(w);
-      const m = FC.crate.clone(); m.position.copy(w); m.quaternion.setFromEuler(new THREE.Euler(0, craft.yaw || 0, 0)); m.scale.setScalar(1); m.userData.kg = FC.kg; scene.add(m);
+      const m = FC.crate.clone(); m.position.copy(w); m.quaternion.setFromEuler(new THREE.Euler(0, FC.yw || 0, 0)); m.scale.setScalar(1); m.userData.kg = FC.kg; scene.add(m);
       FC.dropped.push({ mesh: m, vy: 0, kg: FC.kg, type: FC.type, ch: FC.g.ch }); FC.attached = false; FC.crate.visible = false; FC.p.vx = FC.p.vz = 0;
       showToast(`מטען ${FC.kg} ק״ג שוחרר`);
     }
@@ -16258,17 +16304,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     window.addEventListener('keyup', e => { if (e.code === 'BracketRight' || e.code === 'BracketLeft') fcS().hold = 0; });
     // ---------- FlyCart 100: cargo types and person rescue (rescue basket on the winch) ----------
     const FC_TYPES = [
-      { id: 'box', n: 'ארגז מטען', kg: 40, adj: true, ch: 0.30 },
-      { id: 'med', n: 'ערכת רפואה', kg: 15, ch: 0.26 },
-      { id: 'sup', n: 'מים ומזון (משטח)', kg: 60, adj: true, ch: 0.44 },
-      { id: 'bag', n: 'תיק ציוד', kg: 25, ch: 0.32 },
-      { id: 'fire', n: 'ציוד כיבוי', kg: 45, ch: 0.50 },
-      { id: 'resc', n: 'סל חילוץ', kg: 14, ch: 0.42 },
+      { id: 'box', n: 'ארגז מטען', kg: 40, adj: true, ch: 0.362 },
+      { id: 'med', n: 'ערכת רפואה', kg: 15, ch: 0.23 },
+      { id: 'sup', n: 'מים ומזון (משטח)', kg: 60, adj: true, ch: 0.473 },
+      { id: 'bag', n: 'תיק ציוד', kg: 25, ch: 0.336 },
+      { id: 'fire', n: 'ציוד כיבוי', kg: 45, ch: 0.62 },
+      { id: 'resc', n: 'סל חילוץ', kg: 17.7, ch: 0.404 },
     ];
     const fcT = id => FC_TYPES.find(t => t.id === id) || FC_TYPES[0];
     const _fcM = {};
     function fcMat(k, c, r = 0.7, m = 0, o) { if (!_fcM[k]) { _fcM[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o || {})); _fcM[k].color.convertSRGBToLinear(); } return _fcM[k]; }
+    // FCCARGO2: loads rebuilt from real products (drones/payloads/fc100_cargo): Peli 1620 / 1600 cases, EPAL 7 half pallet under a cargo net, duffel bag, extinguisher frame, Lifesaving Systems rescue basket (17.7 kg). Top = height of the sling's master link above the load's centre
+    const FC_TOP = { box: 0.705, med: 0.639, sup: 0.896, bag: 0.661, fire: 0.859, resc: 0.853 };
     function fcCargoMesh(id) {
+      if (CADM['cg_' + id]) {
+        const G = new THREE.Group(), m = CADM['cg_' + id].clone(true); m.traverse(o => { if (!o.isMesh) return; const t = o.material.transparent; o.castShadow = !t; o.receiveShadow = !t; if (t) o.material.depthWrite = false; }); G.add(m);
+        G.userData.slingH = FC_TOP[id] - fcT(id).ch / 2 - 0.03; G.userData.cid = id; return G;   // the link hangs inside the hook, 30 mm above its lowest point
+      }
       const G = new THREE.Group(), T = fcT(id), h = T.ch;
       const box = (w, hh, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
       const cyl = (r, l, mat, x, y, z, rx = 0, rz = 0, n = 14) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, n), mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; G.add(m); return m; };
@@ -16369,7 +16421,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (v.st === 'wait' || v.st === 'go') {   // waves at the aircraft; walks to the basket once it is down near them
           g.getWorldPosition(_rsA); const d = Math.hypot(_rsA.x - cw.x, _rsA.z - cw.z);
           if (FC.type === 'resc' && FC.attached && !FC.pax && onGround && d < 7) {
-            v.st = 'go'; g.userData.actor.pose = ''; if (walkTo(v, cw.x, cw.z + 0.0, 1.3) || d < 0.7) { v.st = 'in'; FC.pax = v; scene.remove(g); FC.crate.add(g); g.position.set(0, -FC.g.ch / 2 + 0.02, 0.1); g.rotation.set(0, 0, 0); g.userData.actor.pose = 'crouch'; FC.kg = fcT('resc').kg + v.kg; showToast('הנפגע עלה לסל. הרם בעדינות וטוס לאזור הבטוח'); }
+            v.st = 'go'; g.userData.actor.pose = ''; if (walkTo(v, cw.x, cw.z + 0.0, 1.3) || d < 0.7) { v.st = 'in'; FC.pax = v; scene.remove(g); FC.crate.add(g); g.position.set(0, -FC.g.ch / 2 + 0.03, 0.02); g.rotation.set(0, 0, 0); g.userData.actor.pose = 'crouch'; FC.kg = fcT('resc').kg + v.kg; showToast('הנפגע עלה לסל. הרם בעדינות וטוס לאזור הבטוח'); }
           } else if (v.st === 'go') { v.st = 'wait'; g.userData.actor.pose = 'shout'; }
           else { const dx = craft.pos.x - _rsA.x, dz = craft.pos.z - _rsA.z; g.rotation.y = Math.atan2(-dx, -dz); }
         } else if (v.st === 'in') {   // aboard: leaves the basket once it is down inside the safe zone
@@ -16394,12 +16446,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let warn = ''; if (FC.pax) { if (Math.hypot(FC.p.x, FC.p.z) > 0.45) warn = ' · ⚠ הסל מתנדנד'; else if (Math.hypot(craft.vel.x, craft.vel.z) > 14) warn = ' · ⚠ מהירות גבוהה עם נפגע'; }
       return `חילוץ ${R.saved}/${R.vic.length} · ${lab} ${arw} ${Math.round(Math.hypot(tx - craft.pos.x, tz - craft.pos.z))} מ׳${warn}`;
     }
-    const _fcCW = new THREE.Vector3();
+    const _fcCW = new THREE.Vector3(), _fcA = new THREE.Vector3(), _fcB = new THREE.Vector3(), _fcUp = new THREE.Vector3(0, 1, 0), _fcE = new THREE.Euler();
     const _fcQ = new THREE.Quaternion(), _fcV = new THREE.Vector3(), _fcD = new THREE.Vector3(), _fcDown = new THREE.Vector3(0, -1, 0);
     function fcStep(dt) {
       const on = state.droneId === 'fc100' && !state.inHub; fcBar(on); fcxUi(on);
       const FC = fcS(); if (!FC.sw) return;
-      if (!on) { FC.cable.visible = false; FC.crate.visible = false; FC.hook.position.set(0, FC.g.drop ? 0 : -0.02, 0); FC.hook.visible = FC.hookAlways; FC.sw.quaternion.identity(); return; }   // hub / menu: payload stowed, nothing through the airframe
+      if (!on) { if (FC.slk) FC.slk.visible = false; FC.cable.visible = false; FC.crate.visible = false; FC.hook.position.set(0, FC.g.drop ? 0 : -0.02, 0); FC.hook.visible = FC.hookAlways; FC.sw.quaternion.identity(); return; }   // hub / menu: payload stowed, nothing through the airframe
       if (FC.crate && FC.crate.userData.cid !== FC.type && !FC.pax) fcSetCargo(FC.type || 'box', FC.kg);
       const spec = DRONE_SPECS.fc100; if (!FC.b) FC.b = { a: spec.accelGain, br: spec.brakeGain, ar: spec.angResp, v: Object.assign({}, spec.maxSpeed) };
       // winch: cable 0–30 m, 1.2 m/s in, 1.5 m/s out
@@ -16419,7 +16471,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else for (let i = 0; i < 2; i++) { const hh = Math.min(dt, 0.05) / 2; p.vx += (-w2 * p.x - ax / Le - c * p.vx) * hh; p.vz += (-w2 * p.z - az / Le - c * p.vz) * hh; p.x += p.vx * hh; p.z += p.vz * hh; p.x = Math.max(-0.8, Math.min(0.8, p.x)); p.z = Math.max(-0.8, Math.min(0.8, p.z)); }
       _fcD.set(p.x, -1, p.z).normalize(); _fcQ.setFromUnitVectors(_fcDown, _fcD); FC.sw.quaternion.copy(droneGroup.quaternion).invert().multiply(_fcQ);
       FC.cable.visible = FC.Lv > 0.03; FC.cable.scale.y = Math.max(FC.Lv, 0.001); FC.cable.position.y = -FC.Lv / 2;
-      FC.crate.position.y = -FC.Lv - g.drop - g.ch / 2 + lift; FC.crate.visible = FC.attached; FC.hook.position.y = -FC.Lv - (g.drop ? 0 : 0.02); FC.hook.visible = FC.hookAlways || FC.Lv > 0.05 || !FC.attached;
+      _fcE.setFromQuaternion(craft.quat, 'YXZ'); { let dy = _fcE.y - (FC.yw || 0); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); FC.yw = (FC.yw || 0) + dy * (lift > 0 ? 1 : Math.min(1, dt * 2)); FC.crate.rotation.y = FC.yw; }   // the load turns with the aircraft, a little behind it
+      { const q = Math.min(1, lift / 0.6), sh = 1.75 * q * q * (3 - 2 * q); FC.crate.position.set(-Math.sin(FC.yw) * sh, -FC.Lv - g.drop - g.ch / 2 + lift, -Math.cos(FC.yw) * sh);   // on the pad the load stands in front of the aircraft (there is no room for it under the winch) and comes under the hook as the aircraft climbs
+        if (!FC.slk) { FC.slk = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 6), fcMat('slk', 0xaa5e4c, 0.7)); FC.slk.userData.noMerge = true; } if (FC.slk.parent !== FC.sw) FC.sw.add(FC.slk);
+        FC.slk.visible = FC.attached && sh > 0.03; if (FC.slk.visible) { _fcA.set(0, -FC.Lv - (g.drop0 || 0) + 0.03, 0); _fcB.copy(FC.crate.position); _fcB.y += g.ch / 2 + g.drop - (g.drop0 || 0); _fcD.subVectors(_fcB, _fcA); const l = _fcD.length(); FC.slk.position.copy(_fcA).addScaledVector(_fcD, 0.5); FC.slk.scale.y = l; FC.slk.quaternion.setFromUnitVectors(_fcUp, _fcD.multiplyScalar(1 / l)); } }
+      FC.crate.visible = FC.attached; FC.hook.position.y = -FC.Lv - (g.drop ? 0 : 0.02); FC.hook.visible = FC.hookAlways || FC.Lv > 0.05 || !FC.attached;
       // released crates fall and stay on the ground
       FC.dropped.forEach(d => { const g = groundY(d.mesh.position.x, d.mesh.position.z) + (d.ch || 0.3) / 2; if (d.mesh.position.y > g + 0.001) { d.vy -= 9.81 * dt; d.mesh.position.y = Math.max(g, d.mesh.position.y + d.vy * dt); } else d.vy = 0; });
       FC.crate.getWorldPosition(_fcCW); const onG = FC.attached && _fcCW.y - FC.g.ch / 2 - groundY(_fcCW.x, _fcCW.z) < 0.3;
@@ -16707,7 +16763,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const F = fcS(); if (FCX.cut || !F.sw) return;
       // the cut piece: hook (+ cargo) falls from where it hangs; the cable follows it down
       const hw = new THREE.Vector3(); F.hook.getWorldPosition(hw);
-      if (F.attached) { const w = new THREE.Vector3(); F.crate.getWorldPosition(w); const m = F.crate.clone(); m.position.copy(w); m.quaternion.setFromEuler(new THREE.Euler(0, craft.yaw || 0, 0)); scene.add(m); F.dropped.push({ mesh: m, vy: craft.vel.y, kg: F.kg, type: F.type, ch: F.g.ch, cut: true }); }
+      if (F.attached) { const w = new THREE.Vector3(); F.crate.getWorldPosition(w); const m = F.crate.clone(); m.position.copy(w); m.quaternion.setFromEuler(new THREE.Euler(0, F.yw || 0, 0)); scene.add(m); F.dropped.push({ mesh: m, vy: craft.vel.y, kg: F.kg, type: F.type, ch: F.g.ch, cut: true }); }
       const hk = F.hook.clone(); hk.position.copy(hw); scene.add(hk); F.dropped.push({ mesh: hk, vy: craft.vel.y, kg: 0, type: 'hook', ch: 0.25, cut: true, hook: true });
       if (F.L > 0.5) { const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), F.cable.material); cb.scale.y = Math.min(F.L, 3); cb.position.copy(hw).y += cb.scale.y / 2; scene.add(cb); F.dropped.push({ mesh: cb, vy: craft.vel.y, kg: 0, type: 'cable', ch: 0.02, cut: true, cable: true }); }
       if (F.pax) { F.pax = null; }
@@ -16739,8 +16795,48 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function chuteCfg(id) { return id === 'm5t' ? { v: 6, m: 2.639, s: 0.2, y: 0.12, z: 0.06, crash: 7.5 } : { v: 7, m: 149.9, s: 1, y: 0.35, z: 0, crash: 8.5 }; }   // M5TPAY1: rated descent, canopy scale (M5T: ~1.4 m across, sized for 6 m/s; DJI publishes no canopy size), riser point
     function fcxChuteClear() { const C = FCX.chute; if (C.mesh && C.mesh.parent) C.mesh.parent.remove(C.mesh); if (C.lines && C.lines.parent) C.lines.parent.remove(C.lines); C.mesh = C.lines = null; }
+    // DJI FlyCart 100 parachute canopy: square nylon canopy, five equal cloth bands (white / orange / white / orange / white),
+    // the outer bands curl down as a rippled skirt. Unit: metres, y up, y = 0 at the skirt corners. Bands run along z.
+    function fcCanopyData() {
+      const NU = 60, NV = 72, C = 7.6, P = [], K = [], I = [], TH = [];   // C: flat cloth width; about 7 m across once inflated
+      const prof = (m, p) => { const x = [0], y = [0], n = 200; for (let i = 1; i <= n; i++) { const a = m * Math.pow((i - 0.5) / n, p), d = C / 2 / n; x.push(x[i - 1] + Math.cos(a) * d); y.push(y[i - 1] - Math.sin(a) * d); }
+        return s => { const q = Math.min(1, Math.abs(s)) * n, i = Math.min(n - 1, Math.floor(q)), f = q - i; return [Math.sign(s) * (x[i] + (x[i + 1] - x[i]) * f), y[i] + (y[i + 1] - y[i]) * f]; }; };
+      const pu = prof(1.5, 2.44), pv = prof(0.95, 1.36), LV = 6, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      const at = (u, v) => {
+        const a = pu(u), b = pv(v), eu = sm(0.5, 1, Math.abs(u)), ev = sm(0.62, 1, Math.abs(v)), tri = q => 1 - Math.pow(Math.abs(Math.cos(Math.PI * q)), 1);
+        const cell = tri((v + 1) / 2 * LV), band = tri((u + 1) / 2 * 5);   // puffed cloth between the load lines (along the skirt) and between the band seams
+        const cr = Math.exp(-Math.pow(v / 0.035, 2)) + 0.6 * Math.exp(-Math.pow((Math.abs(v) - 0.5) / 0.03, 2));   // cross seams
+        let x = a[0], y = a[1] + b[1] * (1 - 0.25 * u * u), z = b[0] * (0.92 - 0.05 * u * u);
+        const pf = 0.05 + 0.13 * eu * eu, sg = Math.sign(u) || 1, th = 1.5 * Math.pow(Math.abs(u), 2.44);
+        const off = pf * cell * (0.1 + 0.9 * eu) + (0.05 + 0.13 * ev) * band - 0.06 * cr * (1 - eu) + 0.03 * Math.sin(7.3 * u + 4.1 * v) * Math.sin(5.1 * v - 3.7 * u);
+        x += sg * Math.sin(th) * off; y += Math.cos(th) * off;
+        y += 0.09 * Math.pow(Math.abs(u), 12) * cell + 0.07 * Math.pow(Math.abs(v), 12) * band;   // the free edge arches up between two lines
+        const c = Math.pow(Math.abs(u * v), 6), e = Math.pow(Math.abs(u), 8) * Math.pow(Math.abs(v), 14); x *= 1 - 0.05 * c; z *= 1 - 0.09 * c - 0.05 * e; return [x, y, z]; };
+      const us = []; for (let b = 0; b < 5; b++) for (let i = 0; i <= NU / 5; i++) us.push([-1 + 2 * (b + i / (NU / 5)) / 5, b]);   // band seams are doubled so the colours stay sharp
+      const W = [0.93, 0.93, 0.91], O = [0.86, 0.13, 0.006];
+      for (const [u, b] of us) for (let j = 0; j <= NV; j++) { const v = -1 + 2 * j / NV; P.push(...at(u, v)); const e = Math.min(1, 0.8 + 0.2 * (1 - Math.pow(Math.abs(Math.cos(Math.PI * (v + 1) / 2 * LV)), 24)) ), c = b % 2 ? O : W; K.push(c[0] * e, c[1] * e, c[2] * e); }
+      const R = NV + 1; for (let i = 0; i < us.length - 1; i++) { if (us[i][1] !== us[i + 1][1]) continue; for (let j = 0; j < NV; j++) { const a = i * R + j; I.push(a, a + 1, a + R, a + 1, a + R + 1, a + R); } }
+      const A = []; for (let k = 0; k <= LV; k++) for (const s of [-1, 1]) A.push(at(s, -1 + 2 * k / LV)); for (let k = 1; k < 5; k++) for (const s of [-1, 1]) A.push(at(-1 + 2 * k / 5, s));
+      let lo = 1e9; for (const p of A) lo = Math.min(lo, p[1]); for (let i = 1; i < P.length; i += 3) P[i] -= lo; for (const p of A) p[1] -= lo;
+      return { P, K, I, A, NV: R, us };
+    }
+    // FCCHUTE2: canopy traced from DJI's FlyCart 100 parachute video; the cloth seen from below is lit by the sun shining through it
+    let FCANOPY = null;
+    function fcxCanopy() {
+      if (FCANOPY) return FCANOPY; const D = fcCanopyData(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(D.K, 3)); g.setIndex(D.I); g.computeVertexNormals();
+      const N = g.attributes.normal; let up = 0, H = 0; for (let i = 0; i < N.count; i++) { up += N.getY(i); H = Math.max(H, D.P[i * 3 + 1]); } if (up < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } g.computeVertexNormals(); }
+      const top = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, color: 0xcccccc }), und = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.BackSide, color: 0x9a9a9a });
+      und.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = -normal;'); };
+      return (FCANOPY = { g, A: D.A, H, top, und });
+    }
     function fcxChuteMesh() {
       const C = FCX.chute; fcxChuteClear();
+      if (state.droneId === 'fc100') {
+        const K = fcxCanopy(), G = new THREE.Group(), a = new THREE.Mesh(K.g, K.top), b = new THREE.Mesh(K.g, K.und); a.castShadow = true; G.add(a, b); scene.add(G); C.A = K.A; C.H = K.H;
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(K.A.length * 6), 3)); const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xd7d7d0 })); ln.frustumCulled = false; scene.add(ln);
+        C.mesh = G; C.lines = ln; G.scale.setScalar(0.05); return;
+      }
+      C.A = null;
       // square nylon canopy (DJI: "square canopy"), ~6.5 m across: sized for 150 kg at <= 7 m/s; alternating gores (colours not published: estimate)
       const g = new THREE.SphereGeometry(3.4, 32, 8, 0, Math.PI * 2, 0, Math.PI * 0.42).toNonIndexed(); const col = []; const pos = g.attributes.position, c1 = new THREE.Color(0xf2f2ee).convertSRGBToLinear(), c2 = new THREE.Color(0xe8641a).convertSRGBToLinear();
       for (let i = 0; i < pos.count; i += 3) {   // square canopy: pull the round dome out towards a square plan; gores alternate per face
@@ -16768,10 +16864,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       state.agl = Math.max(0, craft.pos.y - gy); state.phase = 'air';
       // canopy above the aircraft, lines from its skirt to the riser on top of the airframe
       if (C.mesh) {
-        const top = _xC.set(0, CK.y, CK.z).applyQuaternion(craft.quat).add(craft.pos), L = (1 + 8 * open) * CK.s, s = (0.08 + 0.92 * open) * CK.s;
+        const top = _xC.set(0, CK.y, CK.z).applyQuaternion(craft.quat).add(craft.pos), L = C.A ? 1 + (8.55 - C.H) * open : (1 + 8 * open) * CK.s, s = (0.08 + 0.92 * open) * CK.s;
         const lean = _xB.set(-(v.x - envWind.x), 0, -(v.z - envWind.z)).multiplyScalar(0.08);
         C.mesh.position.set(top.x + lean.x, top.y + L, top.z + lean.z); C.mesh.scale.set(s, 0.4 * CK.s + 0.6 * s, s); C.mesh.rotation.y = _xE.y;
-        const a = C.lines.geometry.attributes.position; for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4, an = a0 + _xE.y, r = 3.4 * Math.sin(Math.PI * 0.42) * s * Math.pow(1 / Math.max(Math.abs(Math.cos(a0)), Math.abs(Math.sin(a0))), 0.75); a.setXYZ(i * 2, top.x, top.y, top.z); a.setXYZ(i * 2 + 1, C.mesh.position.x + Math.cos(an) * r, C.mesh.position.y - 0.2 * CK.s, C.mesh.position.z - Math.sin(an) * r); }
+        const a = C.lines.geometry.attributes.position; if (C.A) { C.mesh.updateMatrix(); C.A.forEach((p, i) => { _dgV.fromArray(p).applyMatrix4(C.mesh.matrix); a.setXYZ(i * 2, top.x, top.y, top.z); a.setXYZ(i * 2 + 1, _dgV.x, _dgV.y, _dgV.z); }); } else for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4, an = a0 + _xE.y, r = 3.4 * Math.sin(Math.PI * 0.42) * s * Math.pow(1 / Math.max(Math.abs(Math.cos(a0)), Math.abs(Math.sin(a0))), 0.75); a.setXYZ(i * 2, top.x, top.y, top.z); a.setXYZ(i * 2 + 1, C.mesh.position.x + Math.cos(an) * r, C.mesh.position.y - 0.2 * CK.s, C.mesh.position.z - Math.sin(an) * r); }
         a.needsUpdate = true;
       }
       // touchdown
@@ -16780,7 +16876,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         euler.setFromQuaternion(craft.quat, 'YXZ'); euler.x = 0; euler.z = 0; craft.quat.setFromEuler(euler);
         if (vy > CK.crash) { state.armed = false; setCrashed(`נחיתה במצנח מהירה מדי (${vy.toFixed(1)} מ׳/ש׳): המצנח נפתח נמוך מדי (${C.agl0.toFixed(0)} מ׳)`, true); }
         else { craft.vel.set(0, 0, 0); state.phase = 'idle'; state.armed = false; showToast(`הרחפן נחת במצנח ב-${vy.toFixed(1)} מ׳/ש׳. לפני טיסה נוספת יש להחליף את המצנח`); logEvent(`נחיתה במצנח ב-${vy.toFixed(1)} מ׳/ש׳`, 'warn'); }
-        if (C.mesh) { C.mesh.scale.y = 0.08 * CK.s; C.mesh.position.x += CK.s < 1 ? 0.9 : 0; C.mesh.position.y = Math.max(groundY(C.mesh.position.x, C.mesh.position.z), surfaceHeight(C.mesh.position.x, C.mesh.position.z, gy - spec.groundClearance)) + 0.2 * CK.s; C.mesh.position.x += envWind.x * (CK.s < 1 ? 0.15 : 0.6); C.mesh.position.z += envWind.z * (CK.s < 1 ? 0.15 : 0.6); }
+        if (C.mesh) { C.mesh.scale.y = 0.08 * CK.s; if (C.A) { const w = Math.hypot(envWind.x, envWind.z); C.mesh.position.x += w > 0.3 ? envWind.x / w * 5 : 5; C.mesh.position.z += w > 0.3 ? envWind.z / w * 5 : 0; } else C.mesh.position.x += CK.s < 1 ? 0.9 : 0; C.mesh.position.y = Math.max(groundY(C.mesh.position.x, C.mesh.position.z), surfaceHeight(C.mesh.position.x, C.mesh.position.z, gy - spec.groundClearance)) + 0.2 * CK.s; C.mesh.position.x += envWind.x * (CK.s < 1 ? 0.15 : 0.6); C.mesh.position.z += envWind.z * (CK.s < 1 ? 0.15 : 0.6); }
         if (C.lines) C.lines.visible = false;
       }
       droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
@@ -17469,10 +17565,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- Battery model & hot-swap on the helipad ----------
     // ---- flight time follows the payload (Guy, Dec 18): total mass from the spec, the gimbal, the drop kit and the capsules still on board ----
     const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 }, m5t: { m0: 2.239, t0: 59, n: 1.5, base: 2.239, gim: 0 } };
-    const PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
+    const PFT_TH4 = 0.315, PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
     function payloadKg(id) {
       const P = PFT[id]; if (!P) return spotKg(id); let kg = P.gim + spotKg(id) + m5pKg(id);
-      if (DRONE_SPECS[id].dropper && kitOn(id)) { kg += PFT_KIT; const sl = state.slots, n = state.dropLeft ?? DROP_N; for (let i = 0; i < n; i++) kg += (sl ? sl[DROP_N - n + i] : state.payload) === 'smoke' ? PFT_SMOKE : PFT_CAP; }
+      if (DRONE_SPECS[id].dropper && kitOn(id)) { const t4 = th4On(id); kg += t4 ? PFT_TH4 : PFT_KIT; const sl = state.slots, n = Math.min(state.dropLeft ?? DROP_N, DROP_N); for (let i = 0; i < n; i++) kg += t4 ? 0.2 : (sl ? sl[DROP_N - n + i] : state.payload) === 'smoke' ? PFT_SMOKE : PFT_CAP; }
       return kg;
     }
     function payloadFt(spec) {
@@ -17482,7 +17578,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // flight time for aircraft without a payload table: DJI take-off weight + the spotlight, t = t0 * (m0 / m)^1.5 (same exponent family as the M300 / M400 tables)
     function spotFt(spec) {
       const id = state.droneId, m0 = SPOT_MASS[id]; if (!m0) return; if (!spec._ft0) spec._ft0 = spec.flightMin;
-      const kg = spotKg(id); state.payloadKg = kg; spec.flightMin = spec._ft0 * Math.pow(m0 / (m0 + kg), 1.5);
+      const kg = spotKg(id) + as1Kg(id); state.payloadKg = kg; spec.flightMin = spec._ft0 * Math.pow(m0 / (m0 + kg), 1.5);
     }
     // a lit lamp draws its real power on top of the hover power (battery Wh / rated hover time)
     function spotDrain(spec) {
@@ -17490,7 +17586,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const t0 = spec._ft0 || spec.flightMin, hoverW = spec.volt * spec.mah * spec.batteries / 1000 / (t0 / 60); return 1 + W / Math.max(60, hoverW);
     }
     function stepBattery(dt) {
-      const spec = DRONE_SPECS[state.droneId]; payloadFt(spec); spotStep(dt); m5pStep(dt, spec);
+      const spec = DRONE_SPECS[state.droneId]; payloadFt(spec); spotStep(dt); as1Step(dt); m5pStep(dt, spec);
       if (state.armed && !state.crashed) {
         const hs = Math.hypot(craft.vel.x, craft.vel.z), cold = state.temp < 10 ? 1 + (10 - state.temp) * 0.03 : state.temp > 40 ? 1.1 : 1;
         const asN = Math.min(1.3, Math.hypot(craft.vel.x - curWind.x, craft.vel.z - curWind.z) / spec.maxSpeed.N);
@@ -20013,7 +20109,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     // ==================== MATRICE 400 — PAYLOAD RELEASE (6 rescue capsules), DROP CAMERA, RESCUE-DROP MISSION ====================
-    const DROP_N = 6;
+    let DROP_N = 6;   // follows the mounted kit (dropSync)
     let dropperParts = [], drops = [], dropPrevRT = false, dropPrevA = false, dropReloadT = 0;
     const capGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.34, 14), capBand = new THREE.CylinderGeometry(0.093, 0.093, 0.06, 14);
     const capMat = new THREE.MeshStandardMaterial({ color: lin(0xff6a13), roughness: 0.5, emissive: lin(0x401000) }), capWhite = new THREE.MeshStandardMaterial({ color: lin(0xf4f4f2), roughness: 0.4 });
@@ -20030,11 +20126,67 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         light: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), band: new THREE.MeshStandardMaterial({ color: lin(0xeceeef), roughness: 0.3, metalness: 0.2, emissive: lin(0x202020) }), capblk: new THREE.MeshStandardMaterial({ color: lin(0x161718), roughness: 0.55 }) });
       DKM.capG = carPartsJ(CAPJ()); DKM.kitG = carPartsJ(window.CARS_J.dropper); return DKM;
     }
-    function capTint(p, smoke) { const m = smoke ? capRed : capMat; if (p.isMesh) p.material = m; else p.traverse(o => { if (o.userData.capBody) o.material = m; }); }
+    function capTint(p, smoke) { if (p.userData.two) { p.userData.two[0].visible = !smoke; p.userData.two[1].visible = smoke; p.userData.L = smoke ? 0.11 : 0.13; return; } const m = smoke ? capRed : capMat; if (p.isMesh) p.material = m; else p.traverse(o => { if (o.userData.capBody) o.material = m; }); }
     function capModel(smoke) {   // one capsule, origin at the top of its cap
+      if (CADM.sp_capr && CADM.sp_caps) {   // rescue: orange, domed, 130 mm; smoke: red, short flat head with a black and a silver ring, 110 mm
+        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true)]; g.add(...two); g.userData.two = two; capTint(g, !!smoke); return g;
+      }
       const D = dkMats(), g = new THREE.Group();
       for (const k in D.capG) { const me = new THREE.Mesh(D.capG[k], k === 'cap' ? (smoke ? capRed : capMat) : D[k] || D.steel); me.castShadow = true; if (k === 'cap') me.userData.capBody = 1; g.add(me); }
       return g;
+    }
+    // six-tube unit (drones/payloads/six_tube): carbon tubes, a servo + lever + pin per tube, controller; the bracket (M400) / rails (G3) bolt to the airframe's own threaded holes
+    const TUBE6 = [[-0.064, 0.034], [0, 0.034], [0.064, 0.034], [-0.064, -0.034], [0, -0.034], [0.064, -0.034]];
+    let kit6 = null, th4G = null; const _k6 = new THREE.Vector3(), _k6y = new THREE.Vector3(0, 1, 0);
+    const kitNode = (g, n) => { let q = null; g.traverse(o => { if (!q && o.name && o.name.indexOf(n) === 0) q = o; }); return q; };
+    function swingAt(o, px, py, pz, ax, a) { if (!o) return; o.quaternion.setFromAxisAngle(ax, a); o.position.set(px, py, pz).sub(_k6.set(px, py, pz).applyQuaternion(o.quaternion)); }
+    function dropKit6(mount, back) {
+      const g = new THREE.Group(), kg = CADM.sp_kit6.clone(true), caps = []; g.add(kg); if (CADM[mount]) g.add(CADM[mount].clone(true)); if (back) g.rotation.y = Math.PI;   // G3: controller towards the rear bay connector
+      const f = back ? -1 : 1, order = [0, 1, 2, 3, 4, 5].sort((a, b) => f * (TUBE6[b][1] - TUBE6[a][1]) || f * (TUBE6[a][0] - TUBE6[b][0]));
+      order.forEach(i => { const [x, y] = TUBE6[i], c = capModel((state.slots && state.slots[caps.length]) === 'smoke'); c.position.set(x, -0.008, -y); c.rotation.y = y > 0 ? 0.5 : 2.6; c.visible = !state.slots || caps.length >= DROP_N - state.dropLeft; g.add(c); caps.push(c); });
+      kit6 = { order, horn: TUBE6.map((t, i) => kitNode(kg, 'horn' + i)), pin: TUBE6.map((t, i) => kitNode(kg, 'pin' + i)) }; kit6.order.forEach((t, n) => kitLatch(n, !caps[n].visible)); return { g, caps };
+    }
+    function kitLatch(n, open) {   // slot n: the lever turns 33 deg and pulls the pin 6.5 mm out of the capsule groove; TH4: the hook swings open
+      if (kit6) { const i = kit6.order[n]; if (i == null) return; const [x, y] = TUBE6[i], sg = y > 0 ? 1 : -1, a = open ? 0.576 : 0; swingAt(kit6.horn[i], x + 0.01, 0, -(y + sg * 0.037), _k6y, -sg * a); if (kit6.pin[i]) kit6.pin[i].position.z = open ? -sg * 0.0065 : 0; }
+      if (th4G) { const q = th4G.userData.L[n]; if (q) swingAt(q.hook, 0.0164 * Math.cos(q.az), -0.0844, -0.0164 * Math.sin(q.az), q.ax, open ? 0.82 : 0); }
+    }
+    // CZI TH4 V2 on the second port of the dual gimbal connector (the camera moves to the first one). Four loads hang on cords, two short and two long on opposite hooks, so 44 mm capsules never touch;
+    // before take-off they lie on the ground around the hook block and are picked up one after the other as the aircraft climbs
+    const TH4_L = [0.22, 0.40, 0.22, 0.40], TH4_ORD = [0, 2, 1, 3], cordGeo = new THREE.CylinderGeometry(0.0013, 0.0013, 1, 6), cordMat = new THREE.MeshStandardMaterial({ color: lin(0xd8d2c0), roughness: 0.8 }), loopGeo = new THREE.TorusGeometry(0.0048, 0.0013, 6, 14);
+    function th4Place() {
+      th4G = null; if (!th4On() || !CADM.sp_th4 || !spotAnc) return;
+      const rk = DRONE_SPECS[state.droneId].realK || 1, g = th4G = new THREE.Group(), body = CADM.sp_th4.clone(true); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(body);
+      g.position.copy(spotAnc.pos); g.position.y += TH4_Y / rk; g.scale.setScalar(1 / rk); droneGroup.add(g);
+      dropperParts.length = 0; g.userData.L = TH4_ORD.map((h, n) => {
+        const az = Math.PI * (0.25 + 0.5 * h), c = Math.cos(az), sn = Math.sin(az), cap = capModel((state.slots && state.slots[n]) === 'smoke'), cord = new THREE.Mesh(cordGeo, cordMat), loop = new THREE.Mesh(loopGeo, cordMat); loop.position.set(0.0245 * c, -0.0885, -0.0245 * sn); loop.rotation.y = az + Math.PI / 2; g.add(loop);
+        cap.visible = !state.slots || n >= DROP_N - state.dropLeft; cap.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(cap, cord); dropperParts.push(cap);
+        const L = TH4_L[h]; return { az, ax: new THREE.Vector3(-sn, 0, -c), hook: kitNode(body, 'hook' + h), at: new THREE.Vector3(0.0245 * c, -0.0932, -0.0245 * sn), L, r0: Math.sqrt(L * L - 0.0081), d: new THREE.Vector3(c > 0 ? 0.1 : -0.1, 0, sn > 0 ? -0.995 : 0.995), cap, cord, loop };
+      });
+      g.userData.sw = new THREE.Vector4(); g.userData.v = craft.vel.clone(); dropperParts.forEach((c, n) => kitLatch(n, !c.visible)); th4Step(0, state.inHub ? 0.125 : null);
+    }
+    const _t4q = new THREE.Quaternion(), _t4i = new THREE.Quaternion(), _t4y = new THREE.Quaternion(), _t4h = new THREE.Vector3(), _t4d = new THREE.Vector3(), _t4u = new THREE.Vector3(), _t4e = new THREE.Vector3();
+    function th4Step(dt, hFix) {
+      if (!th4G) return; const U = th4G.userData, w = U.sw, v = craft.vel;
+      if (hFix == null) th4G.getWorldQuaternion(_t4q); else _t4q.identity(); _t4i.copy(_t4q).invert();
+      if (dt > 0) {   // shared pendulum of the four loads: aircraft acceleration + air drag, 0.35 m mean length
+        const h = Math.min(dt, 0.04), g = 9.81, L = 0.35, rx = envWind.x - v.x, ry = -v.y, rz = envWind.z - v.z, rl = Math.hypot(rx, ry, rz), kd = 0.017;
+        const ax = THREE.MathUtils.clamp((v.x - U.v.x) / dt, -12, 12), az = THREE.MathUtils.clamp((v.z - U.v.z) / dt, -12, 12); U.v.copy(v);
+        w.z += ((-g * w.x - ax + rx * rl * kd) / L - 1.6 * w.z) * h; w.w += ((-g * w.y - az + rz * rl * kd) / L - 1.6 * w.w) * h; w.x = THREE.MathUtils.clamp(w.x + w.z * h, -0.6, 0.6); w.y = THREE.MathUtils.clamp(w.y + w.w * h, -0.6, 0.6);
+      }
+      const yaw = Math.atan2(2 * (_t4q.w * _t4q.y + _t4q.x * _t4q.z), 1 - 2 * (_t4q.y * _t4q.y + _t4q.x * _t4q.x)); _t4y.setFromAxisAngle(_k6y, yaw);
+      U.L.forEach(q => {
+        q.cord.visible = q.loop.visible = q.cap.visible; if (!q.cap.visible) return; const len = q.cap.userData.L || 0.13; let h = hFix;
+        if (h == null) { _t4h.copy(q.at); th4G.localToWorld(_t4h); h = _t4h.y - terrainHeight(_t4h.x, _t4h.z) - (LAND_PADS.some(p => p.r && Math.hypot(_t4h.x - p.x, _t4h.z - p.z) < p.r) ? 0.04 : 0); }   // the pad surface is 4 cm above the terrain
+        const h1 = q.L + len + 0.022; _t4d.set(Math.sin(w.x), 0, Math.sin(w.y)); _t4d.y = -Math.sqrt(Math.max(0.2, 1 - _t4d.x * _t4d.x - _t4d.z * _t4d.z));
+        if (h >= h1 + 0.08) { _t4e.copy(_t4d).multiplyScalar(q.L); _t4u.copy(_t4d).negate(); }
+        else {   // on / near the ground: the load lies on its side, then stands up under the hook
+          const h0 = 0.112, t = THREE.MathUtils.clamp((h - h0) / (h1 - h0), 0, 1), rr = q.r0 * (1 - t); _t4u.copy(q.d).applyQuaternion(_t4y);
+          const y = -Math.min(Math.max(0.01, h - 0.022), Math.sqrt(q.L * q.L - rr * rr)); _t4e.set(_t4u.x * rr, y, _t4u.z * rr); const se = THREE.MathUtils.clamp((h + y - 0.022) / len, 0, 1), ce = Math.sqrt(1 - se * se);
+          _t4u.multiplyScalar(-ce); _t4u.y = se; const m = THREE.MathUtils.clamp((h - h1) / 0.08, 0, 1); if (m > 0) { _t4e.lerp(_t4h.copy(_t4d).multiplyScalar(q.L), m); _t4u.lerp(_t4h.copy(_t4d).negate(), m).normalize(); }
+        }
+        _t4e.applyQuaternion(_t4i); _t4u.applyQuaternion(_t4i); q.cap.position.copy(q.at).add(_t4e); q.cap.quaternion.setFromUnitVectors(_k6y, _t4u);
+        const l = _t4e.length(); q.cord.position.copy(q.at).addScaledVector(_t4e, 0.5); q.cord.scale.set(1, l, 1); q.cord.quaternion.setFromUnitVectors(_k6y, _t4e.multiplyScalar(-1 / l));
+      });
     }
     function dropKit() {   // release unit with its 6 capsules (returned in tube order, front row first like the old kit)
       const D = dkMats(), g = new THREE.Group(), caps = [], meta = window.CARS_J.dropper.meta;
@@ -20070,8 +20222,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!isFinite(_rv.x)) _rv.set(0.018, 0, 0); const q = S.pts[i]; P.setXYZ(i * 2, q.x - _rv.x, q.y - _rv.y, q.z - _rv.z); P.setXYZ(i * 2 + 1, q.x + _rv.x, q.y + _rv.y, q.z + _rv.z); }
       P.needsUpdate = true; S.mesh.geometry.computeVertexNormals(); S.mesh.geometry.computeBoundingSphere();
     }
-    function capsuleMesh() {
-      if (CAPJ()) {   // real capsule, pivot at its middle so it can turn about its centre of mass
+    function capsuleMesh(smoke, n) {
+      if (CADM.sp_capr || CAPJ()) {
+        if (CADM.sp_capr) { const g = new THREE.Group(), c = capModel(smoke), L = c.userData.L || 0.13; c.position.y = L / 2; g.add(c); g.userData.real = 1; g.userData.L = L;
+          if (th4G && th4G.userData.L[n]) { const l = th4G.userData.L[n].L, q = new THREE.Mesh(cordGeo, cordMat); q.scale.y = l; q.position.y = L / 2 + l / 2; g.add(q); g.userData.cord = 1; } return g; }   // real capsule, pivot at its middle so it can turn about its centre of mass
         const g = new THREE.Group(), c = capModel(false); c.position.y = CAPJ().meta.L / 2; g.add(c); g.userData.real = 1; return g;
       }
       const g = new THREE.Group(); const a = new THREE.Mesh(capGeo, capMat), b = new THREE.Mesh(capBand, capWhite); a.castShadow = b.castShadow = true; a.userData.capBody = 1; g.add(a, b); return g;
@@ -20099,15 +20253,22 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // every tube remembers what was loaded into it — the menu only picks the type for the NEXT load on the pad
     function loadSlots(type) {
-      state.slots = Array.from({ length: DROP_N }, () => type); state.dropLeft = DROP_N;
-      dropperParts.forEach((p, k) => { p.visible = true; capTint(p, type === 'smoke'); });
+      dropSync(); state.slots = Array.from({ length: DROP_N }, () => type); state.dropLeft = DROP_N;
+      dropperParts.forEach((p, k) => { p.visible = true; capTint(p, type === 'smoke'); kitLatch(k, false); });
+    }
+    function kitSwap(v) {   // on the pad only, motors off, like the other payload changes
+      if (v === kitType(state.droneId)) return true;
+      if (!canReload() || state.armed || state.loadT != null || state.spotJob) { showToast('החלפת מתקן הטלה: נחת על המנחת וכבה מנועים'); return false; }
+      if (DROP_MISSIONS.includes(state.mission) && state.missionActive && state.dropLeft < DROP_N) { showToast('אי אפשר להחליף מתקן אחרי שהתחילו הטלות במשימה'); return false; }
+      if (v === 'th4' && spotKey()) { showToast('הזרקור תופס את השקע השני. הסר אותו לפני הרכבת CZI TH4'); return false; }
+      setKitType(state.droneId, v); buildDroneMesh(); loadSlots(DROP_MISSIONS.includes(state.mission) ? 'rescue' : state.payload); showToast(`${KIT_NAME[v]} הורכב · ${DROP_N} הטלות`); logEvent(`הורכב ${KIT_NAME[v]}`, 'ok'); return true;
     }
     function canReload() { return hasDropper() && (state.phase === 'ground' || state.phase === 'idle' || !state.armed) && Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 4 && state.agl < 1; }
     function reloadDropper() {
       if (!hasDropper()) return;
       if (DROP_MISSIONS.includes(state.mission)) { showToast('במשימות ההטלה אין טעינה חוזרת'); playTone(220, 0.1); return; }
       if (!canReload()) { showToast('טעינת קפסולות אפשרית רק כשהרחפן נחת על משטח ההמראה'); playTone(220, 0.1); return; }
-      loadSlots(state.payload); showToast(`✓ נטענו 6 ${state.payload === 'smoke' ? 'רימוני עשן אדום' : 'קפסולות חילוץ'}`); playTone(880, 0.1); logEvent('מתקן ההטלה נטען מחדש על המשטח');
+      loadSlots(state.payload); showToast(`✓ נטענו ${DROP_N} ${state.payload === 'smoke' ? 'רימוני עשן אדום' : 'קפסולות חילוץ'}`); playTone(880, 0.1); logEvent('מתקן ההטלה נטען מחדש על המשטח');
     }
     function resetDropper() {
       loadSlots(DROP_MISSIONS.includes(state.mission) ? 'rescue' : state.payload);
@@ -20156,10 +20317,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const idx = DROP_N - state.dropLeft; state.dropLeft--;
       const relAt = new THREE.Vector3(); if (dropperParts[idx]) { dropperParts[idx].getWorldPosition(relAt); dropperParts[idx].visible = false; } else relAt.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0));
       const smoke = DROP_MISSIONS.includes(state.mission) ? false : (state.slots ? state.slots[idx] : state.payload) === 'smoke';
-      const m = state.mission === 'buoy' ? buoyMesh() : capsuleMesh(); if (smoke && state.mission !== 'buoy') capTint(m, true);
-      m.position.copy(relAt); if (m.userData.real) m.position.y -= CAPJ().meta.L / 2; else m.position.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0)); missionGroup.add(m);
+      const m = state.mission === 'buoy' ? buoyMesh() : capsuleMesh(smoke, idx); if (smoke && state.mission !== 'buoy' && !CADM.sp_capr) capTint(m, true); kitLatch(idx, true);
+      m.position.copy(relAt); if (m.userData.real) m.position.y -= (m.userData.L || CAPJ().meta.L) / 2; else m.position.copy(craft.pos).add(new THREE.Vector3(0, -0.45, 0)); missionGroup.add(m);
       const dr = { m, v: craft.vel.clone(), landed: false, n: idx + 1, rel: craft.pos.clone(), smoke };
-      if (m.userData.real) { dr.real = true; dr.spin = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5]; }   // (no streamer: Guy 2026-12-13)
+      if (m.userData.real) { dr.real = true; dr.spin = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5]; if (m.userData.cord) dr.spin = [dr.spin[0] * 0.06, dr.spin[1], dr.spin[2] * 0.06]; }   // (no streamer: Guy 2026-12-13)
       drops.push(dr); dropSfx('release', relAt);
       logEvent(`הוטלה קפסולה ${idx + 1}/${DROP_N} מגובה ${state.agl.toFixed(0)} מ׳`);
     }
@@ -20174,7 +20335,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           stepStreamer(d.st, _rv.set(0, CAPJ().meta.L / 2, 0).applyQuaternion(d.m.quaternion).add(p), dt, gy);
         } else if (!d.real) { d.m.rotation.x += dt * 4; d.m.rotation.z += dt * 2.5; }
         if (d.real) { d.m.rotation.x += d.spin[0] * dt; d.m.rotation.y += d.spin[1] * dt; d.m.rotation.z += d.spin[2] * dt; }
-        const rest = d.real ? CAPJ().meta.R : 0.09;
+        const rest = d.real ? 0.022 : 0.09;
         if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { startSmoke(p); logEvent('רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
       });
       // Xbox: RT releases a capsule, A toggles the drop camera
@@ -20221,8 +20382,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.loadT != null) {
         state.loadT = (performance.now() - state.loadStart) / 1000; const T = 5, f = Math.min(1, state.loadT / T), n = Math.floor(f * DROP_N + 1e-6);
         document.getElementById('load-bar').style.width = (f * 100) + '%';
-        dropperParts.forEach((p, k) => { p.visible = k < n; capTint(p, state.payload === 'smoke'); });
-        if (!canReload() || state.armed) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - state.dropLeft; capTint(p, (state.slots && state.slots[k]) === 'smoke'); }); showToast('הטעינה בוטלה'); }
+        dropperParts.forEach((p, k) => { p.visible = k < n; capTint(p, state.payload === 'smoke'); kitLatch(k, k >= n); });
+        if (!canReload() || state.armed) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - state.dropLeft; capTint(p, (state.slots && state.slots[k]) === 'smoke'); kitLatch(k, !p.visible); }); showToast('הטעינה בוטלה'); }
         else if (f >= 1) { state.loadT = null; document.getElementById('load-prog').classList.add('hidden'); reloadDropper(); }
       }
       if (hasDropper()) set('drop-chip-n', `${state.dropLeft}/${['buoy', 'night'].includes(state.mission) ? 3 : DROP_N}`);
@@ -20285,21 +20446,22 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const inZ = rescue.hits.filter(h => h.st === 'in').length, dang = rescue.hits.filter(h => h.st === 'danger').length;
       const el = document.getElementById('crs-hud'); el.classList.remove('hidden'); el.classList.add('exam');
       document.querySelectorAll('.msgc').forEach(m => { m.style.top = '172px'; });
-      el.innerHTML = `<div class="ex-t">🛟 הטלת ערכות חילוץ · ${DRONE_SPECS[state.droneId].name.replace('DJI ', '')}</div><div class="ex-i">הטל לתוך העיגולים הירוקים — לא על האנשים · נדרש 4 מתוך 6</div><div class="ex-m">נותרו <span class="good">${state.dropLeft}/${DROP_N}</span> · בתוך אזור <span class="good">${inZ}</span> · קרוב מדי לאדם <span class="${dang ? 'bad' : 'good'}">${dang}</span></div><div class="ex-bar"><i style="width:${(rescue.hits.length / DROP_N * 100).toFixed(0)}%"></i></div>`;
+      el.innerHTML = `<div class="ex-t">🛟 הטלת ערכות חילוץ · ${DRONE_SPECS[state.droneId].name.replace('DJI ', '')}</div><div class="ex-i">הטל לתוך העיגולים הירוקים — לא על האנשים · נדרש ${dropNeed()} מתוך ${DROP_N}</div><div class="ex-m">נותרו <span class="good">${state.dropLeft}/${DROP_N}</span> · בתוך אזור <span class="good">${inZ}</span> · קרוב מדי לאדם <span class="${dang ? 'bad' : 'good'}">${dang}</span></div><div class="ex-bar"><i style="width:${(rescue.hits.length / DROP_N * 100).toFixed(0)}%"></i></div>`;
     }
+    const dropNeed = () => Math.ceil(DROP_N * 2 / 3);
     function showRescueResult() {
       if (!rescue) return;
-      const inZ = rescue.hits.filter(h => h.st === 'in').length, dang = rescue.hits.filter(h => h.st === 'danger').length, pass = inZ >= 4 && dang === 0;
+      const inZ = rescue.hits.filter(h => h.st === 'in').length, dang = rescue.hits.filter(h => h.st === 'danger').length, pass = inZ >= dropNeed() && dang === 0;
       const mean = rescue.hits.length ? rescue.hits.reduce((a, h) => a + h.d, 0) / rescue.hits.length : 0;
       const score = Math.max(0, Math.round(inZ / DROP_N * 100 - dang * 25 - Math.max(0, mean - 2) * 3));
       document.getElementById('crs-hud').classList.add('hidden');
-      logEvent(`הטלת ערכות חילוץ: ${inZ}/6 בתוך האזור · ${pass ? 'עבר' : 'נכשל'}`, pass ? 'ok' : 'warn');
-      recordPerf({ m: 'rescue', d: DRONE_SPECS[state.droneId].name, s: score, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, pass, detail: `${inZ}/6 קפסולות בתוך האזור · ${dang} קרובות מדי לאנשים` });
+      logEvent(`הטלת ערכות חילוץ: ${inZ}/${DROP_N} בתוך האזור · ${pass ? 'עבר' : 'נכשל'}`, pass ? 'ok' : 'warn');
+      recordPerf({ m: 'rescue', d: DRONE_SPECS[state.droneId].name, s: score, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, pass, detail: `${inZ}/${DROP_N} קפסולות בתוך האזור · ${dang} קרובות מדי לאנשים` });
       if (state.limits.score) { let log = []; try { log = JSON.parse(localStorage.getItem('dji_sim_log') || '[]'); } catch (e) {} log.unshift({ m: 'rescue', d: DRONE_SPECS[state.droneId].name, s: score, t: +state.missionTimer.toFixed(1), c: state.crashes || 0, at: new Date().toLocaleString('he-IL') }); try { localStorage.setItem('dji_sim_log', JSON.stringify(log.slice(0, 40))); } catch (e) {} }
       let el = document.getElementById('score-card'); if (el) el.remove();
       el = document.createElement('div'); el.id = 'score-card'; document.body.appendChild(el);
       el.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(2,6,12,.7)';
-      el.innerHTML = `<div class="exam-card"><h3>תוצאות הטלת ערכות חילוץ</h3><div class="sub">${DRONE_SPECS[state.droneId].name.replace('DJI ', '')} · ${new Date().toLocaleString('he-IL')} · ${state.missionTimer.toFixed(0)} שנ׳</div>${rescue.hits.map(h => `<div class="exam-row"><div class="sc" style="color:${h.st === 'in' ? '#4ade80' : '#f87171'};font-size:18px">#${h.n}</div><div class="nm">${h.st === 'in' ? `בתוך אזור ${h.zone}` : h.st === 'danger' ? 'קרוב מדי לאדם' : `מחוץ לאזור ${h.zone}`}<div class="dt">${h.d.toFixed(1)} מ׳ ממרכז האזור · ${h.person.toFixed(1)} מ׳ מהאדם הקרוב</div></div><span class="exam-pill ${h.st === 'in' ? 'ok' : 'no'}">${h.st === 'in' ? '✓' : '✗'}</span></div>`).join('')}<div class="exam-total"><span>${inZ}/6 בתוך האזורים · ציון ${score}</span><span class="exam-pill ${pass ? 'ok' : 'no'}" style="font-size:16px">${pass ? '✓ עבר' : '✗ לא עבר'}</span></div><div style="display:flex;gap:8px"><button id="exam-again">תרגיל חוזר</button><button id="score-close" style="background:#334155;color:#fff">סגור</button></div></div>`;
+      el.innerHTML = `<div class="exam-card"><h3>תוצאות הטלת ערכות חילוץ</h3><div class="sub">${DRONE_SPECS[state.droneId].name.replace('DJI ', '')} · ${new Date().toLocaleString('he-IL')} · ${state.missionTimer.toFixed(0)} שנ׳</div>${rescue.hits.map(h => `<div class="exam-row"><div class="sc" style="color:${h.st === 'in' ? '#4ade80' : '#f87171'};font-size:18px">#${h.n}</div><div class="nm">${h.st === 'in' ? `בתוך אזור ${h.zone}` : h.st === 'danger' ? 'קרוב מדי לאדם' : `מחוץ לאזור ${h.zone}`}<div class="dt">${h.d.toFixed(1)} מ׳ ממרכז האזור · ${h.person.toFixed(1)} מ׳ מהאדם הקרוב</div></div><span class="exam-pill ${h.st === 'in' ? 'ok' : 'no'}">${h.st === 'in' ? '✓' : '✗'}</span></div>`).join('')}<div class="exam-total"><span>${inZ}/${DROP_N} בתוך האזורים · ציון ${score}</span><span class="exam-pill ${pass ? 'ok' : 'no'}" style="font-size:16px">${pass ? '✓ עבר' : '✗ לא עבר'}</span></div><div style="display:flex;gap:8px"><button id="exam-again">תרגיל חוזר</button><button id="score-close" style="background:#334155;color:#fff">סגור</button></div></div>`;
       document.getElementById('score-close').onclick = () => el.remove();
       document.getElementById('exam-again').onclick = () => { el.remove(); resetCraft(); buildMission(); };
     }
@@ -20312,7 +20474,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.088, 8, 6, 0.38), buoyMatW); w.rotation.set(Math.PI / 2, 0, k * Math.PI / 2); g.add(w); }
       return g;
     }
-    function setDropLoad(n) { state.dropLeft = n; dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - n; }); }
+    function setDropLoad(n) { state.dropLeft = n; dropperParts.forEach((p, k) => { p.visible = k >= DROP_N - n; kitLatch(k, !p.visible); }); }
     // ---- 3: lifebuoy to a person in the lake ----
     function buildBuoy() {
       const L = LAKES[state.map] && LAKES[state.map][0];
@@ -21953,7 +22115,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function thumbKey(dId) {
       if (!thumbSrc) { for (const sc of document.scripts) { if (!sc.src) thumbSrc += sc.text.length; else { let h = 0; for (const ch of sc.src.split('/').pop()) h = (h * 31 + ch.charCodeAt(0)) | 0; thumbSrc += h >>> 0; } } }
       let ml = 0; try { ml = localStorage.getItem('thumb_mlen') || 0; } catch (e) {}
-      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : dId === 'm5t' ? ':' + m5tSkinNow() : '');
+      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + JSON.stringify(state.kitT || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : dId === 'm5t' ? ':' + m5tSkinNow() : '');
     }
     function thumbPurge(dId) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('thumbc:' + dId + ':')) localStorage.removeItem(k); } } catch (e) {} }
     function makeDroneThumbs(only, fast) {
@@ -22010,7 +22172,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // slow, perfectly smooth 360 turn of each aircraft on the start-screen cards: rendered live (a small second WebGL view, ~30 fps, only cards on screen)
     const HUBLIVE = {};
     window.__MST = state; window.__MGFX = { gfx, applyGfx, PRESETS: GFX_PRESETS, fillGfx: () => { try { fillGfx(gfx); } catch (e) {} }, gpu: GPU_INFO };
-    window.__HL = { HUBLIVE, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
+    window.__HL = { HUBLIVE, kitType, kitVar: (id, t) => { setKitType(id, t); setKit(id, true); try { makeDroneThumbs(id); } catch (e) { console.warn('kitVar', e); } }, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
     (function hubSpin() {
       const cvs = {}; let R2 = null, T = null, last = 0;
       function setup() {
@@ -22102,7 +22264,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
-      try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); state.m5p = {}; state.m5pJob = null; } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
+      try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); state.m5p = {}; state.m5pJob = null; state.as1 = false; state.as1Job = null; } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
       if (DROP_MISSIONS.includes(state.mission) && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('משימות ההטלה זמינות רק ב-Matrice 400 וב-Sentinel G3 — הרחפן הוחלף ל-Matrice 400'), 300); }
       selectDrone(id);
     }));
@@ -24006,7 +24168,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         ['GPS: ' + (state.gpsLost ? 'אין קליטה' : 'קליטה תקינה (P-GPS)'), state.gpsLost ? -1 : 1],
         ['קישור לשלט: ' + (state.linkDrop ? 'מנותק' : 'תקין'), state.linkDrop ? -1 : 1],
         ['נקודת בית נרשמה', 1],
-        ...(PFT[state.droneId] || spotKg(state.droneId) ? (payloadFt(spec), [['זמן טיסה משוער ' + Math.round(spec.flightMin) + ' דק׳ (מטען ' + (state.payloadKg || 0).toFixed(1) + ' ק״ג)', 1]]) : []),
+        ...(PFT[state.droneId] || spotKg(state.droneId) || as1Kg(state.droneId) ? (payloadFt(spec), [['זמן טיסה משוער ' + Math.round(spec.flightMin) + ' דק׳ (מטען ' + (state.payloadKg || 0).toFixed(1) + ' ק״ג)', 1]]) : []),
         ['גובה RTH ' + L.rthAlt + ' מ׳', L.rthAlt >= 30 ? 1 : 0],
         ['רוח ' + Math.round(wk) + ' קשר (מגבלה ' + Math.round(lim) + ')', wk <= lim * 0.75 ? 1 : wk <= lim ? 0 : -1],
       ].concat(state.night ? [['לילה: מגדלור ותאורה דולקים', state.beacon ? 1 : 0]] : []);
@@ -24107,7 +24269,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } else if (PH.on) { phStep(dt); } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
         updateMovers(dt); realPeopleStep(dt);
-        stepDrops(dt); stepSmoke(dt);
+        stepDrops(dt); th4Step(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
         { const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n; for (PHYS.i = 0; PHYS.i < n; PHYS.i++) stepPhysics(h); PHYS.i = 0; }   // same flight behaviour at 30, 60 or 144 fps
         stepBattery(dt); recStep(dt); tfStep(dt); wxStep(dt);
@@ -28162,7 +28324,7 @@ if(!ov||$('ax'))return;
 const inner=ov.querySelector(':scope>.max-w-6xl'); if(!inner)return;
 let cur=null; try{cur=localStorage.getItem('ui_last_drone')}catch(e){} if(!cur||!IM.front[cur])cur='m30';
 const ax=document.createElement('section'); ax.id='ax';
-const KV=id=>{const k=document.querySelector('[data-kit="'+id+'"]'); let v=k&&!k.checked&&IM.front[id+'_nk']?id+'_nk':id; const sk=id==='g3'&&window.g3SkinNow?window.g3SkinNow():id==='m5t'&&window.m5tSkinNow?window.m5tSkinNow():''; if(sk&&IM.front[v+'~'+sk])v+='~'+sk; return v}, IMG=id=>'data:image/webp;base64,'+IM.front[KV(id)], TQ=id=>'data:image/webp;base64,'+IM.tq[KV(id)];
+const KV=id=>{const k=document.querySelector('[data-kit="'+id+'"]'); let v=IM.front[id+'_nk']?id+'_nk':id; /* the pictures with a kit show the old release unit: the live model shows the mounted one */ const sk=id==='g3'&&window.g3SkinNow?window.g3SkinNow():id==='m5t'&&window.m5tSkinNow?window.m5tSkinNow():''; if(sk&&IM.front[v+'~'+sk])v+='~'+sk; return v}, IMG=id=>'data:image/webp;base64,'+IM.front[KV(id)], TQ=id=>'data:image/webp;base64,'+IM.tq[KV(id)];
 ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">סימולטור <b>מדור כטב״ם</b> · משטרת ישראל</div></div>'+
 // HUB
 '<div class="axs on" id="ax-h"><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt=""><div class="ax-name"><p></p><h1></h1></div>'+
@@ -28220,6 +28382,11 @@ function drawDrone(){
     const lift=window.__HL.fcLift();
     v.innerHTML='<span>מערכת מטען</span><span class="seg"><button type="button" data-v="0" class="'+(lift?'':'on')+'">כננת 0–30 מ׳</button><button type="button" data-v="1" class="'+(lift?'on':'')+'">הרמה · כבל 10 מ׳</button></span>';
     v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.fcVar(b.dataset.v==='1')}catch(err){console.warn(err)} });
+    kd.appendChild(v) }
+  // Matrice 400: six-tube unit or CZI TH4 (Guy 2026-12-23)
+  if(id==='m400'&&window.__HL&&window.__HL.kitVar){ const v=document.createElement('div'); v.className='hub-kit fcvar kitvar'; const th=window.__HL.kitType('m400')==='th4';
+    v.innerHTML='<span>מתקן הטלה</span><span class="seg"><button type="button" data-v="six" class="'+(th?'':'on')+'">6 קנים</button><button type="button" data-v="th4" class="'+(th?'on':'')+'">4 ווים · CZI TH4</button></span>';
+    v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.kitVar('m400',b.dataset.v)}catch(err){console.warn(err)} });
     kd.appendChild(v) }
   d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
   $('ax-s').querySelector('.pv img').src=IMG(id);

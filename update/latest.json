@@ -1,15 +1,15 @@
 {
- "version": "1.9.288",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.288.html",
- "sha256": "d46880ee092fdd103f87cdf9849666ae49784f0f4cda1f7f4e979c4df42d91d5",
- "size": 106210571,
- "notes": "Matrice 5T: גוף בגוון אפור במקום הגוון הבהיר מדי, ובחירת צבע בתפריט הנראות (אפור, אפור בהיר, אפור כהה, ירוק זית, שחור מט). הזרקור, הרמקול והמצנח מקבלים את אותו צבע",
+ "version": "1.9.289",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.289.html",
+ "sha256": "5bb407fa52f0a783227d62a503d2f687640b2bba90db9277c18270b446f4f6cf",
+ "size": 112569976,
+ "notes": "מטענים חדשים: מתקן ששת הקנים נבנה מחדש ל-Matrice 400 ול-Sentinel G3, קפסולת עשן קצרה עם ראש שטוח, ובחירה בין ששת הקנים לבין CZI TH4 עם 4 ווים (Matrice 400). מחברים כפולים DGC300 ו-DGC400 מדויקים. רמקול DJI AS1 ל-Matrice 4T: מרכיבים אותו על המנחת, לבד או על זרקור AL1, ומשקלו משפיע על זמן הטיסה. FlyCart 100: שישה מטענים חדשים ומצנח חדש לפי סרטון של DJI",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d39c588d5cea5754f0aa575e4279b7106abaa3a7a48f1fd2a73e11159d807d8a",
+    "sha256": "f8d0b2ab154b4945b4ecb0131c2ae53f29248435f4593f9594cd101b85576c0c",
     "size": 246575
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.36756cbce8.js",
-    "sha256": "36756cbce8e04c9ccd4525ab252e4c8895c3521f6fb36184e51f5c198238334b",
-    "size": 3164337
+    "p": "f/app.9e84798876.js",
+    "sha256": "9e8479887695a14aac7787effb4f124311653b7ca76bac0a645832b3ad370544",
+    "size": 3189827
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 7686141
    },
    {
-    "p": "f/fc100.e365f17f6f.js",
-    "sha256": "e365f17f6ff48aa419bc1ebe639db2d0923772cdddc6842c90d8b2601ab478bc",
-    "size": 30045396
+    "p": "f/fc100.ee8bb74835.js",
+    "sha256": "ee8bb748353652e6a70980fa91b69e3f01c729ad8d266e110067b12b1dca3843",
+    "size": 29263106
    },
    {
     "p": "f/fonts.76a2445492.css",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.45f4c96b28.js",
-    "sha256": "45f4c96b289bfcc25694804330cc6a73305b1be933cffba957ce91775c6d2fe0",
-    "size": 3044596
+    "p": "f/hubart.1c06f2c16e.js",
+    "sha256": "1c06f2c16e26e3f3a99fb9ec6f17aaffb1b470824630b16a295f2a9efb2f6c0a",
+    "size": 3045468
    },
    {
-    "p": "f/models.61491b0ed6.js",
-    "sha256": "61491b0ed6ee110a53dfa0f1ad75ffc7946dd2daf6f6ed0829578649609660aa",
-    "size": 46142351
+    "p": "f/models.3dd1ecbdee.js",
+    "sha256": "3dd1ecbdee477457c54607c4421313ab9fa7baa6c7c602a610dc84fc623e4fef",
+    "size": 53257684
    },
    {
     "p": "f/people.6dab62b129.js",

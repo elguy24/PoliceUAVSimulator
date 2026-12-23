@@ -5,7 +5,7 @@ if(!ov||$('ax'))return;
 const inner=ov.querySelector(':scope>.max-w-6xl'); if(!inner)return;
 let cur=null; try{cur=localStorage.getItem('ui_last_drone')}catch(e){} if(!cur||!IM.front[cur])cur='m30';
 const ax=document.createElement('section'); ax.id='ax';
-const KV=id=>{const k=document.querySelector('[data-kit="'+id+'"]'); let v=k&&!k.checked&&IM.front[id+'_nk']?id+'_nk':id; const sk=id==='g3'&&window.g3SkinNow?window.g3SkinNow():id==='m5t'&&window.m5tSkinNow?window.m5tSkinNow():''; if(sk&&IM.front[v+'~'+sk])v+='~'+sk; return v}, IMG=id=>'data:image/webp;base64,'+IM.front[KV(id)], TQ=id=>'data:image/webp;base64,'+IM.tq[KV(id)];
+const KV=id=>{const k=document.querySelector('[data-kit="'+id+'"]'); let v=IM.front[id+'_nk']?id+'_nk':id; /* the pictures with a kit show the old release unit: the live model shows the mounted one */ const sk=id==='g3'&&window.g3SkinNow?window.g3SkinNow():id==='m5t'&&window.m5tSkinNow?window.m5tSkinNow():''; if(sk&&IM.front[v+'~'+sk])v+='~'+sk; return v}, IMG=id=>'data:image/webp;base64,'+IM.front[KV(id)], TQ=id=>'data:image/webp;base64,'+IM.tq[KV(id)];
 ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">סימולטור <b>מדור כטב״ם</b> · משטרת ישראל</div></div>'+
 // HUB
 '<div class="axs on" id="ax-h"><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt=""><div class="ax-name"><p></p><h1></h1></div>'+
@@ -63,6 +63,11 @@ function drawDrone(){
     const lift=window.__HL.fcLift();
     v.innerHTML='<span>מערכת מטען</span><span class="seg"><button type="button" data-v="0" class="'+(lift?'':'on')+'">כננת 0–30 מ׳</button><button type="button" data-v="1" class="'+(lift?'on':'')+'">הרמה · כבל 10 מ׳</button></span>';
     v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.fcVar(b.dataset.v==='1')}catch(err){console.warn(err)} });
+    kd.appendChild(v) }
+  // Matrice 400: six-tube unit or CZI TH4 (Guy 2026-12-23)
+  if(id==='m400'&&window.__HL&&window.__HL.kitVar){ const v=document.createElement('div'); v.className='hub-kit fcvar kitvar'; const th=window.__HL.kitType('m400')==='th4';
+    v.innerHTML='<span>מתקן הטלה</span><span class="seg"><button type="button" data-v="six" class="'+(th?'':'on')+'">6 קנים</button><button type="button" data-v="th4" class="'+(th?'on':'')+'">4 ווים · CZI TH4</button></span>';
+    v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.kitVar('m400',b.dataset.v)}catch(err){console.warn(err)} });
     kd.appendChild(v) }
   d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
   $('ax-s').querySelector('.pv img').src=IMG(id);
