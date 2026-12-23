@@ -1,15 +1,15 @@
 {
- "version": "1.9.310",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.310.html",
- "sha256": "6ead40456f30c8718509c9014ec880fe6eca2098618bbf684a7285426756f014",
- "size": 118356619,
- "notes": "מים: חוף חולי עם קו מים טבעי, קצף עדין שנשטף על החוף, אדוות בגודל אמיתי שנסחפות לאט עם הרוח, והשתקפות של השמיים והגדות",
+ "version": "1.9.314",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.314.html",
+ "sha256": "3f9fbefbf7827d22e4de6672326d04d919c5ef3cb1b8ff2f0b69e31701e9bad4",
+ "size": 118370485,
+ "notes": "בניינים חדשים בכל המפות: בתים עם גג רעפים משופע, בניינים גבוהים עם קומות נסוגות, אולמות תעשייה בקצה העיר, ומסגד עם כיפה ומינרט. במפת ישראל האמיתית: גגות לפי סוג המבנה האמיתי (אולמות ורפתות עם גג מתכת, חממות, מסגדים, כנסיות, גגות משופעים לפי OpenStreetMap)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3e787bae1d9d819149b60d109d1add89b36e6600dc9049d526e5e497088587a2",
+    "sha256": "e05e7da0e6210f01f065d27fcc786450b31e781a409ab2ee278e2ceeb2b23954",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.48a2f52353.js",
-    "sha256": "48a2f52353d8890ab4d9d64339cdee3cb994379f1a9fb522178134eb955add2a",
-    "size": 3386115
+    "p": "f/app.70bf0cb494.js",
+    "sha256": "70bf0cb49463c11d39025d114071f253d2378a36af07d269950942f8c79a25f8",
+    "size": 3399867
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.262eace59a.js",
-    "sha256": "262eace59a8b75e384d26fc9b775eb83dd9382fb7cf957051357787f09784628",
-    "size": 3286508
+    "p": "f/hubart.37be95b3a4.js",
+    "sha256": "37be95b3a4c81b3ab35afddaffa68e78cab204c048ce764af57d7ec2504a5210",
+    "size": 3286622
    },
    {
     "p": "f/models.dc12f8504d.js",
