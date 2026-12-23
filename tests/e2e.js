@@ -206,6 +206,11 @@ async function suiteWorld(b) {   // map features ported from the web copy (1.9.1
       const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector(`.map-btn[data-map="${map}"]`).click(); }, [map, city]);
     await p.waitForTimeout(4000); return p.evaluate(() => window.__built.slice());
   };
+  // the water shader must really use the per-vertex depth (aDep): without it a lake turns into a flat grey sheet (1.9.304)
+  await go('airfield'); const wat = await p.evaluate(() => { const X = window.__phys, r = X.renderer; let m = null; X.scene.traverse(o => { if (!m && o.isMesh && o.geometry.attributes.aDep) m = o; }); if (!m) return 'no water mesh';
+    m.geometry.computeBoundingSphere(); const c = new THREE.PerspectiveCamera(60, 1.6, 0.1, 3000); c.position.set(m.position.x, 40, m.position.z + 1); c.lookAt(m.position); c.updateMatrixWorld(); r.render(X.scene, c);
+    const q = (r.info.programs || []).find(q => /water-v/.test(q.cacheKey)); return q ? (r.getContext().getProgramParameter(q.program, r.getContext().LINK_STATUS) ? (q.getAttributes().aDep >= 0 ? 'ok' : 'aDep unused') : 'link failed') : 'no water program'; });
+  check('world: the lake is drawn with its depth (colour, waves, reflection, foam)', wat === 'ok', String(wat));
   const tex = await p.evaluate(() => ['asphalt_a.jpg', 'pavers_i.jpg', 'plaster_w.jpg', 'roof_b.jpg', 'roof_b_n.jpg', 'ground_rock.jpg'].filter(f => !(window.TEXDATA && /^data:image\/jpeg;base64,/.test(window.TEXDATA[f] || ''))));
   check('world: the 6 photo textures of the web copy are embedded (TEXDATA)', !tex.length, tex.join());
   const u = await go('urban'); await p.waitForTimeout(8000);

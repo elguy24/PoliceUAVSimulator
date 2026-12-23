@@ -1,15 +1,15 @@
 {
- "version": "1.9.309",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.309.html",
- "sha256": "ba5c9bf498784f5578ba3047b957114c6bda13aece662dc635d3b7b51057c42f",
- "size": 118353401,
- "notes": "G3: תמונה תרמית חדה יותר: חיישן 1280×720 (פי 2 מהחדות של ה-H20T ב-M300), גם בזום דיגיטלי ×8 (160 פיקסלים במקום 96)",
+ "version": "1.9.310",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.310.html",
+ "sha256": "6ead40456f30c8718509c9014ec880fe6eca2098618bbf684a7285426756f014",
+ "size": 118356619,
+ "notes": "מים: חוף חולי עם קו מים טבעי, קצף עדין שנשטף על החוף, אדוות בגודל אמיתי שנסחפות לאט עם הרוח, והשתקפות של השמיים והגדות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "05e53ea4781bf7dd1aede8b130e43ac7a6e5210b5cf1e28c09614ef3fe7b134e",
+    "sha256": "3e787bae1d9d819149b60d109d1add89b36e6600dc9049d526e5e497088587a2",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1520757da2.js",
-    "sha256": "1520757da21428a488837be5ddc5b965a1e5324ac787fabcf71e01e46df6da47",
-    "size": 3382897
+    "p": "f/app.48a2f52353.js",
+    "sha256": "48a2f52353d8890ab4d9d64339cdee3cb994379f1a9fb522178134eb955add2a",
+    "size": 3386115
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
