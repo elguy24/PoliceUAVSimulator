@@ -6052,8 +6052,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const MAPSZ = { s: [240, 152, 'קטנה'], m: [300, 190, 'בינונית'], l: [420, 266, 'גדולה'], xl: [560, 354, 'גדולה מאוד'] };
     function applyMapSize() { const m = document.getElementById('p2-map'), z = MAPSZ[state.mapSize || 'm']; if (!m) return; state.minimapExpanded = false; m.style.width = z[0] + 'px'; m.style.height = z[1] + 'px'; m.style.bottom = ''; if (!state.inHub) drawMiniMap(); }
     const UNITS = { spd: { kmh: ['km/h', 3.6], ms: ['m/s', 1], mph: ['mph', 2.23694] }, wind: { kn: ['kn', 1.943844], ms: ['m/s', 1], kmh: ['km/h', 3.6] } };
-    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'selfHeat', 'band', 'chan', 'vq'];
-    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', stickMode: 2, selfHeat: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
+    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'm5tSkin', 'selfHeat', 'band', 'chan', 'vq'];
+    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', m5tSkin: 'grey', stickMode: 2, selfHeat: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
     try { const p = JSON.parse(localStorage.getItem('dji_sim_prefs') || '{}'); PREF_KEYS.forEach(k => { if (p[k] !== undefined) state[k] = p[k]; }); const t = JSON.parse(localStorage.getItem('dji_sim_th') || '{}'); ['pal', 'gain', 'measure', 'iso', 'isoLo', 'isoHi', 'ffcAuto'].forEach(k => { if (t[k] !== undefined) TH[k] = t[k]; }); } catch (e) {}
     if (!state.m300BodyPicked) state.m300Body = 'f';   // instructor's choice: M300 body F
     if (!state.m400BodyPicked) state.m400Body = 'f';   // instructor's choice: M400 body F (long low box)
@@ -6109,6 +6109,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'tog', l: 'נורות זרועות קדמיות', g: () => state.armLeds, s: v => { state.armLeds = v; } },
           ...(spec.id === 'm300' ? [{ t: 'sel', l: 'צורת גוף M300 (סימולטור)', o: Object.entries(M300_BODIES).map(([k, v]) => [k, v.n]), g: () => state.m300Body || 'a', s: v => { state.m300Body = v; state.m300BodyPicked = true; buildDroneMesh(); } }] : []),
           ...(spec.id === 'g3' ? [{ t: 'sel', l: 'צבע Sentinel G3', o: Object.entries(G3_SKINS).map(([k, v]) => [k, v.n]), g: () => state.g3Skin || 'white', s: v => { state.g3Skin = v; state.g3SkinPicked = true; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
+          ...(spec.id === 'm5t' ? [{ t: 'sel', l: 'צבע Matrice 5T', o: Object.entries(M5T_SKINS).map(([k, v]) => [k, v.n]), g: () => m5tSkinNow(), s: v => { state.m5tSkin = v; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
           { t: 'sel', l: 'מראה נורות ניווט (סימולטור)', o: Object.entries(LED_STYLES).map(([k, v]) => [k, v.n]), g: () => state.ledStyle, s: v => { state.ledStyle = v; } }
         ]],
         ['rc', DJIC.rc, 'שלט', [
@@ -6415,6 +6416,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       e: { n: 'E — מקבילית ארוכה נטויה', bw: 0.16, front: -0.24, rear: 0.26, prof: [[-0.24, -0.08], [-0.24, 0.2], [-0.21, 0.22], [0.0, 0.215], [0.24, 0.11], [0.26, 0.06], [0.26, 0.0], [0.2, -0.06], [-0.2, -0.11]], lid: [0.17, 0.12, -0.41], lidar: [0.22, -0.16], beacon: 0.21, post: true, armRz: 0.17, mountZ: -0.16 },
       f: { n: 'F — קופסה ארוכה ונמוכה', bw: 0.16, front: -0.25, rear: 0.26, prof: [[-0.25, -0.09], [-0.25, 0.17], [-0.23, 0.19], [0.22, 0.19], [0.26, 0.15], [0.26, -0.05], [0.22, -0.09]], lid: [0.198, 0.1, 0], lidar: [0.19, -0.18], beacon: 0.19, post: true, armRz: 0.18, mountZ: -0.17 }
     };
+    // M5TSKIN1: Matrice 5T body paint. The AL2, AS2 and AP1 take the same grey (as in DJI's photos); the camera, motors and props keep their own colours. pr = print colour on dark bodies
+    const M5T_SKINS = { grey: { n: 'אפור (ברירת מחדל)', body: 0x64666a }, light: { n: 'אפור בהיר', body: 0x94969b }, dark: { n: 'אפור כהה', body: 0x45474b, pr: 0x8d9095 }, olive: { n: 'ירוק זית צבאי', body: 0x565b41, pr: 0xb9b8a4 }, black: { n: 'שחור מט — טיסה סמויה בלילה', body: 0x26292d, pr: 0x84878c } };
+    const m5tSkinNow = () => M5T_SKINS[state.m5tSkin] ? state.m5tSkin : 'grey'; window.m5tSkinNow = m5tSkinNow;
+    function m5tPaint() {
+      const S = M5T_SKINS[m5tSkinNow()], to = lin(S.body), pr = S.pr ? lin(S.pr) : null, seen = new Set(); let hit = 0;
+      [['m5t', 0xacaeb3], ['sp_al2', 0x888888], ['m5t_as2', 0x929292], ['m5t_ap1', 0xa3a3a3]].forEach(([f, ref]) => { const root = CADM[f]; if (!root) return; const b = lin(ref), k = [to.r / b.r, to.g / b.g, to.b / b.b], q = Math.min(1, Math.sqrt(k[1]));
+        root.traverse(o => { const m = o.isMesh && o.material; if (!m || seen.has(m)) return; seen.add(m); const n = m.name;
+          const shell = /^(body|body_light|cover_grey|al_(shell|ring|body)|as_(light|frame|slot|wall2?)|ap_(shell|lid|brk|cover))$/.test(n), print = /^(cover_text|logo_grey|print_grey)$/.test(n), trim = /^(cable|cable_hi|latch_grey|latch_grip|seam)$/.test(n);
+          if (!shell && !print && !trim) return;
+          const c0 = m.userData.m5c || (m.userData.m5c = m.color.clone());
+          if (print && pr) m.color.copy(pr); else if (trim) m.color.copy(c0).multiplyScalar(q); else m.color.setRGB(c0.r * k[0], c0.g * k[1], c0.b * k[2]);
+          if (m.userData.nv0 && m.userData.nv0.c) m.userData.nv0.c.copy(m.color); hit++; }); });
+      if (hit) NV.key = '';   // the night dimming starts again from the new colours
+    }
     window.g3SkinNow = () => state.g3Skin || 'grey';   // the main-menu art follows the chosen G3 look (skin.js KV)
     const G3_SKINS = { white: { n: 'אפור בהיר (צבע המוצר)', body: 0xaeafb3, body2: 0x9fa0a5, prop: 0xb2b3b8, text: '#2a2d31' }, field: { n: 'אפור-כחלחל (כמו בתמונת השטח)', body: 0x737b87, body2: 0x6a717c, prop: 0x777f8b, text: '#1d2024' }, grey: { n: 'אפור כהה', body: 0x575c60, body2: 0x62676b, prop: 0x54595d, text: '#e6e8ea' }, olive: { n: 'ירוק זית צבאי', body: 0x5f6448, body2: 0x6a6f52, prop: 0x55593f, text: '#e8e6d8' }, black: { n: 'שחור מט — טיסה סמויה בלילה', body: 0x26292d, body2: 0x2e3135, prop: 0x2a2d31, text: '#c9ccd0' } };
     // Matrice 30T body interpretations (per DJI photos): orig = earlier model; A/B/C = photo-based (vertical TB30 pair + stand, rear arms high / front arms low)
@@ -7706,6 +7721,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       F.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     }
     function applyCad(spec) {
+      if (spec.id === 'm5t') m5tPaint();   // M5TSKIN1
       cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
       // drop the procedural airframe (keep the lights, the rotor groups and the gimbal pivot)
@@ -15830,7 +15846,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function thumbKey(dId) {
       if (!thumbSrc) { for (const sc of document.scripts) { if (!sc.src) thumbSrc += sc.text.length; else { let h = 0; for (const ch of sc.src.split('/').pop()) h = (h * 31 + ch.charCodeAt(0)) | 0; thumbSrc += h >>> 0; } } }
       let ml = 0; try { ml = localStorage.getItem('thumb_mlen') || 0; } catch (e) {}
-      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : '');
+      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : dId === 'm5t' ? ':' + m5tSkinNow() : '');
     }
     function thumbPurge(dId) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('thumbc:' + dId + ':')) localStorage.removeItem(k); } } catch (e) {} }
     function makeDroneThumbs(only, fast) {
@@ -16724,10 +16740,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     let plQ = '', delArm = null;
     function armDel(key, btn, fn) { if (delArm === key) { delArm = null; fn(); } else { delArm = key; btn.textContent = 'בטוח?'; setTimeout(() => { if (delArm === key) { delArm = null; refreshPilotsAdmin(); } }, 2500); } }
     // ---- admin: aircraft appearance (body shapes, colours, nav-light look) ----
-    const AP = [['ap-g3', 'g3Skin', () => G3_SKINS, 'g3'], ['ap-led', 'ledStyle', () => LED_STYLES, null]];
+    const AP = [['ap-g3', 'g3Skin', () => G3_SKINS, 'g3'], ['ap-m5t', 'm5tSkin', () => M5T_SKINS, 'm5t'], ['ap-led', 'ledStyle', () => LED_STYLES, null]];
     function syncAppearanceAdmin() { AP.forEach(([id, key, tbl]) => { const el = document.getElementById(id); if (!el.options.length) el.innerHTML = Object.entries(tbl()).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join(''); el.value = state[key]; }); }
     AP.forEach(([id, key, tbl, drone]) => document.getElementById(id).addEventListener('change', e => {
-      state[key] = e.target.value; if (key === 'm300Body') state.m300BodyPicked = true; if (key === 'm400Body') state.m400BodyPicked = true; if (key === 'g3Skin') { state.g3SkinPicked = true; window.dispatchEvent(new Event('g3skin')); } savePrefs();
+      state[key] = e.target.value; if (key === 'm300Body') state.m300BodyPicked = true; if (key === 'm400Body') state.m400BodyPicked = true; if (key === 'g3Skin') { state.g3SkinPicked = true; window.dispatchEvent(new Event('g3skin')); } if (key === 'm5tSkin') window.dispatchEvent(new Event('g3skin')); savePrefs();
       if (drone && state.droneId === drone) buildDroneMesh();
       if (drone && state.inHub) setTimeout(makeDroneThumbs, 50);
       showToast('המראה עודכן'); logEvent(`מנהל: ${document.querySelector(`label:has(#${id})`)?.firstChild?.textContent?.trim() || key} → ${e.target.selectedOptions[0].textContent}`);

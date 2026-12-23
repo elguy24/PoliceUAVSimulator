@@ -1,16 +1,16 @@
 {
- "version": "1.9.287",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.287.html",
- "sha256": "d21a11ba2906dc4bdec63e3a690efada2c9f4ac9f62c1f8daa20a6f01a95cec5",
- "size": 105677492,
- "notes": "איפוס סיסמה למשתמשים: כפתור 🔑 בתפריט המנהל ובמרכז ההדרכה (קוד איפוס ל-24 שעות או סיסמה זמנית), ו\"שכחתי סיסמה\" במסך הכניסה לשרת. מדריך רגיל מאפס רק מטיסים; רק בעל המערכת מאפס מדריכים",
+ "version": "1.9.288",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.288.html",
+ "sha256": "d46880ee092fdd103f87cdf9849666ae49784f0f4cda1f7f4e979c4df42d91d5",
+ "size": 106210571,
+ "notes": "Matrice 5T: גוף בגוון אפור במקום הגוון הבהיר מדי, ובחירת צבע בתפריט הנראות (אפור, אפור בהיר, אפור כהה, ירוק זית, שחור מט). הזרקור, הרמקול והמצנח מקבלים את אותו צבע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c669573cafc3c183824ea4978d5bda06f99c1324222b7842f87d642c8334b80a",
-    "size": 246465
+    "sha256": "d39c588d5cea5754f0aa575e4279b7106abaa3a7a48f1fd2a73e11159d807d8a",
+    "size": 246575
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.6b2cc5b1a7.js",
-    "sha256": "6b2cc5b1a779fdc1d476fa65e6c2e4f795649285568891075d9a087086b07223",
-    "size": 3161894
+    "p": "f/app.36756cbce8.js",
+    "sha256": "36756cbce8e04c9ccd4525ab252e4c8895c3521f6fb36184e51f5c198238334b",
+    "size": 3164337
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.77a8404e9e.js",
-    "sha256": "77a8404e9ef2ef56e885f095a6468e03aaa27064668c0e8e466ec388a0ca65ac",
-    "size": 2514070
+    "p": "f/hubart.45f4c96b28.js",
+    "sha256": "45f4c96b289bfcc25694804330cc6a73305b1be933cffba957ce91775c6d2fe0",
+    "size": 3044596
    },
    {
     "p": "f/models.61491b0ed6.js",
