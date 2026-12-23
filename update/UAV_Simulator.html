@@ -10369,7 +10369,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function sbsOn() { return !!(MX4.sbs && !state.inHub && state.view === 'gimbal' && state.lens === 'thermal' && sbsOk(DRONE_SPECS[state.droneId])); }
     function sbsOk(sp) { return !!(sp && sp.hasThermal && sp.osd === 'p2' && !sp.autel && sp.id !== 'g3' && !(sp.irNoTemp && state.lens === 'thermal')); }   // Pilot 2 side-by-side: DJI thermal aircraft (M300 H20T, M400 H30T, M30T, Mavic 3T, M4T)
     function renderThermal(cam, x, y, w, h) {
-      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, tsp.irDig ? tsp.irDig[state.irZoomIdx] || 1 : curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
+      const tsp = DRONE_SPECS[state.droneId], tw = Math.max(tsp.id === 'm300' ? 80 : 96, Math.round((tsp.thermW || 640) * (MX4.uhr && tsp.uhr ? 2 : 1) / (TH.fz || (state.lens === 'thermal' ? Math.max(1, tsp.irDig ? tsp.irDig[state.irZoomIdx] || 1 : curZoom()) : 1))));   // IR digital zoom crops the 640/1280 px sensor
       const rh = Math.max(48, Math.round(tw * h / w));
       if (thRT.width !== tw || thRT.height !== rh) thRT.setSize(tw, rh);
       thQuadMat.uniforms.uRes.value.set(tw, rh);
@@ -13288,7 +13288,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (on) Object.assign(s, { irDfov: TZ20.irDfov, irZoom: TZ20.irZoom, irLbl: TZ20.irLbl, irDig: TZ20.irDig, irNoTemp: true, irPalettes: TZ20.irPalettes });
       else { Object.assign(s, TZ20.irBase); delete s.irLbl; delete s.irDig; delete s.irNoTemp; }
       if (!s.irPalettes.includes(TH.pal)) TH.pal = 'whitehot';
-      state.irZoomIdx = 0; TH.readT = 0; TH.tLo = null;
+      state.irZoomIdx = on ? 2 : 0; TH.readT = 0; TH.tLo = null;   // the TZ20 opens on its sharp 18° lens (5x), not on the 95° overview
     }
     function zoomLbl() { const s = DRONE_SPECS[state.droneId], z = curZoom(); return state.lens === 'thermal' && s.irLbl ? s.irLbl[Math.min(state.irZoomIdx, s.irLbl.length - 1)] : z; }
     function spotKg(id) { const d = spotDef(id || state.droneId); return d && !(state.spotJob && (id || state.droneId) === state.droneId) ? d.kg : 0; }
@@ -18449,7 +18449,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function lensName() { return state.lens === 'thermal' ? (tzUse() ? 'TZ20' : 'IR') : state.lens === 'zoom' ? (DRONE_SPECS[state.droneId].autel ? 'NV' : 'ZOOM') : 'WIDE'; }
     function setLens(l) {
-      if (l === 'tz20' || l === 'thermal') { state.irCam = l === 'tz20' && tzOn() ? 'tz20' : 'h20t'; if (l === 'tz20') l = 'thermal'; tzSync(); }
+      if (l === 'tz20' || l === 'thermal') {
+        const was = tzUse(), ir = state.lens === 'thermal', f0 = m5Tan(lensFov()); state.irCam = l === 'tz20' && tzOn() ? 'tz20' : 'h20t'; if (l === 'tz20') l = 'thermal'; tzSync();
+        if (ir && was !== tzUse()) { const s = DRONE_SPECS.m300, i = s.irZoom.findIndex(z => m5Tan(irV(s.irDfov)) / z <= f0 * 1.15); state.irZoomIdx = i < 0 ? s.irZoom.length - 1 : i; }   // H20T <-> TZ20: keep the same field of view, so the two pictures compare one to one
+      }
       const spec = DRONE_SPECS[state.droneId];
       if (l === 'thermal' && !spec.hasThermal) return; if (l === 'zoom' && !spec.hasZoom) return;
       if (M5F.link && m5On() && l !== state.lens && l !== 'wide' && state.lens !== 'wide') m5Match(l, lensFov());   // Link Zoom
@@ -22957,7 +22960,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const spec = DRONE_SPECS[id];
       if (!spec.modes.includes(state.flightMode)) state.flightMode = 'N';
       if ((state.lens === 'thermal' && !spec.hasThermal) || (state.lens === 'zoom' && !spec.hasZoom)) state.lens = 'wide';
-      state.zoomIdx = Math.min(state.zoomIdx, spec.zoomLevels.length - 1); state.irZoomIdx = 0;
+      state.zoomIdx = Math.min(state.zoomIdx, spec.zoomLevels.length - 1); state.irZoomIdx = tzUse() ? 2 : 0;
       if (!spec.hasLRF) state.lrfOn = false;
       document.getElementById('adm-drone').value = id;
       buildDroneMesh(); buildLensTabs();
