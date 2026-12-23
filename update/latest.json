@@ -1,15 +1,15 @@
 {
- "version": "1.9.322",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.322.html",
- "sha256": "1910517a8ad3a23c2852af53a5a43dd1cb4b8166302517d9421713de4546a58a",
- "size": 119190150,
- "notes": "תפריט המצב האזרחי (drone master) בעיצוב בהיר: אותו סגנון, בצבעי כחול ולבן",
+ "version": "1.9.323",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.323.html",
+ "sha256": "1b0ea46ab23c691fd0aa76cabbf851ce265d496dd9c1001e527139b71cd17208",
+ "size": 119191108,
+ "notes": "הר הבית מפורט לפי OpenStreetMap: גבולות אמיתיים, אל-אקצא, קשתות, שערים, חומות, רחבת הכותל וגינות; כנסיית הקבר, מיכלי גג, והסרת קווי חשמל מעל העיר העתיקה (OLDCITY2)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6de37659ca2edc6845cf3bd40fea83c9b15c3bf1fc3a502864dca63871ac3f0d",
+    "sha256": "1c38fecbcddd40c41a91177ba60368079fd8c294bf9b828cffe0978ebd4bc08c",
     "size": 332406
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e2046b0462.js",
-    "sha256": "e2046b04628134163d84a257829fe86f8b6a2ff21dc12699ea2766e8186e304d",
-    "size": 3943917
+    "p": "f/app.3c90cd9996.js",
+    "sha256": "3c90cd9996a6d5b5143d28ab9ad91db37dd4ba74b24672d5a20b4bde030088fd",
+    "size": 3944875
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
