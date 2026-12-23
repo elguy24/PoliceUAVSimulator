@@ -1,15 +1,15 @@
 {
- "version": "1.9.306",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.306.html",
- "sha256": "dbb54222af331141ad090536371ce695967b4d4274332283dcafae4dcc628b85",
- "size": 117361743,
- "notes": "מסכי טיסה חדשים לפי האפליקציה האמיתית של כל רחפן: Pilot 2, FlyCart 100, Avata 2, EVO 4N, דיה ו-G3. מסגרת הזום הירוקה משתנה עם הזום, בתצוגת SBS יש X ומסגרת לכל חצי, וב-EVO נוספו כפתורי מטע״ד ורמקול ומסך מפוצל שעובד",
+ "version": "1.9.307",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.307.html",
+ "sha256": "9a6c5f09627c66d918d31e306f16de3ba79124d2315922d5f467899abd9ffadd",
+ "size": 118353239,
+ "notes": "דיה: מצלמת L50T (זום אופטי ×50, תרמית 1280) כבחירה לצד ה-L20T, זמן טיסה לפי המצלמה, תיקון גודל ה-L20T ועדשה תרמית חדשה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "8d69f287ecfe9232d0cb385ba2a16d7ee66abe234f8c230f580920aee372f6e0",
+    "sha256": "b55f9c8d6931107ed530821c030b89b312bda007d906d72cf1e647b993366132",
     "size": 322111
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.bb99bc4021.js",
-    "sha256": "bb99bc40211613cde878ab7df37455320929d8e2c5370c32742072a75071f413",
-    "size": 3379147
+    "p": "f/app.ce274691c4.js",
+    "sha256": "ce274691c4ced3d383f3de05dd34f048db045ace1910e3e8d198f525bf2adef2",
+    "size": 3382735
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,14 +58,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.3d36e8320b.js",
-    "sha256": "3d36e8320b073fefb475733e3e5daefa6f20d60657648f785dd763d68efd7421",
-    "size": 3285719
+    "p": "f/hubart.262eace59a.js",
+    "sha256": "262eace59a8b75e384d26fc9b775eb83dd9382fb7cf957051357787f09784628",
+    "size": 3286508
    },
    {
-    "p": "f/models.63cd262dd5.js",
-    "sha256": "63cd262dd5728de5679e3460b48f78af87cc6a6153545c5f18048e982548761c",
-    "size": 56432772
+    "p": "f/models.dc12f8504d.js",
+    "sha256": "dc12f8504d6890b9ccc9f9fe9fd126147945114172c523fb03d04d8d9687781a",
+    "size": 57419891
    },
    {
     "p": "f/people.6dab62b129.js",

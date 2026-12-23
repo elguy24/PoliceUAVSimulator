@@ -6405,6 +6405,23 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     Object.assign(DRONE_SPECS.m300, { irRange: { high: [-40, 150], low: [-40, 550] } }); Object.assign(DRONE_SPECS.m400, { irRange: { high: [-20, 150], low: [0, 600] } }); Object.assign(DRONE_SPECS.m30, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.mavic3t, { irRange: { high: [-20, 150], low: [0, 500] } }); Object.assign(DRONE_SPECS.m4t, { irRange: { high: [-20, 150], low: [0, 550] } });
     Object.assign(DRONE_SPECS.m5t, { optZoom: 11, zoomPx: 8192, thermW: 1280, gimbalYawRange: 0, irRange: { high: [-20, 150], low: [0, 550] } });   // DJI M5T specs
     Object.assign(DRONE_SPECS.dfish, { optZoom: 20, zoomPx: 3840, thermW: 640, gimbalYawRange: 270, irRange: { high: [-20, 150], low: [0, 550] }, size: 2.2 });   // L20T
+    // DFL50T1: the two cameras the simulator offers for the Dragonfish Pro. Flight times: Autel's own graph for the Pro (L20T 145 min, L50T 129 min; 18 m/s, 5 % left).
+    // L50T: 50x optical / 240x hybrid zoom, 12 MP wide, IR 1280x1024 (autelrobotics.com); 1850 g, 25 mm F1.0, 12 um, LRF 10-1200 m (dealer tables). IR angle worked out from sensor and lens (34 x 28 deg):
+    // the dealer's 17 x 14 deg fits only a 640x512 sensor. Not published (estimates): size of the wide end of the 50x lens (taken like the L20T).
+    const DF_CAMS = {
+      l20t: { n: 'L20T · זום ×20 · 0.81 ק״ג', kg: 0.81, gim: 'dfish_gim', evg: [0, 0.43828, -0.10701], yawAx: 0.02737, spec: { gimbal: 'L20T', zoomLevels: [1, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 40, 80, 160, 240], optZoom: 20, thermW: 640, irDfov: 22 } },
+      l50t: { n: 'L50T · זום ×50 · 1.85 ק״ג', kg: 1.85, gim: 'dfish50_gim', evg: [0, 0.43257, -0.14931], yawAx: 0.02165, spec: { gimbal: 'L50T', zoomLevels: [1, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 80, 120, 160, 240], optZoom: 50, thermW: 1280, irDfov: 43 } }
+    };
+    const dfCamNow = () => DF_CAMS[state.dfCam] ? state.dfCam : 'l20t'; window.dfCamNow = dfCamNow;
+    function dfCamSync() {   // spec + CAD entry follow the mounted camera
+      const c = DF_CAMS[dfCamNow()], sp = DRONE_SPECS.dfish; if (sp.gimbal !== c.spec.gimbal || !sp._cam) { const z = sp.zoomLevels[state.zoomIdx]; Object.assign(sp, c.spec, { _cam: 1 }); if (state.droneId === 'dfish') { let b = 1; sp.zoomLevels.forEach((v, i) => { if (i && Math.abs(v - z) < Math.abs(sp.zoomLevels[b] - z)) b = i; }); state.zoomIdx = b; } }
+      sp.flightMin = 145 * Math.pow(15.31 / (14.5 + c.kg), 1.78); if (CAD.dfish) { CAD.dfish.gim = CAD.dfish.evg = c.evg; CAD.dfish.yawAx = c.yawAx; CAD.dfish.gimF = c.gim; }
+    }
+    function dfCamSet(v) {   // mounted on the ground, motors off; the menu may change it at any time
+      if (!DF_CAMS[v] || v === dfCamNow()) return false; if (state.droneId === 'dfish' && !state.inHub && state.armed) { showToast('החלפת מצלמה: רק על הקרקע ובמנועים כבויים'); return false; }
+      state.dfCam = v; try { savePrefs(); } catch (e) {} dfCamSync(); if (state.droneId === 'dfish') { buildDroneMesh(); dfMats(); if (!state.inHub) { buildLensTabs(); setView(state.view); } } window.dispatchEvent(new Event('g3skin'));
+      if (!state.inHub) { showToast('הורכבה מצלמה ' + DF_CAMS[v].n); logEvent('דיה: הורכבה מצלמה ' + DF_CAMS[v].spec.gimbal, 'ok'); } return true;
+    }
     Object.assign(DRONE_SPECS.evo4n, { optZoom: 1, zoomPx: 1920, thermW: 640, gimbalYawRange: 0 });   // Fusion 4N: no optical zoom (starlight 1920×1200, 1–8× digital)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
@@ -12095,7 +12112,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function dfNav() {
       if ((DF.agN = (DF.agN || 0) + 1) % 40 === 1) dfMats();   // the gimbal and the propellers are attached after the airframe
-      if (DF.ag) { const q = THREE.MathUtils.clamp(sun.intensity * 0.24 + hemi.intensity * 0.5, 0.03, 1); DF.ag.forEach(m => { m.envMapIntensity = q; }); }   // follows the daylight
+      if (DF.ag) { const q = THREE.MathUtils.clamp(sun.intensity * 0.24 + hemi.intensity * 0.5, 0.03, 1); DF.ag.forEach(m => { m.envMapIntensity = m.name === 'df_glass_ir' ? q * 2.8 : q; }); }   // follows the daylight
       const M = droneGroup.userData.dfNavM; if (!M) return; const steady = DF.set.nav !== 'flash', on = !state.stealth && state.armed && state.armLeds !== false && !state.crashed;
       const at = q => { let t = performance.now() / 1000 % 1.8; for (const [c, d] of q) { if (t < d) return c; t -= d; } return ''; };
       for (const s of ['L', 'R', 'T']) { const c = on ? (steady ? DF_STD[s] : at(DF_NAV[s])) : ''; if (M[s]) { M[s].emissive.setHex(c ? DF_NLIT[c] : 0); M[s].color.setHex(c && c !== 'w' ? DF_NHEX[c] : 0xd8dad8).multiplyScalar(c && c !== 'w' ? 0.08 : 1); } dfGlow(s, c); ledFront.forEach(l => { if (l.dfs === s) l.off = true; }); }
@@ -12119,7 +12136,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function dfMats() {
       DF.ag = [];
       const seen = new Set(); droneGroup.traverse(o => { if (!o.isMesh || !o.material || seen.has(o.material) || !/^df_/.test(o.material.name)) return; const m = o.material; seen.add(m); if (m.userData.dfm) { if (m.userData.dfAg) DF.ag.push(m); return; } m.userData.dfm = 1;
-        if (/^df_(alu|chrome|steel|spinner|motorb|lens_in|glass_d|glass_ir|ir_in|cover)/.test(m.name)) { m.envMap = dfSilver(); m.userData.dfAg = 1; m.envMapIntensity = 0; DF.ag.push(m); if (/^df_alu/.test(m.name)) { m.metalness = 0.8; m.roughness = Math.max(0.3, m.roughness); } } else if (m.metalness > 0.2) { m.metalness = 0.3; m.roughness = Math.max(m.roughness, 0.34); } if (m.name === 'df_carbon') m.roughness = 0.55; });   // bare metal reflects its own small studio picture (dfSilver); the open scene has nothing for it to mirror
+        if (/^df_(alu|chrome|steel|spinner|motorb|lens_in|glass_d|glass_ir|ir_in|cover|coat)/.test(m.name)) { m.envMap = dfSilver(); m.userData.dfAg = 1; m.envMapIntensity = 0; DF.ag.push(m); if (/^df_alu/.test(m.name)) { m.metalness = 0.8; m.roughness = Math.max(0.3, m.roughness); } } else if (m.metalness > 0.2) { m.metalness = 0.3; m.roughness = Math.max(m.roughness, 0.34); } if (m.name === 'df_carbon') m.roughness = 0.55; });   // bare metal reflects its own small studio picture (dfSilver); the open scene has nothing for it to mirror
     }
     function dfCad(body, C, k) {
       const M = {}, O = {}; body.traverse(o => { const m = o.isMesh && /^df_nav([LRT])$/.exec(o.material.name); if (m) { o.material = M[m[1]] = o.material.clone(); M[m[1]].emissive = new THREE.Color(0); M[m[1]].emissiveIntensity = 1; O[m[1]] = o; o.castShadow = false; } });
@@ -12213,8 +12230,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       vyPanel({ simple: 'Simple Tracking', circle: 'Circling Tracking', fig8: 'Figure-8 Tracking', sync: 'Synchronous Tracking' }[sub], 'Terrain avoidance stays on during dynamic tracking.', P, [sub !== 'sync' ? ['Radius', 'r', 100, 600, 10, 'm'] : null, sub !== 'simple' ? ['Reference point distance', 'dist', 0, 600, 10, 'm'] : null, sub !== 'simple' ? ['Reference angle', 'ang', 0, 355, 5, '°'] : null, sub !== 'simple' ? ['Angle type', 'rel', [[false, 'Absolute'], [true, 'Relative']]] : null, ['Altitude (ATL)', 'alt', 50, vyMaxA(), 5, 'm'], sub === 'simple' || sub === 'circle' ? ['Direction', 'dir', [[0, 'Auto'], [1, 'CW'], [-1, 'CCW']]] : null], [['Cancel', vyClose], ['Execute', go, true]]);
     }
     function vySet() {
-      const S = DF.set, L = state.limits; vyPanel('Settings', '', S, [['Cruise speed (fixed wing)', 'cruise', 17, 30, 1, 'm/s'], ['Mode-switching height', 'trH', 40, Math.min(120, vyMaxA() - 10), 5, 'm'], ['Safe altitude above terrain', 'safe', 30, 200, 10, 'm'], ['Arrival altitude (Go Home)', 'arrAlt', 50, vyMaxA(), 5, 'm'], ['Terrain avoidance', 'terrain', [[true, 'On'], [false, 'Off']]], ['Obstacle radar', 'radar', [[true, 'On'], [false, 'Off']]], ['Navigation lights', 'nav', [['flash', 'Flash'], ['on', 'Steady'], ['off', 'Off']]], ['Gimbal mode', 'gm', [['follow', 'Heading follow'], ['lock', 'Attitude lock']]]],
-        [['More settings', () => { vyClose(); toggleDjiMenu(true); }], ['Close', vyClose, true]], k => { if (k === 'gm') { DF.gmode = S.gm; DF.gaz = null; } if (k === 'nav') { state.armLeds = S.nav !== 'off'; } });
+      const S = DF.set, L = state.limits; S.cam = dfCamNow(); vyPanel('Settings', '', S, [['Gimbal camera (on the ground)', 'cam', [['l20t', 'L20T · 20×'], ['l50t', 'L50T · 50×']]], ['Cruise speed (fixed wing)', 'cruise', 17, 30, 1, 'm/s'], ['Mode-switching height', 'trH', 40, Math.min(120, vyMaxA() - 10), 5, 'm'], ['Safe altitude above terrain', 'safe', 30, 200, 10, 'm'], ['Arrival altitude (Go Home)', 'arrAlt', 50, vyMaxA(), 5, 'm'], ['Terrain avoidance', 'terrain', [[true, 'On'], [false, 'Off']]], ['Obstacle radar', 'radar', [[true, 'On'], [false, 'Off']]], ['Navigation lights', 'nav', [['flash', 'Flash'], ['on', 'Steady'], ['off', 'Off']]], ['Gimbal mode', 'gm', [['follow', 'Heading follow'], ['lock', 'Attitude lock']]]],
+        [['More settings', () => { vyClose(); toggleDjiMenu(true); }], ['Close', vyClose, true]], k => { if (k === 'cam' && S.cam !== dfCamNow()) { dfCamSet(S.cam); vySet(); } if (k === 'gm') { DF.gmode = S.gm; DF.gaz = null; } if (k === 'nav') { state.armLeds = S.nav !== 'off'; } });
     }
     function vyAltMenu(at) {
       const cur = Math.round(dfAlt()), set = d => { const t = THREE.MathUtils.clamp(dfAlt() + (DF.mis && !/takeoff|alt|home|divert|land/.test(DF.mis.k) ? DF.dAlt : 0) + d, 10, vyMaxA()); if (DF.mis && !/takeoff|alt|home|divert|land/.test(DF.mis.k)) { const g = dfGuide(Object.assign({}, DF.mis), 20); DF.dAlt = t - (g ? g.alt : t); } else if (DF.mode === 'mc') dfStart({ k: 'alt', h: t }); else dfStart({ k: 'quick', x: craft.pos.x - Math.sin(DF.yaw) * 60 + Math.cos(DF.yaw) * 120, z: craft.pos.z - Math.cos(DF.yaw) * 60 - Math.sin(DF.yaw) * 120, r: 120, alt: t, dir: 1 }); vyHint('Target altitude: ' + Math.round(t) + ' m'); };
@@ -12846,8 +12863,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const MAPSZ = { s: [240, 152, 'קטנה'], m: [300, 190, 'בינונית'], l: [420, 266, 'גדולה'], xl: [560, 354, 'גדולה מאוד'] };
     function applyMapSize() { const m = document.getElementById('p2-map'), z = MAPSZ[state.mapSize || 'm']; if (!m) return; state.minimapExpanded = false; m.style.width = z[0] + 'px'; m.style.height = z[1] + 'px'; m.style.bottom = ''; if (!state.inHub) drawMiniMap(); }
     const UNITS = { spd: { kmh: ['km/h', 3.6], ms: ['m/s', 1], mph: ['mph', 2.23694] }, wind: { kn: ['kn', 1.943844], ms: ['m/s', 1], kmh: ['km/h', 3.6] } };
-    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'm5tSkin', 'selfHeat', 'band', 'chan', 'vq'];
-    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', m5tSkin: 'grey', stickMode: 2, selfHeat: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
+    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'm5tSkin', 'dfCam', 'selfHeat', 'band', 'chan', 'vq'];
+    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', m5tSkin: 'grey', dfCam: 'l20t', stickMode: 2, selfHeat: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
     try { const p = JSON.parse(localStorage.getItem('dji_sim_prefs') || '{}'); PREF_KEYS.forEach(k => { if (p[k] !== undefined) state[k] = p[k]; }); const t = JSON.parse(localStorage.getItem('dji_sim_th') || '{}'); ['pal', 'gain', 'measure', 'iso', 'isoLo', 'isoHi', 'ffcAuto'].forEach(k => { if (t[k] !== undefined) TH[k] = t[k]; }); } catch (e) {}
     if (!state.m300BodyPicked) state.m300Body = 'f';   // instructor's choice: M300 body F
     if (!state.m400BodyPicked) state.m400Body = 'f';   // instructor's choice: M400 body F (long low box)
@@ -12903,6 +12920,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'tog', l: 'נורות זרועות קדמיות', g: () => state.armLeds, s: v => { state.armLeds = v; } },
           ...(spec.id === 'm300' ? [{ t: 'sel', l: 'צורת גוף M300 (סימולטור)', o: Object.entries(M300_BODIES).map(([k, v]) => [k, v.n]), g: () => state.m300Body || 'a', s: v => { state.m300Body = v; state.m300BodyPicked = true; buildDroneMesh(); } }] : []),
           ...(spec.id === 'g3' ? [{ t: 'sel', l: 'צבע Sentinel G3', o: Object.entries(G3_SKINS).map(([k, v]) => [k, v.n]), g: () => state.g3Skin || 'white', s: v => { state.g3Skin = v; state.g3SkinPicked = true; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
+          ...(spec.id === 'dfish' ? [{ t: 'sel', l: 'מצלמת הדיה (על הקרקע, מנועים כבויים)', o: Object.entries(DF_CAMS).map(([k, v]) => [k, v.n]), g: () => dfCamNow(), s: v => { dfCamSet(v); } }] : []),
           ...(spec.id === 'm5t' ? [{ t: 'sel', l: 'צבע Matrice 5T', o: Object.entries(M5T_SKINS).map(([k, v]) => [k, v.n]), g: () => m5tSkinNow(), s: v => { state.m5tSkin = v; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
           { t: 'sel', l: 'מראה נורות ניווט (סימולטור)', o: Object.entries(LED_STYLES).map(([k, v]) => [k, v.n]), g: () => state.ledStyle, s: v => { state.ledStyle = v; } }
         ]],
@@ -13742,6 +13760,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function dropSync() { DROP_N = KIT_N[kitType(state.droneId)]; }
     function setKit(id, on) { kitOn(id); state.kit[id] = !!on; try { localStorage.setItem('dji_dropkit', JSON.stringify(state.kit)); } catch (e) {} document.querySelectorAll(`[data-kit="${id}"]`).forEach(c => { c.checked = !!on; }); document.querySelectorAll(`[data-kitchip="${id}"]`).forEach(c => { c.style.display = on ? '' : 'none'; }); }
     function buildDroneMesh() {
+      dfCamSync();
       dsDirty = true; dropSync(); th4G = null; kit6 = null;
       droneGroup.children.forEach(c => freeObj(c, false, true));
       clearGrp(droneGroup);
@@ -14287,7 +14306,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'dfish', 'dfish_gim', 'prop_dfm', 'prop_dft', 'sp_al2', 'sp_du4', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_tz20', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
+      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'dfish', 'dfish_gim', 'dfish50_gim', 'prop_dfm', 'prop_dft', 'sp_al2', 'sp_du4', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_tz20', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
       const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
@@ -14759,7 +14778,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       gimbalPivot.children.slice().forEach(c => gimbalPivot.remove(c)); gimbalPivot.userData.box = null;
       gimbalPivot.userData.cam30 = null; { const y30 = body.getObjectByName('m30_yaw') || body.getObjectByName('g3_yaw'), b30 = body.getObjectByName('m30_box') || body.getObjectByName('g3_pitch'); if (y30 && b30) gimbalPivot.userData.cam30 = { yaw: y30, box: b30, lim: b30.name === 'g3_pitch' ? [-1.745, 0.349] : null }; }   /* M30T: the CAD camera is split into the pan arm + the camera box (cad m30cam), driven below */
-      const gK = C.h30t ? 'h30t' : C.h20t ? 'h20t' : C.evg && CADM[C.f + '_gim'] ? C.f + '_gim' : null;
+      const gK = C.h30t ? 'h30t' : C.h20t ? 'h20t' : C.evg && CADM[C.gimF || C.f + '_gim'] ? C.gimF || C.f + '_gim' : null;
       if (gK) {
         // Zenmuse H20T at its official size (167 x 135 x 161 mm), lens forward (-z), hung from its connector on the DGC 2.0 mount
         // h20t.glb is split in Blender (cad/h20/split.py): 'h20_fix' = quick-release connector, yaw arm and yoke (hang still from the mount);
@@ -15151,12 +15170,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const contactTex = toTex(cnv(128, 128, (x, w) => { const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.55, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }), false);
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     contact.renderOrder = 2; scene.add(contact);
+    const dfSh = () => state.droneId === 'dfish' ? THREE.MathUtils.clamp((camera.position.distanceTo(craft.pos) - 3) / 22, 0.1, 1) : 1;   // DFL50T1
     function updateContactShadow() {
       const spec = DRONE_SPECS[state.droneId];
       const gy = surfaceHeight(craft.pos.x, craft.pos.z, craft.pos.y - spec.groundClearance);
       const agl = Math.max(0, craft.pos.y - spec.groundClearance - gy);
       contact.visible = gfx.ao && !state.inHub && !thermalOn && agl < 40;
-      contact.position.set(craft.pos.x, gy + 0.04, craft.pos.z);
+      contact.position.set(craft.pos.x, gy + 0.04 * dfSh(), craft.pos.z);
       const sz = spec.size * 1.4 * (1 + agl * 0.05); contact.scale.set(sz, 1, sz);
       contact.material.opacity = (0.95 - Math.min(0.85, agl / 30)) * (state.night ? 0.6 : 1);
       updateDroneShadow(spec, gy, agl);
@@ -15263,7 +15283,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       droneShadow.visible = !state.inHub && !thermalOn && op > 0.03 && L.y > 0.15 && !state.crashed;
       if (!droneShadow.visible) return;
       dsMat.opacity = op;
-      const h = gy + 0.05, lx = L.x, ly = L.y, lz = L.z;
+      const h = gy + 0.05 * dfSh(), lx = L.x, ly = L.y, lz = L.z;
       dsM.set(ly, -lx, 0, lx * h, 0, 0, 0, ly * h, 0, -lz, ly, lz * h, 0, 0, 0, ly);
       droneGroup.updateMatrixWorld(true);
       for (const [src, m] of dsPairs) {
@@ -15273,7 +15293,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (dsStatic) dsStatic.matrix.multiplyMatrices(dsM, droneGroup.matrixWorld);
       for (const [r, m] of dsRot) { let v = r.visible; for (let p = r.parent; v && p && p !== droneGroup; p = p.parent) v = p.visible; m.visible = v; if (v) m.matrix.multiplyMatrices(dsM, r.matrixWorld); }
       // soft ambient-occlusion blob follows the projected shape shadow and stays faint so the silhouette reads clearly
-      const k = (craft.pos.y - h) / ly; contact.position.set(craft.pos.x - lx * k, h - 0.01, craft.pos.z - lz * k);
+      const k = (craft.pos.y - h) / ly; contact.position.set(craft.pos.x - lx * k, h - 0.01 * dfSh(), craft.pos.z - lz * k);
       contact.material.opacity *= 1 - op * 0.75;
     }
 
@@ -18301,7 +18321,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
     // ---------- Battery model & hot-swap on the helipad ----------
     // ---- flight time follows the payload (Guy, Dec 18): total mass from the spec, the gimbal, the drop kit and the capsules still on board ----
-    const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 }, m5t: { m0: 2.239, t0: 59, n: 1.5, base: 2.239, gim: 0 }, dfish: { m0: 14.5, t0: 158, n: 1.5, base: 14.5, gim: 0 } };
+    const PFT = { m300: { m0: 6.3, t0: 55, n: 1.7, base: 6.3, gim: 0.83 }, m400: { m0: 10.67, t0: 59, n: 1.3, base: 9.74, gim: 0.93 }, g3: { m0: 8, t0: 90, n: 1.5, base: 8, gim: 0 }, m5t: { m0: 2.239, t0: 59, n: 1.5, base: 2.239, gim: 0 }, dfish: { m0: 15.31, t0: 145, n: 1.78, base: 14.5, get gim() { return DF_CAMS[dfCamNow()].kg; } } };   // DFL50T1: Autel's graph, L20T 145 min / L50T 129 min
     const PAYN = { rescue: 'קפסולות חילוץ', smoke: 'רימוני עשן אדום', chalk: 'רימוני אימון (גבס)' };
     const PFT_TH4 = 0.315, PFT_KIT = 0.6, PFT_CAP = 0.12, PFT_SMOKE = 0.2;
     function payloadKg(id) {
@@ -19428,7 +19448,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       renderer.setRenderTarget(pr); renderer.setClearColor(_dshCol, ca); par.add(droneGroup); droneGroup.visible = vis; hid.forEach(o => { o.visible = true; });
       // ground patch under the projected centre
       const gx0 = _dshC.x, gz0 = _dshC.z; let gy = terrainHeight(gx0, gz0);
-      const cx = _dshC.x - _dshL.x / _dshL.y * (_dshC.y - gy), cz = _dshC.z - _dshL.z / _dshL.y * (_dshC.y - gy); gy = terrainHeight(cx, cz) + 0.07;
+      const cx = _dshC.x - _dshL.x / _dshL.y * (_dshC.y - gy), cz = _dshC.z - _dshL.z / _dshL.y * (_dshC.y - gy); gy = terrainHeight(cx, cz) + 0.04 + 0.03 * dfSh();
       const alt = Math.max(0, _dshC.y - gy), sz = 2 * DSH.ext / Math.max(0.3, el);
       q.position.set(cx, gy, cz); q.scale.set(sz, 1, sz); q.visible = true;
       const U = q.material.uniforms; U.uC.value.set(cx + _dshL.x / _dshL.y * (_dshC.y - gy) * 0, 0, cz).set(_dshC.x, _dshC.y, _dshC.z);
@@ -23304,7 +23324,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       ['m30', 'TACTICAL', '#fbbf24', 'Matrice 30T', 'רחפן מבצעי מתקפל', 'רחפן הניידת: נפתח ומוכן להמראה תוך דקות בזירה, גם בגשם ובאבק — לתגובה ראשונה.<br>תצפית על זירת אירוע, איתור חשודים במנוסה וליווי כוחות, עם זום ×200, תרמית ומד טווח.', ['⚖ 3.8 ק"ג', '⏱ 41 דק׳', '🚀 83 קמ"ש'], 'יום · זום ×200 · תרמית · מד טווח'],
       ['m4t', 'ENTERPRISE', '#38bdf8', 'Matrice 4T', 'רחפן תצפית נייד', 'רחפן התצפית הנייד: מתקפל לתיק וממריא תוך דקה, עם 3 מצלמות יום, תרמית, מד טווח לייזר ופנס NIR.<br>זום ×112 לזיהוי פנים ולוחיות רישוי ממרחק, מד טווח עד 1.8 ק״מ ומיקום מטרה.', ['⚖ 1.2 ק"ג', '⏱ 49 דק׳', '🚀 76 קמ"ש'], 'יום · זום ×112 · תרמית · מד טווח'],
       ['m5t', 'FLAGSHIP', '#22d3ee', 'Matrice 5T', 'רחפן תצפית מתקדם', 'רחפן תצפית מתקפל לטווח רחוק: 3 מצלמות יום של 50 מגה-פיקסל, תרמית ברזולוציה גבוהה, מד טווח לייזר עד 3 ק״מ ופנס NIR.<br>לידר היקפי ומכ״ם למניעת התנגשות גם בחושך, עמיד לגשם (IP55) ונשאר באוויר כמעט שעה.', ['⚖ 2.2 ק"ג', '⏱ 59 דק׳', '🚀 83 קמ"ש'], 'יום · זום ×176 · תרמית · מד טווח'],
-      ['dfish', 'VTOL', '#ef4444', 'Dragonfish Pro', 'דיה · כטב״ם כנף קבועה בהמראה אנכית · Autel', 'הכטב״ם לטווח ארוך: ממריא ונוחת אנכית כמו רחפן, מטה את קצות הכנפיים ועובר לטיסת כנף מהירה וחסכונית. <br>עד 158 דק׳ באוויר, מעקב דינמי אחר מטרה במעגלים, זום אופטי ×20, תרמית ומד טווח, ומסך טיסה מקורי של Autel Voyager.', ['⚖ 14.5 ק"ג', '⏱ 158 דק׳', '🚀 108 קמ"ש'], 'יום · זום ×240 · תרמית · מד טווח 1.2 ק״מ'],
+      ['dfish', 'VTOL', '#ef4444', 'Dragonfish Pro', 'דיה · כטב״ם כנף קבועה בהמראה אנכית · Autel', 'הכטב״ם לטווח ארוך: ממריא ונוחת אנכית כמו רחפן, מטה את קצות הכנפיים ועובר לטיסת כנף מהירה וחסכונית. <br>עד 145 דק׳ באוויר (129 עם L50T), מעקב דינמי אחר מטרה במעגלים, זום אופטי ×20 או ×50 לפי המצלמה, תרמית ומד טווח, ומסך טיסה מקורי של Autel Voyager.', ['⚖ 14.5 ק"ג', '⏱ 145 דק׳', '🚀 108 קמ"ש'], 'יום · זום ×240 · תרמית · מד טווח 1.2 ק״מ'],
       ['evo4n', 'NIGHT ISR', '#fb923c', 'EVO Max 4N', 'רחפן תצפית לילה · Autel', 'רחפן תצפית לילה מתקפל של Autel: מצלמת Starlight שרואה בצבע כמעט בחושך מוחלט, תרמית 640 ומד טווח לייזר עד 1.2 ק״מ.<br>מכ״ם גלים מילימטריים ומניעת התנגשות מכל הכיוונים, החלפת סוללה חמה ואפליקציית Autel Enterprise.', ['⚖ 1.7 ק"ג', '⏱ 42 דק׳', '🚀 83 קמ"ש'], 'Starlight · תרמית · מד טווח'],
       ['mavic3t', 'COMPACT', '#34d399', 'Mavic 3T', 'רחפן סיור קל', 'רחפן הסיור הקל: נכנס לתיק, ממריא תוך דקה ושקט יחסית — לתצפית סמויה ולתיעוד אירועים.<br>זום ×56 לזיהוי אנשים ורכבים ותרמית לחיפוש בלילה; רגיש לרוח חזקה ולא עמיד לגשם.', ['⚖ 0.9 ק"ג', '⏱ 45 דק׳', '🚀 76 קמ"ש'], 'יום · זום ×56 · תרמית'],
       ['g3', 'TACTICAL ISR', '#a3e635', 'Sentinel G3', 'רחפן איסוף טקטי שקט · AeroSentinel', 'רחפן איסוף שקט לתצפית סמויה ממרחק, מעקב ממושך ומבצעים מיוחדים — שקט וקשה לגילוי מ-250 מ׳.<br>עד 90 דק׳ באוויר וקשר עד 10 ק״מ; גימבל EO-IR עם זום ×20 ותרמית, וערכת הטלה של 6 קפסולות (עד 3 ק״ג) לחילוץ, ציוד וסימון. ללא חיישני מכשולים.', ['⚖ עד 11 ק"ג', '⏱ 90 דק׳', '🚀 65 קמ"ש'], 'EO-IR Kfir · זום ×20 · תרמית ⁦1280×720⁩ · ערכת הטלה'],
@@ -23341,7 +23361,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function thumbKey(dId) {
       if (!thumbSrc) { for (const sc of document.scripts) { if (!sc.src) thumbSrc += sc.text.length; else { let h = 0; for (const ch of sc.src.split('/').pop()) h = (h * 31 + ch.charCodeAt(0)) | 0; thumbSrc += h >>> 0; } } }
       let ml = 0; try { ml = localStorage.getItem('thumb_mlen') || 0; } catch (e) {}
-      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + JSON.stringify(state.kitT || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : dId === 'm5t' ? ':' + m5tSkinNow() : '');
+      return 'thumbc:' + dId + ':' + thumbSrc + ':' + ml + ':' + JSON.stringify(state.kit || {}) + JSON.stringify(state.kitT || {}) + ':' + (WEAK_GPU ? 1 : 2) + (dId === 'g3' ? ':' + (state.g3Skin || 'grey') : dId === 'm5t' ? ':' + m5tSkinNow() : dId === 'dfish' ? ':' + dfCamNow() : '');
     }
     function thumbPurge(dId) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('thumbc:' + dId + ':')) localStorage.removeItem(k); } } catch (e) {} }
     function makeDroneThumbs(only, fast) {
@@ -23398,7 +23418,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // slow, perfectly smooth 360 turn of each aircraft on the start-screen cards: rendered live (a small second WebGL view, ~30 fps, only cards on screen)
     const HUBLIVE = {};
     window.__MST = state; window.__MGFX = { gfx, applyGfx, PRESETS: GFX_PRESETS, fillGfx: () => { try { fillGfx(gfx); } catch (e) {} }, gpu: GPU_INFO };
-    window.__HL = { HUBLIVE, kitType, kitVar: (id, t) => { setKitType(id, t); setKit(id, true); try { makeDroneThumbs(id); } catch (e) { console.warn('kitVar', e); } }, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
+    window.__HL = { HUBLIVE, dfCam: () => dfCamNow(), dfCamSet: v => { if (dfCamSet(v)) try { makeDroneThumbs('dfish'); } catch (e) { console.warn('dfCam', e); } }, kitType, kitVar: (id, t) => { setKitType(id, t); setKit(id, true); try { makeDroneThumbs(id); } catch (e) { console.warn('kitVar', e); } }, get env() { return scene.environment; }, get tm() { return renderer.toneMapping; }, get exp() { return renderer.toneMappingExposure; }, fcS: () => (typeof fcS === 'function' ? fcS() : null), fcLift: () => !!FCX.lift, fcVar: (lift) => { lift = !!lift; if (FCX.lift === lift) return; FCX.lift = lift; try { localStorage.setItem('dji_fc_var', lift ? 'lift' : 'winch'); } catch (e) {} const F = fcS(); F.L = lift ? FCX_LIFT_L : 0; F.hold = 0; const sp = DRONE_SPECS.fc100; sp.winchMax = lift ? FCX_LIFT_L : 30; sp.mass = lift ? 84.6 : 89.6; try { makeDroneThumbs('fc100'); } catch (e) { console.warn('fcVar', e); } } };
     (function hubSpin() {
       const cvs = {}; let R2 = null, T = null, last = 0;
       function setup() {
@@ -29618,6 +29638,11 @@ function drawDrone(){
   if(id==='m400'&&window.__HL&&window.__HL.kitVar){ const v=document.createElement('div'); v.className='hub-kit fcvar kitvar'; const th=window.__HL.kitType('m400')==='th4';
     v.innerHTML='<span>מתקן הטלה</span><span class="seg"><button type="button" data-v="six" class="'+(th?'':'on')+'">6 קנים</button><button type="button" data-v="th4" class="'+(th?'on':'')+'">4 ווים · CZI TH4</button></span>';
     v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.kitVar('m400',b.dataset.v)}catch(err){console.warn(err)} });
+    kd.appendChild(v) }
+  // Dragonfish Pro: L20T or L50T camera (Guy 2026-12-23)
+  if(id==='dfish'&&window.__HL&&window.__HL.dfCamSet){ const v=document.createElement('div'); v.className='hub-kit fcvar dfcam'; const n=window.__HL.dfCam();
+    v.innerHTML='<span>מצלמה</span><span class="seg"><button type="button" data-v="l20t" class="'+(n==='l20t'?'on':'')+'">L20T · זום ×20</button><button type="button" data-v="l50t" class="'+(n==='l50t'?'on':'')+'">L50T · זום ×50</button></span>';
+    v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.dfCamSet(b.dataset.v)}catch(err){console.warn(err)} });
     kd.appendChild(v) }
   d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
   $('ax-s').querySelector('.pv img').src=IMG(id);

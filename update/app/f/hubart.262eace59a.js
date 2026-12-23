@@ -70,6 +70,11 @@ function drawDrone(){
     v.innerHTML='<span>מתקן הטלה</span><span class="seg"><button type="button" data-v="six" class="'+(th?'':'on')+'">6 קנים</button><button type="button" data-v="th4" class="'+(th?'on':'')+'">4 ווים · CZI TH4</button></span>';
     v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.kitVar('m400',b.dataset.v)}catch(err){console.warn(err)} });
     kd.appendChild(v) }
+  // Dragonfish Pro: L20T or L50T camera (Guy 2026-12-23)
+  if(id==='dfish'&&window.__HL&&window.__HL.dfCamSet){ const v=document.createElement('div'); v.className='hub-kit fcvar dfcam'; const n=window.__HL.dfCam();
+    v.innerHTML='<span>מצלמה</span><span class="seg"><button type="button" data-v="l20t" class="'+(n==='l20t'?'on':'')+'">L20T · זום ×20</button><button type="button" data-v="l50t" class="'+(n==='l50t'?'on':'')+'">L50T · זום ×50</button></span>';
+    v.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(!b||b.classList.contains('on'))return; e.stopPropagation(); v.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); try{window.__HL.dfCamSet(b.dataset.v)}catch(err){console.warn(err)} });
+    kd.appendChild(v) }
   d.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.id===id));
   $('ax-s').querySelector('.pv img').src=IMG(id);
 }
