@@ -20133,9 +20133,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const chalkCapMat = new THREE.MeshStandardMaterial({ color: lin(0xe9e6df), roughness: 0.8 }), chalkBlue = new THREE.MeshStandardMaterial({ color: lin(0x1d4ed8), roughness: 0.6 });
     function chalkCap() {
       const g = CADM.sp_caps.clone(true), bb = new THREE.Box3().setFromObject(g);
-      g.traverse(o => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); const c = o.geometry.attributes.color, P = o.geometry.attributes.position; let y0 = 1e30, y1 = -1e30; for (let i = 0; i < P.count; i++) { y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
-        if (c) { const sc = c.array.constructor === Uint16Array ? 65535 : c.array.constructor === Uint8Array ? 255 : 1; for (let i = 0; i < c.count; i++) { const r = c.getX(i) / sc, gg = c.getY(i) / sc, b = c.getZ(i) / sc; if (r > 0.25 && r > gg * 2.2 && r > b * 2.2) c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); else if (r > 0.7 && gg > 0.7 && b > 0.7) { const fy = (y1 - P.getY(i)) / (y1 - y0); if (fy > 0.5 && fy < 0.72) c.setXYZ(i, 0.1 * sc, 0.26 * sc, 0.78 * sc); else c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); } } c.needsUpdate = true; }
+      g.traverse(o => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); const c = o.geometry.attributes.color, P = o.geometry.attributes.position; let y0 = 1e30, y1 = -1e30, tx = 0, tz = 0, tn = 0; for (let i = 0; i < P.count; i++) { y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
+        if (c) { const sc = c.array.constructor === Uint16Array ? 65535 : c.array.constructor === Uint8Array ? 255 : 1; for (let i = 0; i < c.count; i++) { const r = c.getX(i) / sc, gg = c.getY(i) / sc, b = c.getZ(i) / sc; if (r > 0.25 && r > gg * 2.2 && r > b * 2.2) c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); else if (r > 0.7 && gg > 0.7 && b > 0.7) { const fy = (y1 - P.getY(i)) / (y1 - y0); if (fy > 0.5 && fy < 0.72) c.setXYZ(i, 0.1 * sc, 0.26 * sc, 0.78 * sc); else { c.setXYZ(i, 0.82 * sc, 0.8 * sc, 0.76 * sc); if (fy < 0.5) { tx += P.getX(i); tz += P.getZ(i); tn++; } } } } c.needsUpdate = true;
+          if (P.count > 1000) { let x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30; for (let i = 0; i < P.count; i++) { x0 = Math.min(x0, P.getX(i)); x1 = Math.max(x1, P.getX(i)); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); }
+            const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = Math.max(x1 - x0, z1 - z0) / 2, az = Math.atan2(tx / tn - cx, tz / tn - cz), H = y1 - y0, lh = H * 0.34, ln = 1.5;
+            const tex = toTex(cnv(1024, 128, (q, w) => { q.fillStyle = '#e9e6df'; q.fillRect(0, 0, w, 128); q.fillStyle = '#1d4ed8'; q.font = 'bold 50px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; for (let k = 0; k < 4; k++) q.fillText('TRAINING', 128 + k * 256, 66); }), true);
+            const dm = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.004, R * 1.004, lh, 40, 1, true), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+            dm.position.set(cx, y1 - H * 0.31, cz); o.add(dm); }
+        }
         else if (o.material && o.material.color && o.material.color.r > o.material.color.g * 1.8) { o.material = o.material.clone(); o.material.color.setRGB(0.8, 0.78, 0.74); } });
+      // the model's own "SMOKE" lettering sits on the body: cover it with a training label (blue on white)
       g.userData.bb = bb; return g;
     }
     function capModel(smoke) {   // one capsule, origin at the top of its cap
