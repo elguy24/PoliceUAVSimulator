@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
@@ -457,6 +457,27 @@ async function suiteMobileFit(b) {
   noErrors('mobile 667x375', errors); await ctx.close();
 }
 
+async function suiteHud(b) {   // the flight screens laid out like each aircraft's real app (HX1)
+  const seed = { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, z = 'const z = ms => new Promise(r => setTimeout(r, ms)), V = e => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, r.width]; };';
+  const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
+    const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
+      $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
+      const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
+      $('#btn-zin').click(); $('#btn-zin').click(); await z(1500); o.w1 = V(f[0])[1]; $('#btn-zout').click(); $('#btn-zout').click(); await z(1500); o.w2 = V(f[0])[1];
+      $('[data-m4="sbs"]').click(); await z(1200); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
+    check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
+    check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
+  const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
+    const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, P = $('#spot-panel'), o = {}, shown = e => { const r = e.getBoundingClientRect(); return r.width > 20 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button') === e; };
+      for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && shown($('#btn-spk'));
+      $('#btn-pay').click(); await z(200); const d = $('#spot-pick [data-sp="du4"]'); o.pick = !!d; if (!d) return o; d.click(); for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); P.classList.add('hidden');
+      $('#btn-spk').click(); await z(200); o.spk = !P.classList.contains('hidden') && P.querySelector('[data-sp="say"]').offsetParent !== null; $('#btn-pay').click(); await z(200); o.pay = !P.classList.contains('hidden') && P.querySelector('[data-sp="light"]').offsetParent !== null; $('#btn-pay').click(); o.shut = P.classList.contains('hidden');
+      const panes = () => [...document.querySelectorAll('#au-panes i')].map(e => Math.round(e.getBoundingClientRect().width / innerWidth * 100)).filter(Boolean).join();
+      $('#au-split [data-sp="1"]').click(); await z(1500); o.two = panes(); o.names = [...document.querySelectorAll('#au-panes b')].slice(0, 2).map(e => e.textContent).join(); $('#au-split [data-sp="2"]').click(); await z(1500); o.three = panes(); $('#au-split [data-sp="2"]').click(); await z(800); o.off = panes() === '' && !document.body.classList.contains('au-sp'); return o; })()`);
+    check('hud EVO Max 4N: payload and speaker buttons open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
+    check('hud EVO Max 4N: both split buttons really divide the picture', r.two === '50,50' && /IR/.test(r.names) && r.three === '68,32,32' && r.off, JSON.stringify(r)); noErrors('hud EVO Max 4N', errors); await ctx.close(); };
+  await Promise.all([dji(), evo()]);
+}
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
   let online = true;
@@ -594,7 +615,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
