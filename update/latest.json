@@ -1,15 +1,15 @@
 {
- "version": "1.9.324",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.324.html",
- "sha256": "e59fa6f2525b0ea698a1629ef9c2275b25b93ce31d7011bba2488e3e37830b43",
- "size": 119191352,
- "notes": "תפריט אזרחי בהיר: לשוניות ההתחברות",
+ "version": "1.9.325",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.325.html",
+ "sha256": "4f424f3859ae0e6320c1d14ffcc18cbd30d61276a8f983f18a0501487c32967c",
+ "size": 119194244,
+ "notes": "העיר העתיקה והר הבית: קירות אבן עם חלונות מקושתים, עצים בגינות, גג עופרת באל-אקצא, סמטאות ברורות יותר (OLDCITY3)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b2e6b677d98e9751a3f24d8efd1c7e7821294877cf3f48b9dd89502a19e4367b",
+    "sha256": "d483e9575987c3986b717efe7e91dbc76f5f4007888191721cd78d3a19767550",
     "size": 332650
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.3c90cd9996.js",
-    "sha256": "3c90cd9996a6d5b5143d28ab9ad91db37dd4ba74b24672d5a20b4bde030088fd",
-    "size": 3944875
+    "p": "f/app.8a11dd1cea.js",
+    "sha256": "8a11dd1cea781f3382408085aede56225f1f39fff4777694c90c01b7bb64829d",
+    "size": 3947767
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
