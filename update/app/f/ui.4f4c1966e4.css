@@ -349,6 +349,7 @@
     #m4-spk .row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
     #m4-spk button { background: #ffffff14; color: #fff; border: 1px solid #ffffff26; border-radius: 7px; padding: 4px 8px; font: 600 12px 'Heebo', Arial; cursor: pointer; }
     #m4-spk button.on { border-color: #2fd27a; color: #2fd27a; } #m4-spk button.go { background: #2fd27a; color: #052; border-color: #2fd27a; }
+    .vox-sel { width: 100%; margin-top: 6px; background: #111316; color: #fff; border: 1px solid #ffffff30; border-radius: 8px; padding: 6px; font: 13px 'Heebo', Arial; }
     #m4-spk-st { color: #9ca3af; font-weight: 600; }
     #m4-alarm { position: absolute; left: 50%; top: 214px; transform: translateX(-50%); background: #dc2626e6; color: #fff; font: 700 15px Arial; padding: 5px 14px; border-radius: 8px; z-index: 5; direction: ltr; animation: m4blink 1s steps(2) infinite; }
     @keyframes m4blink { 50% { opacity: .55; } }

@@ -13,7 +13,7 @@ MIN = 40_000          # blocks smaller than this stay inline
 NAMES = [             # first ~200 chars of a block -> readable file name
     ('Three.js Authors', 'three'), ('vehicles:', 'cars'), ('GLTFLoader', 'gltf'), ("font-family: 'Heebo'", 'fonts'),
     ('window.TEXDATA', 'textures'), ('Real airframes', 'models'), ('FlyCart 100 lifting', 'fc100'), ('People for the Police', 'people'),
-    ('Animated animals', 'animals'), ('gunshot', 'gunsfx'), ('Asset pack city', 'assets_city'), ('Asset pack nature', 'assets_nature'), ('function hyp(', 'app'), ('const IM=', 'hubart'), ('box-sizing: border-box', 'ui'),
+    ('Animated animals', 'animals'), ('VOICE1: ready', 'voice'), ('gunshot', 'gunsfx'), ('Asset pack city', 'assets_city'), ('Asset pack nature', 'assets_nature'), ('function hyp(', 'app'), ('const IM=', 'hubart'), ('box-sizing: border-box', 'ui'),
 ]
 
 def blocks(s):

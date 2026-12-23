@@ -5757,12 +5757,39 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       c.font = 'bold 20px Roboto Condensed'; c.textAlign = 'center'; c.fillStyle = '#7cc0ff'; c.fillText(`${P.n.replace('PinPoint', 'PIN')} ${Math.round(d)}m`, 0, 74);
     }
     // ---- AS1 speaker: text-to-speech and siren through the aircraft ----
+    // VOICE1: one loudspeaker voice for AS1 and LP12. A ready message plays its embedded clip; other text uses the computer's Hebrew voice.
+    const VOICE = { on: false, gen: 0, tm: 0, src: null, g: null, vol: 1, buf: {} };
+    const voxKey = t => String(t).replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EAa-z0-9]+/gi, ' ').trim();
+    const voxClip = t => { const k = voxKey(t); return (window.VOX_CLIPS || []).findIndex(c => voxKey(c[0]) === k); };
+    function voxStop() {
+      VOICE.gen++; clearTimeout(VOICE.tm); VOICE.on = false; MX4.spk.on = false;
+      if (VOICE.src) { try { VOICE.src.stop(); } catch (e) {} VOICE.src = VOICE.g = null; }
+      try { speechSynthesis.cancel(); } catch (e) {}
+    }
+    function voxVol(v) { VOICE.vol = v; if (VOICE.g && audioCtx) VOICE.g.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03); }
+    function voxSay(txt, vol, done) {   // done() runs when the message ended by itself, not when it was stopped or replaced
+      voxStop(); initAudio(); const my = VOICE.gen, ctx = audioCtx, i = voxClip(txt); VOICE.on = true; VOICE.vol = vol;
+      const end = () => { if (my !== VOICE.gen) return; clearTimeout(VOICE.tm); VOICE.on = false; if (done) done(); };
+      const wait = sec => { clearTimeout(VOICE.tm); VOICE.tm = setTimeout(end, sec * 1000); };
+      if (state.muted || !ctx) { wait(1.2 + txt.length * 0.08); return; }   // muted: silent for the pilot, people in the scene still hear it
+      if (i >= 0) {
+        const B = VOICE.buf[i] ? Promise.resolve(VOICE.buf[i]) : new Promise((ok, no) => { const b = atob(window.VOX_CLIPS[i][1]), u = new Uint8Array(b.length); for (let n = 0; n < b.length; n++) u[n] = b.charCodeAt(n); ctx.decodeAudioData(u.buffer, ok, no); });
+        B.then(buf => { VOICE.buf[i] = buf; if (my !== VOICE.gen) return; if (audioCtx !== ctx) { wait(buf.duration); return; }
+          const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = VOICE.vol; src.connect(g); g.connect(AU.master || ctx.destination); src.start(); VOICE.src = src; VOICE.g = g; wait(buf.duration + 0.05);
+        }).catch(() => { if (my === VOICE.gen) voxSys(txt, vol, end, wait); });
+      } else voxSys(txt, vol, end, wait);
+    }
+    function voxSys(txt, vol, end, wait) {
+      const S = window.speechSynthesis; if (!S) { showToast('הדפדפן לא תומך בהקראת טקסט'); end(); return; }
+      const he = /[\u0590-\u05FF]/.test(txt), u = new SpeechSynthesisUtterance(txt); u.lang = he ? 'he-IL' : 'en-US'; u.volume = Math.min(1, vol); u.rate = 1.1;
+      if (he) { const V = S.getVoices().filter(v => /^(he|iw)/i.test(v.lang)), v = V.find(v => /avri/i.test(v.name)) || V.find(v => /asaf/i.test(v.name)) || V[0]; if (v) u.voice = v; else showToast('אין קול עברי מותקן במחשב. בחר הודעה מוכנה, או התקן קול עברי בהגדרות Windows'); }
+      u.onend = u.onerror = end; wait(4 + txt.length * 0.25); S.speak(u);   // the timer covers engines that never report the end
+    }
     function mx4Say(txt) {
-      if (!txt) return; const S = window.speechSynthesis; if (!S) { showToast('הדפדפן לא תומך בהקראת טקסט'); return; }
-      S.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'he-IL'; u.volume = MX4.spk.vol; u.rate = 0.95;
-      const v = S.getVoices().find(v => /^he/i.test(v.lang)); if (v) u.voice = v; else showToast('אין קול עברי מותקן במחשב — ייתכן שההקראה תהיה באנגלית');
-      u.onend = () => { if (MX4.spk.rep && MX4.spk.on) setTimeout(() => { if (MX4.spk.rep && MX4.spk.on) S.speak(u); }, 1200); else MX4.spk.on = false; mx4Ui(); };
-      MX4.spk.on = true; S.speak(u); logEvent((state.droneId === 'm5t' ? 'AS2: ' : 'AS1: ') + txt); mx4Ui();
+      if (!txt) return; logEvent((state.droneId === 'm5t' ? 'AS2: ' : 'AS1: ') + txt);
+      const go = () => { voxSay(txt, MX4.spk.vol, () => {
+        if (MX4.spk.rep && MX4.spk.on && !state.inHub) VOICE.tm = setTimeout(go, 1200); else MX4.spk.on = false; mx4Ui(); }); MX4.spk.on = true; mx4Ui(); };
+      go();
     }
     function mx4Siren(on) {
       const ctx = audioCtx; if (MX4.spk.siren) { try { MX4.spk.siren.o.stop(); MX4.spk.siren.l.stop(); } catch (e) {} MX4.spk.siren = null; }
@@ -5903,10 +5930,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (a === 'rep') { MX4.spk.rep = !MX4.spk.rep; mx4Ui(); }
         else if (a === 'siren') mx4Siren(!MX4.spk.siren);
         else if (a === 'st') { state.as2St = state.as2St === b.dataset.c ? null : b.dataset.c; mx4Ui(); }
-        else if (a === 'stop') { MX4.spk.rep = false; MX4.spk.on = false; try { speechSynthesis.cancel(); } catch (er) {} mx4Siren(false); }
+        else if (a === 'stop') { MX4.spk.rep = false; voxStop(); mx4Siren(false); }
         else if (a === 'x') sp.classList.add('hidden');
         mx4Ui(); });
-      sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (MX4.spk.siren) MX4.spk.siren.g.gain.value = 0.12 * MX4.spk.vol; }); }
+      sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (VOICE.on && MX4.spk.on) voxVol(MX4.spk.vol); if (MX4.spk.siren) MX4.spk.siren.g.gain.value = 0.12 * MX4.spk.vol; }); }
     if (DRONE_SPECS.m4t) Object.assign(DRONE_SPECS.m4t, { uhr: true, m4x: true }); if (DRONE_SPECS.m5t) Object.assign(DRONE_SPECS.m5t, { uhr: true, m4x: true, m5f: true });   // M4T: UHR infrared 1280×1024 + Pilot 2 smart features
     // ---------- Sentinel G3 · Kfir EO/IR payload: Sentinel GCS video overlay ----------
     // Aero Sentinel data: dual EO/IR turret, ×20 optical + ×2 digital, HFOV 60° → 3° (1.5° digital), thermal 1280×720 (white / black hot),
@@ -6645,7 +6672,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Layout follows DJI's own S1 screenshots (title, light on/off, gimbal sync, strobe, brightness 0-100, beam mode list Low / High / Both).
     // CZI lights get the same controls minus the beam list; the LP12 adds its 15 W speaker: siren, spoken message (Web Speech, he-IL) and volume.
     const SPK = { on: false, nodes: null, vol: 70 };
-    function spotSpkStep() {   // siren wail through the drone's speaker; loudness falls off with the distance to the listener
+    function spotSpkStep() {
+      if (state.inHub && VOICE.on) voxStop();   // siren wail through the drone's speaker; loudness falls off with the distance to the listener
       const want = SPK.on && spotKey() === 'lp12' && !state.muted && audioCtx && !state.inHub;
       if (want && !SPK.nodes) { try { const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
         o.type = 'sawtooth'; o.frequency.value = 900; lfo.frequency.value = 0.55; lg.gain.value = 380; lfo.connect(lg); lg.connect(o.frequency);
@@ -6654,9 +6682,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (SPK.nodes) { const L = sfxListener(), d = L ? L.distanceTo(craft.pos) : 30; SPK.nodes.g.gain.setTargetAtTime(0.28 * SPK.vol / 100 * Math.min(1, 25 / Math.max(5, d)), audioCtx.currentTime, 0.08); }
     }
     function spotSay(txt) {
-      if (spotKey() !== 'lp12') return; if (!txt) return; if (!('speechSynthesis' in window)) { showToast('הקראת הודעה לא נתמכת בדפדפן הזה'); return; }
-      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = /[\u0590-\u05FF]/.test(txt) ? 'he-IL' : 'en-US'; u.rate = 0.95; u.volume = SPK.vol / 100; speechSynthesis.speak(u); logEvent('רמקול LP12: ' + txt, 'ok'); } catch (e) {}
+      if (spotKey() !== 'lp12' || !txt) return; voxSay(txt, SPK.vol / 100); logEvent('רמקול LP12: ' + txt, 'ok');
     }
+    [['m4-vox', t => { document.querySelector('#m4-spk textarea').value = t; mx4Say(t); }], ['spp-vox', t => { document.getElementById('spp-msg').value = t; spotSay(t); }]].forEach(([id, say]) => {   // VOICE1: pick a ready message = say it
+      const e = document.getElementById(id); if (!e) return; (window.VOX_CLIPS || []).forEach(c => e.add(new Option(c[0], c[0])));
+      e.addEventListener('change', () => { const t = e.value; e.value = ''; e.blur(); if (t) say(t); });
+    });
     function spotPanelOpen(open) {
       const P = document.getElementById('spot-panel'); if (!P) return;
       if (open == null) open = P.classList.contains('hidden'); if (!spotReady()) open = false;
@@ -6694,7 +6725,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         playTone(800, 0.03, 'square', 0.02); spotPanelSync();
       });
       P.querySelector('#spp-bri').addEventListener('input', e => { state.spotBri = +e.target.value; spotBeam(); spotPanelSync(); });
-      P.querySelector('#spp-vol').addEventListener('input', e => { SPK.vol = +e.target.value; spotPanelSync(); });
+      P.querySelector('#spp-vol').addEventListener('input', e => { SPK.vol = +e.target.value; if (VOICE.on && !MX4.spk.on) voxVol(SPK.vol / 100); spotPanelSync(); });
       ['keydown', 'keyup', 'keypress'].forEach(t => P.querySelector('#spp-msg').addEventListener(t, e => e.stopPropagation()));
     })();
     function spotMode() {   // Shift+L: S1 beam mode (low 15° / high 4° / both), AL1 strobe on/off
@@ -6742,7 +6773,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (k === 'as2') m5pMute();
       document.querySelector('#spot-prog div').textContent = `${out ? 'מסיר' : re ? 'מחליף' : 'מרכיב'} ${M5P[k].n} ...`; document.getElementById('spot-prog').classList.remove('hidden'); playTone(420, 0.08); m5pPlace();
     }
-    function m5pMute() { state.as2St = null; MX4.spk.rep = false; MX4.spk.on = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} if (MX4.spk.siren) mx4Siren(false); }
+    function m5pMute() { state.as2St = null; MX4.spk.rep = false; if (VOICE.on || MX4.spk.on) voxStop(); if (MX4.spk.siren) mx4Siren(false); }
     // ---- the models (GLBs in the airframe's own frame) ----
     function m5pCovers(body) {   // the two E-Port covers are one mesh: the half of a used port is left out (E-Port 3 = right, x > 0; E-Port 2 = left)
       const use = (m5pOn('al2') || (state.spotJob && state.droneId === 'm5t') ? 1 : 0) | (m5pMesh.as2 && m5pMesh.as2.parent ? 2 : 0);
@@ -13029,7 +13060,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       try {
         let r = 0;
         if (typeof mx4On === 'function' && mx4On() && MX4.spk && (MX4.spk.on || MX4.spk.siren)) r = (state.droneId === 'm5t' ? 213 : 160) * Math.max(0.3, MX4.spk.vol);   /* AS2 400 m vs AS1 300 m rated range */
-        if (spotKey() === 'lp12' && spotReady() && (SPK.on || (window.speechSynthesis && speechSynthesis.speaking))) r = Math.max(r, 110 * Math.max(0.3, SPK.vol / 100));
+        if (spotKey() === 'lp12' && spotReady() && (SPK.on || (VOICE.on && !MX4.spk.on))) r = Math.max(r, 110 * Math.max(0.3, SPK.vol / 100));
         return r;
       } catch (e) { return 0; }
     }
@@ -20699,7 +20730,7 @@ var qrcode = function() {
           case 'm4': if (sp.m4x && ['ai', 'night', 'bw'].includes(m.k)) mx4Act(m.k); break;
           case 'say': if (sp.m4x && !sp.spkNeed && typeof m.t === 'string') { initAudio(); mx4Say(m.t.slice(0, 200)); } break;
           case 'siren': if (sp.m4x && !sp.spkNeed) { initAudio(); mx4Siren(!MX4.spk.siren); } break;
-          case 'spkstop': if (sp.m4x) { MX4.spk.rep = false; MX4.spk.on = false; try { speechSynthesis.cancel(); } catch (e) {} mx4Siren(false); } break;
+          case 'spkstop': if (sp.m4x) { MX4.spk.rep = false; voxStop(); mx4Siren(false); } break;
           case 'hook': if (state.droneId === 'fc100') fcxHook(); break;
           case 'cut': if (state.droneId === 'fc100' && m.ok) fcxCut(); break;
           case 'chute': if (state.droneId === 'fc100' && m.ok) { if (state.armed && state.phase === 'air') fcxChuteFire('טלפון'); else showToast('המצנח זמין בטיסה בלבד'); } break;

@@ -1,16 +1,16 @@
 {
- "version": "1.9.285",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.285.html",
- "sha256": "29dc6390c65e7a7779b8173d033c11d46b75474e3220b66680c4f5b72f5bca12",
- "size": 105356410,
- "notes": "Mavic 3T: מצלמה חדשה ומדויקת (גוף, עדשות, צלעות קירור, ברגים ומדבקת אזהרה)",
+ "version": "1.9.286",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.286.html",
+ "sha256": "840a48cc32f387cdc5ca12cf04d78bdde0ce7b6d251ef90e8eca01b652f7a766",
+ "size": 105671475,
+ "notes": "רמקולים: כריזה חדשה בעברית ברורה, 12 הודעות מוכנות ב-AS1, ב-AS2 וב-LP12 ובאפליקציית הטלפון",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "bb5a081201fd214d7b3254d49923b1222ea7184da71ad609badd838ea5ef694b",
-    "size": 244890
+    "sha256": "9bd153b15834af2cc8d3768ef9275363a69284afb88ac5d75746aa092cf5fe2b",
+    "size": 245229
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a7b24e6509.js",
-    "sha256": "a7b24e6509ca1b42c204c8cb058905d5ea749fe7cd11953977279b2f7dd48743",
-    "size": 3154390
+    "p": "f/app.ca5d6f0a44.js",
+    "sha256": "ca5d6f0a44279b3688a520297ae7d07def06535acfff62e0d30a1d77686e0529",
+    "size": 3157113
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -83,9 +83,14 @@
     "size": 603445
    },
    {
-    "p": "f/ui.f49182712c.css",
-    "sha256": "f49182712c3f7cfed7a7fa7647c167e2953be77aef42c40972ba949f96028313",
-    "size": 69470
+    "p": "f/ui.4f4c1966e4.css",
+    "sha256": "4f4c1966e40ee8cff0532af47728739e37f6d7ea9f066dc00809bff2413aaff0",
+    "size": 69641
+   },
+   {
+    "p": "f/voice.1786d37763.js",
+    "sha256": "1786d3776302c31c9c5498941a78ccaed603145abfc95e89f2ec12470eccdb08",
+    "size": 311876
    }
   ]
  }
