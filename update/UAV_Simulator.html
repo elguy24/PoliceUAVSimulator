@@ -5835,6 +5835,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
         <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">החלקת קצוות (HIGH END)</span><select id="gfx-msaa" class="fld w-full"><option value="4">MSAA x4 (איכות מרבית)</option><option value="0">מהירה: בלי MSAA + החלקה קלה (כרטיס חזק: +30% FPS)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option><option value="8192">מרבית (8192)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option><option value="180">ארוך מאוד</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צפיפות צמחייה</span><select id="gfx-veg" class="fld w-full"><option value="0.25">מעטה</option><option value="0.4">דלילה</option><option value="0.6">בינונית</option><option value="1">מלאה</option><option value="1.25">צפופה</option><option value="1.5">עשירה</option></select></label>
@@ -6465,7 +6466,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     Object.assign(DRONE_SPECS.g3, { thermW: 1280, thermH: 720 });   // thermal field of view estimated at 38° DFOV (~33° HFOV): 1280 px / 33° = 39 px per degree, a little finer than the FLIR TZ20 narrow lens (640 px / 18° = 36)   // Kfir EO-IR thermal 1280×720: twice the H20T's 640 px, so the G3 picture is sharper (8× digital still has 160 px)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
-    const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
+    const GFX_DEFAULT = { msaa: 4, dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
     const POST_SUBS = ['pSsao', 'pBloom', 'pDof', 'pRays', 'pHaze', 'pLens'];
     function postNorm(o) { POST_SUBS.forEach(k => { if (o[k] === undefined) o[k] = !!o.post; }); o.post = POST_SUBS.some(k => o[k]); return o; }   // post-processing split into separate effects
     const GFX_PRESETS = {
@@ -20943,7 +20944,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function hqBuild(w, h) {
       hqFree(); const LF = THREE.LinearFilter, NF = THREE.NearestFilter, RT = (a, b, o) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), Object.assign({ minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false }, o || {}));
       const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedInt248Type; dt.format = THREE.DepthStencilFormat; dt.minFilter = dt.magFilter = NF;
-      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.rt.samples = 4; HQ.rt.depthTexture = dt;
+      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.ms = gfx.msaa === 0 ? 0 : 4; HQ.rt.samples = HQ.ms; HQ.rt.depthTexture = dt;   /*MSAA1*/
       HQ.ao = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.a2 = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.ld = RT(w, h, { type: THREE.UnsignedByteType });
       HQ.bl = []; let bw = w, bh = h; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); HQ.bl.push(RT(bw, bh)); }
       HQ.eye = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.f = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.ei = HQ.fi = 0; HQ.w = w; HQ.h = h; HQ.init = true; HQ.chk = false;
@@ -20952,7 +20953,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const tm = renderer.toneMapping;
       try {
         renderer.getDrawingBufferSize(HQ.sz); const w = HQ.sz.x | 0, h = HQ.sz.y | 0; if (w < 8 || h < 8) return false;
-        if (!HQ.rt || HQ.w !== w || HQ.h !== h) hqBuild(w, h);
+        if (!HQ.rt || HQ.w !== w || HQ.h !== h || HQ.ms !== (gfx.msaa === 0 ? 0 : 4)) hqBuild(w, h);
         const now = performance.now(); if (now - HQ.nT > 1500) { HQ.nT = now; hqMats(); }
         const sc0 = sun.shadow.camera; sun.shadow.radius = (sc0.far - sc0.near) * 0.012 / (sc0.right - sc0.left);   // penumbra: the sun's disc, a little widened, in shadow-map units
         renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(HQ.rt); renderer.render(scene, cam); renderer.toneMapping = tm;
@@ -25758,7 +25759,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- Graphics modal ----------
     { const f = document.getElementById('gfx-fps'), g = f && f.closest('.grid');   // credits for the free 3D models and photo textures, under the graphics settings
       if (g && !document.getElementById('asset-credits')) g.insertAdjacentHTML('afterend', '<p id="asset-credits" class="text-[11px] leading-snug text-slate-500 mt-2" dir="rtl">קרדיטים: מודלים תלת-ממדיים וטקסטורות – Poly Haven (CC0) · דקלים – Nobiax/yughues, OpenGameArt (CC0) · קונוס תנועה – hinndia, Khronos glTF Sample Models (CC-BY 4.0) · Avata 2 – Voxel3D_Nederland, Printables (CC BY-NC 4.0)</p>'); }
-    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', pSsao: 'gfx-pssao', pBloom: 'gfx-pbloom', pDof: 'gfx-pdof', pRays: 'gfx-prays', pHaze: 'gfx-phaze', pLens: 'gfx-plens', fps: 'gfx-fps', dyn: 'gfx-dyn', fgen: 'gfx-fgen', hq: 'gfx-hq' };
+    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip', msaa: 'gfx-msaa' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', pSsao: 'gfx-pssao', pBloom: 'gfx-pbloom', pDof: 'gfx-pdof', pRays: 'gfx-prays', pHaze: 'gfx-phaze', pLens: 'gfx-plens', fps: 'gfx-fps', dyn: 'gfx-dyn', fgen: 'gfx-fgen', hq: 'gfx-hq' };
     function fillGfx(src = gfx) { for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]), v = String(src[k]); if (![...el.options].some(o => o.value === v) && src[k] != null) { const o = document.createElement('option'); o.value = v; o.textContent = 'מותאם (' + v + ')'; el.appendChild(o); } el.value = v; } for (const k in GFX_CB) document.getElementById(GFX_CB[k]).checked = !!src[k]; }
     document.querySelectorAll('#gfx-presets button').forEach(b => b.addEventListener('click', () => fillGfx(postNorm(Object.assign({}, gfx, { hq: false }, POST_SUBS.reduce((o, k) => (o[k] = undefined, o), {}), GFX_PRESETS[b.dataset.p])))));
     document.querySelector('#gfx-presets [data-p="hiend"]').addEventListener('click', () => { if (WEAK_GPU) showToast('HIGH END מיועדת לכרטיס מסך נפרד וחזק. במחשב הזה זוהה כרטיס מסך משולב, והתמונה עלולה להיתקע'); });
@@ -31046,7 +31047,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   function gfxTabs(applyScale) {
     const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
     const L = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
+    const panes = [['תמונה', ['gfx-res', 'gfx-msaa', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
     const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
     const els = panes.map(([title, ids], i) => {
       const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
