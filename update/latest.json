@@ -1,15 +1,15 @@
 {
- "version": "1.9.343",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.343.html",
- "sha256": "f07f299ba8c4a9fc571b0f75972ca72028d991b48e61da0911c79e3dc802b79b",
- "size": 119702148,
- "notes": "ריחוף GPS מחזיק מיקום גם במשבים (עד חצי מטר בתוך עמידות הרוח). הערכת הסוללה ל-RTH מתחשבת ברוח אף/גב בדרך הביתה",
+ "version": "1.9.344",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.344.html",
+ "sha256": "139cf5f83b9fcf78207840a68e1d4cc88c1d39f34068d600f75a9df2e3bf8d17",
+ "size": 119704888,
+ "notes": "ביקונים: ב-M4T נוסף ביקון (הכיפה מאחורי אנטנת ה-GNSS); ב-M300 וב-M30 הביקון התחתון מהבהב; ב-M400 הביקונים בשני צידי האף לפי שרטוט היצרן; ל-FlyCart, Dragonfish ו-Avata אין ביקון; ב-EVO כפתורי DU4 רק כשמורכב DU4 (BEACON2)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1d31ac14282b84c052ee2657f64dc599041faa7a1767ecfe9be17158ec9eb883",
+    "sha256": "8cd926f07348b7753ad7df45583c285a933b589818a2686fddddc11001ed0860",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.228ed3fd00.js",
-    "sha256": "228ed3fd004849b95796e83131fe0e3937f52f603a956e467cc56c5f3cdaa7ed",
-    "size": 4042992
+    "p": "f/app.15dd93b416.js",
+    "sha256": "15dd93b4165204968592b18ed09317834965aa57451c939857a76bcba12f3bbc",
+    "size": 4045732
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

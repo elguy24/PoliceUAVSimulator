@@ -477,12 +477,12 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, P = $('#spot-panel'), o = {}, shown = e => { const r = e.getBoundingClientRect(); return r.width > 20 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button') === e; };
-      for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && shown($('#btn-spk'));
+      for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && !shown($('#btn-spk'));   /* BEACON2: no speaker button before a DU4 is mounted */
       $('#btn-pay').click(); await z(200); const d = $('#spot-pick [data-sp="du4"]'); o.pick = !!d; if (!d) return o; d.click(); for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); P.classList.add('hidden');
       $('#btn-spk').click(); await z(200); o.spk = !P.classList.contains('hidden') && P.querySelector('[data-sp="say"]').offsetParent !== null; $('#btn-pay').click(); await z(200); o.pay = !P.classList.contains('hidden') && P.querySelector('[data-sp="light"]').offsetParent !== null; $('#btn-pay').click(); o.shut = P.classList.contains('hidden');
       const panes = () => [...document.querySelectorAll('#au-panes i')].map(e => Math.round(e.getBoundingClientRect().width / innerWidth * 100)).filter(Boolean).join();
       $('#au-split [data-sp="1"]').click(); await z(1500); o.two = panes(); o.names = [...document.querySelectorAll('#au-panes b')].slice(0, 2).map(e => e.textContent).join(); $('#au-split [data-sp="2"]').click(); await z(1500); o.three = panes(); $('#au-split [data-sp="2"]').click(); await z(800); o.off = panes() === '' && !document.body.classList.contains('au-sp'); return o; })()`);
-    check('hud EVO Max 4N: payload and speaker buttons open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
+    check('hud EVO Max 4N: payload button mounts the DU4 on the pad, the speaker button shows only with it, both open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
     check('hud EVO Max 4N: both split buttons really divide the picture', r.two === '50,50' && /IR/.test(r.names) && r.three === '68,32,32' && r.off, JSON.stringify(r)); noErrors('hud EVO Max 4N', errors); await ctx.close(); };
   await Promise.all([dji(), evo()]);
 }
