@@ -1,15 +1,15 @@
 {
- "version": "1.9.355",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.355.html",
- "sha256": "19a755e817415f3b446ca9314a83745ee1f07b7259c80bf79c3f0196bf84209e",
- "size": 119814052,
- "notes": "מסך בחירת משימה: בחירת המפה למעלה והמשימה מתחתיה. במפת ישראל נקודת ההתחלה (המראה מנקודה או התחלה באוויר) נבחרת ליד המפה ולא בתפריט הראשי, והמפה לבחירת הנקודה מציגה את כל העיר שנבחרה",
+ "version": "1.9.356",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.356.html",
+ "sha256": "8d5f8ab1438feb5d61623a4909572c1814e02a3c907c44079ae7732e6aeb105d",
+ "size": 119815081,
+ "notes": "טיסה מול הרוח: במצב רגיל הרחפן שומר על מהירות הקרקע ברוח מתונה, ומאט רק כשהוא מגיע לגבול ההטיה שלו. רוח צד לא סוחפת אותו מהמסלול. הערכת הסוללה לחזרה הביתה מחשבת את הצריכה האמיתית מול הרוח",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9afb8499bad29838116dee6ec5ed70723f76bf1aa87d2eee60e0fed73126b8ba",
+    "sha256": "bbb21da3d4d3ac464beb973099433922d54095fa8cd213249cc15f5072323b27",
     "size": 347513
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.609278c65c.js",
-    "sha256": "609278c65c2a929602f3aa5a2c6c0460399ffe4b7560a25dd5ba03982f79e394",
-    "size": 4147479
+    "p": "f/app.c8115a649c.js",
+    "sha256": "c8115a649c8613d25fe0bfc0585b7ac320f003456bef750a7d723d929597112f",
+    "size": 4148508
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
