@@ -7624,7 +7624,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     }
     function disposeGrp(g) { g.children.forEach(c => freeObj(c, true)); clearGrp(g); }
     const slopeAt = (x, z) => Math.hypot(terrainHeight(x + 1, z) - terrainHeight(x - 1, z), terrainHeight(x, z + 1) - terrainHeight(x, z - 1)) / 2;
-    const clearOf = (x, z, r) => Math.hypot(x, z - 12) > 13 + r && Math.hypot(x, z - 18) > 6 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 9 + r);
+    const clearOf = (x, z, r) => Math.hypot(x, z - 12) > 13 + r && Math.hypot(x, z - 18) > 6 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 9 + r) && !nearRoad2(x, z, r);
     const onRunway = (x, z, m = 0) => state.map === 'airfield' && Math.abs(x - RW.x) < RW.hw + m && Math.abs(z - RW.z) < RW.hl + m;
     const inWater = (x, z, m = 0) => state.map === 'israel' ? [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => isrWaterAt(x + a, z + b) !== null) : LAKES[state.map].some(L => Math.hypot(x - L.x, z - L.z) < L.r * 1.05 + m);
 
@@ -8533,7 +8533,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       minimapBuildings.push({ x, z, w: w - 2, d: d - 2 }); aoAdd(x, z, w + 2, d + 2);
     }
     const bldNext = (x, z, w, d) => bldPlace(BLD.types[BLD.n++ % BLD.types.length], x, z, w, d);
-    function bldNear(px, pz, types, w, d) { types.forEach((t, i) => { const a = i * 2.4; for (let k = 0; k < 90; k++) { const r = 10 + k * 4, x = px + Math.cos(a + k * 0.9) * r, z = pz + Math.sin(a + k * 0.9) * r; if (freeSpot(x, z, Math.max(w, d) / 2 + 1) && slopeAt(x, z) < 0.22 && Math.abs(terrainHeight(x + w / 2, z) - terrainHeight(x - w / 2, z)) < 2.5 && Math.abs(terrainHeight(x, z + d / 2) - terrainHeight(x, z - d / 2)) < 2.5 && !(state.map === 'airfield' && onRunway(x, z, w))) { bldPlace(t, x, z, w, d); return; } } }); }
+    function bldNear(px, pz, types, w, d) { types.forEach((t, i) => { if (!t) return; const a = i * 2.4; for (let k = 0; k < 90; k++) { const r = 10 + k * 4, x = px + Math.cos(a + k * 0.9) * r, z = pz + Math.sin(a + k * 0.9) * r; if (freeSpot(x, z, Math.max(w, d) / 2 + 1) && slopeAt(x, z) < 0.22 && Math.abs(terrainHeight(x + w / 2, z) - terrainHeight(x - w / 2, z)) < 2.5 && Math.abs(terrainHeight(x, z + d / 2) - terrainHeight(x, z - d / 2)) < 2.5 && !(state.map === 'airfield' && onRunway(x, z, w))) { bldPlace(t, x, z, w, d); return; } } }); }
     function building(x, z, w, d, h, kind, opts = {}) {
       if (kind === 'white') { const q = rnd(); kind = q < 0.4 ? 'white' : q < 0.65 ? 'cream' : q < 0.85 ? 'grey' : 'peach'; }
       const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2));
@@ -10323,7 +10323,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
             building(x, z, w, d, h, rnd() < 0.6 ? 'stone' : 'white', { details: true, tileRoof: rnd() < 0.25 }); n--;
           }
         });
-        bldNear(-160, 70, ['school', 'synagogue', 'villa'], 18, 18); bldNear(170, -130, ['gas', 'farm', 'church'], 18, 20); bldNear(-60, 210, ['fire', 'villa', 'mall'], 20, 20); bldNear(200, 120, ['site', 'hospital'], 22, 22);   // BLD3
+        bldNear(-160, 70, ['school', 'synagogue', 'villa'], 18, 18); bldNear(170, -130, [null, 'farm', 'church'], 18, 20); bldNear(-60, 210, [null, 'villa', null], 20, 20); bldNear(200, 120, ['site', 'hospital'], 22, 22);   // BLD3
         flushRoofProps();
         // Vegetation
         const okLand = m => (x, z) => clearOf(x, z, m) && !onRunway(x, z, 10) && !inWater(x, z, 3) && slopeAt(x, z) < 0.55 && !minimapBuildings.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) && Math.hypot(x + 22, z + 10) > 14 && Math.hypot(x + 46, z - 30) > 8 && Math.hypot(x + 38, z + 31) > 8;
@@ -11709,7 +11709,74 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       [0, 1].forEach(e => { const g = x.createLinearGradient(e ? 64 : 0, 0, e ? 56 : 8, 0); g.addColorStop(0, desert ? 'rgba(214,196,160,0.9)' : 'rgba(118,128,70,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(e ? 56 : 0, 0, 8, 256); });
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (_dirtTex[k] = t);
     }
+    // ---------- ROADS2: open roads (a = asphalt with edge + centre lines, d = graded dirt path) joining the settlements; valley + dunes. One merged mesh per kind, so it costs 2 draw calls ----------
+    const ROADS2 = {
+      airfield: [
+        { k: 'a', w: 5, p: [[16, 72], [-25, 80], [-65, 86], [-100, 82], [-122, 77], [-165, 76]] },
+        { k: 'd', w: 2.2, p: [[-120, 77], [-116, 40], [-112, 5], [-110, -20]] },
+        { k: 'a', w: 5, p: [[16, 72], [2, 100], [-18, 130], [-36, 160], [-42, 170]] },
+        { k: 'a', w: 4, p: [[-95, 170], [-65, 170], [-40, 170], [-5, 170]] },
+        { k: 'a', w: 5, p: [[64, -20], [100, -50], [135, -80], [160, -92], [192, -90]] },
+        { k: 'a', w: 5, p: [[66, 10], [110, 12], [160, 38], [195, 78], [205, 100]] },
+        { k: 'd', w: 3, p: [[40, -95], [60, -140], [95, -168], [108, -168]] },
+        { k: 'd', w: 2.2, p: [[-100, 170], [-115, 180], [-125, 184]] }],
+      desert: [
+        { k: 'a', w: 5, p: [[-18, 24], [-60, 50], [-105, 52], [-140, 70], [-160, 84]] },
+        { k: 'd', w: 3, p: [[-18, 24], [20, 45], [58, 66]] },
+        { k: 'a', w: 5, p: [[112, 28], [130, -30], [150, -90], [165, -112]] },
+        { k: 'd', w: 3, p: [[112, 100], [125, 130], [140, 144]] },
+        { k: 'd', w: 3, p: [[-70, -104], [-65, -130], [-62, -144]] },
+        { k: 'd', w: 2.2, p: [[-160, 84], [-178, 100], [-188, 118]] }]
+    };
+    function roadLine(cp, step = 2) {   // open Catmull-Rom through the control points
+      const n = cp.length, out = [];
+      for (let i = 0; i < n - 1; i++) {
+        const p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(n - 1, i + 2)], m = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+        for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); }
+      }
+      out.push(cp[n - 1].slice()); return out;
+    }
+    const _road2Pts = {};
+    function nearRoad2(x, z, r) {
+      const m = state.map, L = ROADS2[m]; if (!L) return false;
+      const P = _road2Pts[m] || (_road2Pts[m] = L.flatMap(t => roadLine(t.p, 4).map(q => [q[0], q[1], t.w / 2 + 1.2])));
+      for (let i = 0; i < P.length; i++) { const q = P[i], dx = x - q[0], dz = z - q[1], R = q[2] + r; if (dx * dx + dz * dz < R * R) return true; } return false;
+    }
+    let _roadTexA = null;
+    function asphaltTex() {
+      if (_roadTexA) return _roadTexA;
+      const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#44464a'; x.fillRect(0, 0, 64, 128);
+      for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '20,20,22' : '170,170,172'},${0.05 + Math.random() * 0.1})`; x.fillRect(Math.random() * 64, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+      x.fillStyle = 'rgba(235,235,230,0.8)'; x.fillRect(3, 0, 2, 128); x.fillRect(59, 0, 2, 128);
+      x.fillStyle = 'rgba(240,240,235,0.85)'; x.fillRect(31, 0, 2, 64);
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (_roadTexA = t);
+    }
+    function buildRoads2(map) {
+      const L = ROADS2[map]; if (!L) return;
+      ['a', 'd'].forEach(kind => {
+        const pos = [], uv = [], idx = []; let base = 0;
+        L.forEach((t, ti) => {
+          if (t.k !== kind) return;
+          const pts = roadLine(t.p), n = pts.length; let v = 0;
+          for (let i = 0; i < n; i++) {
+            const a = pts[i], b = pts[Math.min(n - 1, i + 1)], c0 = pts[Math.max(0, i - 1)], tx = b[0] - c0[0], tz = b[1] - c0[1], tl = Math.hypot(tx, tz) || 1, nx = -tz / tl, nz = tx / tl;
+            if (i) v += Math.hypot(a[0] - pts[i - 1][0], a[1] - pts[i - 1][1]) / (kind === 'a' ? 8 : t.w * 2);
+            [-1, 1].forEach(sd => { const x = a[0] + nx * sd * t.w / 2, z = a[1] + nz * sd * t.w / 2; pos.push(x, terrainHeight(x, z) + 0.045 + ti * 0.004, z); uv.push(sd < 0 ? 0 : 1, v); });
+            if (i < n - 1) { const q = base + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+            if (i % 3 === 0) NOGRASS.push([a[0], a[1], t.w / 2 + 0.6]);
+          }
+          base += n * 2;
+          for (let i = 0; i < n - 2; i += 3) mapRoads.push({ x0: pts[i][0], z0: pts[i][1], x1: pts[i + 3 < n ? i + 3 : n - 1][0], z1: pts[i + 3 < n ? i + 3 : n - 1][1], w: t.w, dirt: kind === 'd' });
+        });
+        if (!idx.length) return;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({ map: kind === 'a' ? asphaltTex() : dirtTex(map === 'desert'), roughness: kind === 'a' ? 0.92 : 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const m = new THREE.Mesh(g, mat); m.receiveShadow = true; worldGroup.add(m);
+      });
+    }
     function buildTracks(map) {
+      buildRoads2(map);
       const list = TRACKS[map]; if (!list) return;
       const mat = new THREE.MeshStandardMaterial({ map: dirtTex(map === 'desert' || map === 'eilat'), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       list.forEach(t => {
