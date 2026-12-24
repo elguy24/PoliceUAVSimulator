@@ -10925,7 +10925,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (airborne) {
         const cold = state.temp < 10 ? 1 + (10 - state.temp) * 0.03 : 1, dps = (100 / (spec.flightMin * 60)) * 0.95 * cold * (state.emg.cell ? 3 : 1);
         const hm = homePos(), dH = Math.hypot(hm.x - craft.pos.x, hm.z - craft.pos.z), altH = craft.pos.y - spec.groundClearance - terrainHeight(hm.x, hm.z);
-        const vR = spec.maxSpeed.N * 0.8, climb = Math.max(0, L.rthAlt - altH) / (spec.ascent.N || 5);
+        const vR0 = spec.maxSpeed.N * 0.8, vR = (() => {   // WINDSPEED1: the way home is flown at that airspeed, so a headwind makes it longer (and a tailwind shorter): ground speed along the track
+          const ws = Math.hypot(curWind.x, curWind.z); if (ws < 0.3 || dH < 5) return vR0;
+          const dx = (hm.x - craft.pos.x) / dH, dz = (hm.z - craft.pos.z) / dH, wd = curWind.x * dx + curWind.z * dz, wp2 = ws * ws - wd * wd, g = wp2 < vR0 * vR0 ? wd + Math.sqrt(vR0 * vR0 - wp2) : Math.max(0, wd);
+          return THREE.MathUtils.clamp(g, 0.35 * vR0, vR0 + ws); })(), climb = Math.max(0, L.rthAlt - altH) / (spec.ascent.N || 5);
         const rthNeed = spec.vtol ? dfNeed(dps, dH, altH) : 8 + 1.25 * dps * (climb + dH / vR + Math.max(altH, L.rthAlt) / 3 + 10);   // + landing reserve, like DJI's 'H' marker on the battery bar
         const landNeed = 3 + 1.25 * dps * (spec.vtol ? DF_HOV : 1) * (state.agl / 3 + 5);
         state.battNeed = { rth: rthNeed, land: landNeed };
@@ -12340,7 +12343,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (hd > lim - 2 && !spoofOn()) { const out = new THREE.Vector3(craft.pos.x - HOME.x, 0, craft.pos.z - HOME.z).normalize(), k = vDes.dot(out); if (k > 0) vDes.addScaledVector(out, -k * 1.05); state.fenceHit = true; } else state.fenceHit = false;
           const stickFree = !ap.vel && Math.abs(inp.pit) < 0.05 && Math.abs(inp.rol) < 0.05;
           // GNSS/vision position hold: once the aircraft has stopped after the sticks are released it locks the spot, and a gust that pushes it off is flown back
-          if (stickFree && !state.auto && !state.emg.gps) { if (!craft._hold && velH.length() < 0.3) craft._hold = { x: craft.pos.x, z: craft.pos.z }; if (craft._hold) { const ex = craft._hold.x - craft.pos.x, ez = craft._hold.z - craft.pos.z, el = hyp(ex, ez); if (el > 8) craft._hold = null; else { const k = Math.min(1.5, el * 0.8) / Math.max(el, 1e-3); vDes.x += ex * k; vDes.z += ez * k; } } } else craft._hold = null;
+          if (stickFree && !state.auto && !state.emg.gps) { if (!craft._hold && velH.length() < 0.3) craft._hold = { x: craft.pos.x, z: craft.pos.z }; if (craft._hold) { const ex = craft._hold.x - craft.pos.x, ez = craft._hold.z - craft.pos.z, el = hyp(ex, ez); if (el > 8) craft._hold = null; else { const k = Math.min(2.0, el * 1.8) / Math.max(el, 1e-3); vDes.x += ex * k; vDes.z += ez * k;   /* HOLDTIGHT1: GNSS hover keeps the spot to well under a metre in gusts inside the wind limit */ } } } else craft._hold = null;
           const gain = stickFree ? spec.brakeGain : spec.accelGain;
           const sb = spoofVelBias(); if (sb) { vDes.sub(sb); }
           accel.copy(vDes).sub(velH).multiplyScalar(gain);

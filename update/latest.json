@@ -1,15 +1,15 @@
 {
- "version": "1.9.342",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.342.html",
- "sha256": "d34455bb6c1696d51e1ec1231ae3aff5fe776aa7ff99d45ffb563144a38b89cf",
- "size": 119701514,
- "notes": "גודל ה-HUD נשמר בנפרד לכל רחפן",
+ "version": "1.9.343",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.343.html",
+ "sha256": "f07f299ba8c4a9fc571b0f75972ca72028d991b48e61da0911c79e3dc802b79b",
+ "size": 119702148,
+ "notes": "ריחוף GPS מחזיק מיקום גם במשבים (עד חצי מטר בתוך עמידות הרוח). הערכת הסוללה ל-RTH מתחשבת ברוח אף/גב בדרך הביתה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c721eebdc7a337f77e509a0912cfab2247f1ea7713a744c3f3fabdc4767d9f81",
+    "sha256": "1d31ac14282b84c052ee2657f64dc599041faa7a1767ecfe9be17158ec9eb883",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9689f8ac6f.js",
-    "sha256": "9689f8ac6f4e0e41497d1ff953f8ae6a93669e42b9ca13b2f7080d25a7ebf5ee",
-    "size": 4042358
+    "p": "f/app.228ed3fd00.js",
+    "sha256": "228ed3fd004849b95796e83131fe0e3937f52f603a956e467cc56c5f3cdaa7ed",
+    "size": 4042992
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
