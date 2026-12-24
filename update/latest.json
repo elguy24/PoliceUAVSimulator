@@ -1,15 +1,15 @@
 {
- "version": "1.9.334",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.334.html",
- "sha256": "37bd561d0c6dd601f6018bb54324d9117c01c00cb2204c0593155515c1ef5171",
- "size": 119696058,
- "notes": "מפת ישראל: במסך הראשי, ליד אזור הטיסה, נוספה בחירת נקודת התחלה: בחר נקודת המראה על המפה או התחל באוויר, לפני לחיצה על טוס",
+ "version": "1.9.335",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.335.html",
+ "sha256": "2aa3341a9628563ff7bf0440b7e58a9e77ee1096a840c92d067e1f3e75a7ba4d",
+ "size": 119696373,
+ "notes": "גימבל: בריחוף ברוח התמונה לא זזה יותר. הגימבל מחזיק את הכיוון ולא עוקב אחרי נדנוד הכיוון של הרחפן (נשאר מעקב בסיבוב במקל, בטיסה ובשינוי כיוון גדול)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5c7823db4bbbea8de0c5fe34cf4988847797a7aa6177baff4e28bd5802319e60",
+    "sha256": "0bafad31dcfc1983ebee77092ee3daf5c1e12794c4ceadb723d384fa6915bb9f",
     "size": 336885
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.976bd63044.js",
-    "sha256": "976bd63044b61487c049337f527b8058c4a117681f28445c2625f2350d8fea24",
-    "size": 4038626
+    "p": "f/app.2be5343982.js",
+    "sha256": "2be5343982a3821879f83bc6758c881b5dab5e8599ad814a4adc4aefe3b0e2e2",
+    "size": 4038941
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
