@@ -1,15 +1,15 @@
 {
- "version": "1.9.333",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.333.html",
- "sha256": "697d48a72cc8327186b09315911055b378c3f4037f9ed29d71c9d5b294e66263",
- "size": 119693588,
- "notes": "העמק: הוסרו תחנת הדלק, תחנת הכיבוי והמרכז המסחרי. נוספו כבישי אספלט ושבילי עפר לעמק ולדיונות",
+ "version": "1.9.334",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.334.html",
+ "sha256": "37bd561d0c6dd601f6018bb54324d9117c01c00cb2204c0593155515c1ef5171",
+ "size": 119696058,
+ "notes": "מפת ישראל: במסך הראשי, ליד אזור הטיסה, נוספה בחירת נקודת התחלה: בחר נקודת המראה על המפה או התחל באוויר, לפני לחיצה על טוס",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "d89ac674b829141e22ad7ccbc67136ac42636bbd8a847c649ebd61ac99c71b23",
+    "sha256": "5c7823db4bbbea8de0c5fe34cf4988847797a7aa6177baff4e28bd5802319e60",
     "size": 336885
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8e60d35896.js",
-    "sha256": "8e60d35896f5a439d380dd1209874882cad2322d46ae4922e3cefe963e016928",
-    "size": 4037703
+    "p": "f/app.976bd63044.js",
+    "sha256": "976bd63044b61487c049337f527b8058c4a117681f28445c2625f2350d8fea24",
+    "size": 4038626
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.8d3975e7da.js",
-    "sha256": "8d3975e7da03d0a4a2f3ad1dc6d4780236ba1a1e1a3074f51f84a000f6b2be23",
-    "size": 3255999
+    "p": "f/hubart.8cfbb4209e.js",
+    "sha256": "8cfbb4209e34d4198517274af833575c5e06c689fd9ca9c8082f4659939627a3",
+    "size": 3257546
    },
    {
     "p": "f/models.e38253960f.js",

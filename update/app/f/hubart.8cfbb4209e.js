@@ -83,7 +83,20 @@ function buildTiles(){
   $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+TQ(i)+'"><span>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
   return true;
 }
+function isrBar(){
+  const C=window.isrChoice, vs=ax.querySelector('.ax-vs'); if(!C||!vs)return;
+  let q=$('ax-isr'); if(!q){q=document.createElement('div'); q.id='ax-isr'; q.style.cssText='position:absolute;bottom:calc(var(--p)*150);right:calc(var(--p)*56);width:calc(var(--p)*1050);display:none;gap:calc(var(--p)*10);align-items:center;z-index:5;direction:rtl;font-family:Heebo,sans-serif'; vs.parentNode.appendChild(q);
+    q.addEventListener('click',e=>{const b=e.target.closest('button[data-i]'); if(!b)return; e.stopPropagation(); const k=b.dataset.i; if(k==='pick')C.pick(); else if(k==='air')C.air(); else C.clear();});}
+  if(!C.on()){q.style.display='none';return}
+  const pr=C.pre(), st=pr?(pr.air?'✈ התחלה באוויר (100 מ׳)':'🛫 המראה מהנקודה שנבחרה'):'לא נבחר — תישאל בלחיצה על "טוס!"';
+  const bs='border:0;cursor:pointer;font:800 calc(var(--p)*17) Heebo;padding:calc(var(--p)*10) calc(var(--p)*18);color:#fff;';
+  q.style.display='flex';
+  q.innerHTML='<span style="font:700 calc(var(--p)*16) Heebo;color:#8ea0c0">נקודת התחלה:</span><b style="font:800 calc(var(--p)*17) Heebo;color:#fbbf24;flex:1">'+st+'</b>'
+   +'<button data-i="pick" style="'+bs+'background:#16a34a">🗺 בחר נקודת המראה על המפה</button><button data-i="air" style="'+bs+'background:#0284c7">🛩 התחל באוויר</button>'+(pr?'<button data-i="clear" style="'+bs+'background:#334155">✕</button>':'');
+}
+window.isrChoiceChanged=isrBar;
 function vals(){
+  isrBar();
   const m=ov.querySelector('.map-btn[data-map].bg-sky-500'); if(m)$('ax-v1').textContent=m.textContent.trim();
   const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
 }
@@ -158,7 +171,7 @@ function updTop(){
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
-  if(v==='drone'||v==='settings')drawDrone(); if(v==='mission'){vals();drawMission()}}
+  if(v==='drone'||v==='settings')drawDrone(); if(v==='hub')isrBar(); if(v==='mission'){vals();drawMission()}}
 function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
 const act={go,hub:()=>show('hub'),mission:()=>show('mission'),drone:()=>show('drone'),settings:()=>show('settings'),exit:()=>$('hub-exit')&&$('hub-exit').click()};
 ax.addEventListener('click',e=>{

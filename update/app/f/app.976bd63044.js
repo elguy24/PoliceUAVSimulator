@@ -18505,7 +18505,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     styleMapBtns();
     const citySel = document.getElementById('isr-city');
     citySel.innerHTML = '<optgroup label="ערים">' + ISR_CITIES.map((c, i) => `<option value="c${i}">${c[0]}</option>`).join('') + '</optgroup><optgroup label="אתרים">' + ISR_POI.map((c, i) => `<option value="p${i}">${c[0]}</option>`).join('') + '</optgroup>';
-    function loadIsrael(lat, lon, name) { if (!setIsrael(lat, lon, name)) return; document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
+    function loadIsrael(lat, lon, name) { state.isrPre = null; if (!setIsrael(lat, lon, name)) return; document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
     citySel.addEventListener('change', () => { const v = citySel.value, c = v[0] === 'c' ? ISR_CITIES[+v.slice(1)] : ISR_POI[+v.slice(1)]; loadIsrael(c[1], c[2], c[0]); });
     (() => {
       const on = document.getElementById('rm-on'), src = document.getElementById('rm-src');
@@ -19629,11 +19629,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       $('ap-air').onclick = () => { if (!pick || pick.bad) return; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); state.isrAirNext = true; setTimeout(() => onGo && onGo(), 60); };
       $('ap-here').onclick = () => { let why = ''; try { why = isrSiteProblem(); } catch (e) {} if (why) { setPick(0, 12); return; } close(); onGo && onGo(); };
       $('ap-x').onclick = close;
+      // ISRAIR2: the same choice from the main screen, before pressing launch (state.isrPre = { air } is used by the next launch instead of asking again)
+      window.isrChoice = {
+        on: () => state.map === 'israel' && state.mission !== 'scn',
+        pre: () => state.isrPre || null,
+        pick: () => open(() => { const air = !!state.isrAirNext; state.isrAirNext = false; state.isrPre = { air, picked: true }; window.isrChoiceChanged && window.isrChoiceChanged(); }),
+        air: () => { state.isrPre = { air: true }; window.isrChoiceChanged && window.isrChoiceChanged(); },
+        clear: () => { state.isrPre = null; window.isrChoiceChanged && window.isrChoiceChanged(); }
+      };
       let pass = false;
       document.addEventListener('click', e => {
         const L = e.target.closest && e.target.closest('[data-launch]');
         if (!L || pass || state.map !== 'israel' || state.mission === 'scn' || md.style.display === 'flex') return;
         if (typeof accLaunchOk === 'function' && !accLaunchOk()) return;
+        if (state.isrPre) { state.isrAirNext = !!state.isrPre.air; state.isrPre = null; window.isrChoiceChanged && window.isrChoiceChanged(); return; }   // chosen on the main screen: launch without asking
         e.stopPropagation(); e.preventDefault();
         open(() => { pass = true; try { L.click(); } finally { pass = false; } });
       }, true);
