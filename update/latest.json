@@ -1,16 +1,16 @@
 {
- "version": "1.9.356",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.356.html",
- "sha256": "8d5f8ab1438feb5d61623a4909572c1814e02a3c907c44079ae7732e6aeb105d",
- "size": 119815081,
- "notes": "טיסה מול הרוח: במצב רגיל הרחפן שומר על מהירות הקרקע ברוח מתונה, ומאט רק כשהוא מגיע לגבול ההטיה שלו. רוח צד לא סוחפת אותו מהמסלול. הערכת הסוללה לחזרה הביתה מחשבת את הצריכה האמיתית מול הרוח",
+ "version": "1.9.357",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.357.html",
+ "sha256": "4eba3ecfded4ac027e8d4eaccdb592ac129a735f4d6a70bc147ff92fc79d6fac",
+ "size": 119957981,
+ "notes": "מסך הטעינה: חזיתות של עשרה רחפנים בגווני כחול משני צידי הכותרת, פונות החוצה וחופפות. תמונה מוכנה אחת, בלי תלת-ממד בזמן הטעינה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "bbb21da3d4d3ac464beb973099433922d54095fa8cd213249cc15f5072323b27",
-    "size": 347513
+    "sha256": "5ee982944b818eec4102b8f80a1216777000ac000ecc4ec9b16b4e30faba95e0",
+    "size": 347631
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -31,6 +31,11 @@
     "p": "f/assets_nature.7fc3d02cd5.js",
     "sha256": "7fc3d02cd57a59a58afda5b0bd8f07beec5c8d917dd06f5e8d4e3caad69315ff",
     "size": 983339
+   },
+   {
+    "p": "f/bootart.3cdf352b7f.css",
+    "sha256": "3cdf352b7f9bf3b9d4d1c926ed6bc322f6338f63dc9a4827609740b948d325e1",
+    "size": 142840
    },
    {
     "p": "f/cars.ebe5277b90.js",

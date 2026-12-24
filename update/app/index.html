@@ -376,7 +376,8 @@ document.documentElement.classList.add('civil');window.CIVIL_MAPS_OFF=['urban','
   <link rel="stylesheet" href="f/ui.be786d5ded.css">
 <style>.vjoy-wrap,.vgimb-wrap,#rotate-prompt{display:none!important}</style></head>
 <body>
-<div id='boot' style='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#13243b 0%,#070b12 70%);color:#f8fafc;font-family:Rubik,Heebo,sans-serif;direction:rtl;text-align:center;transition:opacity .6s'>
+<div id='boot' style='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#13243b 0%,#070b12 70%);color:#f8fafc;font-family:Rubik,Heebo,sans-serif;direction:rtl;text-align:center;overflow:hidden;transition:opacity .6s'>
+<i id='boot-glow'></i><i id='boot-fleet'></i>
 <div style='font-size:14px;color:#7dd3fc;font-weight:700;letter-spacing:.04em'>משטרת ישראל · מדור כטב&quot;מ</div>
 <div style='font-size:clamp(28px,5vw,48px);font-weight:800'>סימולטור מדור כטב&quot;מ</div>
 <div style='width:min(380px,76vw);margin-top:8px'>
@@ -401,6 +402,7 @@ window.hideBoot=function(){clearInterval(iv);var b=document.getElementById('boot
 setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 })();
 </script>
+<link rel="stylesheet" href="f/bootart.3cdf352b7f.css">
 
   <canvas id="sim-canvas"></canvas>
   <div id="spot-panel" class="hidden" dir="ltr"><div class="spp-t">S1</div><button class="spp-x" data-sp="x">×</button><div class="spp-g"><button data-sp="light" title="הדלקה / כיבוי [L]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 5a7 7 0 000 14z"/><path d="M14 7h7M14 12h7M14 17h7"/></svg></button><button data-sp="sync" title="סנכרון לגימבל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16M4 20h16M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg></button><button data-sp="strobe" title="סטרוב"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button><div class="spp-bri" title="בהירות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>100</b></div><button data-sp="beam" title="מצב קרן"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c4-6 12-7 18-6M3 12c4 6 12 7 18 6M3 12h18"/></svg></button></div><input id="spp-bri" type="range" min="10" max="100" step="5" value="100"><div class="spp-list hidden"><button data-mode="low">◗ Low Beam</button><button data-mode="high">➤ High Beam</button><button data-mode="both">≫ Both On</button></div><div class="spp-spk hidden" dir="rtl"><div class="spp-h">רמקול LP12</div><button data-sp="siren">🚨 סירנה</button><select id="spp-vox" class="vox-sel" aria-label="הודעות מוכנות"><option value="">הודעות מוכנות…</option></select><div class="spp-row"><input id="spp-msg" value="משטרה! עצור במקום!" maxlength="80"><button data-sp="say">▶</button></div><div class="spp-vol">עוצמה <b>70</b><input id="spp-vol" type="range" min="0" max="100" step="5" value="70"></div></div></div>
