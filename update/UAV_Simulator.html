@@ -15415,7 +15415,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function hourLabel(h) { const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60); return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; }
 
     const W = { t: 0, gustT: 0 };
-    const _gq = new THREE.Quaternion(), _ge = new THREE.Euler();
+    const _gq = new THREE.Quaternion(), _ge = new THREE.Euler(), SWAY = { base: new THREE.Quaternion(), out: new THREE.Quaternion(), on: false };
     // gust buffeting: body sway grows with gust strength and with a lighter airframe (small angles, only airborne)
     function gustSway(k, spec) { if (state.sway === false || state.phase !== 'air' || !state.gustI) return 0; const m = THREE.MathUtils.clamp(1 / Math.sqrt(spec.mass), 0.35, 1.6); return state.gustI * 0.02 * m * (0.6 * Math.sin(W.t * 7.1 + k * 2.3) + 0.4 * Math.sin(W.t * 11.3 + k * 4.1)); }
     const curWind = new THREE.Vector3(), windMean = new THREE.Vector3(), windFilt = new THREE.Vector3(), envWind = new THREE.Vector3();
@@ -18547,7 +18547,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ap = autopilot(inp, spec, gpsOK, dt);
       if (ap.vel || ap.vy !== null) { if (state.auto && !state.critLand) { inp.pit = inp.rol = 0; if (!ap.yawTo) inp.yaw = 0; } }
 
-      euler.setFromQuaternion(craft.quat, 'YXZ');
+      // YAWHOLD1: the gust sway below is only a wobble around the held attitude; reading the heading back from the swayed attitude let it walk away (14° jumps in a gusty hover)
+      euler.setFromQuaternion(SWAY.on && craft.quat.angleTo(SWAY.out) < 1e-6 ? SWAY.base : craft.quat, 'YXZ');
       const onGround = craft.pos.y <= gy + 0.03;
       let yaw = euler.y;
       const yawR = THREE.MathUtils.degToRad((spec.yawRate[md] || 100) * (state.yawPct || 100) / 100);
@@ -18655,7 +18656,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         euler.x = THREE.MathUtils.lerp(euler.x, tp, 1 - Math.exp(-resp * dt)) + (state.emg.imu ? (Math.random() - 0.5) * 0.03 : 0) + AU.vib * (Math.random() - 0.5) * 0.02;
         euler.z = THREE.MathUtils.lerp(euler.z, tr, 1 - Math.exp(-resp * dt)) + (state.emg.imu ? (Math.random() - 0.5) * 0.03 : 0) + AU.vib * (Math.random() - 0.5) * 0.02;
         euler.y = yaw; craft.quat.setFromEuler(euler);
-        { const sx = gustSway(0, spec), sz = gustSway(1, spec); if (sx || sz) craft.quat.multiply(_gq.setFromEuler(_ge.set(sx, 0, sz, 'YXZ'))); }
+        { const sx = gustSway(0, spec), sz = gustSway(1, spec); SWAY.on = !!(sx || sz); if (SWAY.on) { SWAY.base.copy(craft.quat); craft.quat.multiply(_gq.setFromEuler(_ge.set(sx, 0, sz, 'YXZ'))); SWAY.out.copy(craft.quat); } }
         // vertical: landing protection, altitude limit, power limits
         if (targetVy < 0 && state.agl < 1.3 && md !== 'S' && !state.auto) targetVy = Math.max(targetVy, -0.7);
         // Avata 2 (Guy): in flight it may not sink below 30 cm AGL; only a clear landing gets lower: throttle held fully down while almost stationary for ~1 s (or an auto landing / RTH)

@@ -1,15 +1,15 @@
 {
- "version": "1.9.345",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.345.html",
- "sha256": "c8172ab3a6d2abb68a71578662666e68eb76f8fc7d3799b4476ca288c369400d",
- "size": 119711344,
- "notes": "העיר העתיקה: רחבת הכותל באבן בהירה, גווני אבן אפור-בז', שרידי חפירות נמוכים מדרום לרחבה, פרטים בבתים (קומה עליונה, כיפות, דלתות, תריסים), תיקון קוביות הפוכות, וללא שוליים צבעוניים בכל התצוגות",
+ "version": "1.9.346",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.346.html",
+ "sha256": "ce57f440da08626874d661cdba1f27053699c86844ff532b73935393839cdf24",
+ "size": 119711747,
+ "notes": "ריחוף במשבים: כיוון הרחפן לא נסחף ולא קופץ יותר (היה עד 14 מעלות), ולכן גם תמונת הגימבל יציבה יותר",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "da34b53b6cda1ea41f891841a536ef62523cd75e5a0c378fc235194de31d52d0",
+    "sha256": "cd4470b45ddf9122f5a01d81c4856148817fd5ca957b79c7fe7fec5611a02692",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.3969a1a787.js",
-    "sha256": "3969a1a7878a95e14b2f6863684091ed26612c12cca19285c30910dd5c1f2418",
-    "size": 4052188
+    "p": "f/app.359959a8f4.js",
+    "sha256": "359959a8f4deb4e165ffb4e03c31899649b96313f89e37ccdb17cd39216be122",
+    "size": 4052591
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
