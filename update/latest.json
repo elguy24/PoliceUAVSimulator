@@ -1,16 +1,16 @@
 {
- "version": "1.9.354",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.354.html",
- "sha256": "e215934017e23ba360c03507db8c5dbdd5978eca1a5325abe92a3e1cdeafeee9",
- "size": 119803724,
- "notes": "ערכת נושא חדשה 'מלכותי': מראה של משחק מפואר בגוונים בינוניים עם זהב; שורת נקודת ההתחלה קריאה בכל ערכה",
+ "version": "1.9.355",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.355.html",
+ "sha256": "19a755e817415f3b446ca9314a83745ee1f07b7259c80bf79c3f0196bf84209e",
+ "size": 119814052,
+ "notes": "מסך בחירת משימה: בחירת המפה למעלה והמשימה מתחתיה. במפת ישראל נקודת ההתחלה (המראה מנקודה או התחלה באוויר) נבחרת ליד המפה ולא בתפריט הראשי, והמפה לבחירת הנקודה מציגה את כל העיר שנבחרה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2faee748085d167599bb52b0a49cfcdba973b4375d55e78ecdf23d9a6ff9b66c",
-    "size": 344541
+    "sha256": "9afb8499bad29838116dee6ec5ed70723f76bf1aa87d2eee60e0fed73126b8ba",
+    "size": 347513
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.394fc747db.js",
-    "sha256": "394fc747dbc8212d084239f1e8244ae4b190e8e21987cc9540edd9ac8602f999",
-    "size": 4138615
+    "p": "f/app.609278c65c.js",
+    "sha256": "609278c65c2a929602f3aa5a2c6c0460399ffe4b7560a25dd5ba03982f79e394",
+    "size": 4147479
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.8cfbb4209e.js",
-    "sha256": "8cfbb4209e34d4198517274af833575c5e06c689fd9ca9c8082f4659939627a3",
-    "size": 3257546
+    "p": "f/hubart.2f0fd19b72.js",
+    "sha256": "2f0fd19b725bb1fa0a89be4bf71527772302706c8785f709f6e3febc45f810ca",
+    "size": 3256038
    },
    {
     "p": "f/models.e38253960f.js",

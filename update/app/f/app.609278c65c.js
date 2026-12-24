@@ -1261,12 +1261,12 @@
       const dc = la > 31.22 ? (lo - ip(COAST, la)) * 95 : 99; if (dc < 1.4 && la < 32.65) a = Math.max(a, 0.75);
       return a;
     }
-    function setIsrael(lat, lon, name) {
+    function setIsrael(lat, lon, name, pt) {
       let la = +lat, lo = +lon;
       if (!(la >= 29.45 && la <= 33.35 && lo >= 34.25 && lo <= 35.9)) { showToast('הנ"צ מחוץ לגבולות המפה (29.45–33.35 , 34.25–35.9)'); return false; }
       let moved = false; for (let k = 0; k < 400 && isrWaterType(la, lo); k++) { lo += 0.0015; moved = true; }
       if (moved) showToast('הנקודה נפלה במים — הוזזה לחוף הקרוב');
-      state.isr = { lat: la, lon: lo, name: name || `${la.toFixed(4)}, ${lo.toFixed(4)}` };
+      { const o = state.isr; state.isr = { lat: la, lon: lo, name: name || `${la.toFixed(4)}, ${lo.toFixed(4)}` }; if (pt || (pt === undefined && o && o.pt && o.lat === la && o.lon === lo)) state.isr.pt = true; }   // pt: the area is centred on a take-off point the pilot picked
       ISR.lat0 = la; ISR.lon0 = lo; ISR.cos = Math.cos(la * Math.PI / 180); ISR.h0 = isrDem(la, lo);
       ISR.amp = 8 + Math.min(30, Math.abs(ridgeH(la, lo, RIDGES[0]) + ridgeH(la, lo, RIDGES[3])) * 0.02);
       const info = document.getElementById('isr-info'); if (info) info.textContent = `${la.toFixed(5)}, ${lo.toFixed(5)} · ${ISR.h0.toFixed(0)} m ASL`;
@@ -1279,7 +1279,7 @@
       return [o[0] - z / 110540, o[1] + x / (111320 * Math.cos(o[0] * Math.PI / 180))];
     }
     { let sv = null; try { sv = JSON.parse(localStorage.getItem('dji_isr_last') || 'null'); } catch (e) {}   // ISRAIR3: the area the pilot last chose (picked take-off point) survives a restart
-      if (!(sv && isFinite(sv.lat) && isFinite(sv.lon) && setIsrael(+sv.lat, +sv.lon, sv.name))) setIsrael(31.7683, 35.2137, 'ירושלים'); }
+      if (!(sv && isFinite(sv.lat) && isFinite(sv.lon) && setIsrael(+sv.lat, +sv.lon, sv.name, !!sv.pt))) setIsrael(31.7683, 35.2137, 'ירושלים'); }
 
     // ---------- Terrain shape per map ----------
     const RW = { x: 40, z: -10, hw: 9, hl: 70 };
@@ -4290,9 +4290,15 @@
       if (state.map !== 'israel') return;
       let w = document.getElementById('isr-warn'); const pnl = document.getElementById('isr-panel');
       if (!w && pnl) { w = document.createElement('div'); w.id = 'isr-warn'; w.style.cssText = 'width:100%;display:none;padding:8px 12px;border-radius:12px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font:700 14px Heebo,sans-serif'; pnl.appendChild(w); }
-      let why = ''; try { why = isrSiteProblem(); } catch (e) {}
+      const free = homeAllowed(); let why = ''; try { why = free ? isrSiteProblem(HOME.x, HOME.z) : isrSiteProblem(); } catch (e) {}
+      if (why && free && state.isr.pt && !state.armed && !(rmWanted() && RM.busy)) {   // the picked spot turned out to be a roof, a tree or a slope: the nearest clear spot takes over
+        let best = null;
+        for (let r = 6; r <= 150 && !best; r += 6) for (let k = 0, n = Math.max(8, Math.round(r / 2)); k < n; k++) { const x = r * Math.cos(k / n * 6.283), z = 12 + r * Math.sin(k / n * 6.283); let bad = 'x'; try { bad = isrSiteProblem(x, z) || isrSiteProblem(x, z + 6); } catch (e) {} if (!bad) { best = [x, z, r]; break; } }
+        if (best) { try { localStorage.setItem(homeKey(), JSON.stringify({ x: +best[0].toFixed(2), z: +best[1].toFixed(2) })); } catch (e) {} resetCraft(); showToast(`${why} — נקודת ההמראה הוזזה ${best[2]} מ׳ למקום הפנוי הקרוב`); why = ''; }
+      }
+      window.isrPickSync && window.isrPickSync();
       if (!w) return;
-      if (why) { w.innerHTML = `⚠ נקודת ההמראה לא מתאימה: ${esc(why)}. בחר נקודה אחרת (בלחיצה על ״המרא״ תוצג מפת האזור לבחירת נקודה) — אזור ההמראה צריך להיות קרקע פנויה ומישורית ברדיוס של כ-5 מ׳.`; w.style.display = ''; showToast('⚠ נקודת ההמראה לא מתאימה: ' + why); playTone(330, 0.2); logEvent('נקודת המראה לא מתאימה: ' + why, 'warn'); }
+      if (why) { w.innerHTML = `⚠ נקודת ההמראה לא מתאימה: ${esc(why)}. בחר נקודה אחרת (בכפתור ״בחר נקודת המראה על המפה״) — אזור ההמראה צריך להיות קרקע פנויה ומישורית ברדיוס של כ-5 מ׳.`; w.style.display = ''; showToast('⚠ נקודת ההמראה לא מתאימה: ' + why); playTone(330, 0.2); logEvent('נקודת המראה לא מתאימה: ' + why, 'warn'); }
       else w.style.display = 'none';
     }
     function buildWorld0() {
@@ -11299,7 +11305,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.crashed) { showToast('הרחפן פגוע — לחץ R לאיפוס ותיקון'); return; }
       const airborne = state.phase === 'air' && state.agl > 0.3;
       if (airborne) { showToast('לא ניתן לכבות מנועים באוויר — נחת קודם (או T לנחיתה אוטומטית)'); return; }
-      state.armed = !state.armed; state.spoolUpTimer = state.armed ? 1.2 : 0; state.auto = null;
+      state.armed = !state.armed; state.spoolUpTimer = state.armed ? 1.2 : 0; state.auto = null; state.isrAirNext = false;
       state.phase = state.armed ? 'spool' : 'idle';
       if (state.armed) djiBeep([[880, 0.06, 0], [1175, 0.08, 120]]); else djiBeep([[660, 0.08, 0]]);
       logEvent(state.armed ? 'מנועים הותנעו' : 'מנועים כובו');
@@ -13349,7 +13355,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const RM_CREDIT = src => `${(RM_SRC[src] || RM_SRC.esri).cr} · Elevation: AWS Terrain Tiles (SRTM) · Buildings: © OpenStreetMap contributors`;
     const rmWanted = () => state.map === 'israel' && !!state.realMap && !(typeof g3Wanted === 'function' && g3Wanted());   // MAPFAST3
     const rmKey = (lat, lon, src) => `${lat.toFixed(4)},${lon.toFixed(4)},${src},v3`;
-    function rmStatus(t, bad) { const el = document.getElementById('rm-st'); if (el) { el.textContent = t; el.style.color = bad ? '#f87171' : '#86efac'; } }
+    function rmStatus(t, bad) { const el = document.getElementById('rm-st'); if (el) { el.textContent = t; el.dataset.bad = bad ? '1' : ''; el.style.color = bad ? '#f87171' : '#86efac'; } }
     // --- tiny IndexedDB cache ---
     const rmDB = () => new Promise((res, rej) => { const r = indexedDB.open('uav-realmap', 1); r.onupgradeneeded = () => r.result.createObjectStore('areas'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     async function rmCacheGet(k) { try { const db = await rmDB(); return await new Promise(res => { const q = db.transaction('areas').objectStore('areas').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } }
@@ -13744,7 +13750,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         RM.d = d; RM.on = true; rmIndex();
         buildWorld(); spawnMovers(); buildMission(); resetCraft();
         if (d.osmOk) rmStatus(rmDone(d)); else { rmStatus('מפה אמיתית פעילה ✓ · הבניינים עדיין יורדים…'); rmRetryOsm(d); }
-      } catch (e) { RM.busy = false; rmStatus('לא הצלחתי להוריד את המפה: ' + (e.message || e) + (RM.on && RM.d.pack ? ' — האתר מוצג מהמודל המובנה' : ' — נדרש חיבור לאינטרנט'), !(RM.on && RM.d.pack)); }
+      } catch (e) { RM.busy = false; rmStatus('לא הצלחתי להוריד את המפה: ' + (e.message || e) + (RM.on && RM.d.pack ? ' — האתר מוצג מהמודל המובנה' : ' — נדרש חיבור לאינטרנט'), !(RM.on && RM.d.pack)); if (!state.inHub) isrAirStart(); window.isrPickSync && window.isrPickSync(); }
       rmCredit();
     }
     function rmCredit() { const c = document.getElementById('g3d-credit'), t = document.getElementById('g3d-credit-t'), on = RM.on && state.map === 'israel'; if (!c) return; c.style.display = on ? 'flex' : 'none'; c.firstElementChild.style.display = 'none'; if (on && t) t.textContent = RM.d.pack ? 'Map data: © OpenStreetMap contributors · Elevation: AWS Terrain Tiles (SRTM)' : RM_CREDIT(RM.d.src); }
@@ -18801,7 +18807,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function cycleAux() { const m = ['auto', 'on', 'off']; state.auxMode = m[(m.indexOf(state.auxMode) + 1) % 3]; showToast('אורות עזר תחתונים: ' + { auto: 'אוטומטי (באור חלש בהמראה/נחיתה)', on: 'דולקים', off: 'כבויים' }[state.auxMode]); }
     // free flight only: missions, the screening test and scenarios are laid out around the base pad
     function homeAllowed() { return state.mission === 'free'; }
-    function homeKey() { return 'dji_sim_home_' + (state.map === 'israel' ? 'isr_' + (state.isr && state.isr.name || '') : state.map); }
+    function homeKey() { return 'dji_sim_home_' + (state.map === 'israel' ? 'isr_' + (state.isr && state.isr.pt ? '@' + state.isr.lat.toFixed(5) + ',' + state.isr.lon.toFixed(5) : state.isr && state.isr.name || '') : state.map); }   // a picked point never inherits the moved pad of its city
     function homeSync() {
       const scH = state.mission === 'scn' && typeof scnGet === 'function' && scnGet(state.scnId);
       if (scH && scH.home) { HOME.x = scH.home.x; HOME.z = scH.home.z; }   // a scenario may set its own take-off point (editor: drag the yellow H)
@@ -18841,7 +18847,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!state.inHub) isrAirStart();   // ISRAIR1
     }
     function isrAirStart() {   // one-shot: lift the craft to 100 m AGL, armed and hovering, when the Israel launch picker asked for an air start
-      if (!state.isrAirNext) return; state.isrAirNext = false;
+      if (!state.isrAirNext) return;
+      if (state.map === 'israel' && state.mission === 'free' && rmWanted() && RM.busy && !(state.isrAirBy && performance.now() > state.isrAirBy)) {   // in the air the real map could not be swapped in any more: wait for it on the ground (40 s at most)
+        if (!state.isrAirBy) { state.isrAirBy = performance.now() + 40000; showToast('טוען את המפה האמיתית — הטיסה תתחיל באוויר מיד כשהיא מוכנה'); setTimeout(() => { if (!state.inHub && !state.armed) isrAirStart(); }, 40100); }
+        return;
+      }
+      state.isrAirNext = false; state.isrAirBy = 0;
       if (state.map !== 'israel' || state.mission !== 'free' || state.crashed) return;
       const gy = surfaceHeight(HOME.x, HOME.z); craft.pos.set(HOME.x, gy + 100, HOME.z); craft.vel.set(0, 0, 0); craft.angVel.set(0, 0, 0); craft.quat.identity(); craft._hold = null; craft._holdY = null;
       Object.assign(state, { armed: true, spoolUpTimer: 0, phase: 'air', auto: null });
@@ -18857,7 +18868,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
     const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert' };   // FCMTNBTN1: mission buttons that open a ready scenario
-    function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); }
+    function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
       if (MSCN[b.dataset.mission]) { const id = MSCN[b.dataset.mission]; if (s.value !== 'scn') { s.value = 'scn'; s.dispatchEvent(new Event('change')); } const sel = document.getElementById('hub-scn-sel'); if (sel && [...sel.options].some(o => o.value === id)) { sel.value = id; sel.dispatchEvent(new Event('change')); } styleMissionBtns(); return; }   // mountain search = the ready scenario
@@ -19033,12 +19044,32 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let heroT = 0; (function heroWait() { if (heroDone) return; if (!heroT) { try { const u = localStorage.getItem('herom300:' + thumbKey('m300')); if (u) { heroDone = true; document.querySelectorAll('.hub-fly img').forEach(i => { i.onerror = null; i.src = u; }); return; } } catch (e) {} } heroT++; if (HUBLIVE.m300 && (HUBLIVE.m300.cad || cadState === 3 || heroT > 120)) heroM300(); else setTimeout(heroWait, 300); })();   // the real (CAD) M300 once it has loaded
       requestAnimationFrame(loop);
     })();
-    function styleMapBtns() { document.querySelectorAll('.map-btn[data-map]').forEach(x => x.className = 'map-btn ' + (x.dataset.map === state.map ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-slate-800/80 text-slate-200 hover:bg-slate-700')); document.getElementById('isr-panel').classList.toggle('hidden', state.map !== 'israel');  if (window.__accOn) accApply(); }
+    // ISRAIR4: the starting point is chosen in the mission screen, in the Israel map's own panel (Guy 2026-12-24: not on the main menu)
+    function isrStartUI() {
+      const q = document.getElementById('isr-start'), sel = document.getElementById('isr-city'); if (!q) return;
+      if (sel && sel.options.length) {   // the list always names the loaded area, also after a restart
+        const m = [...sel.options].find(o => o.value !== 'x' && o.textContent === state.isr.name); let x = sel.querySelector('option[value="x"]');
+        if (m) { if (x) x.remove(); sel.value = m.value; } else { if (!x) { x = document.createElement('option'); x.value = 'x'; sel.prepend(x); } x.textContent = '📍 ' + state.isr.name; sel.value = 'x'; }
+      }
+      if (state.map !== 'israel' || state.mission === 'scn') { q.style.display = 'none'; return; }
+      const pre = state.isrPre, free = state.mission === 'free', air = free && !!(pre && pre.air), pt = !!(pre && pre.picked), ll = `<span dir="ltr">${state.isr.lat.toFixed(5)}, ${state.isr.lon.toFixed(5)}</span>`;
+      const st = pt ? `✓ ${air ? 'הטיסה תתחיל 100 מ׳ מעל הנקודה שבחרת' : 'הטיסה תתחיל מהנקודה שבחרת'} · ${ll}` : air ? '✓ הטיסה תתחיל 100 מ׳ מעל מרכז האזור' : state.isr.pt ? `הנקודה האחרונה שבחרת: ${ll}. אפשר לאשר אותה או לבחור אחרת אחרי ״טוס!״` : 'לא נבחרה נקודה. אפשר לבחור כאן, או אחרי לחיצה על ״טוס!״';
+      q.style.display = '';
+      q.innerHTML = `<b>נקודת התחלה</b><button type="button" class="is-map" data-i="pick">📍 ${pt ? 'שנה את הנקודה על המפה' : 'בחר נקודת המראה על המפה'} · ${String(state.isr.name).replace(/[<>&]/g, '')}</button>
+        <div class="is-seg"><button type="button" data-i="ground" class="${air ? '' : 'on'}">🛫 המראה מהקרקע</button><button type="button" data-i="air" class="${air ? 'on' : ''}" ${free ? '' : 'disabled'}>🛩 התחלה באוויר · 100 מ׳</button></div>
+        <div class="is-st${pt || air ? ' ok' : ''}">${st}${free ? '' : '<br>התחלה באוויר אפשרית בטיסה חופשית בלבד'}</div>`;
+    }
+    document.getElementById('isr-start').addEventListener('click', e => {
+      const b = e.target.closest('button[data-i]'); if (!b || b.disabled) return; const k = b.dataset.i, picked = !!(state.isrPre && state.isrPre.picked);
+      if (k === 'pick') window.isrPickStart(); else { state.isrPre = k === 'air' || picked ? { air: k === 'air', picked } : null; isrStartUI(); }
+    });
+    function styleMapBtns() { document.querySelectorAll('.map-btn[data-map]').forEach(x => x.className = 'map-btn ' + (x.dataset.map === state.map ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-slate-800/80 text-slate-200 hover:bg-slate-700')); document.getElementById('isr-panel').classList.toggle('hidden', state.map !== 'israel'); isrStartUI(); if (window.__accOn) accApply(); }
     styleMapBtns();
     const citySel = document.getElementById('isr-city');
     citySel.innerHTML = '<optgroup label="ערים">' + ISR_CITIES.map((c, i) => `<option value="c${i}">${c[0]}</option>`).join('') + '</optgroup><optgroup label="אתרים">' + ISR_POI.map((c, i) => `<option value="p${i}">${c[0]}</option>`).join('') + '</optgroup>';
-    function loadIsrael(lat, lon, name) { state.isrPre = null; if (!setIsrael(lat, lon, name)) return; try { localStorage.setItem('dji_isr_last', JSON.stringify(state.isr)); } catch (e) {} document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
-    citySel.addEventListener('change', () => { const v = citySel.value, c = v[0] === 'c' ? ISR_CITIES[+v.slice(1)] : ISR_POI[+v.slice(1)]; loadIsrael(c[1], c[2], c[0]); });
+    function loadIsrael(lat, lon, name, pt) { if (!setIsrael(lat, lon, name, !!pt)) return; { const air = !!(state.isrPre && state.isrPre.air); state.isrPre = pt || air ? { air, picked: !!pt } : null; } isrStartUI(); try { localStorage.setItem('dji_isr_last', JSON.stringify(state.isr)); } catch (e) {} document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
+    isrStartUI();
+    citySel.addEventListener('change', () => { const v = citySel.value; if (v === 'x') return; const c = v[0] === 'c' ? ISR_CITIES[+v.slice(1)] : ISR_POI[+v.slice(1)]; loadIsrael(c[1], c[2], c[0]); });
     (() => {
       const on = document.getElementById('rm-on'), src = document.getElementById('rm-src');
       const lg = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, ls = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -20098,7 +20129,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let V = null, pick = null, drag = null, onGo = null, rf = 0;
       const md = document.createElement('div'); md.id = 'modal-apick';
       md.style.cssText = 'position:fixed;inset:0;z-index:76;background:#020617ee;display:none;flex-direction:column;padding:14px;gap:10px;direction:rtl;font-family:Heebo,sans-serif';
-      md.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e2e8f0;font-weight:700"><b style="color:#facc15;font-size:19px">🛫 בחר נקודת המראה</b><span id="ap-area" style="color:#7dd3fc"></span><span style="color:#94a3b8;font-weight:500;font-size:14px">לחץ על המפה · גלגלת: זום · גרירה: הזזה</span></div>
+      md.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e2e8f0;font-weight:700"><b style="color:#facc15;font-size:19px">🛫 בחר נקודת המראה</b><span id="ap-area" style="color:#7dd3fc"></span><span style="color:#94a3b8;font-weight:500;font-size:14px">לחץ על המפה · גלגלת: זום · גרירה: הזזה</span><span id="ap-note" style="color:#fde68a;font-weight:700;font-size:14px"></span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#cbd5e1;font-size:14px">או לפי נ"צ: <input id="ap-lat" dir="ltr" placeholder="31.76830" style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#fff;padding:6px 8px;font-family:monospace"><input id="ap-lon" dir="ltr" placeholder="35.21370" style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#fff;padding:6px 8px;font-family:monospace"><button id="ap-ll" style="background:#0ea5e9;color:#04111c;border:0;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer">סמן נ"צ</button>
           <span id="ap-info" dir="ltr" style="font-family:monospace;color:#7dd3fc"></span><span style="flex:1"></span>
           <button id="ap-go" disabled style="background:#22c55e;color:#04110a;border:0;border-radius:12px;padding:9px 20px;font-weight:800;font-size:15px;cursor:pointer;opacity:.45">✈ המרא מהנקודה שנבחרה</button>
@@ -20109,74 +20140,100 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         <div style="flex:1;min-height:0;border-radius:14px;overflow:hidden;border:1px solid #ffffff22"><canvas id="ap-c" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none"></canvas></div>`;
       document.body.appendChild(md);
       const $ = id => md.querySelector('#' + id), cv = $('ap-c'), cx = cv.getContext('2d');
-      const ext = () => RM.on ? RM.E : 600;
+      const ext = () => RM.on ? RM.E : 600, loading = () => rmWanted() && RM.busy && !RM.on, inArea = (x, z) => !loading() && Math.abs(x) <= ext() - 20 && Math.abs(z) <= ext() - 20;
+      let pre = false, relC = null, relK = ''; const tiles = new Map();
+      function relief() {   // offline ground shading from the built-in elevation model, under the aerial photo
+        const k = [V.x, V.z, V.s, cv.width, cv.height, ISR.lat0, ISR.lon0].join(); if (k === relK) return; relK = k;
+        const st = 8, w = Math.ceil(cv.width / st), h = Math.ceil(cv.height / st), hg = new Float32Array(w * h), wt = new Uint8Array(w * h); relC = document.createElement('canvas'); relC.width = w; relC.height = h; const g = relC.getContext('2d'), im = g.createImageData(w, h);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, z] = W(i * st, j * st), [la, lo] = isrLatLon(x, z), q = j * w + i; if (isrWaterType(la, lo)) wt[q] = 1; else hg[q] = isrDem(la, lo); }
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, d = q * 4, t = hg[q], sh = THREE.MathUtils.clamp(1 + ((i ? hg[q - 1] : t) - (i < w - 1 ? hg[q + 1] : t)) * V.s * 0.25, 0.7, 1.25), c = wt[q] ? [96, 150, 200] : [176 * sh, 170 * sh, 138 * sh]; im.data[d] = c[0]; im.data[d + 1] = c[1]; im.data[d + 2] = c[2]; im.data[d + 3] = 255; }
+        g.putImageData(im, 0, 0);
+      }
+      function photo() {   // aerial photo of the whole view when online; missing tiles leave the shading
+        const cs = Math.cos(ISR.lat0 * Math.PI / 180), z = THREE.MathUtils.clamp(Math.round(Math.log2(156543 * cs * V.s)), 8, 17), n = 2 ** z;
+        const tx = lo => (lo + 180) / 360 * n, ty = la => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; }, lon = x => x / n * 360 - 180, lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+        const [la0, lo0] = isrLatLon(...W(0, 0)), [la1, lo1] = isrLatLon(...W(cv.width, cv.height));
+        for (let x = Math.floor(tx(lo0)); x <= Math.floor(tx(lo1)); x++) for (let y = Math.floor(ty(la0)); y <= Math.floor(ty(la1)); y++) {
+          const k = z + '/' + x + '/' + y; let t = tiles.get(k);
+          if (!t) { t = new Image(); t.crossOrigin = 'anonymous'; t.onload = () => { if (md.style.display === 'flex') draw(); }; t.onerror = () => { t.bad = true; }; t.src = RM_SRC.esri.url(z, x, y); tiles.set(k, t); if (tiles.size > 400) tiles.delete(tiles.keys().next().value); }
+          if (!t.complete || t.bad || !t.naturalWidth) continue;
+          const [ax, ay] = P(...isrXZ(lat(y), lon(x))), [bx, by] = P(...isrXZ(lat(y + 1), lon(x + 1))); cx.drawImage(t, ax, ay, bx - ax + 0.6, by - ay + 0.6);
+        }
+      }
       const P = (x, z) => [cv.width / 2 + (x - V.x) * V.s, cv.height / 2 + (z - V.z) * V.s], W = (px, py) => [V.x + (px - cv.width / 2) / V.s, V.z + (py - cv.height / 2) / V.s];
       const lbl = (t, x, y, f) => { cx.font = f; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = 4; cx.strokeStyle = '#fff'; cx.strokeText(t, x, y); cx.fillStyle = '#000'; cx.fillText(t, x, y); };
       function draw() {
         cancelAnimationFrame(rf); rf = requestAnimationFrame(() => {
-          const E = ext(); cx.fillStyle = '#1b2430'; cx.fillRect(0, 0, cv.width, cv.height); cx.imageSmoothingEnabled = true;
-          const img = RM.on && RM.d && RM.d.imgCanvas ? RM.d.imgCanvas : mapSat, IE = RM.on && RM.d && RM.d.imgCanvas ? RM.E : 600;
-          if (img) { const [a, b] = P(-IE, -IE); cx.drawImage(img, a, b, 2 * IE * V.s, 2 * IE * V.s); }
-          cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 1; minimapBuildings.forEach(b => { const [x, y] = P(b.x - b.w / 2, b.z - b.d / 2); if (x > cv.width || y > cv.height || x + b.w * V.s < 0 || y + b.d * V.s < 0) return; cx.strokeRect(x, y, b.w * V.s, b.d * V.s); });
-          { const [a, b] = P(-E, -E); cx.strokeStyle = '#facc15'; cx.setLineDash([10, 6]); cx.lineWidth = 2; cx.strokeRect(a, b, 2 * E * V.s, 2 * E * V.s); cx.setLineDash([]); }
-          { const [x, y] = P(0, 12); cx.fillStyle = '#f6b73c'; cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, 10, 0, 7); cx.fill(); cx.stroke(); lbl('H', x, y + 5, 'bold 13px Arial'); lbl('מנחת ברירת מחדל', x, y + 26, 'bold 12px Heebo'); }
+          const E = ext(), ld = loading(); cx.imageSmoothingEnabled = true; relief(); cx.drawImage(relC, 0, 0, relC.width * 8, relC.height * 8); photo();
+          if (!ld) {   // the area that is loaded now, as it will be flown
+            const img = RM.on && RM.d && RM.d.imgCanvas ? RM.d.imgCanvas : RM.on ? null : mapSat, IE = RM.on ? RM.E : 600;
+            if (img) { const [a, b] = P(-IE, -IE); cx.drawImage(img, a, b, 2 * IE * V.s, 2 * IE * V.s); }
+            if (V.s > 0.35) { cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 1; minimapBuildings.forEach(b => { const [x, y] = P(b.x - b.w / 2, b.z - b.d / 2); if (x > cv.width || y > cv.height || x + b.w * V.s < 0 || y + b.d * V.s < 0) return; cx.strokeRect(x, y, b.w * V.s, b.d * V.s); }); }
+            const [a, b] = P(-E, -E); cx.strokeStyle = '#facc15'; cx.setLineDash([10, 6]); cx.lineWidth = 2; cx.strokeRect(a, b, 2 * E * V.s, 2 * E * V.s); cx.setLineDash([]); if (!pick || pick.out) lbl('האזור הטעון', a + E * V.s, b - 7, 'bold 12px Heebo');
+          }
+          if (V.s < 0.6) ISR_CITIES.concat(ISR_POI).forEach(c => { const [x, y] = P(...isrXZ(c[1], c[2])); if (x < 0 || y < 0 || x > cv.width || y > cv.height || Math.hypot(...isrXZ(c[1], c[2])) < 60) return; cx.fillStyle = '#7c2d12'; cx.beginPath(); cx.arc(x, y, 3.5, 0, 7); cx.fill(); lbl(c[0], x, y - 7, 'bold 12px Heebo'); });
+          { const [x, y] = P(0, 12); cx.fillStyle = '#f6b73c'; cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, 10, 0, 7); cx.fill(); cx.stroke(); lbl('H', x, y + 5, 'bold 13px Arial'); lbl(state.isr.pt ? 'הנקודה הנוכחית' : 'מנחת ברירת מחדל', x, y + 26, 'bold 12px Heebo'); }
           if (pick) { const [x, y] = P(pick.x, pick.z), r = Math.max(6, 5 * V.s); cx.fillStyle = pick.bad ? 'rgba(239,68,68,.35)' : 'rgba(34,197,94,.35)'; cx.strokeStyle = pick.bad ? '#ef4444' : '#22c55e'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke();
             cx.beginPath(); cx.moveTo(x - r - 8, y); cx.lineTo(x + r + 8, y); cx.moveTo(x, y - r - 8); cx.lineTo(x, y + r + 8); cx.stroke(); lbl(pick.bad ? '✗ לא מתאים' : '✓ נקודת המראה', x, y - r - 12, 'bold 14px Heebo'); }
-          const bar = [10, 20, 50, 100, 200, 500].filter(v => v * V.s < 160).pop() || 10; cx.fillStyle = '#000'; cx.fillRect(14, cv.height - 18, bar * V.s, 4); lbl(bar + ' m', 14 + bar * V.s / 2, cv.height - 24, 'bold 13px Arial');
+          const bar = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter(v => v * V.s < 160).pop() || 10; cx.fillStyle = '#000'; cx.fillRect(14, cv.height - 18, bar * V.s, 4); lbl(bar + ' m', 14 + bar * V.s / 2, cv.height - 24, 'bold 13px Arial');
         });
       }
-      function setPick(x, z) {
-        const E = ext(); if (Math.abs(x) > E - 20 || Math.abs(z) > E - 20) { showToast('הנקודה מחוץ לאזור הטעון'); return; }
-        let why = ''; try { why = isrSiteProblem(x, z); } catch (e) {}
-        pick = { x, z, bad: !!why }; const [la, lo] = isrLatLon(x, z);
-        $('ap-info').textContent = `${la.toFixed(5)}, ${lo.toFixed(5)} · ${(ISR.h0 + terrainHeight(x, z)).toFixed(0)} m`; $('ap-lat').value = la.toFixed(5); $('ap-lon').value = lo.toFixed(5);
+      function setPick(x, z, quiet) {
+        const [la, lo] = isrLatLon(x, z), out = !inArea(x, z); let why = '';
+        if (la < 29.45 || la > 33.35 || lo < 34.25 || lo > 35.9) { showToast('הנקודה מחוץ לגבולות המפה'); return; }
+        try { why = out ? (isrWaterType(la, lo) ? 'הנקודה במים' : '') : isrSiteProblem(x, z); } catch (e) {}
+        pick = { x, z, out, bad: !!why };
+        $('ap-info').textContent = `${la.toFixed(5)}, ${lo.toFixed(5)} · ${(out ? isrDem(la, lo) : ISR.h0 + terrainHeight(x, z)).toFixed(0)} m`; $('ap-lat').value = la.toFixed(5); $('ap-lon').value = lo.toFixed(5);
+        $('ap-note').textContent = !why && out ? (loading() ? 'המפה האמיתית עוד נטענת. אם יתברר שהנקודה על גג או בין עצים, ההמראה תוזז למקום הפנוי הקרוב' : 'מחוץ לאזור הטעון: האזור ייטען סביב הנקודה. אם היא על גג או בין עצים, ההמראה תוזז למקום הפנוי הקרוב') : '';
         const w = $('ap-warn'); w.style.display = why ? '' : 'none'; w.textContent = why ? `⚠ הנקודה לא מתאימה להמראה: ${why}. בחר נקודה אחרת — צריך קרקע פנויה ומישורית ברדיוס של כ-5 מ׳.` : '';
-        const g = $('ap-go'); g.disabled = !!why; g.style.opacity = why ? 0.45 : 1; { const a = $('ap-air'); a.disabled = !!why; a.style.opacity = why ? 0.45 : 1; } if (why) playTone(330, 0.15); draw();
+        btns(!why); if (why && !quiet) playTone(330, 0.15); draw();
       }
+      function btns(on) { ['ap-go', 'ap-air'].forEach(id => { const b = $(id); b.disabled = !on; b.style.opacity = on ? 1 : 0.45; }); }
+      function title() { $('ap-area').textContent = `${state.isr.name || ''} · ${loading() ? 'המפה האמיתית נטענת…' : RM.on ? 'מפה אמיתית' : 'מפה מדומה'}`; }
+      window.isrPickSync = () => { if (md.style.display !== 'flex' || !V) return; title(); if (pick) setPick(pick.x, pick.z, true); else draw(); };   // the real map arrived while the picker is open
       function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(300, r.width | 0); cv.height = Math.max(200, r.height | 0); draw(); }
-      function open(cb) {
-        onGo = cb; pick = null; $('ap-warn').style.display = 'none'; $('ap-info').textContent = ''; const g = $('ap-go'); g.disabled = true; g.style.opacity = 0.45; { const a = $('ap-air'); a.disabled = true; a.style.opacity = 0.45; }
-        $('ap-area').textContent = `${state.isr.name || ''} · ${RM.on ? 'מפה אמיתית' : 'מפה מדומה'} · אזור ${(ext() * 2 / 1000).toFixed(1)}×${(ext() * 2 / 1000).toFixed(1)} ק״מ`;
-        md.style.display = 'flex'; requestAnimationFrame(() => { const r = cv.getBoundingClientRect(); V = { x: 0, z: 0, s: Math.min(r.width, r.height) / (2 * ext() * 1.04) }; size(); });
+      function open(cb, choose) {   // choose: from the mission screen, nothing is launched yet
+        onGo = cb; pre = !!choose; pick = null; $('ap-warn').style.display = 'none'; $('ap-info').textContent = ''; $('ap-note').textContent = ''; btns(false); title();
+        $('ap-lat').value = state.isr.lat.toFixed(5); $('ap-lon').value = state.isr.lon.toFixed(5);
+        $('ap-go').textContent = pre ? '✓ קבע נקודת המראה' : '✈ המרא מהנקודה שנבחרה'; $('ap-air').textContent = pre ? '🛩 קבע והתחל באוויר' : '🛩 התחל באוויר מהנקודה שנבחרה'; $('ap-air').style.display = state.mission === 'free' ? '' : 'none';
+        $('ap-here').style.display = pre ? 'none' : ''; $('ap-here').textContent = state.isr.pt ? 'המרא מהנקודה הנוכחית' : 'המרא ממנחת ברירת המחדל';
+        md.style.display = 'flex'; requestAnimationFrame(() => { const r = cv.getBoundingClientRect(); V = { x: 0, z: 0, s: Math.min(r.width, r.height) / 4200 }; size(); });   // the chosen city, about 4 km high
       }
       const close = () => { md.style.display = 'none'; };
-      cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height, [x, z] = W(px, py); V.s = THREE.MathUtils.clamp(V.s * (e.deltaY < 0 ? 1.3 : 1 / 1.3), 0.05, 20); const [x2, z2] = W(px, py); V.x += x - x2; V.z += z - z2; draw(); }, { passive: false });
+      cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height, [x, z] = W(px, py); V.s = THREE.MathUtils.clamp(V.s * (e.deltaY < 0 ? 1.3 : 1 / 1.3), 0.03, 20); const [x2, z2] = W(px, py); V.x += x - x2; V.z += z - z2; draw(); }, { passive: false });
       cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, vx: V.x, vz: V.z, moved: false }; });
       cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true; if (drag.moved) { V.x = drag.vx - dx / V.s; V.z = drag.vz - dy / V.s; draw(); } });
       cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved) return; const r = cv.getBoundingClientRect(); const [x, z] = W((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); setPick(x, z); });
       window.addEventListener('resize', () => { if (md.style.display === 'flex') size(); });
       $('ap-ll').onclick = () => {
         const la = +$('ap-lat').value, lo = +$('ap-lon').value; if (!isFinite(la) || !isFinite(lo) || !la || !lo) { showToast('הזן קו רוחב וקו אורך'); return; }
-        const [x, z] = isrXZ(la, lo), E = ext();
-        if (Math.abs(x) > E - 20 || Math.abs(z) > E - 20) { if (confirmOutside(la, lo)) return; return; }
-        V.x = x; V.z = z; V.s = Math.max(V.s, 1.2); setPick(x, z);
+        const [x, z] = isrXZ(la, lo); V.x = x; V.z = z; V.s = Math.max(V.s, 0.6); setPick(x, z);
       };
-      function confirmOutside(la, lo) {   // outside the loaded area: re-centre the area on these coordinates and take off there
-        const w = $('ap-warn'); w.style.display = ''; w.innerHTML = 'הנ"צ מחוץ לאזור הטעון. <button id="ap-move" style="margin-inline-start:8px;background:#facc15;color:#111;border:0;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer">העבר את האזור לנ"צ הזה והמרא שם</button>';
-        w.querySelector('#ap-move').onclick = () => { close(); loadIsrael(la, lo); setTimeout(() => { try { isrSiteCheck(); } catch (e) {} onGo && onGo(); }, 60); };
-        return true;
+      function take(air) {   // the area is centred on the picked point; a city keeps its name, a far point is named after the nearest place
+        if (!pick || pick.bad) return; const [la, lo] = isrLatLon(pick.x, pick.z - 12); let nm = state.isr.name;
+        if (Math.hypot(pick.x, pick.z) > 8000) { let b = null, bd = 7000; ISR_CITIES.concat(ISR_POI).forEach(c => { const [x, z] = isrXZ(c[1], c[2]), d = Math.hypot(x - pick.x, z - pick.z); if (d < bd) { bd = d; b = c[0]; } }); nm = b ? 'ליד ' + b : undefined; }
+        close(); if (Math.hypot(pick.x, pick.z - 12) > 2 || !state.isr.pt) loadIsrael(la, lo, nm, true);
+        state.isrPre = { air, picked: true }; isrStartUI(); state.isrAirNext = !pre && air; setTimeout(() => onGo && onGo(), 60);
       }
-      $('ap-go').onclick = () => { if (!pick || pick.bad) return; state.isrAirNext = false; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); setTimeout(() => onGo && onGo(), 60); };
-      // ISRAIR1: begin the flight already airborne (100 m) above the picked point instead of taking off from it
-      $('ap-air').onclick = () => { if (!pick || pick.bad) return; const [la, lo] = isrLatLon(pick.x, pick.z - 12); close(); if (Math.hypot(pick.x, pick.z - 12) > 2) loadIsrael(la, lo, state.isr.name); state.isrAirNext = true; setTimeout(() => onGo && onGo(), 60); };
-      $('ap-here').onclick = () => { let why = ''; try { why = isrSiteProblem(); } catch (e) {} if (why) { setPick(0, 12); return; } close(); onGo && onGo(); };
+      $('ap-go').onclick = () => take(false);
+      $('ap-air').onclick = () => take(true);   // ISRAIR1: begin the flight already airborne (100 m) above the picked point
+      $('ap-here').onclick = () => { let why = ''; try { homeSync(); why = loading() ? '' : isrSiteProblem(HOME.x, HOME.z); } catch (e) {} if (why) { setPick(HOME.x, HOME.z); return; } close(); state.isrAirNext = false; onGo && onGo(); };
       $('ap-x').onclick = close;
-      // ISRAIR2: the same choice from the main screen, before pressing launch (state.isrPre = { air } is used by the next launch instead of asking again)
-      window.isrChoice = {
-        on: () => state.map === 'israel' && state.mission !== 'scn',
-        pre: () => state.isrPre || null,
-        pick: () => open(() => { const air = !!state.isrAirNext; state.isrAirNext = false; state.isrPre = { air, picked: true }; window.isrChoiceChanged && window.isrChoiceChanged(); }),
-        air: () => { state.isrPre = { air: true }; window.isrChoiceChanged && window.isrChoiceChanged(); },
-        clear: () => { state.isrPre = null; window.isrChoiceChanged && window.isrChoiceChanged(); }
-      };
+      window.isrPickStart = () => open(null, true);
       let pass = false;
       document.addEventListener('click', e => {
         const L = e.target.closest && e.target.closest('[data-launch]');
         if (!L || pass || state.map !== 'israel' || state.mission === 'scn' || md.style.display === 'flex') return;
         if (typeof accLaunchOk === 'function' && !accLaunchOk()) return;
-        if (state.isrPre) { state.isrAirNext = !!state.isrPre.air; state.isrPre = null; window.isrChoiceChanged && window.isrChoiceChanged(); return; }   // chosen on the main screen: launch without asking
-        e.stopPropagation(); e.preventDefault();
+        let why = '', bad = null;
+        if (state.isrPre) {   // chosen in the mission screen: launch without asking (unless the spot is blocked)
+          const air = !!state.isrPre.air && state.mission === 'free'; try { homeSync(); why = air || loading() ? '' : isrSiteProblem(HOME.x, HOME.z); } catch (e2) {}
+          if (!why) { state.isrAirNext = air; state.isrAirBy = 0; return; }
+          bad = [HOME.x, HOME.z];
+        }
+        e.stopPropagation(); e.preventDefault(); state.isrAirBy = 0;
         open(() => { pass = true; try { L.click(); } finally { pass = false; } });
+        if (bad) requestAnimationFrame(() => requestAnimationFrame(() => setPick(bad[0], bad[1])));
       }, true);
       window.__areaPick = open;
     })();
@@ -20484,7 +20541,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let V = null, pick = null, base = null, baseKey = '', drag = null, raf2 = 0; const tiles = {};
       const md = document.createElement('div'); md.id = 'modal-isrpick';
       md.style.cssText = 'position:fixed;inset:0;z-index:75;background:#020617e6;display:none;flex-direction:column;padding:14px;gap:10px;direction:rtl';
-      md.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e2e8f0;font:700 15px Heebo,sans-serif"><b style="color:#facc15;font-size:18px">🗺 בחר אזור טיסה בישראל</b><span style="color:#94a3b8;font-weight:500">לחץ על המפה לבחירת הנקודה · גלגלת: זום · גרירה: הזזה</span><span id="ip-info" dir="ltr" style="font-family:monospace;color:#7dd3fc"></span><span style="flex:1"></span><button id="ip-go" disabled style="background:#22c55e;color:#04110a;border:0;border-radius:12px;padding:8px 18px;font:800 15px Heebo;cursor:pointer;opacity:.5">✈ המרא מכאן</button><button id="ip-x" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:8px 16px;font:700 15px Heebo;cursor:pointer">סגור</button></div><div style="flex:1;min-height:0;position:relative;border-radius:14px;overflow:hidden;border:1px solid #ffffff22"><canvas id="ip-c" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none"></canvas></div>`;
+      md.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e2e8f0;font:700 15px Heebo,sans-serif"><b style="color:#facc15;font-size:18px">🗺 בחר אזור טיסה בישראל</b><span style="color:#94a3b8;font-weight:500">לחץ על המפה לבחירת הנקודה · גלגלת: זום · גרירה: הזזה</span><span id="ip-info" dir="ltr" style="font-family:monospace;color:#7dd3fc"></span><span style="flex:1"></span><button id="ip-go" disabled style="background:#22c55e;color:#04110a;border:0;border-radius:12px;padding:8px 18px;font:800 15px Heebo;cursor:pointer;opacity:.5">✓ בחר את המקום הזה</button><button id="ip-x" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:8px 16px;font:700 15px Heebo;cursor:pointer">סגור</button></div><div style="flex:1;min-height:0;position:relative;border-radius:14px;overflow:hidden;border:1px solid #ffffff22"><canvas id="ip-c" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none"></canvas></div>`;
       document.body.appendChild(md);
       const cv = md.querySelector('#ip-c'), cx = cv.getContext('2d');
       const P = (la, lo) => [cv.width / 2 + (lo - V.lon) * V.k * Math.cos(V.lat * Math.PI / 180), cv.height / 2 - (la - V.lat) * V.k];
@@ -20547,7 +20604,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       window.addEventListener('resize', () => { if (md.style.display === 'flex') size(); });
       md.querySelector('#ip-x').onclick = () => { md.style.display = 'none'; };
-      md.querySelector('#ip-go').onclick = () => { if (!pick) return; md.style.display = 'none'; loadIsrael(pick[0], pick[1], nearName(pick[0], pick[1])); showToast('נקודת ההמראה עודכנה'); };
+      md.querySelector('#ip-go').onclick = () => { if (!pick) return; md.style.display = 'none'; loadIsrael(pick[0], pick[1], nearName(pick[0], pick[1]), true); showToast('נקודת ההמראה עודכנה'); };
       document.getElementById('isr-pick').addEventListener('click', open);
       window.__isrPick = open;
     })();

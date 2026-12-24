@@ -13,8 +13,8 @@ ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">
 '<div class="ax-vs"><div data-a="mission"><label>אזור טיסה</label><b id="ax-v1"></b></div><div data-a="mission"><label>משימה</label><b id="ax-v2"></b></div><div data-a="drone"><label>רחפן</label><b id="ax-v3"></b></div></div>'+
 '<button class="ax-go" data-a="go"><span>▶ טוס!</span></button></div>'+
 // MISSION
-'<div class="axs" id="ax-m"><div class="h2">MISSION<span>בחר משימה</span></div><div class="mgrid"></div><div class="h2 h2s">MAP<span>אזור טיסה</span></div><div class="mmap"></div>'+
-'<div class="brief"><h4>תדריך</h4><b class="bt"></b><p class="bd"></p><div class="bl"></div><div class="bx"></div></div><button class="back bk2" data-a="hub"><span>◀ חזרה</span></button><button class="okm" data-a="hub"><span>✓ אישור</span></button></div>'+
+'<div class="axs" id="ax-m"><div class="h2">MAP<span>בחר מפה</span></div><div class="mmap"></div><div class="h2 h2s">MISSION<span>בחר משימה</span></div><div class="mgrid"></div>'+
+'<div class="brief"><div class="bi"></div><h4>תדריך</h4><b class="bt"></b><p class="bd"></p><div class="bl"></div><div class="bx"></div></div><button class="back bk2" data-a="hub"><span>◀ חזרה</span></button><button class="okm" data-a="hub"><span>✓ אישור</span></button></div>'+
 // DRONE
 '<div class="axs" id="ax-d"><div class="h2">SELECT<span>בחר רחפן</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="big a"></div><div class="big b"></div><img class="ax-hero" alt="">'+
 '<div class="stats"><h2></h2><div class="tag"></div><div class="desc"></div><div class="chips"></div><div class="cams"></div><div class="kit"></div><button class="okb" data-a="go"><span>▶ אישור וטיסה</span></button></div><div class="tiles"></div></div>'+
@@ -25,7 +25,7 @@ if(window.CIVIL)ax.querySelector('.ax-logo').innerHTML='<b>drone master</b> · �
 const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top').appendChild(tools);
 // the original mission panel moves into the mission screen (all its logic and ids stay)
 // conditional parts of the original panel (Israel location, scenario picker) live in the briefing panel
-['isr-panel','hub-scn'].forEach(id=>{const e=$(id); if(e)ax.querySelector('#ax-m .bx').appendChild(e)});
+[['isr-panel','.bi'],['hub-scn','.bx']].forEach(([id,q])=>{const e=$(id); if(e)ax.querySelector('#ax-m '+q).appendChild(e)});
 const MAPSUB={airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function mTabs(){return [...ov.querySelectorAll('#hub-mbtns .mg-tabs .mg-tab')].filter(t=>t.style.display!=='none')}
@@ -83,20 +83,7 @@ function buildTiles(){
   $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+TQ(i)+'"><span>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
   return true;
 }
-function isrBar(){
-  const C=window.isrChoice, vs=ax.querySelector('.ax-vs'); if(!C||!vs)return;
-  let q=$('ax-isr'); if(!q){q=document.createElement('div'); q.id='ax-isr'; q.style.cssText='position:absolute;bottom:calc(var(--p)*150);right:calc(var(--p)*56);width:calc(var(--p)*1050);display:none;gap:calc(var(--p)*10);align-items:center;z-index:5;direction:rtl;font-family:Heebo,sans-serif'; vs.parentNode.appendChild(q);
-    q.addEventListener('click',e=>{const b=e.target.closest('button[data-i]'); if(!b)return; e.stopPropagation(); const k=b.dataset.i; if(k==='pick')C.pick(); else if(k==='air')C.air(); else C.clear();});}
-  if(!C.on()){q.style.display='none';return}
-  const pr=C.pre(), st=pr?(pr.air?'✈ התחלה באוויר (100 מ׳)':'🛫 המראה מהנקודה שנבחרה'):'לא נבחר — תישאל בלחיצה על "טוס!"';
-  const bs='border:0;cursor:pointer;font:800 calc(var(--p)*17) Heebo;padding:calc(var(--p)*10) calc(var(--p)*18);color:#fff;';
-  q.style.display='flex';
-  q.innerHTML='<span style="font:700 calc(var(--p)*16) Heebo;color:#8ea0c0">נקודת התחלה:</span><b style="font:800 calc(var(--p)*17) Heebo;color:#fbbf24;flex:1">'+st+'</b>'
-   +'<button data-i="pick" style="'+bs+'background:#16a34a">🗺 בחר נקודת המראה על המפה</button><button data-i="air" style="'+bs+'background:#0284c7">🛩 התחל באוויר</button>'+(pr?'<button data-i="clear" style="'+bs+'background:#334155">✕</button>':'');
-}
-window.isrChoiceChanged=isrBar;
 function vals(){
-  isrBar();
   const m=ov.querySelector('.map-btn[data-map].bg-sky-500'); if(m)$('ax-v1').textContent=m.textContent.trim();
   const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
 }
@@ -171,7 +158,7 @@ function updTop(){
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
-  if(v==='drone'||v==='settings')drawDrone(); if(v==='hub')isrBar(); if(v==='mission'){vals();drawMission()}}
+  if(v==='drone'||v==='settings')drawDrone(); if(v==='mission'){vals();drawMission()}}
 function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
 const act={go,hub:()=>show('hub'),mission:()=>show('mission'),drone:()=>show('drone'),settings:()=>show('settings'),exit:()=>$('hub-exit')&&$('hub-exit').click()};
 ax.addEventListener('click',e=>{
