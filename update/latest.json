@@ -1,15 +1,15 @@
 {
- "version": "1.9.373",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.373.html",
- "sha256": "f1ce5d2ab256bd40f9aa10897eba2112c2a6e33045cd9706632138ddc564b7b3",
- "size": 127758477,
- "notes": "אפשר לערוך את מסך ה-HUD גם במחשב: בתפריט ☰ \"עריכת מסך ה-HUD\", גוררים בעכבר, גלגלת משנה גודל, אפשר להסתיר ולאפס; נשמר לכל כטב\"מ בנפרד.",
+ "version": "1.9.374",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.374.html",
+ "sha256": "463f64290d42e175d7798cb359e6b02d3fc78d7f0340bb5e1fe763117ac579dd",
+ "size": 127759784,
+ "notes": "בחירת הרחפן: כשמערכת ההטלה מופעלת אפשר לבחור את סוג הקפסולה (חילוץ, עשן אדום או אימון גבס).",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "255d4aede0847f9fa72ff6b1c3bd7611c009e88dc5eb451396de13933a4adfa9",
+    "sha256": "cdcf310d5346f1cfbad654593c404612b531d1fef46fdf54502504c59d82a811",
     "size": 360113
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c361d749d1.js",
-    "sha256": "c361d749d1c6e3f2582e8c3796f259696fdd84b3a6b77d6edbf6491fe9ca75a4",
-    "size": 4286509
+    "p": "f/app.c3cd909d75.js",
+    "sha256": "c3cd909d75d6530d6f2a45471cb285c724ba7755391d60538ea7ddfb04f8201c",
+    "size": 4286737
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.76c41c3578.js",
-    "sha256": "76c41c35788d3fc0963c80ae939b30cc71b9f9408135318efd2f2b31ab3e19dd",
-    "size": 3413676
+    "p": "f/hubart.151d28aa9d.js",
+    "sha256": "151d28aa9dce96b2ef3d0a748428c2b8e140d059ded626a87139e947eda2b0dc",
+    "size": 3414755
    },
    {
     "p": "f/models.2c77ac34e4.js",
