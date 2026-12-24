@@ -17755,13 +17755,21 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // RCDET1: tell the model from the controls that move, by what DJI's manuals list for each controller: C3 and a scroll wheel exist only on the RC Plus / Plus 2,
     // C4 only on the RC Plus 2, and a right dial on every smart controller but not on the RC-N. Stick reports longer than the RC-N's 38 bytes also mean a smart controller.
+    // RCUA1: the best evidence is the model name itself. Android puts it in the User-Agent of everything the controller sends ("Dalvik/2.1.0 (Linux; U; Android 10; DJI RC Plus Build/...)"),
+    // and the desktop app passes that on with the list of paired devices; a simulator running on the controller reads it from its own browser.
+    const rcpUaModel = u => { u = String(u || ''); return /rc[ _-]*plus[ _-]*2|\brm700b/i.test(u) ? 'plus2' : /rc[ _-]*plus(?![ _-]*\d)|\brm700\b/i.test(u) ? 'plus' : /rc[ _-]*pro(?![ _-]*\d)|\brm510b?\b/i.test(u) ? 'pro' : ''; };
+    const rcpUaSet = i => { RCP.dev = ((i && i.devices) || []).map(d => rcpUaModel(d.ua)).filter(Boolean).pop() || ''; };   // the last controller that paired
+    window.__rcpDevices = rcpUaSet;
+    { const PH = window.desktopApp && window.desktopApp.phone; if (PH) try { PH.onInfo(rcpUaSet); PH.info().then(rcpUaSet).catch(() => {}); } catch (e) {} }
     function rcpSense() {
-      const k = rcpSrc(); if (k !== RCP.evK) { RCP.evK = k; RCP.ok = null; RCP.why = ''; RCP.d2 = null; }
+      const k = rcpSrc(); if (k !== RCP.evK) { RCP.evK = k; RCP.ok = null; RCP.why = ''; RCP.d2 = null; RCP.name = ''; }
       let ok = null, why = '';
+      const nmd = k === 'net' ? RCP.dev || rcpUaModel(navigator.userAgent) : ''; if (nmd && nmd !== RCP.name) { RCP.name = nmd; RCP.ok = null; ok = [nmd]; why = 'שם הדגם ששלח'; } else
       if (k === 'net') { const R = state.netRc, w = R.raw || [0, 0]; if (w[0] & 128) { ok = ['plus2']; why = 'C4'; } else if (w[0] & 64) { ok = ['plus', 'plus2']; why = 'C3'; } else if (R.via === 'app' && Math.abs(R.a[6] || 0) > 0.2) { ok = ['plus', 'plus2']; why = 'הגלגלת'; } }
       else if (k === 'usb') { const R = state.djiRc, v = R.dial2 || 0, d = RCP.d2 || (RCP.d2 = [v, v]); d[0] = Math.min(d[0], v); d[1] = Math.max(d[1], v);
         if (d[1] - d[0] > 0.5) { ok = ['pro', 'plus', 'plus2']; why = 'החוגה הימנית'; } else if (R.len && R.len !== 38) { ok = ['pro', 'plus', 'plus2']; why = 'נתוני הסטיקים'; } }
-      if (!ok) return; const cur = RCP.ok || RCP_FOR[k], nw = cur.filter(q => ok.includes(q)); if (!nw.length || nw.length === cur.length) return;
+      if (!ok) return; const cur = RCP.ok || RCP_FOR[k]; let nw = cur.filter(q => ok.includes(q)); if (!nw.length && RCP.name) nw = ok;   // a button that exists only on another model beats the name
+      if (!nw.length || nw.length === cur.length) return;
       const was = rcpModel(); RCP.ok = nw; RCP.why = why; RCP.m = ''; const m = rcpModel();
       if (m !== was) { RCP.pref[k] = m; try { localStorage.setItem('dji_rc_pic', JSON.stringify(RCP.pref)); } catch (e) {} showToast('🎮 זוהה שלט ' + RCP_M[m] + ' לפי ' + why); }
     }

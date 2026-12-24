@@ -93,6 +93,12 @@ async function suiteLoad(b) {
       for (const b of [0, 64, 0, 128, 0]) { for (let i = 0; i < 6; i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, 0, 0, 0], b, nb: 17, id: 'DJI RC Pro Enterprise', model: 'RC Pro', raw: [b, 0, 0, 0, 0, 0] }); await new Promise(r => setTimeout(r, 90)); } out.push(document.getElementById('rcp-name').textContent.replace('· ', '')); }
       m.classList.add('hidden'); m.classList.remove('flex'); return out; });
     check('load: the controller model is recognised by its buttons', d.join() === 'RC Pro,RC Plus,RC Plus,RC Plus 2,RC Plus 2', d.join());
+    const u = await p.evaluate(async () => { // the desktop app passes on the User-Agent of the paired controller, which holds its model name
+      const m = document.getElementById('modal-rc'), out = []; m.classList.remove('hidden'); m.classList.add('flex');
+      const ua = n => 'Dalvik/2.1.0 (Linux; U; Android 10; ' + n + ' Build/QKQ1.200830.002)', phone = ua('23113RKC6G');
+      for (const l of [['DJI RC Pro'], ['DJI RC Plus'], ['DJI RC Plus 2'], ['rm510b']]) { window.__rcpDevices({ devices: l.map(n => ({ ua: ua(n) })).concat({ ua: phone }) }); for (let i = 0; i < 6; i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, 0, 0, 0], b: 0, nb: 17, id: 'DJI RC Pro Enterprise', model: 'RC Pro', raw: [0, 0, 0, 0, 0, 0] }); await new Promise(r => setTimeout(r, 90)); } out.push(document.getElementById('rcp-name').textContent.replace('· ', '')); }
+      window.__rcpDevices({ devices: [] }); m.classList.add('hidden'); m.classList.remove('flex'); return out; });
+    check('load: the controller model is read from the name it sends', u.join() === 'RC Pro,RC Plus,RC Plus 2,RC Pro', u.join());
   }
   { // desktop app with no DJI port (smart controllers show only as a file-transfer device): another COM port is never opened
     const r = await p.evaluate(async () => {
