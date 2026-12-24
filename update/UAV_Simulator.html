@@ -19345,6 +19345,26 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } finally { d.adding = false; }
       if (!d.osmOk && RM.d === d) { clearTimeout(RM.retryT); RM.retryT = setTimeout(() => rmRetryOsm(d), 60000); }
     }
+    // MAPHD1: strong computers: the whole 2.6 km photo at Esri zoom 18 (about 0.5 m/px) into a 4096 px canvas (0.63 m/px, was 1.27). Weak computers keep the 2048 px one.
+    // Missing tiles (Esri answers 200 with a 2521-byte grey placeholder) keep the stretched old photo. Cached apart from the area (key + '#hd').
+    async function rmHiRes(d, key) {
+      const N = 4096, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+      const hit = await rmCacheGet(key + '#hd');
+      if (hit && hit.blob) { g.drawImage(await createImageBitmap(hit.blob), 0, 0); d.imgCanvas = cv; return; }
+      g.drawImage(d.imgCanvas, 0, 0, N, N);
+      const Z = 18, [latS, lonW, latN, lonE] = d.bb, x0 = mx(lonW, Z), x1 = mx(lonE, Z), y0 = my(latN, Z), y1 = my(latS, Z), sc = N / (x1 - x0), it = [];
+      for (let tx = Math.floor(x0 / 256); tx <= Math.floor(x1 / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor(y1 / 256); ty++) it.push([tx, ty]);
+      let good = 0;
+      await rmPool(it, 8, async ([tx, ty]) => {
+        try {
+          const r = await fetch(RM_SRC.esri.url(Z, tx, ty)); if (!r.ok) return; const bl = await r.blob(); if (bl.size === 2521) return;   // grey "Map data not yet available" placeholder
+          const bm = await createImageBitmap(bl); g.drawImage(bm, (tx * 256 - x0) * sc, (ty * 256 - y0) * sc, 256 * sc + 1, 256 * sc + 1); good++;
+        } catch (e) {}
+      }, (n, t) => rmStatus(`מוריד צילום חד… ${Math.round(n / t * 100)}%`));
+      if (good < it.length * 0.8) return;   // too many gaps: keep the normal photo (not cached, tried again next time)
+      d.imgCanvas = cv;
+      cv.toBlob(bl => { if (bl) rmCachePut(key + '#hd', { blob: bl, at: Date.now() }); }, 'image/jpeg', 0.9);
+    }
     async function rmEnsure() {   // download / load from cache the data for the current Israel location, then rebuild the world on it
       if (!rmWanted() || RM.busy) return;
       const src = state.realSrc || 'esri', key = rmKey(state.isr.lat, state.isr.lon, src);
@@ -19357,6 +19377,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         d.key = key; const n = d.n; d.h0 = d.dem[((n - 1) / 2) * n + (n - 1) / 2];
         const im = await createImageBitmap(d.img), cv = document.createElement('canvas'); cv.width = cv.height = 2048; cv.getContext('2d').drawImage(im, 0, 0);
         d.imgCanvas = cv;
+        if (WEAK_GPU === 0 && src === 'esri' && d.bb && renderer.capabilities.maxTextureSize >= 4096) { try { await rmHiRes(d, key); } catch (e) {} }   // MAPHD1: strong computers get the 0.5 m/px photo
         if (!d.osmOk) { const osm = await Promise.race([rmGetOsm(d), rmSleep(6000)]); if (osm && osm.osmOk) { Object.assign(d, osm); save = true; } }   // wait a little for the buildings, not for ever
         if (save) rmSave(d);
         while (still() && state.armed && !state.inHub) { rmStatus('המפה האמיתית מוכנה ✓ · תופעל אחרי הנחיתה'); await rmSleep(1500); }
