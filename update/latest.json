@@ -1,16 +1,16 @@
 {
- "version": "1.9.353",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.353.html",
- "sha256": "25c7c47a237c67739eb8f204ad3508086bb3ab8b6f9b870ace1eb041af53080f",
- "size": 119797771,
- "notes": "טעינה מהירה יותר: התפריט עולה שוב כמו לפני שדרוג הבניינים",
+ "version": "1.9.354",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.354.html",
+ "sha256": "e215934017e23ba360c03507db8c5dbdd5978eca1a5325abe92a3e1cdeafeee9",
+ "size": 119803724,
+ "notes": "ערכת נושא חדשה 'מלכותי': מראה של משחק מפואר בגוונים בינוניים עם זהב; שורת נקודת ההתחלה קריאה בכל ערכה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "dd1c6da41f149a6ae82607960a80d609e6eb0b37a3c47e8367b34f6d1eaf2668",
-    "size": 338588
+    "sha256": "2faee748085d167599bb52b0a49cfcdba973b4375d55e78ecdf23d9a6ff9b66c",
+    "size": 344541
    },
    {
     "p": "f/animals.68338b64b4.js",
