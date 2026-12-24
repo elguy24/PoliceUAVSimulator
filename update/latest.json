@@ -1,15 +1,15 @@
 {
- "version": "1.9.349",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.349.html",
- "sha256": "bce3fbcb12cc5e93c4303cd7ee0f1751188f4c2ee69294359d49740467f87c0a",
- "size": 119794514,
- "notes": "העמק והדיונות: רשת כבישים ושבילים חדשה: כביש ראשי עד קצה המפה, צמתים מעוגלים עם קווי עצירה ותמרורים, קרקע מיושרת מתחת לכביש, רחובות ביישובים עם גישה לבתים, חניון לשדה התעופה, דרכי עפר ושבילי הליכה (ROADS3)",
+ "version": "1.9.350",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.350.html",
+ "sha256": "3a0ec9689f94f9dad11ac6b85e9d1181741fcc899dbb5b80abb88e6864424699",
+ "size": 119794423,
+ "notes": "הדיונות: הכביש הצפוני מתחבר לכביש הראשי בצומת ישר ומעוגל במקום עיקול חד, והוסר שביל כפול למוצב (ROADS3)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "db604eefcc85772bcfa10f4dc858392dd5254cdfb087fce92b6840bd206fd65f",
+    "sha256": "e56c80e368a8abfbd7c3b57dc90a192aa1be270f69fed5ece491e3a1997263cf",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.b3f3653316.js",
-    "sha256": "b3f3653316dfdb1d69fc50fed5325b46cd54e39445d2d3c561a23e7a8c30febe",
-    "size": 4135358
+    "p": "f/app.e55c81f15c.js",
+    "sha256": "e55c81f15cd5c5ed2c2d0de84961e519fa88a7baa9186516500ef248107ddcff",
+    "size": 4135267
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
