@@ -1,15 +1,15 @@
 {
- "version": "1.9.347",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.347.html",
- "sha256": "bb5d5881813d8d2c0aa494253666f045644d8c8ba95959fe4fc867ea8f5b1ecd",
- "size": 119751246,
- "notes": "שדרוג כל הבניינים: טקסטורות אבן, טיח ורעפים, חלונות עם מסגרות ותריסים, חזיתות חנויות, סוככים, זכוכית במגדל המשרדים",
+ "version": "1.9.348",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.348.html",
+ "sha256": "fe18928885c12fff224a9e4ce9f081ffb27392101230bcd9d9ee976985c10376",
+ "size": 119765322,
+ "notes": "רחבת הכותל: חומות אבן בהירה, ריצוף עד הכותל, מחיצות ואזורי תפילה, גשר המוגרבים, תאורה, דגלים, אנשים ורכבים, פארק ארכיאולוגי, קרקע בלי חורים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4cf48da91e2bed872515c7b71bd9519827ade5b89aec627ea162e3846fe45e80",
+    "sha256": "b4fa543cf6f75a5b607fefa9cd2f3b7632173143bd8613eb197011622d7e7c2d",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.4b8bcac7c6.js",
-    "sha256": "4b8bcac7c69cd984710be3783553f5178e8d66680e04106f1258bb24ce0bd486",
-    "size": 4092090
+    "p": "f/app.8cbcc06a12.js",
+    "sha256": "8cbcc06a129fad701ced65d59f146595164f222d48c3d759ab58bd653e211a62",
+    "size": 4106166
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
