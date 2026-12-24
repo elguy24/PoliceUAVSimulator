@@ -5834,8 +5834,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <button id="gfx-auto" class="adm-btn w-full text-center" title="בתוך טיסה: מודד את קצב התמונה במחשב הזה ומוריד בהדרגה את ההגדרות הכבדות עד לתנועה חלקה">⚡ כוונון אוטומטי לפי המחשב (בתוך טיסה)</button>
       <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
-        <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
-        <label class="space-y-1"><span class="text-slate-400">החלקת קצוות (HIGH END)</span><select id="gfx-msaa" class="fld w-full"><option value="4">MSAA x4 (איכות מרבית)</option><option value="0">מהירה: בלי MSAA + החלקה קלה (כרטיס חזק: +30% FPS)</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><span class="flex gap-1" style="direction:ltr"><select id="gfx-res" class="fld w-full" style="order:2;color:#ffd21f"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select><button type="button" id="gfx-res-dn" class="fld" style="order:1;width:2.6rem;flex:none" title="הורדת הרזולוציה (משתנה מיד)">−</button><button type="button" id="gfx-res-up" class="fld" style="order:3;width:2.6rem;flex:none" title="העלאת הרזולוציה (משתנה מיד)">+</button></span></label>
+        <label class="space-y-1"><span class="text-slate-400">החלקת קצוות (HIGH END)</span><select id="gfx-msaa" class="fld w-full"><option value="4">MSAA x4 (איכות מרבית)</option><option value="2">MSAA x2</option><option value="0">כבוי + החלקה קלה (הכי מהיר)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option><option value="8192">מרבית (8192)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option><option value="180">ארוך מאוד</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צפיפות צמחייה</span><select id="gfx-veg" class="fld w-full"><option value="0.25">מעטה</option><option value="0.4">דלילה</option><option value="0.6">בינונית</option><option value="1">מלאה</option><option value="1.25">צפופה</option><option value="1.5">עשירה</option></select></label>
@@ -5862,7 +5862,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <label class="flex items-center justify-between fld"><span>מחולל פריימים (ניסיוני): כמעט מכפיל FPS, תזוזת עצמים מהירה פחות חלקה</span><input id="gfx-fgen" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>מונה FPS</span><input id="gfx-fps" type="checkbox"></label>
       </div>
-      <p class="text-slate-400">שינוי צפיפות צמחייה בונה את העולם מחדש. החלקת קצוות (Antialiasing) פעילה תמיד.</p>
+      <p class="text-slate-400">שינוי צפיפות צמחייה בונה את העולם מחדש. הכפתורים − ו-+ ליד הרזולוציה משנים אותה מיד.</p>
       <div class="flex justify-end gap-2"><button id="gfx-apply" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">החל ושמור</button></div>
     </div>
   </div>
@@ -20941,10 +20941,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       sun.shadow.bias = on ? -0.00012 : -0.0004; sun.shadow.normalBias = on ? 0.05 : 0.04; if (on) hqMats(); else { sun.shadow.radius = 1; hqFree(); if (HQ.mod.size) hqRestore(); }
     }
     function hqFree() { if (!HQ.rt) return; [HQ.rt.depthTexture, HQ.rt, HQ.ao, HQ.a2, HQ.ld].concat(HQ.bl, HQ.eye, HQ.f).forEach(o => { try { o.dispose(); } catch (e) {} }); HQ.rt = null; }
+    function hqMs() { return gfx.msaa === 0 ? 0 : gfx.msaa === 2 ? 2 : 4; }
     function hqBuild(w, h) {
       hqFree(); const LF = THREE.LinearFilter, NF = THREE.NearestFilter, RT = (a, b, o) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), Object.assign({ minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false }, o || {}));
       const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedInt248Type; dt.format = THREE.DepthStencilFormat; dt.minFilter = dt.magFilter = NF;
-      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.ms = gfx.msaa === 0 ? 0 : 4; HQ.rt.samples = HQ.ms; HQ.rt.depthTexture = dt;   /*MSAA1*/
+      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.ms = hqMs(); HQ.rt.samples = HQ.ms; HQ.rt.depthTexture = dt;   /*MSAA1*/
       HQ.ao = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.a2 = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.ld = RT(w, h, { type: THREE.UnsignedByteType });
       HQ.bl = []; let bw = w, bh = h; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); HQ.bl.push(RT(bw, bh)); }
       HQ.eye = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.f = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.ei = HQ.fi = 0; HQ.w = w; HQ.h = h; HQ.init = true; HQ.chk = false;
@@ -20953,7 +20954,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const tm = renderer.toneMapping;
       try {
         renderer.getDrawingBufferSize(HQ.sz); const w = HQ.sz.x | 0, h = HQ.sz.y | 0; if (w < 8 || h < 8) return false;
-        if (!HQ.rt || HQ.w !== w || HQ.h !== h || HQ.ms !== (gfx.msaa === 0 ? 0 : 4)) hqBuild(w, h);
+        if (!HQ.rt || HQ.w !== w || HQ.h !== h || HQ.ms !== hqMs()) hqBuild(w, h);
         const now = performance.now(); if (now - HQ.nT > 1500) { HQ.nT = now; hqMats(); }
         const sc0 = sun.shadow.camera; sun.shadow.radius = (sc0.far - sc0.near) * 0.012 / (sc0.right - sc0.left);   // penumbra: the sun's disc, a little widened, in shadow-map units
         renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(HQ.rt); renderer.render(scene, cam); renderer.toneMapping = tm;
@@ -25763,6 +25764,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function fillGfx(src = gfx) { for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]), v = String(src[k]); if (![...el.options].some(o => o.value === v) && src[k] != null) { const o = document.createElement('option'); o.value = v; o.textContent = 'מותאם (' + v + ')'; el.appendChild(o); } el.value = v; } for (const k in GFX_CB) document.getElementById(GFX_CB[k]).checked = !!src[k]; }
     document.querySelectorAll('#gfx-presets button').forEach(b => b.addEventListener('click', () => fillGfx(postNorm(Object.assign({}, gfx, { hq: false }, POST_SUBS.reduce((o, k) => (o[k] = undefined, o), {}), GFX_PRESETS[b.dataset.p])))));
     document.querySelector('#gfx-presets [data-p="hiend"]').addEventListener('click', () => { if (WEAK_GPU) showToast('HIGH END מיועדת לכרטיס מסך נפרד וחזק. במחשב הזה זוהה כרטיס מסך משולב, והתמונה עלולה להיתקע'); });
+    { const sel = document.getElementById('gfx-res');   /*RESBTN1*/ // - / + next to the resolution: takes effect at once, the window stays open
+      const step = d => { const S = [0.5, 0.6, 0.7, 0.75, 0.85, 1, 1.25, 1.5, 2], c = +gfx.res, v = d > 0 ? S.find(x => x > c + 1e-6) : S.filter(x => x < c - 1e-6).pop(); if (!v) return;
+        gfx.res = v; sel.value = String(v); try { localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); } catch (e) {} LS.set('dji_gfx_user', true); applyGfx(false); };
+      [['gfx-res-dn', -1], ['gfx-res-up', 1]].forEach(([id, d]) => document.getElementById(id).addEventListener('click', e => { e.preventDefault(); step(d); })); }
     document.getElementById('gfx-apply').addEventListener('click', () => {
       const prevVeg = gfx.veg, prevGrass = gfx.grass, prevVs = gfx.vsync;
       for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]); if (el.value !== '' && Number.isFinite(+el.value)) gfx[k] = +el.value; } if (!(gfx.res > 0)) gfx.res = 1;

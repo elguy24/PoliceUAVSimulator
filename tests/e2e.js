@@ -208,6 +208,15 @@ async function suiteHiend(b) {   // the HIGH END graphics level: chosen in the m
   await pick('hiend'); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad);
   for (const v of ['chase', 'fpv', 'gimbal', 'los']) { await p.evaluate(v => { const X = window.__phys; X.setView(v); X.HQ.last = false; }, v); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad); const r = await stat(); check(`hiend: renders in the ${v} view`, r.hq && r.last && !r.bad && !r.err && r.tm === 4, JSON.stringify(r)); }
   const on = await stat(); check('hiend: glass towers and leaf edges use the high-end materials', on.glass > 0 && on.a2c > 0 && on.sh === 1, JSON.stringify(on));
+  // edge smoothing choice: the scene buffer really gets the chosen number of samples, and every choice renders
+  await p.evaluate(() => { const G = WebGL2RenderingContext.prototype, o = G.renderbufferStorageMultisample; window.__ms = []; G.renderbufferStorageMultisample = function (t, n, ...r) { o.call(this, t, n, ...r); window.__ms.push([n, this.getRenderbufferParameter(t, this.RENDERBUFFER_SAMPLES)]); }; });
+  const ms = async v => { await p.evaluate(v => { window.__ms.length = 0; window.__phys.HQ.last = false; document.querySelector('[data-act="gfx"]').click(); document.getElementById('gfx-msaa').value = String(v); document.getElementById('gfx-apply').click(); }, v);
+    await p.waitForFunction(v => (window.__phys.HQ.ms === v && window.__phys.HQ.last) || window.__phys.HQ.bad, v, { timeout: 120000 }).catch(() => {}); return Object.assign(await stat(), { set: await p.evaluate(() => window.__phys.gfx.msaa), got: await p.evaluate(() => window.__ms.slice(0, 4)) }); };
+  for (const v of [2, 0, 4]) { const r = await ms(v); check(`hiend: edge smoothing ${v} renders`, r.set === v && r.last && !r.bad && !r.err && r.got.length > 0 && r.got.every(q => q[0] === v), JSON.stringify(r)); }
+  { const r = await p.evaluate(() => { const X = window.__phys, cv = X.renderer.domElement, el = document.getElementById('gfx-res'), out = []; document.querySelector('[data-act="gfx"]').click(); const rec = () => out.push([X.gfx.res, el.value, cv.width, JSON.parse(localStorage.getItem('dji_sim_gfx')).res]);
+      rec(); document.getElementById('gfx-res-up').click(); rec(); document.getElementById('gfx-res-dn').click(); rec(); return { out, open: !document.getElementById('modal-gfx').classList.contains('hidden') }; });
+    const [a, u, d] = r.out; check('hiend: the - / + buttons change the resolution at once, with the window open', r.open && a[0] === 0.5 && u[0] === 0.6 && u[1] === '0.6' && u[2] > a[2] && u[3] === 0.6 && d[0] === 0.5 && d[2] === a[2], JSON.stringify(r));
+    if (process.env.E2E_SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: process.env.E2E_SHOT }); } }
   await pick('low'); await p.waitForTimeout(6000); const off = await stat(); check('hiend: another level restores the standard renderer', !off.hq && !off.last && !off.glass && !off.a2c && off.sh === 2 && !off.err, JSON.stringify(off));
   noErrors('hiend', errors); await ctx.close();
 }
