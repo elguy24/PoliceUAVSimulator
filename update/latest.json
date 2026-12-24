@@ -1,16 +1,16 @@
 {
- "version": "1.9.357",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.357.html",
- "sha256": "4eba3ecfded4ac027e8d4eaccdb592ac129a735f4d6a70bc147ff92fc79d6fac",
- "size": 119957981,
- "notes": "מסך הטעינה: חזיתות של עשרה רחפנים בגווני כחול משני צידי הכותרת, פונות החוצה וחופפות. תמונה מוכנה אחת, בלי תלת-ממד בזמן הטעינה",
+ "version": "1.9.358",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.358.html",
+ "sha256": "05a3b6a77273e98e905b7319f042bac2b4e9defbd9a079bd78dd7877cddb0b5f",
+ "size": 119961300,
+ "notes": "מסך הטעינה: כותרת חדשה בסגנון משחק מחשב, באותיות נטויות ותלת-ממדיות גדולות בשתי שורות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5ee982944b818eec4102b8f80a1216777000ac000ecc4ec9b16b4e30faba95e0",
-    "size": 347631
+    "sha256": "b8e755cf9ad73e52df8350d0f8fe0a1ff20088f8fef69b4fdf64f35335fe7fb9",
+    "size": 350950
    },
    {
     "p": "f/animals.68338b64b4.js",
