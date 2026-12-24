@@ -1,15 +1,15 @@
 {
- "version": "1.9.367",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.367.html",
- "sha256": "c31ee566894f8192308ee79a15a364730d255fc17f0358d5eecc48426e2d7740",
- "size": 127743673,
- "notes": "מצב בית ספר לקורסים: חניכי קורס חדש מתחילים עם Mavic 3T ומגרש הבטון בלבד; המדריך פותח עוד בתפריט המנהל עם מתגים, לחניך יחיד או לכל הקורס; רוח, לילה ומצבי חירום נעולים עד שהמדריך פותח.",
+ "version": "1.9.368",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.368.html",
+ "sha256": "923d9e8b72c73670a5f177ef45fc6804708d9aa32e163962aaf9355141c754c2",
+ "size": 127744307,
+ "notes": "תפריט ההגדרות: הסמלים של Avata 2 כמו ב-Goggles 3, ומתגי גדר גאוגרפית, RTK ומד טווח ברשימת הצד של הדיה, כמו ב-Voyager.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e4d01be0e0f1553fbc88326dba14f1ee22983c80d5507f7dab7f89ffd6fbe48a",
+    "sha256": "0abf3ba701df24782052f3bcaaee70f7adb2141306dfa3d8fe967854a127b0b2",
     "size": 355284
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2e05aaa229.js",
-    "sha256": "2e05aaa229bc47e7bd93dc8c32f30d1482ad7e16addb39b05de25d299fc34a45",
-    "size": 4276589
+    "p": "f/app.355752f933.js",
+    "sha256": "355752f933dc8b3218cdd02fbea12a9180c542a9adba7a55491a397d7526a161",
+    "size": 4277168
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -93,9 +93,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.60a27c1861.css",
-    "sha256": "60a27c1861df1ed75268d54dc2d99317082708ac5c6950830a3e0b6b8622dde6",
-    "size": 102725
+    "p": "f/ui.58f9101b65.css",
+    "sha256": "58f9101b6539a0576d53477ea4f6c85d10ee837caa9a852240042d92306367ea",
+    "size": 102780
    },
    {
     "p": "f/voice.1786d37763.js",
