@@ -1,15 +1,15 @@
 {
- "version": "1.9.328",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.328.html",
- "sha256": "736f11900a49265bcf67b4d1d1c5a0bc8fa45ed88a1466dfa99f5301bda64658",
- "size": 119680224,
- "notes": "העיר העתיקה: גדרות, קירות תמך, שערים, מעקות ובולארדים מנתוני OSM (רחבת הכותל, מדרגות, מחסומים) (OLDCITY5)",
+ "version": "1.9.329",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.329.html",
+ "sha256": "a6e423c6984020e00a811cad395ea2733ab36b30c28827579b12c2d9ac16f6a5",
+ "size": 119681665,
+ "notes": "העיר העתיקה: פסי נתיב ופנסי רחוב בכבישים האמיתיים, גינות בלי הבהוב (OLDCITY6)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6895a8f254d4b07c74c9df7bb28c56c3c9c14061e5eb426a7ad32201be2a9f4d",
+    "sha256": "79bd22faad44ede0d3fad3022f9525ed2aba2170230f053f0631708ad3735523",
     "size": 332712
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.617421548a.js",
-    "sha256": "617421548ab86051c194842da30cb65c0d2a1d5f44b7ce3c726fcf426bced6f7",
-    "size": 4029057
+    "p": "f/app.00487d8cfc.js",
+    "sha256": "00487d8cfcdc2a351e694b0099d878f57595cfdb96f8920ce41ef862c4716035",
+    "size": 4030498
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

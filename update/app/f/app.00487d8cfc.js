@@ -3766,12 +3766,25 @@
         S.forEach((q, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; E.push([[q[0] - dz * w, q[1] + dx * w], [q[0] + dz * w, q[1] - dx * w]]); });
         for (let i = 0; i + 1 < E.length; i++) { const A = E[i], B = E[i + 1]; if (tmL((A[0][0] + B[1][0]) / 2, (A[0][1] + B[1][1]) / 2) !== null) continue; const y = (q) => gM(q[0], q[1]) + yo; quad(Rd, [A[0][0], y(A[0]), A[0][1]], [B[0][0], y(B[0]), B[0][1]], [B[1][0], y(B[1]), B[1][1]], [A[1][0], y(A[1]), A[1][1]], k); }
       });
+      // ---- lane markings and street lamps on the real roads around and through the city /*OLDCITY6*/ ----
+      { let lamps = 0; const wl = lin(0xe9e7df), wc = { r: wl.r, g: wl.g, b: wl.b }, dk = lin(0x3a3f44), dc = { r: dk.r, g: dk.g, b: dk.b };
+        D.r.forEach(([hw, cov, f]) => {
+          if (cov || !['tertiary', 'secondary', 'primary', 'trunk', 'residential'].includes(hw)) return; const n = f.length / 2, pts = []; for (let i = 0; i < n; i++) pts.push([X(f[2 * i]), Z(f[2 * i + 1])]); const hwid = RWd[hw]; let acc = 0, la = 20;
+          for (let i = 0; i + 1 < n; i++) {
+            const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue; const dx = (bx - ax) / L, dz = (bz - az) / L, ang = Math.atan2(dx, dz);
+            for (let s = 0; s < L; s += 1) {
+              acc += 1; const x = ax + dx * s, z = az + dz * s; if (tmL(x, z) !== null) continue;
+              if (hw !== 'residential' && Math.floor(acc / 3) % 2 === 0 && acc % 3 === 1) { const g0 = gM(x, z) + 0.56; box(Rd, x, g0, z, 0.16, 0.02, 2.6, ang, wc); }
+              if (acc - la > 38 && lamps < 260 && hw !== 'residential') { la = acc; const ox = -dz * (hwid + 0.9), oz = dx * (hwid + 0.9), px = x + ox, pz = z + oz, g = groundY(px, pz); box(Dm, px, g, pz, 0.16, 6.2, 0.16, 0, dc); box(Dm, px - ox * 0.25, g + 6.1, pz - oz * 0.25, 0.5, 0.14, 0.5, ang, dc); lamps++; }
+            }
+          }
+        }); }
       // ---- gardens, parks, cemeteries ----
       const trC = [], trO = [];
       D.g.forEach(([kd, f], gi) => {
         const n = f.length / 2, p = []; for (let i = 0; i < n; i++) p.push([X(f[2 * i]), Z(f[2 * i + 1])]); const cx = p.reduce((s, q) => s + q[0], 0) / n, cz = p.reduce((s, q) => s + q[1], 0) / n; const lg = tmL(cx, cz), pl = kd === 'plaza';
         col.set(pl ? 0xd2c7ab : kd === 'cemetery' ? 0xa79e86 : kd === 'forest' || kd === 'wood' ? 0x56703c : 0x7b8f52); col.convertSRGBToLinear(); const k = { r: col.r, g: col.g, b: col.b };
-        THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, -z)), []).forEach(t => { const [A, B, C] = [p[t[0]], p[t[1]], p[t[2]]], up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0, o = up ? t : [t[0], t[2], t[1]]; tri(Gr, ...o.map(i => [p[i][0], (lg !== null ? lg : gM(p[i][0], p[i][1])) + (pl ? 0.36 : 0.3), p[i][1]]), [0, 1, 0], k); });
+        THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, -z)), []).forEach(t => { const [A, B, C] = [p[t[0]], p[t[1]], p[t[2]]], up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0, o = up ? t : [t[0], t[2], t[1]]; tri(Gr, ...o.map(i => [p[i][0], (lg !== null ? lg : gM(p[i][0], p[i][1])) + (pl ? 0.6 : 0.5), p[i][1]]), [0, 1, 0], k); });
         if (!pl && kd !== 'cemetery' && trC.length + trO.length < 380) { let gx0 = 1e9, gz0 = 1e9, gx1 = -1e9, gz1 = -1e9, ga = 0; p.forEach((q, i) => { gx0 = Math.min(gx0, q[0]); gx1 = Math.max(gx1, q[0]); gz0 = Math.min(gz0, q[1]); gz1 = Math.max(gz1, q[1]); const r2 = p[(i + 1) % p.length]; ga += q[0] * r2[1] - r2[0] * q[1]; }); ga = Math.abs(ga) / 2; const nt = Math.min(kd === 'forest' || kd === 'wood' ? 10 : 6, Math.floor(ga / (kd === 'forest' ? 110 : 220))); for (let t = 0, tt = 0; t < nt && tt < 40; tt++) { const x = gx0 + hs(gi * 31 + tt * 7 + 1) * (gx1 - gx0), z = gz0 + hs(gi * 17 + tt * 13 + 5) * (gz1 - gz0); if (!rmPip(p, x, z)) continue; t++; (hs(gi + tt) < 0.55 ? trC : trO).push({ x, z, s: 0.8 + hs(tt * 3 + gi) * 0.4, ry: tt, y: lg !== null ? lg : undefined }); } }
       });
       { // stone paving between the houses (alleys + courtyards): 8 m cells draped on the terrain where the buildings are dense
