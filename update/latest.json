@@ -1,15 +1,15 @@
 {
- "version": "1.9.362",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.362.html",
- "sha256": "e28b102a017608dbc4e10611c2cf3fffe038a81206a01ed2b227fb97b9142129",
- "size": 127651933,
- "notes": "העיר העתיקה והר הבית נבנו מחדש: קירות לכל הבתים, מרקמי אבן וקשתות, גגות ועצים לפי צילום אוויר, ומתחם הר הבית מפורט; גרסה קלה יותר להגדרות הגרפיקה הנמוכות",
+ "version": "1.9.363",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.363.html",
+ "sha256": "ef728a371f19a0057cfa3f085175a5ec8c0a215c0184ff7b128b126facfd2da1",
+ "size": 127653969,
+ "notes": "סירנת הרמקול נשמעת כמו של ניידת משטרה ישראלית: עולה ויורד, ילפ וצליל מהיר. צליל המדחפים של Autel Alpha הותאם למדידות של רחפן בגודל דומה.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ace339cbec46daeaa14a4107583d541897f56414aa87a231dff20df426bc5482",
+    "sha256": "f6561a66db5c253958b28e19109de38eef72900adf12b6fafde7ae6ef8e30493",
     "size": 352143
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.687a7a2578.js",
-    "sha256": "687a7a257860a6d531a93290fee5868709d0e3cf41a394f299e54ec263c8b2b5",
-    "size": 4203973
+    "p": "f/app.60e5d15f55.js",
+    "sha256": "60e5d15f5582d31cf9b02666667d3a46c791b2e4a16f39e0e1104ef1ffaefdd5",
+    "size": 4206009
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

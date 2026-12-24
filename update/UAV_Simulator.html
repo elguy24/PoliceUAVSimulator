@@ -6371,7 +6371,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 31, hasBeacon: true, acro: false, gimbal: 'DG-L35T', gimbalRange: [-90, 30],
         zoomLevels: [1, 1.4, 2, 5, 10, 20, 35, 70, 140, 280, 560], wideDfov: 84.1, irDfov: 42, irZoom: [1, 2, 3.5, 7, 14, 28, 56], irDig: [1, 2, 1, 2, 4, 8, 16], lrf: [10, 2000], irPalettes: ['whitehot', 'blackhot', 'ironred', 'hotiron', 'arctic', 'rainbow1', 'medical', 'tint'],
         angResp: 7.4, accelGain: 2.0, brakeGain: 3.3, dragQuad: 0.0155, dragLin: 0.09, scale: 1.1, groundClearance: 0.2, dirSpeed: [1, 20 / 25, 18 / 25],
-        snd: { bpf: 108, blades: 2, tone: 0.52, noise: 0.82, whine: 0.09 }, propGuard: 0
+        snd: { bpf: 127, blades: 2, tone: 0.34, noise: 0.75, whine: 0.05, hiss: 0.55, spread: 0.03 }, propGuard: 0
       },
       evo4n: {
         // Autel official (EVO Max Series user manual V1.3.0, 2025-08, autelrobotics.com; study: /mnt/project-files/sim/drones/evomax4n/study.md): 1665 g, MTOW 1999 g, 563×650×150 mm, diagonal 465 mm,
@@ -6708,6 +6708,11 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         AU.chopOsc = ctx.createOscillator(); AU.chopOsc.frequency.value = 90; const chopDepth = ctx.createGain(); chopDepth.gain.value = 0.35;
         AU.chopOsc.connect(chopDepth); chopDepth.connect(AU.chop.gain); AU.chopOsc.start();
         ns.connect(AU.washBP); AU.washBP.connect(AU.chop); AU.chop.connect(AU.washG); AU.washG.connect(AU.lp); ns.start();
+        // Broadband blade hiss, 2-8 kHz, chopped by each rotor's own blade passes (SNDREAL1: the main part of a recorded large quadcopter; only for specs with snd.hiss)
+        AU.hissHP = ctx.createBiquadFilter(); AU.hissHP.type = 'highpass'; AU.hissHP.Q.value = 0.5; AU.hissHP.frequency.value = 1900;
+        AU.hissCh = ctx.createGain(); AU.hissCh.gain.value = 1; AU.hissG = ctx.createGain(); AU.hissG.gain.value = 0;
+        AU.motors.forEach(m => { const d = ctx.createGain(); d.gain.value = 0.2; m.oscs[0].o.connect(d); d.connect(AU.hissCh.gain); });
+        ns.connect(AU.hissHP); AU.hissHP.connect(AU.hissCh); AU.hissCh.connect(AU.hissG); AU.hissG.connect(AU.lp);
         // ESC / motor whine (high, small drones)
         AU.whine = ctx.createOscillator(); AU.whine.type = 'triangle'; AU.whineG = ctx.createGain(); AU.whineG.gain.value = 0;
         AU.whine.connect(AU.whineG); AU.whineG.connect(AU.lp); AU.whine.start();
@@ -6773,13 +6778,14 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       let avg = 0;
       AU.motors.forEach((m, i) => {
         const c = thr[i] ?? thr[0]; avg += c / 4;
-        const f = S.bpf * (0.55 + 0.75 * c) * dop * (1 + (i - 1.5) * 0.004) * (1 + AU.vib * 0.02 * Math.sin(t * 40 + i)) * (1 + (fbm2(t * 0.9, i * 7.3, 2) - 0.5) * 0.018);
+        const f = S.bpf * (0.55 + 0.75 * c) * dop * (1 + (i - 1.5) * (S.spread || 0.004)) * (1 + AU.vib * 0.02 * Math.sin(t * 40 + i)) * (1 + (fbm2(t * 0.9, i * 7.3, 2) - 0.5) * 0.018);
         m.oscs.forEach(o => o.o.frequency.setTargetAtTime(f * o.h, t, 0.05));
         m.g.gain.setTargetAtTime(S.tone * (0.12 + 0.2 * c), t, 0.06);
       });
       AU.chopOsc.frequency.setTargetAtTime(S.bpf * (0.55 + 0.75 * avg) * dop, t, 0.05);
       AU.washBP.frequency.setTargetAtTime((S.bpf * 5 + 300) * (0.7 + avg * 0.6) * dop, t, 0.08);
       AU.washG.gain.setTargetAtTime(S.noise * (0.05 + 0.28 * avg) * (1 + AU.vib * 0.8), t, 0.06);
+      AU.hissG.gain.setTargetAtTime((S.hiss || 0) * (0.05 + 0.28 * avg) * (1 + AU.vib * 0.8), t, 0.06);
       AU.whine.frequency.setTargetAtTime(S.bpf * 14 * (0.6 + avg * 0.6) * dop, t, 0.05);
       AU.whineG.gain.setTargetAtTime(S.whine * 0.06 * avg, t, 0.06);
     }
@@ -13677,13 +13683,29 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (MX4.spk.rep && MX4.spk.on && !state.inHub) VOICE.tm = setTimeout(go, 1200); else MX4.spk.on = false; mx4Ui(); }); MX4.spk.on = true; mx4Ui(); };
       go();
     }
+    // Israeli police car siren (POLSIREN1). Pitch curves measured from a Tel Aviv street recording and two Israeli police siren files; the sound itself is synthesized.
+    // One loop: two wails (740-1660 Hz, 1.65 s up, 2.9 s down), yelp (3.2 per second), a wail, then the fast tone (6.7 per second).
+    const SIRG = 0.36;   // level against the old sawtooth siren (equal loudness)
+    function polSirenCurve(ctx) {
+      if (polSirenCurve.b && polSirenCurve.b.r === ctx.sampleRate) return polSirenCurve.b.buf;
+      const R = 8000, v = [], lo = 740, hi = 1660;
+      const seg = (f0, f1, d, tau) => { const n = Math.round(d * R), k = 1 - Math.exp(-d / tau); for (let i = 0; i < n; i++) v.push(f0 + (f1 - f0) * (1 - Math.exp(-i / R / tau)) / k); };
+      const wail = () => { seg(lo, hi, 1.65, 1.2); seg(hi, lo, 2.92, 2.1); }, fast = (n, u, d) => { for (let i = 0; i < n; i++) { seg(lo, hi, u, u * 0.73); seg(hi, lo, d, d * 0.72); } };
+      wail(); wail(); fast(13, 0.165, 0.147); wail(); fast(16, 0.08, 0.07);
+      const buf = ctx.createBuffer(1, v.length, R); buf.getChannelData(0).set(v); polSirenCurve.b = { r: ctx.sampleRate, buf }; return buf;
+    }
+    function polSiren(ctx, dest, vol) {   // -> { o, l, g }: tone, pitch curve (both have stop()) and the volume gain
+      const o = ctx.createOscillator(), l = ctx.createBufferSource(), g = ctx.createGain(), hp = ctx.createBiquadFilter(), pk = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+      const h = [0, 1, 0.1, 0.2, 0.035, 0.07, 0.018, 0.02, 0.01]; o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(h.length), new Float32Array(h)));
+      o.frequency.value = 0; l.buffer = polSirenCurve(ctx); l.loop = true; l.connect(o.frequency);
+      hp.type = 'highpass'; hp.frequency.value = 450; pk.type = 'peaking'; pk.frequency.value = 1500; pk.Q.value = 0.8; pk.gain.value = 4; lp.type = 'lowpass'; lp.frequency.value = 6000;   // horn driver response
+      g.gain.value = vol; o.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(g); g.connect(dest); o.start(); l.start();
+      return { o, l, g };
+    }
     function mx4Siren(on) {
       const ctx = audioCtx; if (MX4.spk.siren) { try { MX4.spk.siren.o.stop(); MX4.spk.siren.l.stop(); } catch (e) {} MX4.spk.siren = null; }
       if (!on || !ctx) { mx4Ui(); return; }
-      const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-      o.type = 'sawtooth'; o.frequency.value = 900; l.frequency.value = 0.22; lg.gain.value = 330; l.connect(lg); lg.connect(o.frequency);
-      f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; g.gain.value = 0.12 * MX4.spk.vol; o.connect(f); f.connect(g); g.connect(AU.master || ctx.destination); o.start(); l.start();
-      MX4.spk.siren = { o, l, g }; mx4Ui();
+      MX4.spk.siren = polSiren(ctx, AU.master || ctx.destination, SIRG * 0.12 * MX4.spk.vol); mx4Ui();
     }
     // ---- High-Res Grid Photo: the current wide view captured as 3×3 tiles at full resolution, stitched, with the AI count ----
     function mx4Grid() {
@@ -13822,7 +13844,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (a === 'stop') { MX4.spk.rep = false; voxStop(); mx4Siren(false); }
         else if (a === 'x') sp.classList.add('hidden');
         mx4Ui(); });
-      sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (VOICE.on && MX4.spk.on) voxVol(MX4.spk.vol); if (MX4.spk.siren) MX4.spk.siren.g.gain.value = 0.12 * MX4.spk.vol; }); }
+      sp.querySelector('input[type=range]').addEventListener('input', e => { MX4.spk.vol = +e.target.value; if (VOICE.on && MX4.spk.on) voxVol(MX4.spk.vol); if (MX4.spk.siren) MX4.spk.siren.g.gain.value = SIRG * 0.12 * MX4.spk.vol; }); }
     if (DRONE_SPECS.m4t) Object.assign(DRONE_SPECS.m4t, { uhr: true, m4x: true }); if (DRONE_SPECS.m5t) Object.assign(DRONE_SPECS.m5t, { uhr: true, m4x: true, m5f: true });   // M4T: UHR infrared 1280×1024 + Pilot 2 smart features
     // ---------- Sentinel G3 · Kfir EO/IR payload: Sentinel GCS video overlay ----------
     // Aero Sentinel data: dual EO/IR turret, ×20 optical + ×2 digital, HFOV 60° → 3° (1.5° digital), thermal 1280×720 (white / black hot),
@@ -14631,11 +14653,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function spotSpkStep() {
       if (state.inHub && VOICE.on) voxStop();   // siren wail through the drone's speaker; loudness falls off with the distance to the listener
       const want = SPK.on && spotSpk() && !state.muted && audioCtx && !state.inHub;
-      if (want && !SPK.nodes) { try { const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
-        o.type = 'sawtooth'; o.frequency.value = 900; lfo.frequency.value = 0.55; lg.gain.value = 380; lfo.connect(lg); lg.connect(o.frequency);
-        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.9; o.connect(bp); bp.connect(g); g.gain.value = 0; g.connect(AU.master || audioCtx.destination); o.start(); lfo.start(); SPK.nodes = { o, g, lfo }; } catch (e) {} }
-      if (!want && SPK.nodes) { try { SPK.nodes.o.stop(); SPK.nodes.lfo.stop(); } catch (e) {} SPK.nodes = null; }
-      if (SPK.nodes) { const L = sfxListener(), d = L ? L.distanceTo(craft.pos) : 30; SPK.nodes.g.gain.setTargetAtTime(0.28 * SPK.vol / 100 * Math.min(1, 25 / Math.max(5, d)), audioCtx.currentTime, 0.08); }
+      if (want && !SPK.nodes) { try { SPK.nodes = polSiren(audioCtx, AU.master || audioCtx.destination, 0); } catch (e) {} }
+      if (!want && SPK.nodes) { try { SPK.nodes.o.stop(); SPK.nodes.l.stop(); } catch (e) {} SPK.nodes = null; }
+      if (SPK.nodes) { const L = sfxListener(), d = L ? L.distanceTo(craft.pos) : 30; SPK.nodes.g.gain.setTargetAtTime(SIRG * 0.28 * SPK.vol / 100 * Math.min(1, 25 / Math.max(5, d)), audioCtx.currentTime, 0.08); }
     }
     function spotSiren(on) { const k = spotSpk(); if (!k) return; SPK.on = !!on; initAudio(); logEvent('סירנה ' + k.n + (SPK.on ? ' הופעלה' : ' כובתה'), 'ok'); }
     function spotSay(txt) {
