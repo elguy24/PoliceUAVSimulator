@@ -15,8 +15,13 @@ jobs:
       - name: latest.json matches the files it names
         run: python3 tools/check_release.py
   e2e:
+    # the suites are split over separate machines (E2E_SHARD, tests/e2e.js): each one renders in software, so sharing a machine only slows them down
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +35,10 @@ jobs:
         env:
           LANG: C.UTF-8
           E2E_LOAD_MS: "40000"
+          E2E_SHARD: ${{ matrix.shard }}
         run: node e2e.js ../update/UAV_Simulator.html
       - name: simulator (split files, as the desktop app 1.10+ runs it)
+        if: matrix.shard == 5
         working-directory: tests
         env:
           LANG: C.UTF-8
