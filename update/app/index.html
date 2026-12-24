@@ -361,8 +361,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סימולטור מדור כטב"מ</title>
   <script>/*THEME1*/
-window.UI_THEMES=[['classic','כהה','#0b1220','#ff8a1f'],['light','כחול בהיר','#ffffff','#1e78e6'],['sand','חול','#fffaf0','#b4661a'],['green','ירוק לילה','#10241a','#2fd17c'],['royal','מלכותי','#3d5291','#f0b93a']];
-window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
+window.UI_THEMES=[['classic','כהה','#0b1220','#ff8a1f'],['light','כחול בהיר','#ffffff','#1e78e6'],['sand','חול','#fffaf0','#b4661a'],['green','ירוק לילה','#10241a','#2fd17c'],['royal','מלכותי','#3d5291','#f0b93a'],['police','משטרתי','#2f6fc4','#e23b46']];
+window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}try{if(t==='police'&&localStorage.getItem('dji_civil')==='1')t='light'}catch(e){}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
 window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
 window.setUiTheme(window.uiTheme(),true);</script>
   <script>/*CIVIL1: civil mode (drone master). Set from the settings screen (admin code). Flag + text cleanup of police wording*/
@@ -2025,9 +2025,9 @@ html[data-th=green] #ax .ax-top{background:linear-gradient(#000a,transparent)}
 #ax-s .thm button.on::after{content:"✓";font-weight:900}
 #ax-s .set{gap:calc(var(--p)*10)}#ax-s .srow{height:calc(var(--p)*62);flex:none}
 #ax-s .srow>span{white-space:nowrap}
-#ax-s .thm{display:flex;gap:calc(var(--p)*5)}
-#ax-s .thm button{display:flex;align-items:center;gap:calc(var(--p)*6);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff;background:#0c1220;border:2px solid #2a3a5c;padding:calc(var(--p)*5) calc(var(--p)*6);cursor:pointer;white-space:nowrap}
-#ax-s .thm button i{width:calc(var(--p)*16);height:calc(var(--p)*16);border:1px solid #fff6}
+#ax-s .thm{display:flex;gap:calc(var(--p)*3)}
+#ax-s .thm button{display:flex;align-items:center;gap:calc(var(--p)*4);font:700 calc(var(--p)*12.5) Heebo;color:#dbe6ff;background:#0c1220;border:2px solid #2a3a5c;padding:calc(var(--p)*5) calc(var(--p)*4);cursor:pointer;white-space:nowrap}
+#ax-s .thm button i{width:calc(var(--p)*12);height:calc(var(--p)*12);border:1px solid #fff6}
 #ax-s .thm button.on{border-color:#ffd21f;box-shadow:0 0 0 1px #ffd21f}
 html[data-th] #ax-s .thm button{color:var(--ink);background:var(--pn2);border-color:var(--ln)}
 html[data-th] #ax-s .thm button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
@@ -2072,6 +2072,43 @@ html[data-th=royal] #ax-s .srow:hover b.on{color:#0b5a30!important;text-shadow:n
 html[data-th] #ax-isr{background:var(--pn);border:1px solid var(--ln);padding:calc(var(--p)*6) calc(var(--p)*14)}
 html[data-th] #ax-isr>span{color:var(--mute)!important}
 html[data-th] #ax-isr>b{color:var(--ink)!important}
+/* POLICE (Guy 2026-12-24): mid police blue, white stripes, light bar: red glow from the left, blue from the right. Animates opacity only; steady when the system asks for reduced motion. */
+.ax-cop{display:none}
+html[data-th=police] .ax-cop{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+@keyframes copFl{0%,46%,100%{opacity:0}7%,14%{opacity:1}21%{opacity:.3}28%,35%{opacity:1}}
+html[data-th=police] #ax .big{-webkit-text-stroke-color:rgba(255,255,255,.17)}
+html[data-th=police] #ax .big.b{-webkit-text-stroke-color:rgba(255,255,255,.13)}
+html[data-th=police] #ax .mb{border-right-color:var(--edge)!important;border-top:1px solid rgba(255,255,255,.28)}
+html[data-th=police] #ax .mb .ic{color:var(--icn)}
+html[data-th=police] #ax .mb.ex{border-right-color:#e23b46!important}
+html[data-th=police] #ax .mb:hover .ic,html[data-th=police] #ax .mb.act .ic{color:var(--ai)}
+html[data-th=police] #ax .ax-vs>div{border-top:calc(var(--p)*4) solid var(--edge)!important}
+html[data-th=police] #ax .ax-vs>div:nth-child(2){border-top-color:#fff!important}
+html[data-th=police] #ax .ax-vs>div:nth-child(3){border-top-color:#e23b46!important}
+html[data-th=police] #ax-s .srow b{color:var(--icn)}
+html[data-th=police] #ax-s .srow b.on,html[data-th=police] #ax-s .srow b.on::before{color:#7df0ae}
+html[data-th=police] #ax-s .srow:hover b,html[data-th=police] #ax-s .srow:hover b.on{color:var(--ai)}
+/* light bar unit */
+.ax-cop .bar{position:absolute;display:flex;direction:ltr}
+.ax-cop .bar i{position:relative;flex:1;display:block}
+.ax-cop .bar i u,.ax-cop .wR,.ax-cop .wB{position:absolute;inset:0;opacity:0;animation:copFl 1.8s linear infinite;will-change:opacity}
+.ax-cop .bar .b u,.ax-cop .wB{animation-delay:-.9s}
+@media (prefers-reduced-motion:reduce){.ax-cop *{animation:none!important}.ax-cop .bar i u{opacity:.75!important}.ax-cop .wR,.ax-cop .wB{opacity:.4!important}}
+
+html[data-th=police]{--ink:#fff;--ink2:#e3edfb;--mute:#bfd3f0;--pn:#1f4a8a;--pn2:#193d74;--pn3:#2d60a9;--sel1:#3b7bd6;--sel2:#275ba8;--ln:#5a8bcf;--ln2:#8fb6ea;--acc:#ffffff;--acc2:#dbe8fb;--ai:#12356b;--title:#d8e8ff;--cy:#7fc0ff;--bg1:#3f78c4;--bg2:#23508f;--arg:255,255,255;--crg:255,255,255;--srg:10,28,64;--stripe:.03;--tag:#0f2d5cdd;--tagink:#fff;--edge:#fff;--icn:#cfe2ff}
+html[data-th=police] #ax .ax-bg{background:
+ linear-gradient(115deg,transparent 0 9%,rgba(255,255,255,.75) 9% 10.6%,transparent 10.6% 12%,rgba(255,255,255,.4) 12% 12.7%,transparent 12.7%),
+ radial-gradient(ellipse at 38% 50%,#5e95dc 0,#3b73be 45%,#28589c 100%)}
+html[data-th=police] #ax .ax-bg:after{background:radial-gradient(ellipse at 45% 50%,transparent 55%,rgba(10,28,64,.4) 100%)}
+html[data-th=police] #ax .ax-top{background:linear-gradient(#153668e6,transparent)}
+html[data-th=police] #ax :is(.ax-go,.okb,.okm){background:linear-gradient(180deg,#ee4a55,#c01f2d);color:#fff;border:2px solid #fff}
+html[data-th=police] #ax-d .tag{background:#d92f3d;color:#fff}
+html[data-th=police] .ax-cop .bar{left:0;right:0;top:0;height:calc(var(--p)*7);gap:calc(var(--p)*4);z-index:7}
+html[data-th=police] .ax-cop .bar i{background:#5d2738}html[data-th=police] .ax-cop .bar .b{background:#1c3f86}html[data-th=police] .ax-cop .bar .w{background:#dfe8f5;flex:.6}
+html[data-th=police] .ax-cop .bar i u{background:linear-gradient(90deg,#ff2f3f,#ffc4c8,#ff2f3f);box-shadow:0 0 calc(var(--p)*18) calc(var(--p)*3) rgba(255,45,60,.8)}
+html[data-th=police] .ax-cop .bar .b u{background:linear-gradient(90deg,#2f86ff,#d5e8ff,#2f86ff);box-shadow:0 0 calc(var(--p)*18) calc(var(--p)*3) rgba(70,150,255,.9)}
+html[data-th=police] .ax-cop .wR{background:radial-gradient(ellipse 42% 95% at 0 55%,rgba(255,36,56,.72),transparent)}
+html[data-th=police] .ax-cop .wB{background:radial-gradient(ellipse 42% 95% at 100% 55%,rgba(60,170,255,.75),transparent)}
 </style>
 <script id="ui-admin-order-js">
 /* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
@@ -2189,7 +2226,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
-<script src="f/hubart.151d28aa9d.js" charset="utf-8" id="ui-trial-a-js"></script>
+<script src="f/hubart.35977af143.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
 #score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
 #score-card.hidden{display:none!important}

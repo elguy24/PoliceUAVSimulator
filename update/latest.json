@@ -1,16 +1,16 @@
 {
- "version": "1.9.374",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.374.html",
- "sha256": "463f64290d42e175d7798cb359e6b02d3fc78d7f0340bb5e1fe763117ac579dd",
- "size": 127759784,
- "notes": "בחירת הרחפן: כשמערכת ההטלה מופעלת אפשר לבחור את סוג הקפסולה (חילוץ, עשן אדום או אימון גבס).",
+ "version": "1.9.375",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.375.html",
+ "sha256": "1b2677a4ade7204b6dfa45f9915d2654fee5d7c9477578fb59080f67edf7b027",
+ "size": 127763940,
+ "notes": "ערכת נושא חדשה \"משטרתי\": כחול משטרתי עם פסים לבנים והבזקי צ'קלקה אדום-כחול מהצדדים. בוחרים אותה בהגדרות, בשורה \"ערכת נושא\".",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "cdcf310d5346f1cfbad654593c404612b531d1fef46fdf54502504c59d82a811",
-    "size": 360113
+    "sha256": "4b8ed2aa84e7a2dd6c2a41749337f0a3b002b46869d2257f73f41b8e74ff19a2",
+    "size": 364045
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.151d28aa9d.js",
-    "sha256": "151d28aa9dce96b2ef3d0a748428c2b8e140d059ded626a87139e947eda2b0dc",
-    "size": 3414755
+    "p": "f/hubart.35977af143.js",
+    "sha256": "35977af143f13bd2ea06654f03c336ed6a77e33afe6917a4cad6ebf91b6a40d6",
+    "size": 3414979
    },
    {
     "p": "f/models.2c77ac34e4.js",
