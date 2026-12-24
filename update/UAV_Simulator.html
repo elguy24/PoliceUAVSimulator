@@ -27037,6 +27037,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
     window.addEventListener('resize', () => {
       [camera, gimbalCam, fpvCam].forEach(c => { c.aspect = window.innerWidth / window.innerHeight; c.updateProjectionMatrix(); });
+      if (gfxFix()) renderer.setPixelRatio(gfxPR());   // a fixed resolution stays the same when the window size changes
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 

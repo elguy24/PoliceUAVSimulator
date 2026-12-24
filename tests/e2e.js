@@ -216,7 +216,11 @@ async function suiteHiend(b) {   // the HIGH END graphics level: chosen in the m
   { const r = await p.evaluate(() => { const X = window.__phys, cv = X.renderer.domElement, el = document.getElementById('gfx-res'), out = [];
       for (const v of ['1080', '1440', '2160', '0.5']) { document.querySelector('[data-act="gfx"]').click(); el.value = v; document.getElementById('gfx-apply').click(); out.push([v, X.gfx.res, cv.width * cv.height / 1e6]); } document.querySelector('[data-act="gfx"]').click(); return out; });
     const near = (a, b) => Math.abs(a / b - 1) < 0.01; check('hiend: the resolution list sets FULL HD / 2K / 4K pictures, and a percentage again', near(r[0][2], 2.0736) && near(r[1][2], 3.6864) && near(r[2][2], 8.2944) && r[3][1] === 0.5 && r[3][2] < 1, JSON.stringify(r));
+  { const set = v => p.evaluate(v => { document.querySelector('[data-act="gfx"]').click(); document.getElementById('gfx-res').value = v; document.getElementById('gfx-apply').click(); }, v), mp = () => p.evaluate(() => { const c = window.__phys.renderer.domElement; return c.width * c.height / 1e6; }), vp = p.viewportSize();
+    await set('720'); const a = await mp(); await p.setViewportSize({ width: 1100, height: 700 }); await p.waitForTimeout(800); const b2 = await mp(); await p.setViewportSize(vp); await p.waitForTimeout(500); await set('0.5'); await p.evaluate(() => document.querySelector('[data-act="gfx"]').click());
+    check('hiend: a fixed resolution survives a window resize', Math.abs(a / 0.9216 - 1) < 0.01 && Math.abs(b2 / 0.9216 - 1) < 0.01, JSON.stringify([a, b2])); 
     if (process.env.E2E_SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: process.env.E2E_SHOT }); } }
+  }
   await pick('low'); await p.waitForTimeout(6000); const off = await stat(); check('hiend: another level restores the standard renderer', !off.hq && !off.last && !off.glass && !off.a2c && off.sh === 2 && !off.err, JSON.stringify(off));
   noErrors('hiend', errors); await ctx.close();
 }
