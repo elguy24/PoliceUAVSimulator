@@ -1345,6 +1345,7 @@
       for (const L of LAKES[state.map]) { const ld = hyp(x - L.x, z - L.z); h += (-9 - h) * (1 - sst(ld, L.r * 0.55, L.r * 2.3));
         // the bank: the bed rises through the water line (an irregular outline, 0.92-1.04 r) to a low beach, so the lake ends on a shore and not at the edge of its mesh
         if (ld < L.r * 2.3) { const an = Math.atan2(z - L.z, x - L.x), sh = L.r * (0.98 + 0.035 * Math.sin(an * 3 + 1.3) + 0.025 * Math.sin(an * 5 + 4)), fl = Math.min(0.45, (ld - sh) * (ld < sh ? 0.2 + 0.03 * (sh - ld) : 0.12)) - 12 * sst(ld, L.r * 1.5, L.r * 2.3); if (WATER_Y + fl > h) h = WATER_Y + fl; } }
+      if (RG) h += roadGradeAt(x, z);   // ROADS3
       return h;
     }
     function terrainHeight(x, z) {
@@ -1384,7 +1385,7 @@
     }
     function disposeGrp(g) { g.children.forEach(c => freeObj(c, true)); clearGrp(g); }
     const slopeAt = (x, z) => Math.hypot(terrainHeight(x + 1, z) - terrainHeight(x - 1, z), terrainHeight(x, z + 1) - terrainHeight(x, z - 1)) / 2;
-    const clearOf = (x, z, r) => Math.hypot(x, z - 12) > 13 + r && Math.hypot(x, z - 18) > 6 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 9 + r) && !nearRoad2(x, z, r);
+    const clearOf = (x, z, r) => Math.hypot(x, z - 12) > 13 + r && Math.hypot(x, z - 18) > 6 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 9 + r) && !nearRoad2(x, z, r + 1.2);
     const onRunway = (x, z, m = 0) => state.map === 'airfield' && Math.abs(x - RW.x) < RW.hw + m && Math.abs(z - RW.z) < RW.hl + m;
     const inWater = (x, z, m = 0) => state.map === 'israel' ? [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => isrWaterAt(x + a, z + b) !== null) : LAKES[state.map].some(L => Math.hypot(x - L.x, z - L.z) < L.r * 1.05 + m);
 
@@ -1780,7 +1781,7 @@
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _ngM); _ngP.setFromMatrixPosition(_ngM); if (Math.hypot(_ngP.x - x, _ngP.z - z) < r) { _ngM.makeScale(0, 0, 0); _ngM.setPosition(_ngP); o.setMatrixAt(i, _ngM); ch = 1; } }
         if (ch) o.instanceMatrix.needsUpdate = true; });
     }
-    const grassFree = (x, z) => { for (const [a, b, r] of NOGRASS) if (Math.hypot(x - a, z - b) < r) return false; return true; };
+    const grassFree = (x, z) => { if (nearRoad2(x, z, 0.5)) return false; for (const [a, b, r] of NOGRASS) if (Math.hypot(x - a, z - b) < r) return false; return true; };
     function addGrass(n, rMax, ok, rMin = 4, grow = 0) {
       if (!gfx.grass) return;
       const mats = [], cols = [];
@@ -2811,8 +2812,8 @@
       const g = new THREE.PlaneGeometry(2, 2, N, N); g.rotateX(-Math.PI / 2);
       const p = g.attributes.position, uv = g.attributes.uv, cnt = p.count;
       const remap = t => Math.sign(t) * (0.3 * Math.abs(t) + 0.7 * Math.pow(Math.abs(t), 3)) * E;
-      for (let i = 0; i < cnt; i++) { const x = remap(p.getX(i)), z = remap(p.getZ(i)); p.setXYZ(i, x, rawHeight(x, z) - siteDip(x, z), z); uv.setXY(i, x / 8, z / 8); }
-      g.computeVertexNormals();
+      for (let i = 0; i < cnt; i++) { const x = remap(p.getX(i)), z = remap(p.getZ(i)); p.setXYZ(i, x, rawHeight(x, z) - siteDip(x, z) - roadDip(x, z), z); uv.setXY(i, x / 8, z / 8); }
+      g.computeVertexNormals(); TERR = { p, N, E };
       const nr = g.attributes.normal, col = new Float32Array(cnt * 3), rk = new Float32Array(cnt), sdA = new Float32Array(cnt);
       for (let i = 0; i < cnt; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = nr.getY(i);
@@ -2847,6 +2848,7 @@
           r = (0.98 + (rr - 0.98) * rock); gg = (0.84 + (rg - 0.84) * rock); b = (0.66 + (rb - 0.66) * rock);
         } else if (map === 'range') { const sl = 0.6 + 0.08 * fbm2(x * 0.05, z * 0.05, 2); r = gg = b = sl; rock = 0; }
         else rock = sst(y, 2, 25);
+        if (RG && rock > 0) rock *= 0.15 + 0.85 * sst(roadDist(x, z), 8, 22);   // graded road banks are earth, not cliff
         col[i * 3] = r * macro; col[i * 3 + 1] = gg * macro; col[i * 3 + 2] = b * macro; rk[i] = rock; sdA[i] = sand;
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aRock', new THREE.BufferAttribute(rk, 1)); g.setAttribute('aSand', new THREE.BufferAttribute(sdA, 1));
@@ -2930,7 +2932,7 @@
     const CYL = (rt, rb, h, s = 16) => new THREE.CylinderGeometry(rt, rb, h, s);
     const groundY = (x, z) => terrainHeight(x, z);
     const farFromHome = (x, z, r) => Math.hypot(x, z - 12) > 28 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 10 + r);
-    function freeSpot(x, z, r) { return farFromHome(x, z, r) && !inWater(x, z, r + 2) && !colliders.some(c => c.type === 'box' ? Math.abs(x - c.x) < c.hx + r + 1 && Math.abs(z - c.z) < c.hz + r + 1 : Math.hypot(x - c.x, z - c.z) < c.r + r + 1); }
+    function freeSpot(x, z, r) { return farFromHome(x, z, r) && !nearRoad2(x, z, r + 1.2) && !inWater(x, z, r + 2) && !colliders.some(c => c.type === 'box' ? Math.abs(x - c.x) < c.hx + r + 1 && Math.abs(z - c.z) < c.hz + r + 1 : Math.hypot(x - c.x, z - c.z) < c.r + r + 1); }
     // place a group (local Y up) at x,z,ry on the ground and register it
     function putGroup(g, x, z, ry = 0, y) { g.position.set(x, y === undefined ? groundY(x, z) : y, z); g.rotation.y = ry; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; thermalObjects.push({ mesh: o, origMat: o.material, heat: o.userData.heat ?? 0.35 }); } }); worldGroup.add(g); return g; }
     function part(g, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, heat) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); if (heat !== undefined) m.userData.heat = heat; g.add(m); return m; }
@@ -3817,7 +3819,7 @@
         // (the stadium, office towers, clock tower and Ferris wheel are now built inside the street grid by the city generator, 2026-12-20; they used to be dropped wherever there was free ground, often outside the city)
       } else if (map === 'desert') {
         // a Negev caravanserai (khan) ruin and a spring-fed oasis pool; the old cone "hoodoos" and box "arch" (no real counterpart here) are gone
-        at(-60, -170, 40, (x, z) => desKhan(x, z));
+        roadSkip = true; at(-60, -170, 40, (x, z) => desKhan(x, z)); roadSkip = false;   // its track ends at the gate
         at(120, -60, 20, (x, z) => desOasis(x, z));
       }
     }
@@ -4289,6 +4291,7 @@
       GA.gen++; GA.req = []; gaLoad();
       rs = 1234567;
       const map = state.map;
+      RG = null; RG = roadNet(map);   // ROADS3: before the ground, which is graded under the roads
       buildTerrain(map);
       LAKES[map].forEach(addWater);
       helipad();
@@ -4358,7 +4361,7 @@
         }
         [[-38, -28], [-38, -34.5]].forEach(([fx, fz], i) => fuelTank(fx, fz, i));
         container(-12.2, -25, 0, 0x6b7a4f); container(-9.5, -25, 0, 0x93512e); container(-6.8, -25, 0, 0x3f5a7a);
-        placeCars([{ x: 26, z: -32, ry: 0.3, kind: 'police', color: 0xf4f4f2 }, { x: 22, z: 24, ry: -0.4, kind: 'police', color: 0xf4f4f2 }, { x: -30, z: -48, ry: 1.2, kind: 'pickup', color: 0xd8d4c8 }, { x: -42, z: -15, ry: 2.0, kind: 'car', color: 0x2a3d63 }]);
+        placeCars([{ x: 26, z: -32, ry: 0.3, kind: 'police', color: 0xf4f4f2 }, { x: 22, z: 24, ry: -0.4, kind: 'police', color: 0xf4f4f2 }, { x: -30, z: -48, ry: 1.2, kind: 'pickup', color: 0xd8d4c8 }, { x: -7.75, z: 94.7, ry: 0, kind: 'car', color: 0x2a3d63 }, { x: -12.75, z: 94.7, ry: Math.PI, kind: 'pickup', color: 0x8c8f92 }, { x: -30.25, z: 105.3, ry: 0, kind: 'car', color: 0xe8e6df }]);
         windsock(10, 4);
         // Villages on the hills (stone + white plaster, solar heaters, some tiled roofs)
         [[-160, 70, 13], [170, -130, 10], [-60, 210, 8]].forEach(([vx, vz, n]) => {
@@ -4735,10 +4738,10 @@
         t = mix(t, uAmb - 2.0, 1.0 - exp(-vDist * uAtm));
         gl_FragColor = vec4(vec3((t + 20.0) / 120.0), 1.0);
       }`;
-    function heatMat(T, sunK, skin) {
-      const key = T.toFixed(1) + '|' + sunK + (skin ? '|s' : '');
+    function heatMat(T, sunK, skin, po) {
+      const key = T.toFixed(1) + '|' + sunK + (skin ? '|s' : '') + (po ? '|p' + po : '');
       let m = TH.mats.get(key);
-      if (!m) { m = new THREE.ShaderMaterial({ uniforms: { uT: { value: T }, uSunK: { value: sunK }, uAmb: thU.uAmb, uSun: thU.uSun, uAtm: thU.uAtm }, vertexShader: TH_VS, fragmentShader: TH_FS, toneMapped: false, side: THREE.DoubleSide, skinning: !!skin }); TH.mats.set(key, m); }
+      if (!m) { m = new THREE.ShaderMaterial({ uniforms: { uT: { value: T }, uSunK: { value: sunK }, uAmb: thU.uAmb, uSun: thU.uSun, uAtm: thU.uAtm }, vertexShader: TH_VS, fragmentShader: TH_FS, toneMapped: false, side: THREE.DoubleSide, skinning: !!skin }); if (po) { m.polygonOffset = true; m.polygonOffsetFactor = -po; m.polygonOffsetUnits = -po * 2; } TH.mats.set(key, m); }
       return m;
     }
     function objTemp(o) {
@@ -4769,7 +4772,7 @@
       if (on) {
         thU.uAmb.value = state.temp - (sunElev > 0.05 ? 0 : 3); thU.uSun.value.copy(curSunDir);
         thU.uAtm.value = ({ fog: 0.006, rain: 0.004, storm: 0.005, dust: 0.003 })[state.weather] || 0.0012;
-        thermalObjects.forEach(o => { if (o.mesh.isInstancedMesh && o.mesh.instanceColor) { o.ic = o.mesh.instanceColor; o.mesh.instanceColor = null; } const [T, k] = objTemp(o); o.mesh.material = heatMat(T, k, o.mesh.isSkinnedMesh); });
+        thermalObjects.forEach(o => { if (o.mesh.isInstancedMesh && o.mesh.instanceColor) { o.ic = o.mesh.instanceColor; o.mesh.instanceColor = null; } const [T, k] = objTemp(o); o.mesh.material = heatMat(T, k, o.mesh.isSkinnedMesh, o.road); });
         if (!TH.extra) { const s = new Set(thermalObjects.map(o => o.mesh)); TH.extra = []; TH.extraHide = []; worldGroup.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !s.has(o)) TH.extra.push(o); else if (o.isLine || o.isPoints || o.isSprite) TH.extraHide.push(o); }); }
         const [eT, eK] = objTemp({ heat: 0.3 });
         TH.extra.forEach(m => { m.userData.thOrig = m.material; m.material = heatMat(eT, eK); });
@@ -5756,75 +5759,268 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       [0, 1].forEach(e => { const g = x.createLinearGradient(e ? 64 : 0, 0, e ? 56 : 8, 0); g.addColorStop(0, desert ? 'rgba(214,196,160,0.9)' : 'rgba(118,128,70,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(e ? 56 : 0, 0, 8, 256); });
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (_dirtTex[k] = t);
     }
-    // ---------- ROADS2: open roads (a = asphalt with edge + centre lines, d = graded dirt path) joining the settlements; valley + dunes. One merged mesh per kind, so it costs 2 draw calls ----------
-    const ROADS2 = {
+    // ---------- ROADS3: the road network of the valley and the dunes. Every road is a curve; a road that joins another (j0 / j1 = parent name) meets it at a right angle, with rounded corners,
+    // its edge flush with the parent's edge. The ground is graded under the roads (roadGradeAt, added in rawHeight), so they cut and fill instead of following every bump.
+    // k: 'a' asphalt, 'd' dirt track, 'f' footpath. w: width (m). mk: 1 = edge + centre lines. kerb: village street. lot: parking bays. bulb0/bulb1: turning circle radius. closed: loop (movers drive on it). R: corner radius
+    // Costs 2 draw calls per map (soft layer = shoulders + dirt, asphalt layer) + the instanced stop signs.
+    const ROADS3 = {
       airfield: [
-        { k: 'a', w: 5, p: [[16, 72], [-25, 80], [-65, 86], [-100, 82], [-122, 77], [-165, 76]] },
-        { k: 'd', w: 2.2, p: [[-120, 77], [-116, 40], [-112, 5], [-110, -20]] },
-        { k: 'a', w: 5, p: [[16, 72], [2, 100], [-18, 130], [-36, 160], [-42, 170]] },
-        { k: 'a', w: 4, p: [[-95, 170], [-65, 170], [-40, 170], [-5, 170]] },
-        { k: 'a', w: 5, p: [[64, -20], [100, -50], [135, -80], [160, -92], [192, -90]] },
-        { k: 'a', w: 5, p: [[66, 10], [110, 12], [160, 38], [195, 78], [205, 100]] },
-        { k: 'd', w: 3, p: [[40, -95], [60, -140], [95, -168], [108, -168]] },
-        { k: 'd', w: 2.2, p: [[-100, 170], [-115, 180], [-125, 184]] }],
+        { n: 'main', k: 'a', w: 7, mk: 1, main: 1, far: 1, p: [[-1296, -130], [-1130, -52], [-1040, -5], [-960, 70], [-895, 150], [-815, 235], [-725, 225], [-650, 160], [-595, 90], [-545, 15], [-480, -10], [-410, 14], [-340, 55], [-270, 100], [-210, 114], [-150, 122], [-75, 133], [0, 141], [62, 153], [118, 161], [175, 158], [235, 151], [310, 154], [410, 176], [490, 218], [575, 232], [645, 212], [710, 225], [780, 265], [850, 228], [925, 212], [1010, 210], [1070, 182], [1150, 174], [1296, 145]] },
+        { n: 'vil', k: 'a', w: 5.6, kerb: 1, stop: 1, R: 7, j0: 'main', bulb1: 8, p: [[-160, 121], [-161, 92], [-166, 66], [-162, 38], [-154, 12]] },
+        { n: 'south', k: 'a', w: 5.6, kerb: 1, stop: 1, R: 7, j0: 'main', bulb1: 8, p: [[-62, 135], [-61, 162], [-56, 188], [-57, 214], [-63, 243]] },
+        { n: 'north', k: 'a', w: 6.2, mk: 1, R: 9, j0: 'main', town: [193, -88], bulb1: 8, p: [[262, 151], [264, 118], [262, 75], [252, 30], [236, -12], [218, -48], [200, -78], [186, -100], [176, -118], [171, -140], [170, -166]] },
+        { n: 'lot', k: 'a', w: 16, lot: 1, p: [[-34, 100], [-4, 100]] },
+        { n: 'air', k: 'a', w: 6, stop: 1, R: 8, j0: 'main', j1: 'lot', p: [[-18, 139], [-18, 124], [-18, 101]] },
+        { n: 'peri', k: 'd', w: 4.2, closed: 1, p: [[62, 20], [62, -30], [62, -68], [52, -86], [32, -92], [8, -87], [-18, -76], [-46, -58], [-66, -34], [-72, 0], [-71, 36], [-62, 62], [-42, 76], [-14, 79], [18, 78], [46, 72], [59, 52]] },
+        { n: 'olive', k: 'd', w: 3.4, closed: 1, p: [[-157, -96], [-118, -103], [-82, -98], [-77, -75], [-82, -50], [-118, -47], [-154, -50], [-160, -73]] },
+        { n: 'gate', k: 'd', w: 4.2, R: 5, j0: 'peri', j1: 'lot', p: [[-26, 78], [-26, 86], [-26, 99]] },
+        { n: 'farm', k: 'd', w: 3.2, R: 5, j0: 'vil', j1: 'olive', p: [[-162, 32], [-140, 20], [-124, 2], [-117, -22], [-116, -47]] },
+        { n: 'solar', k: 'd', w: 3.2, R: 5, j0: 'north', p: [[171, -150], [158, -158], [146, -164], [120, -165]] },
+        { n: 'lake', k: 'f', w: 1.5, closed: 1, p: [[57, 88], [62, 65], [78, 45], [100, 32], [124, 30], [150, 38], [168, 55], [176, 78], [174, 102], [160, 126], [142, 140], [118, 146], [92, 141], [72, 126], [60, 108]] },
+        { n: 'lakein', k: 'f', w: 1.5, j0: 'main', j1: 'lake', p: [[92, 158], [92, 150], [92, 141]] },
+        { n: 'view', k: 'f', w: 1.3, j0: 'main', p: [[-104, 128], [-107, 142], [-122, 150], [-128, 163], [-146, 163], [-160, 172]] }],
       desert: [
-        { k: 'a', w: 5, p: [[-18, 24], [-60, 50], [-105, 52], [-140, 70], [-160, 84]] },
-        { k: 'd', w: 3, p: [[-18, 24], [20, 45], [58, 66]] },
-        { k: 'a', w: 5, p: [[112, 28], [130, -30], [150, -90], [165, -112]] },
-        { k: 'd', w: 3, p: [[112, 100], [125, 130], [140, 144]] },
-        { k: 'd', w: 3, p: [[-70, -104], [-65, -130], [-62, -144]] },
-        { k: 'd', w: 2.2, p: [[-160, 84], [-178, 100], [-188, 118]] }]
+        { n: 'main', k: 'a', w: 7, mk: 1, main: 1, far: 1, town: [-165, 75], bulb1: 8.5, p: [[-200, 1296], [-172, 1130], [-150, 1030], [-75, 940], [-20, 850], [20, 765], [80, 688], [116, 615], [124, 545], [134, 470], [140, 385], [132, 300], [106, 225], [94, 165], [72, 118], [34, 90], [-12, 74], [-60, 65], [-110, 60], [-150, 68], [-178, 82], [-194, 98], [-200, 120], [-198, 148], [-196, 166]] },
+        { n: 'north', k: 'a', w: 6, mk: 1, R: 9, j0: 'main', town: [125, -126], bulb1: 8, p: [[38, 92], [39, 62], [46, 24], [60, -12], [74, -46], [88, -84], [108, -112], [130, -130], [144, -142], [152, -158], [156, -180]] },
+        { n: 'loop', k: 'd', w: 4.2, closed: 1, p: [[-70, -114], [-30, -118], [8, -112], [38, -90], [48, -62], [40, -30], [32, 2], [27, 28], [8, 42], [-22, 44], [-54, 38], [-80, 18], [-94, -14], [-98, -52], [-90, -90]] },
+        { n: 'fort', k: 'd', w: 4, R: 6, j0: 'loop', p: [[-58, -116], [-60, -130], [-60, -143]] },
+        { n: 'camp', k: 'd', w: 3.2, R: 5, j0: 'loop', p: [[-98, -44], [-108, -46], [-124, -50], [-134, -58]] },
+        { n: 'south', k: 'd', w: 4, R: 6, j0: 'loop', j1: 'main', p: [[-24, 44], [-25, 56], [-25, 72]] },
+        { n: 'cross', k: 'd', w: 3.6, R: 6, j0: 'loop', j1: 'north', p: [[47, -58], [60, -57], [79, -56]] },
+        { n: 'post', k: 'd', w: 4, R: 6, j0: 'north', p: [[40, 58], [50, 58], [60, 60], [68, 57]] },
+        { n: 'solar', k: 'd', w: 3.6, R: 6, j0: 'main', p: [[96, 176], [106, 175], [118, 176], [124, 177]] },
+        { n: 'tower', k: 'd', w: 3.2, R: 5, j0: 'main', p: [[-52, 66], [-53, 84], [-60, 108], [-58, 131]] },
+        { n: 'oasis', k: 'f', w: 1.5, j0: 'north', p: [[76, -52], [88, -54], [98, -60], [107, -60]] },
+        { n: 'lake', k: 'f', w: 1.5, j0: 'main', p: [[-112, 60], [-111, 66], [-112, 72]] }]
     };
-    function roadLine(cp, step = 2) {   // open Catmull-Rom through the control points
-      const n = cp.length, out = [];
-      for (let i = 0; i < n - 1; i++) {
-        const p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(n - 1, i + 2)], m = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
-        for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); }
-      }
-      out.push(cp[n - 1].slice()); return out;
+    let RG = null;   // built network of the current map: roads, grading grid, distance grid
+    const RG_CACHE = {}, RG_N = 401, RG_S = 2.5, RG_E = 500, RD_N = 521, RD_S = 5, RD_E = 1300, RD_CAP = 26;
+    function roadCurve(p, closed, step) {   // centripetal Catmull-Rom, light smoothing (no curvature jumps), even spacing
+      const v = p.map(q => new THREE.Vector3(q[0], 0, q[1])), cv = new THREE.CatmullRomCurve3(v, !!closed, 'centripetal'); cv.arcLengthDivisions = p.length * 40;
+      const L = cv.getLength(), n = Math.max(6, Math.round(L / step)); let a = cv.getSpacedPoints(n).map(q => [q.x, q.z]); if (closed) a.pop();
+      const m = a.length;
+      for (let k = 0; k < 10; k++) a = a.map((q, i) => { if (!closed && (i < 1 || i > m - 2)) return q; const b = a[(i - 1 + m) % m], c = a[(i + 1) % m]; return [q[0] * 0.5 + (b[0] + c[0]) * 0.25, q[1] * 0.5 + (b[1] + c[1]) * 0.25]; });
+      return a;
     }
-    const _road2Pts = {};
-    function nearRoad2(x, z, r) {
-      const m = state.map, L = ROADS2[m]; if (!L) return false;
-      const P = _road2Pts[m] || (_road2Pts[m] = L.flatMap(t => roadLine(t.p, 4).map(q => [q[0], q[1], t.w / 2 + 1.2])));
-      for (let i = 0; i < P.length; i++) { const q = P[i], dx = x - q[0], dz = z - q[1], R = q[2] + r; if (dx * dx + dz * dz < R * R) return true; } return false;
+    function roadNear(r, x, z) {   // nearest point on a built road: {s, x, z, y, tx, tz}
+      let bd = 1e18, o = null; const P = r.pts, n = P.length, m = r.closed ? n : n - 1;
+      for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), px = a[0] + dx * t, pz = a[1] + dz * t, d = (x - px) * (x - px) + (z - pz) * (z - pz);
+        if (d < bd) { const l = Math.sqrt(l2); bd = d; o = { s: r.S[i] + l * t, x: px, z: pz, tx: dx / l, tz: dz / l, y: r.H ? r.H[i] + (r.H[(i + 1) % n] - r.H[i]) * t : 0, d: Math.sqrt(d) }; } }
+      return o;
     }
-    let _roadTexA = null;
-    function asphaltTex() {
-      if (_roadTexA) return _roadTexA;
-      const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
-      x.fillStyle = '#44464a'; x.fillRect(0, 0, 64, 128);
-      for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '20,20,22' : '170,170,172'},${0.05 + Math.random() * 0.1})`; x.fillRect(Math.random() * 64, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-      x.fillStyle = 'rgba(235,235,230,0.8)'; x.fillRect(3, 0, 2, 128); x.fillRect(59, 0, 2, 128);
-      x.fillStyle = 'rgba(240,240,235,0.85)'; x.fillRect(31, 0, 2, 64);
-      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (_roadTexA = t);
+    function roadAt(r, s) {   // point + tangent at arc length s
+      const n = r.pts.length; if (r.closed) s = ((s % r.L) + r.L) % r.L; else s = Math.min(r.L, Math.max(0, s));
+      let lo = 0, hi = r.S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.S[m] <= s) lo = m; else hi = m; }
+      const a = r.pts[lo], b = r.pts[(lo + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (s - r.S[lo]) / l;
+      const tn = i => { const p = r.pts[r.closed ? (i - 1 + n) % n : Math.max(0, i - 1)], q = r.pts[r.closed ? (i + 1) % n : Math.min(n - 1, i + 1)], k = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / k, (q[1] - p[1]) / k]; };
+      const u = tn(lo), v = tn((lo + 1) % n), tx = u[0] + (v[0] - u[0]) * t, tz = u[1] + (v[1] - u[1]) * t, k = Math.hypot(tx, tz) || 1;
+      return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, tx: tx / k, tz: tz / k };
     }
-    function buildRoads2(map) {
-      const L = ROADS2[map]; if (!L) return;
-      ['a', 'd'].forEach(kind => {
-        const pos = [], uv = [], idx = []; let base = 0;
-        L.forEach((t, ti) => {
-          if (t.k !== kind) return;
-          const pts = roadLine(t.p), n = pts.length; let v = 0;
-          for (let i = 0; i < n; i++) {
-            const a = pts[i], b = pts[Math.min(n - 1, i + 1)], c0 = pts[Math.max(0, i - 1)], tx = b[0] - c0[0], tz = b[1] - c0[1], tl = Math.hypot(tx, tz) || 1, nx = -tz / tl, nz = tx / tl;
-            if (i) v += Math.hypot(a[0] - pts[i - 1][0], a[1] - pts[i - 1][1]) / (kind === 'a' ? 8 : t.w * 2);
-            [-1, 1].forEach(sd => { const x = a[0] + nx * sd * t.w / 2, z = a[1] + nz * sd * t.w / 2; pos.push(x, terrainHeight(x, z) + 0.045 + ti * 0.004, z); uv.push(sd < 0 ? 0 : 1, v); });
-            if (i < n - 1) { const q = base + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
-            if (i % 3 === 0) NOGRASS.push([a[0], a[1], t.w / 2 + 0.6]);
-          }
-          base += n * 2;
-          for (let i = 0; i < n - 2; i += 3) mapRoads.push({ x0: pts[i][0], z0: pts[i][1], x1: pts[i + 3 < n ? i + 3 : n - 1][0], z1: pts[i + 3 < n ? i + 3 : n - 1][1], w: t.w, dirt: kind === 'd' });
+    function roadNet(map) {   // geometry, heights and grids (once per map; terrain without grading must be the current rawHeight)
+      if (RG_CACHE[map]) return RG_CACHE[map];
+      const D = ROADS3[map]; if (!D) return null;
+      const roads = [], by = {};
+      const measure = r => { r.S = [0]; for (let i = 1; i <= r.pts.length; i++) { if (i === r.pts.length && !r.closed) break; const a = r.pts[i - 1], b = r.pts[i % r.pts.length]; r.S.push(r.S[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } r.L = r.S[r.S.length - 1]; };
+      D.forEach(d => {
+        const r = Object.assign({ R: d.k === 'a' ? 8 : d.k === 'd' ? 5 : 2, mouths: [] }, d), p = d.p.map(q => q.slice()); r.hw = r.w / 2; r.J = [null, null];
+        [d.j0, d.j1].forEach((nm, e) => {   // square the last metres up to the parent's edge
+          if (!nm) return; const par = by[nm], tip = e ? p[p.length - 1] : p[0], nb = e ? p[p.length - 2] : p[1], q = roadNear(par, tip[0], tip[1]); let nx = -q.tz, nz = q.tx; if ((nb[0] - q.x) * nx + (nb[1] - q.z) * nz < 0) { nx = -nx; nz = -nz; }
+          const c = par.k === 'a' ? par.hw - 0.3 : par.hw * 0.35, P0 = [q.x + nx * c, q.z + nz * c], run = Math.min(r.R + 8, Math.hypot(nb[0] - q.x, nb[1] - q.z) * 0.6), P1 = [q.x + nx * (c + run), q.z + nz * (c + run)], Pm = [q.x + nx * (c + run / 2), q.z + nz * (c + run / 2)];
+          if (e) p.splice(p.length - 1, 1, P1, Pm, P0); else p.splice(0, 1, P0, Pm, P1);
+          r.J[e] = { par, s: q.s, nx, nz, c, x: P0[0], z: P0[1], side: (nx * -q.tz + nz * q.tx) > 0 ? 1 : -1 };
         });
-        if (!idx.length) return;
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-        const mat = new THREE.MeshStandardMaterial({ map: kind === 'a' ? asphaltTex() : dirtTex(map === 'desert'), roughness: kind === 'a' ? 0.92 : 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        const m = new THREE.Mesh(g, mat); m.receiveShadow = true; worldGroup.add(m);
+        r.pts = roadCurve(p, r.closed, r.far ? 3 : 2); measure(r); r.town = d.town ? roadNear(r, d.town[0], d.town[1]).s : 1e9;
+        r.J.forEach(j => { if (j) j.par.mouths.push({ s: j.s, side: j.side, h: r.hw + r.R, hw: r.hw, k: r.k }); });
+        // height profile: the ground along the axis, smoothed; tied to the parent's height where it joins
+        const n = r.pts.length, st = r.L / n, sg = r.k === 'a' ? 24 : r.k === 'd' ? 9 : 3, m = Math.ceil(sg * 2.2 / st), raw = r.pts.map(q => rawHeight(q[0], q[1])); r.H = new Float32Array(n);
+        for (let i = 0; i < n; i++) { let a = 0, b = 0; for (let k = -m; k <= m; k++) { const j = r.closed ? (i + k + n) % n : Math.min(n - 1, Math.max(0, i + k)), w = Math.exp(-0.5 * (k * st / sg) * (k * st / sg)); a += w * raw[j]; b += w; } r.H[i] = a / b; }
+        r.J.forEach((j, e) => { if (!j) return; const y = roadNear(j.par, j.x, j.z).y, dl = y - r.H[e ? n - 1 : 0]; for (let i = 0; i < n; i++) { const t = e ? r.L - r.S[i] : r.S[i]; r.H[i] += dl * (1 - sst(t, 3, 45)); } });
+        roads.push(r); by[r.n] = r;
       });
+      // grids: graded height offset (2.5 m cells, +-500 m) and distance to the nearest road edge (5 m cells, whole map)
+      const A = new Float32Array(RG_N * RG_N), B = new Float32Array(RG_N * RG_N), W = new Float32Array(RG_N * RG_N), G = new Float32Array(RG_N * RG_N), Q = new Float32Array(RD_N * RD_N).fill(RD_CAP);
+      roads.forEach(r => r.pts.forEach((q, i) => {
+        let hw = r.hw; const s = r.S[i]; if (r.bulb1 && r.L - s < r.bulb1 * 2) hw = r.bulb1; if (r.bulb0 && s < r.bulb0 * 2) hw = r.bulb0;
+        r.J.forEach((j, e) => { const t = e ? r.L - s : s; if (j && t < r.R) hw += r.R * 0.6 * (1 - t / r.R); });
+        { const R = hw + RD_CAP, i0 = Math.max(0, Math.ceil((q[0] - R + RD_E) / RD_S)), i1 = Math.min(RD_N - 1, Math.floor((q[0] + R + RD_E) / RD_S)), k0 = Math.max(0, Math.ceil((q[1] - R + RD_E) / RD_S)), k1 = Math.min(RD_N - 1, Math.floor((q[1] + R + RD_E) / RD_S));
+          for (let k = k0; k <= k1; k++) for (let c = i0; c <= i1; c++) { const d = Math.hypot(c * RD_S - RD_E - q[0], k * RD_S - RD_E - q[1]) - hw; if (d < Q[k * RD_N + c]) Q[k * RD_N + c] = d; } }
+        if (r.k === 'f') return;
+        const out = r.k === 'a' ? 17 : 11, R = hw + out, i0 = Math.max(0, Math.ceil((q[0] - R + RG_E) / RG_S)), i1 = Math.min(RG_N - 1, Math.floor((q[0] + R + RG_E) / RG_S)), k0 = Math.max(0, Math.ceil((q[1] - R + RG_E) / RG_S)), k1 = Math.min(RG_N - 1, Math.floor((q[1] + R + RG_E) / RG_S));
+        for (let k = k0; k <= k1; k++) for (let c = i0; c <= i1; c++) {
+          const x = c * RG_S - RG_E, z = k * RG_S - RG_E, w = 1 - sst(Math.hypot(x - q[0], z - q[1]) - hw, 2.2, out); if (w <= 0) continue;
+          const o = k * RG_N + c, w4 = w * w * w * w * w * w; A[o] += w4 * r.H[i]; B[o] += w4; if (w > W[o]) W[o] = w;
+        }
+      }));
+      for (let k = 0; k < RG_N; k++) for (let c = 0; c < RG_N; c++) { const o = k * RG_N + c; if (B[o] > 1e-9) { const x = c * RG_S - RG_E, z = k * RG_S - RG_E, h = rawHeight(x, z), f = 1 - sst(Math.max(Math.abs(x), Math.abs(z)), 430, 495); if (!LAKES[map].some(l => Math.hypot(x - l.x, z - l.z) < l.r * 1.25)) G[o] = W[o] * f * (A[o] / B[o] - h); } }
+      return (RG_CACHE[map] = { map, roads, by, G, Q });
     }
+    function roadGradeAt(x, z) {   // cut / fill of the ground under the roads (m)
+      if (!RG || RG.map !== state.map) return 0; const u = (x + RG_E) / RG_S, v = (z + RG_E) / RG_S; if (!(u >= 0 && v >= 0 && u < RG_N - 1 && v < RG_N - 1)) return 0;
+      const i = u | 0, k = v | 0, a = u - i, b = v - k, o = k * RG_N + i, G = RG.G; return (G[o] * (1 - a) + G[o + 1] * a) * (1 - b) + (G[o + RG_N] * (1 - a) + G[o + RG_N + 1] * a) * b;
+    }
+    function roadDist(x, z) {   // metres to the nearest road edge (negative on the road), capped at RD_CAP
+      if (!RG || RG.map !== state.map) return RD_CAP; const u = (x + RD_E) / RD_S, v = (z + RD_E) / RD_S; if (!(u >= 0 && v >= 0 && u < RD_N - 1 && v < RD_N - 1)) return RD_CAP;
+      const i = u | 0, k = v | 0, a = u - i, b = v - k, o = k * RD_N + i, Q = RG.Q; return (Q[o] * (1 - a) + Q[o + 1] * a) * (1 - b) + (Q[o + RD_N] * (1 - a) + Q[o + RD_N + 1] * a) * b;
+    }
+    let roadSkip = false;   // set while a landmark that has its own track (the khan) is placed
+    const nearRoad2 = (x, z, r) => !roadSkip && roadDist(x, z) < r;
+    const roadDip = (x, z) => 0.28 * (1 - sst(roadDist(x, z), -0.8, 1.2));   // the coarse ground mesh passes a little under the road surface, so its facets never cut through
+    let TERR = null;   // the ground mesh of the last buildTerrain: {y: heights, N, E}
+    function meshHeight(x, z) {   // height of the drawn ground triangle (coarser than terrainHeight far from the pad)
+      if (!TERR) return -1e9; const { p, N, E } = TERR, inv = q => { const a = Math.min(1, Math.abs(q) / E); let t = Math.min(1, a * 1.8); for (let k = 0; k < 7; k++) t -= (0.3 * t + 0.7 * t * t * t - a) / (0.3 + 2.1 * t * t); return Math.sign(q) * t; };
+      const i = Math.min(N - 1, Math.max(0, Math.floor((inv(x) + 1) / 2 * N))), k = Math.min(N - 1, Math.max(0, Math.floor((inv(z) + 1) / 2 * N))), o = k * (N + 1) + i;
+      const x0 = p.getX(o), x1 = p.getX(o + 1), z0 = p.getZ(o), z1 = p.getZ(o + N + 1), fx = (x - x0) / (x1 - x0), fz = (z - z0) / (z1 - z0), a = p.getY(o), d = p.getY(o + 1), b = p.getY(o + N + 1), c = p.getY(o + N + 2);
+      return fx + fz <= 1 ? a + (d - a) * fx + (b - a) * fz : c + (b - c) * (1 - fx) + (d - c) * (1 - fz);
+    }
+    const ROAD_GLSL = `
+      varying vec4 vR; varying vec4 vK; varying vec4 vX; varying vec3 vRW;
+      float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float ln(float d, float w){ float f = max(fwidth(d), 1e-4); return clamp((w * 0.5 - abs(d)) / f + 0.5, 0.0, 1.0) * min(1.0, w / f); }   // antialiased line of width w (m), fades instead of flickering when far
+    `;
+    const _roadMat = {};
+    function roadMat(kind, sandy) {
+      const key = kind + (sandy ? 1 : 0); if (_roadMat[key]) return _roadMat[key];
+      const as = kind === 'a', m = new THREE.MeshStandardMaterial({ map: as ? TX.asphalt : TX.sand, roughness: as ? 0.93 : 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: as ? -4 : -2, polygonOffsetUnits: as ? -8 : -4 });
+      m.extensions = { derivatives: true }; if (!as) { m.transparent = true; m.depthWrite = false; }
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = 'attribute vec4 aR;\nattribute vec4 aK;\nattribute vec4 aX;\nvarying vec4 vR;\nvarying vec4 vK;\nvarying vec4 vX;\nvarying vec3 vRW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = aR; vK = aK; vX = aX; vRW = (modelMatrix * vec4(position, 1.0)).xyz;');
+        const S = sandy ? '1.0' : '0.0';
+        // vR: lateral m, half width left / right, along m. asphalt vK: edge-line inset left / right (-1 = none), centre line (0 none, 1 dashed, 2 solid), distance to the stop line; vX: sand on the road, kerb, parking bays
+        // soft layer vK: type (0 shoulder, 1 track, 2 footpath), wheel ruts, opacity
+        sh.fragmentShader = ROAD_GLSL + sh.fragmentShader.replace('#include <map_fragment>', as ? `
+          vec2 w = vRW.xz; float hw = vR.x < 0.0 ? vR.y : vR.z, ed = hw - abs(vR.x), far = clamp(length(vViewPosition) / 120.0, 0.0, 1.0);
+          float n1 = rn(w * 0.09), n2 = rn(w * 0.6 + 5.0), n3 = rn(w * 3.1);
+          float mo = vX.w > 2.5 ? 1.0 : vX.w > 1.5 ? step(0.0, vR.x) : vX.w > 0.5 ? step(vR.x, 0.0) : 0.0;   // inside a junction mouth: no edge
+          if (vX.y < 0.5 && mo < 0.5 && ed < 0.22 * rn(w * 2.3) * (1.0 - far)) discard;                                        // crumbled edge, the gravel shows through
+          vec4 tc = mapTexelToLinear(mix(texture2D(map, w * 0.27), texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * w * 0.083 + 0.37), 0.4));
+          float lum = dot(tc.rgb, vec3(0.333));
+          vec3 col = mix(vec3(0.112, 0.112, 0.114), vec3(0.150, 0.140, 0.122), ${S}) * (0.55 + 0.45 * clamp(lum / 0.07, 0.35, 2.2));
+          col *= 0.84 + 0.26 * n1 + 0.10 * n2;
+          float lane = hw * 0.5, q = abs(abs(vR.x) - lane), wt = exp(-pow((q - 0.78) / 0.3, 2.0));                    // polished wheel paths, darker middle of the lane
+          col *= 1.0 + (0.07 * wt - 0.06 * exp(-q * q / 0.12)) * step(2.4, hw) * (1.0 - vX.z);
+          float jt = vR.w + 0.5 * (rn(vec2(vR.x * 1.3, floor(vR.w / 11.0) * 7.0)) - 0.5) + 0.12 * (n3 - 0.5), ck = ln(mod(jt, 11.0) - 5.5, 0.035) * step(0.45, rh(vec2(floor(jt / 11.0), 4.0))) + ln(vR.x + 0.14 + 0.10 * (n3 - 0.5), 0.03) * smoothstep(0.5, 0.65, n1); col *= 1.0 - 0.34 * min(ck, 1.0) * (1.0 - vX.z);   // thin transverse and joint cracks
+          vec2 pc = floor(vec2(vR.w / 5.5, (vR.x + 20.0) / 2.2)); if (rh(pc + 3.0) > 0.965 && vX.y < 0.5) col *= 0.80;                    // repair patches
+          vec3 dust = ${sandy ? 'vec3(0.50, 0.365, 0.215)' : 'vec3(0.235, 0.185, 0.12)'} * (0.85 + 0.3 * n3);
+          float du = clamp(vX.x * (0.35 + 0.9 * n2) + ${sandy ? '0.85 * smoothstep(0.55, 0.80, rn(w * vec2(0.055, 0.075) + 9.0)) * (0.45 + 0.55 * n2) * smoothstep(1.7, 0.0, ed)' : '0.0'} + (1.0 - vX.y) * (1.0 - mo) * 0.5 * smoothstep(0.55, 0.0, ed) * n2, 0.0, 0.92);
+          float wear = 0.72 + 0.28 * smoothstep(0.25, 0.6, rn(w * 5.0)) ;
+          float li = vR.x < 0.0 ? vK.x : vK.y, p = 0.0;
+          if (li > -0.5) p = max(p, ln(ed - li, 0.13) * clamp(li * 8.0 + 1.0, 0.0, 1.0));
+          float cd = vK.z > 1.5 ? 1.0 : vK.z > 0.5 ? (mod(vR.w, 9.0) < 3.0 ? 1.0 : 0.0) : 0.0;
+          p = max(p, ln(vR.x, 0.13) * cd);
+          { float sl = vK.w < -100.0 ? vK.w + 200.0 : vK.w; if (sl < 60.0) p = max(p, ln(sl, 0.42) * step(0.12, vK.w < -100.0 ? -vR.x : vR.x) * step(0.2, ed));                              }   // stop line, right-hand lane only (-200 = the other direction)
+          if (vX.z > 0.5) { float b = mod(vR.w + 1.25, 2.5) - 1.25; p = max(p, ln(b, 0.1) * step(hw - 5.0, abs(vR.x)) * step(0.15, ed)); }
+          col = mix(col, vec3(0.62, 0.62, 0.59), p * wear * 0.9);
+          if (vX.y > 0.5) { float kb = (1.0 - mo) * (1.0 - smoothstep(0.17, 0.17 + max(fwidth(ed), 0.01), ed)); col = mix(col, vec3(0.40, 0.395, 0.375) * (0.8 + 0.3 * n3) * (1.0 - 0.45 * step(0.94, fract(vR.w)) * (1.0 - far)), kb); }   // kerb stones, 1 m each
+          col = mix(col, dust, du);
+          diffuseColor.rgb = col;` : `
+          vec2 w = vRW.xz; float hw = vR.x < 0.0 ? vR.y : vR.z, ed = hw - abs(vR.x), far = clamp(length(vViewPosition) / 140.0, 0.0, 1.0);
+          float n1 = rn(w * 0.13), n2 = rn(w * 0.75 + 5.0), n3 = rn(w * 3.7), n4 = mix(rn(w * 11.0) * 0.6 + rn(w * 31.0) * 0.4, 0.5, far);
+          vec3 tc = mapTexelToLinear(mix(texture2D(map, w * 0.36), texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * w * 0.13), 0.45)).rgb; float lum = clamp(dot(tc, vec3(0.333)) / 0.42, 0.5, 1.6);
+          vec3 soil = ${sandy ? 'vec3(0.515, 0.375, 0.225)' : 'vec3(0.270, 0.205, 0.128)'}, col = soil * (0.62 + 0.38 * lum) * (0.82 + 0.22 * n1 + 0.14 * n2);
+          float al;
+          if (vK.x < 0.5) { col = mix(col, vec3(${sandy ? '0.40, 0.325, 0.23' : '0.205, 0.182, 0.142'}) * (0.7 + 0.6 * n4), 0.75); al = smoothstep(0.0, 1.15, ed + (n2 - 0.5) * 1.0 + (n3 - 0.5) * 0.45); }   // gravel shoulder
+          else if (vK.x < 1.5) {
+            float r = abs(abs(vR.x + (n1 - 0.5) * 0.25) - 0.82), rut = exp(-pow(r / 0.36, 2.0)) * vK.y;
+            float mid = exp(-pow(vR.x / 0.36, 2.0)) * vK.y, bank = exp(-pow((ed - 0.35) / 0.3, 2.0));
+            al = smoothstep(0.0, 0.8, ed + (n2 - 0.5) * 0.75 + (n3 - 0.5) * 0.4);
+            ${sandy ? 'col *= 1.0 - 0.24 * rut + 0.10 * mid + 0.12 * bank * n2; al *= 0.62 + 0.33 * rut + 0.1 * n2;'
+                    : 'col *= 1.0 - 0.24 * rut + 0.06 * bank; col = mix(col, vec3(0.135, 0.150, 0.055) * (0.7 + 0.6 * n4), mid * smoothstep(0.30, 0.62, n2 * 0.6 + n1 * 0.45) * 0.85); al *= 0.90 + 0.1 * rut;'}
+            col *= 0.88 + 0.24 * n4;
+          } else { al = smoothstep(0.0, 0.55, ed + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.3) * 0.88; col *= 0.86 + 0.22 * n4; }
+          diffuseColor.rgb = col; diffuseColor.a = al * vK.z;`);
+      };
+      m.customProgramCacheKey = () => 'roads3-' + key; return (_roadMat[key] = m);
+    }
+    function buildRoads3(map) {
+      if (!RG || RG.map !== map) return; const sandy = map === 'desert', stops = [];
+      const L = { a: { pos: [], nor: [], aR: [], aK: [], aX: [], idx: [] }, s: { pos: [], nor: [], aR: [], aK: [], aX: [], idx: [] } };
+      const lift = (x, z, up, rim) => { const f = Math.max(Math.abs(x), Math.abs(z)); return (rim ? meshHeight(x, z) : Math.max(terrainHeight(x, z), meshHeight(x, z))) + up + (f > 250 ? (f - 250) * 0.0003 : 0); };
+      // drives: a gravel strip from the street to every house / lot beside it
+      const drives = []; minimapBuildings.forEach(b => {
+        if (b.w > 27 || b.d > 27) return; let best = null;
+        RG.roads.forEach(r => { if (r.k !== 'a' || r.lot ) return; const q = roadNear(r, b.x, b.z); if (r.main && q.s < r.town && b.w < 15) return; if (!best || q.d - r.hw < best.q.d - best.r.hw) best = { r, q }; });
+        if (!best) return; const { r, q } = best, dx = (b.x - q.x) / q.d, dz = (b.z - q.z) / q.d, reach = Math.min(Math.abs(dx) > 1e-3 ? b.w / 2 / Math.abs(dx) : 1e9, Math.abs(dz) > 1e-3 ? b.d / 2 / Math.abs(dz) : 1e9), len = q.d - reach; if (len < r.hw + 1.5 || len > r.hw + 46) return;
+        const end = !r.closed && ((r.bulb1 && r.L - q.s < r.bulb1 * 2.4) || (r.bulb0 && q.s < r.bulb0 * 2.4)), nearJ = r.mouths.some(m => Math.abs(m.s - q.s) < m.h + 4) || r.J.some((j, e) => j && (e ? r.L - q.s : q.s) < r.R + 4); if (nearJ) return;
+        const c = end ? r.hw : r.hw - 0.3, a = [q.x + dx * c, q.z + dz * c], e = [q.x + dx * (len + 0.4), q.z + dz * (len + 0.4)], L = Math.hypot(e[0] - a[0], e[1] - a[1]), n = Math.max(3, Math.round(L / 2));
+        for (let i = 1; i < 12; i++) { const x = a[0] + (e[0] - a[0]) * i / 12, z = a[1] + (e[1] - a[1]) * i / 12; if (minimapBuildings.some(o => o !== b && Math.abs(o.x - x) < o.w / 2 + 2 && Math.abs(o.z - z) < o.d / 2 + 2)) return; }
+        const t = { k: 'd', w: b.w > 15 ? 4.6 : 3, drive: 1, R: 2.5, mouths: [], pts: [], S: [], L, J: [null, null] }; t.hw = t.w / 2;
+        for (let i = 0; i <= n; i++) { t.pts.push([a[0] + (e[0] - a[0]) * i / n, a[1] + (e[1] - a[1]) * i / n]); t.S.push(L * i / n); }
+        if (!end) t.J[0] = { par: r, s: q.s, nx: dx, nz: dz, c, x: a[0], z: a[1], side: (dx * -q.tz + dz * q.tx) > 0 ? 1 : -1 };
+        drives.push(t);
+      });
+      const COLS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+      RG.roads.concat(drives).forEach(r => {
+        const asph = r.k === 'a', J = r.J, Lr = r.L;
+        // rows along the road: even steps, finer at junction corners, turning circles and where the painting changes
+        const S = new Set(), add = s => { if (r.closed ? s >= 0 && s < Lr : s >= 0 && s <= Lr) S.add(Math.round(s * 1000) / 1000); };
+        for (let s = 0; s < Lr; ) { add(s); const q = roadAt(r, s), f = Math.max(Math.abs(q.x), Math.abs(q.z)); s += f > 700 ? 8 : f > 450 ? 5 : 2.5; }
+        if (!r.closed) add(Lr); if (r.town < Lr) { add(r.town - 0.03); add(r.town); }
+        [0, 1].forEach(e => { const at = t => add(e ? Lr - t : t); if (J[e]) for (let k = 0; k <= 14; k++) at(r.R * Math.pow(k / 14, 1.7)); const b = r['bulb' + e]; if (b) for (let k = 0; k <= 30; k++) at(b * 2.6 * k / 30 * (k < 8 ? k / 8 : 1)); });
+        r.mouths.forEach(m => [-m.h - 4, -m.h, -m.h + 0.03, m.h - 0.03, m.h, m.h + 4, -m.h - 25, m.h + 25, -m.h - 25.05, m.h + 25.05].forEach(o => { let s = m.s + o; if (r.closed) s = (s + Lr) % Lr; add(s); }));
+        const rows = [...S].sort((a, b) => a - b); if (r.closed) rows.push(Lr);
+        const dMouth = (s, m) => { let d = Math.abs(s - m.s); return r.closed ? Math.min(d, Lr - d) : d; };
+        const info = rows.map(s => {
+          const q = roadAt(r, s); let hl = r.hw, hr = r.hw;
+          [0, 1].forEach(e => { const t = e ? Lr - s : s, b = r['bulb' + e]; if (J[e] && t < r.R) { const x = r.R - Math.sqrt(Math.max(0, r.R * r.R - (r.R - t) * (r.R - t))); hl += x; hr += x; }
+            if (b && t < b * 2.6) { const c = t < 2 * b ? Math.sqrt(Math.max(0, b * b - (t - b) * (t - b))) : 0; let h = t < b ? c : Math.max(r.hw, c); if (t >= b) { const u = t - b, k = 3.5; h = Math.log(Math.exp(c / k * 2) + Math.exp(r.hw / k * 2)) * k / 2; h = Math.min(h, b) + (r.hw - Math.log(1 + Math.exp(r.hw / k * 2)) * k / 2) * sst(u, b * 0.6, b * 1.6); } hl = hr = Math.max(0.02, h); } });
+          return { s, q, hl, hr };
+        });
+        const put = (T, half, up, attr) => {   // one ribbon: 9 columns per row
+          const base = T.pos.length / 3;
+          info.forEach((o, i) => {
+            const { s, q } = o, nx = -q.tz, nz = q.tx, y1 = terrainHeight(q.x + 2, q.z) - terrainHeight(q.x - 2, q.z), y2 = terrainHeight(q.x, q.z + 2) - terrainHeight(q.x, q.z - 2), nl = Math.hypot(y1, 4, y2), [hl, hr] = half(o), A = attr(o, hl, hr, i);
+            COLS.forEach(c => {
+              const u = c < 0 ? c * hl : c * hr; let x = q.x + nx * u, z = q.z + nz * u;
+              J.forEach((j, e) => { const t = e ? Lr - s : s; if (!j || t >= r.R) return;   // bend the last rows so the mouth lies exactly on the parent's edge
+                const ex = j.x + nx * u, ez = j.z + nz * u, k = roadNear(j.par, ex, ez), sd = j.side, tx = k.x - k.tz * sd * j.c, tz = k.z + k.tx * sd * j.c, f = 1 - t / r.R; x += (tx - ex) * f; z += (tz - ez) * f; });
+              T.pos.push(x, lift(x, z, up, T === L.s && Math.abs(c) === 1), z); T.nor.push(-y1 / nl, 4 / nl, -y2 / nl); T.aR.push(u, hl, hr, s); T.aK.push(...A[c < 0 ? 0 : 1]); T.aX.push(...A[2]);
+            });
+            if (i < info.length - 1) for (let c = 0; c < 8; c++) { const a = base + i * 9 + c, b = a + 9; T.idx.push(a, a + 1, b, a + 1, b + 1, b); }
+          });
+        };
+        if (asph) {
+          const sh = o => r.kerb || r.lot ? 0.7 : 1.7 - sst(o.s, r.town - 8, r.town);
+          put(L.s, o => [o.hl + sh(o), o.hr + sh(o)], 0.02, o => { let a = 1, b = 1; r.mouths.forEach(m => { if (m.k === 'a' && dMouth(o.s, m) < m.h - 0.015) { if (m.side > 0) b = 0; else a = 0; } }); [0, 1].forEach(e => { if (J[e] && (e ? Lr - o.s : o.s) < 0.05) a = b = 0; }); return [[0, 0, a, 0], [0, 0, b, 0], [0, 0, 0, 0]]; });
+          put(L.a, o => [o.hl, o.hr], 0.045, o => {
+            const s = o.s, eL = [-1, -1], mk = r.mk && s < r.town - 0.01; let c = 0, st = 99, du = 0, sg = 0, mo = 0;
+            if (mk) { eL[0] = eL[1] = 0.22; c = 1; }
+            r.mouths.forEach(m => { const d = dMouth(s, m), sd = m.side > 0 ? 1 : 0; if (d < m.h - 0.015 && m.k === 'a') mo |= sd ? 2 : 1;   // side +1 = left normal (-tz, tx) = the column side c > 0
+              if (mk && m.k === 'a') { if (d < m.h - 0.015) eL[sd] = -1; else if (d < m.h + 4) eL[sd] = Math.min(eL[sd], 0.22 * (d - m.h) / 4); if (d <= m.h + 25.02) c = d < m.hw + 1 ? 1 : 2; }
+              if (m.k === 'd') du = Math.max(du, (r.lot ? 0.3 : r.kerb ? 0.3 : 0.55) * (1 - sst(d, m.hw, m.hw + (r.lot ? 5 : 10)))); });
+            [0, 1].forEach(e => { if (!J[e]) return; const t = e ? Lr - s : s; if (mk) { const v = 0.22 * Math.min(1, t / r.R); eL[0] = eL[1] = Math.min(eL[0], v); c = t < 2.4 ? 0 : t < 28 ? 2 : c; } if ((r.mk || r.stop) && t < st) { st = t; sg = e ? 0 : -200; } if (t < 0.5) mo = 3; });
+            if (r.stop && !r.mk) c = st > 2.4 && st < 12 ? 2 : 0;
+            const stp = st < 30 ? st - 2.2 + sg : 99 + sg, kr = r.kerb || !mk && r.mk ? 1 : 0, X = [du, kr, r.lot ? 1 : 0, mo];
+            return [[eL[0], eL[1], c, stp], [eL[0], eL[1], c, stp], X];
+          });
+          [0, 1].forEach(e => { if (!J[e] || r.lot || r.nosign || J[e].par.k !== 'a' || J[e].par.lot) return; const q = roadAt(r, e ? Lr - 5 : 5), f = e ? 1 : -1, fx = q.tx * f, fz = q.tz * f, o = r.hw + r.R - Math.sqrt(r.R * r.R - Math.pow(Math.max(0, r.R - 5), 2)) + 1.0; stops.push([q.x - fz * o, q.z + fx * o, fx, fz]); });   // stop sign on the right of whoever comes up to the main road
+        } else {
+          const ty = r.drive ? 0 : r.k === 'd' ? 1 : 2, pad = r.k === 'd' ? 0.35 : 0.2;
+          put(L.s, o => [o.hl + pad, o.hr + pad], 0.03, o => { let rut = ty === 1 ? 1 : 0, op = 1; [0, 1].forEach(e => { const t = e ? Lr - o.s : o.s; if (J[e]) { rut *= sst(t, 0.5, r.R + 1); if (J[e].par.k !== 'a') op *= sst(t, -0.4, 1.8); } else if (!r.closed && !r.drive) op *= sst(t, 0, 9); });
+            r.mouths.forEach(m => { rut *= 0.35 + 0.65 * sst(dMouth(o.s, m), m.hw * 0.6, m.hw + 4); }); const k = [ty, rut, op, 0]; return [k, k, [0, 0, 0, 0]]; });
+        }
+        if (r.drive) return;
+        // maps + movers
+        const P = r.pts, st = 4; for (let i = 0; i < P.length - (r.closed ? 0 : 1); i += st) { const a = P[i], b = r.closed ? P[(i + st) % P.length] : P[Math.min(P.length - 1, i + st)]; mapRoads.push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], w: r.w, dirt: !asph, major: !!r.main }); }
+      });
+      const mk = (T, mat, heat) => { if (!T.idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(T.aR, 4)); g.setAttribute('aK', new THREE.Float32BufferAttribute(T.aK, 4)); g.setAttribute('aX', new THREE.Float32BufferAttribute(T.aX, 4)); g.setIndex(T.idx);
+        const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = mat.transparent ? -1 : 0; worldGroup.add(m); thermalObjects.push({ mesh: m, origMat: mat, heat, road: mat.transparent ? 2 : 4 }); return m; };
+      mk(L.s, roadMat('s', sandy), 0.15); mk(L.a, roadMat('a', sandy), 0.35);
+      if (stops.length) {   // Israeli stop sign 302: red octagon, white border, white hand
+        if (!FM.stopSign) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), oc = (R, f) => { x.fillStyle = f; x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; x.lineTo(64 + Math.cos(a) * R, 64 + Math.sin(a) * R); } x.fill(); };
+          oc(69, '#f2f2ee'); oc(62, '#c4161c'); x.fillStyle = '#f6f6f2'; x.strokeStyle = '#f6f6f2'; x.lineCap = 'round'; x.lineWidth = 9; [[47, 40], [57, 31], [67, 30], [77, 37]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, 66); x.lineTo(a, b); x.stroke(); }); x.beginPath(); x.moveTo(80, 78); x.lineTo(92, 62); x.stroke(); x.beginPath(); x.moveTo(42, 60); x.lineTo(82, 60); x.lineTo(82, 82); x.quadraticCurveTo(76, 97, 62, 97); x.quadraticCurveTo(46, 97, 42, 80); x.fill();
+          const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.userData = { keep: 1 }; FM.stopSign = new THREE.MeshStandardMaterial({ map: t, roughness: 0.45 }); FM.signBack = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.5, metalness: 0.6 }); }
+        const face = new THREE.CircleGeometry(0.4, 8, Math.PI / 8), back = new THREE.CircleGeometry(0.4, 8, Math.PI / 8).rotateY(Math.PI), pole = new THREE.CylinderGeometry(0.032, 0.032, 2.75, 8).translate(0, 1.375, -0.045), A = [], u = face.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) - 0.5) * 1.08 + 0.5, (u.getY(i) - 0.5) * 1.08 + 0.5);
+        face.translate(0, 2.35, 0); back.translate(0, 2.35, -0.012);
+        stops.forEach(([x, z, fx, fz]) => { A.push(M4(x, terrainHeight(x, z) - 0.05, z, Math.atan2(-fx, -fz))); colliders.push({ type: 'cyl', x, z, r: 0.12, topY: terrainHeight(x, z) + 2.75 }); });
+        instanced(face, FM.stopSign, A, 0.3, false); instanced(back, FM.signBack, A, 0.3, false); instanced(pole, FM.signBack, A, 0.3, true);
+      }
+      if (TRACKS[map]) RG.roads.filter(r => r.closed).forEach((r, i) => { if (TRACKS[map][i]) TRACKS[map][i].pts = r.pts; });
+    }
+    const mainRoadPts = map => { const r = RG && RG.map === map && RG.roads.find(q => q.main); if (!r) return null; const p = r.pts.filter((q, i) => i % 5 === 0 && Math.max(Math.abs(q[0]), Math.abs(q[1])) < 1180); return p.concat(p.slice(1, -1).reverse()); };   // there and back
     function buildTracks(map) {
-      buildRoads2(map);
-      const list = TRACKS[map]; if (!list) return;
+      buildRoads3(map);
+      const list = TRACKS[map] && !ROADS3[map] ? TRACKS[map] : []; if (!list.length && !RG) return;
       const mat = new THREE.MeshStandardMaterial({ map: dirtTex(map === 'desert' || map === 'eilat'), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       list.forEach(t => {
         t.pts = trackLoop(t.p); const n = t.pts.length, pos = [], uv = [], idx = []; let v = 0;
@@ -5864,8 +6060,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       clearGrp(moverGroup); movers.length = 0; TH.extra = null; stopTrack();
       const m = state.map;
       if (m === 'urban') { /* city: loops on the street centre lines, driven in the right-hand lane */ addMover('car', [[30, -60], [30, 40], [80, 40], [80, -60]], 11, 0x8e1c1c, undefined, { laneW: 2.4 }); addMover('police', [[-30, 90], [-30, -110], [-80, -110], [-80, 90]], 9, 0xf4f4f2, undefined, { laneW: 2.4 }); addMover('pickup', [[80, -60], [130, -60], [130, -110], [80, -110]], 8, 0x3c4a3a, undefined, { laneW: 2.4 }); addMover('person', ring(18, -20, 5), 1.4, 0x1d4ed8); addDogWalker(ring(-14, 60, 7), 1.3, 0xb91c1c); addMover('person', ring(18, -20, 5).reverse(), 1.2, 0xf59e0b); urbanPeople(); }
-      else if (m === 'airfield') { addMover('police', trackPts('airfield', 0), 10, 0xf4f4f2, undefined, { lane: false }); addMover('pickup', trackPts('airfield', 1), 7, 0xd8d4c8, undefined, { lane: false }); addMover('person', ring(-8, -32, 6), 1.4, 0x15803d); addMover('person', ring(60, 30, 9), 1.2, 0xc2410c); }
-      else if (m === 'desert') { { const T0 = trackPts('desert', 0); addMover('pickup', T0, 9, 0xc8b58f, 0, { lane: false }); addMover('car', T0, 10, 0xe8e6df, 260, { lane: false }); } addMover('person', ring(70, 52, 6), 1.3, 0x57534e); addMover('person', ring(-100, 70, 8), 1.2, 0x7c2d12); }
+      else if (m === 'airfield') { addMover('police', trackPts('airfield', 0), 10, 0xf4f4f2, undefined, { lane: false }); addMover('pickup', trackPts('airfield', 1), 7, 0xd8d4c8, undefined, { lane: false }); { const M = mainRoadPts('airfield'); if (M) { addMover('car', M, 17, 0x8c1c1c, 1000); addMover('car', M, 15, 0xe8e6df, 3900); } } addMover('person', ring(-8, -32, 6), 1.4, 0x15803d); addMover('person', ring(60, 30, 9), 1.2, 0xc2410c); }
+      else if (m === 'desert') { { const T0 = trackPts('desert', 0); addMover('pickup', T0, 9, 0xc8b58f, 0, { lane: false }); addMover('car', T0, 10, 0xe8e6df, 260, { lane: false }); const M = mainRoadPts('desert'); if (M) addMover('car', M, 16, 0x2a3d63, 900); } addMover('person', ring(70, 52, 6), 1.3, 0x57534e); addMover('person', ring(-100, 70, 8), 1.2, 0x7c2d12); }
       else if (isMtn(m)) { const T0 = trackPts(m, 0), T1 = trackPts(m, 1); addMover('pickup', T0, 8, 0xd8d4c8, 0, { lane: false }); addMover('police', T0, 9, 0xf4f4f2, 150, { lane: false }); if (T1) { addMover('person', T1.filter((_, i) => i % 5 === 0), 1.25, 0x15803d, 0, { lane: false }); addMover('person', T1.filter((_, i) => i % 5 === 0).reverse(), 1.15, 0xc2410c, 0, { lane: false }); } }
       else if (m === 'range') { }
       else if (m === 'israel' && RM.on && RM.d.roads && RM.d.roads.length) { rmMovers(); if (SITE.on && SITE_MODELS[SITE.k].movers) SITE_MODELS[SITE.k].movers(); }
