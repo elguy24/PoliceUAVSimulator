@@ -339,7 +339,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סימולטור מדור כטב"מ</title>
   <script>/*THEME1*/
-window.UI_THEMES=[['classic','כהה','#0b1220','#ff8a1f'],['light','כחול בהיר','#ffffff','#1e78e6'],['sand','חול','#fffaf0','#b4661a'],['green','ירוק לילה','#10241a','#2fd17c']];
+window.UI_THEMES=[['classic','כהה','#0b1220','#ff8a1f'],['light','כחול בהיר','#ffffff','#1e78e6'],['sand','חול','#fffaf0','#b4661a'],['green','ירוק לילה','#10241a','#2fd17c'],['royal','מלכותי','#3d5291','#f0b93a']];
 window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
 window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
 window.setUiTheme(window.uiTheme(),true);</script>
@@ -31389,12 +31389,54 @@ html[data-th=green] #ax .ax-top{background:linear-gradient(#000a,transparent)}
 /* theme picker row */
 #ax-s .thm button.on::after{content:"✓";font-weight:900}
 #ax-s .set{gap:calc(var(--p)*10)}#ax-s .srow{height:calc(var(--p)*62);flex:none}
-#ax-s .thm{display:flex;gap:calc(var(--p)*6)}
-#ax-s .thm button{display:flex;align-items:center;gap:calc(var(--p)*6);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff;background:#0c1220;border:2px solid #2a3a5c;padding:calc(var(--p)*5) calc(var(--p)*9);cursor:pointer;white-space:nowrap}
+#ax-s .srow>span{white-space:nowrap}
+#ax-s .thm{display:flex;gap:calc(var(--p)*5)}
+#ax-s .thm button{display:flex;align-items:center;gap:calc(var(--p)*6);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff;background:#0c1220;border:2px solid #2a3a5c;padding:calc(var(--p)*5) calc(var(--p)*6);cursor:pointer;white-space:nowrap}
 #ax-s .thm button i{width:calc(var(--p)*16);height:calc(var(--p)*16);border:1px solid #fff6}
 #ax-s .thm button.on{border-color:#ffd21f;box-shadow:0 0 0 1px #ffd21f}
 html[data-th] #ax-s .thm button{color:var(--ink);background:var(--pn2);border-color:var(--ln)}
 html[data-th] #ax-s .thm button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+
+/* ROYAL (Guy 2026-12-24): lavish big-budget game look in mid tones: sapphire panels, gold bevels, light rays. Static CSS only. */
+html[data-th=royal]{--ink:#fff8e4;--ink2:#f1ecdb;--mute:#dce3f8;--pn:#3a4c88;--pn2:#32427a;--pn3:#4a5fa3;--sel1:#7b62b4;--sel2:#58438f;--ln:#c9a24e;--ln2:#e8c46a;--acc:#f0b93a;--acc2:#ffdc7c;--ai:#35230a;--title:#ffdc7a;--cy:#8fe6f2;--bg1:#7690cf;--bg2:#3d5190;--arg:240,185,58;--crg:143,230,242;--srg:14,22,62;--stripe:.05;--tag:#1f2a5cdd;--tagink:#ffe9ad}
+html[data-th=royal] #ax .ax-bg{background:
+ repeating-conic-gradient(from 0deg at 34% 56%,rgba(255,232,170,.09) 0 5deg,transparent 5deg 15deg),
+ radial-gradient(circle at 34% 56%,rgba(255,226,150,.38) 0,transparent 34%),
+ repeating-linear-gradient(45deg,rgba(255,224,150,.07) 0 1px,transparent 1px 34px),
+ repeating-linear-gradient(-45deg,rgba(255,224,150,.07) 0 1px,transparent 1px 34px),
+ radial-gradient(ellipse at 45% 50%,#7e98d6 0,#566fb0 48%,#38498a 100%)}
+html[data-th=royal] #ax .ax-bg:after{background:none;inset:calc(var(--p)*9);border:calc(var(--p)*3) double #e8c46a;box-shadow:inset 0 0 0 1px rgba(120,86,20,.7),inset 0 0 calc(var(--p)*90) rgba(14,22,62,.35)}
+html[data-th=royal] #ax .ax-top{background:linear-gradient(#232f66d9,transparent)}
+html[data-th=royal] #ax .big{-webkit-text-stroke-color:rgba(255,224,150,.2)}
+html[data-th=royal] #ax .big.b{-webkit-text-stroke-color:rgba(255,224,150,.3)}
+html[data-th=royal] #ax .ax-logo,html[data-th=royal] #ax .ax-name h1,html[data-th=royal] #ax .h2,html[data-th=royal] #ax .h2 span,html[data-th=royal] #ax-d .stats h2{color:#ffe394;text-shadow:0 2px 0 #7a5410,0 4px 10px rgba(14,22,62,.55)}
+html[data-th=royal] #ax .ax-logo b{color:#fff}
+html[data-th=royal] #ax .ax-name p{color:#fff8e4;text-shadow:0 1px 3px #1c2654}
+html[data-th=royal] #ax .mb,html[data-th=royal] #ax-s .srow,html[data-th=royal] #ax .ax-vs>div,html[data-th=royal] #ax-d .tile,html[data-th=royal] #ax-m .mt,html[data-th=royal] #ax-m .ml,html[data-th=royal] #ax-d .chips span,html[data-th=royal] #ax .hub-tool,html[data-th=royal] #ax .back,html[data-th=royal] #ax-d .kit .hub-kit{background:linear-gradient(180deg,#5670b4 0,#43589a 47%,#364984 53%,#3d5292 100%)!important;color:#fff8e4;border:1px solid #c9a24e!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(90,62,10,.55),0 5px 12px rgba(14,22,62,.35)}
+html[data-th=royal] #ax .mb{border-right:calc(var(--p)*8) solid #f0b93a!important;text-shadow:0 2px 2px #17204a}
+html[data-th=royal] #ax .mb.ex{border-right-color:#e5484d!important}
+html[data-th=royal] #ax-s .srow{border-right:calc(var(--p)*6) solid #f0b93a!important}
+html[data-th=royal] #ax .ax-vs>div{border-top:calc(var(--p)*4) solid #f0b93a!important}
+html[data-th=royal] #ax .mb:hover,html[data-th=royal] #ax .mb.act,html[data-th=royal] #ax-s .srow:hover,html[data-th=royal] #ax-m .ml.sel,html[data-th=royal] #ax .hub-tool:hover,html[data-th=royal] #ax .back:hover{background:linear-gradient(180deg,#fff2bd 0,#f7cc55 46%,#dca02a 54%,#f4c960 100%)!important;color:#35230a!important;border-color:#8a6216!important;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+html[data-th=royal] #ax .mb:hover small,html[data-th=royal] #ax .mb.act small,html[data-th=royal] #ax-s .srow:hover b,html[data-th=royal] .mb:hover .ic,html[data-th=royal] #ax .mb.act .ic{color:#5a3d0c}
+html[data-th=royal] #ax .mb .ic{color:#ffdc7a}R #ax .mb:hover .ic,html[data-th=royal] #ax .mb.act .ic{color:#5a3d0c}
+html[data-th=royal] #ax-s .srow b{color:#ffdc7a}R #ax-s .srow:hover b{color:#5a3d0c}
+html[data-th=royal] #ax-s .srow b.on{color:#8dffb8}R #ax-s .srow:hover b.on{color:#0b6b3a}
+html[data-th=royal] #ax-d .tile.sel,html[data-th=royal] #ax-m .mt.sel{background:linear-gradient(180deg,#8d72c8,#5d4796 55%,#6a52a6)!important;border:2px solid #ffdc7a!important;box-shadow:inset 0 0 14px rgba(255,220,122,.45),0 0 16px rgba(255,205,90,.55)}
+html[data-th=royal] #ax .ax-go,html[data-th=royal] #ax-d .okb,html[data-th=royal] #ax-m .okm{background:linear-gradient(180deg,#fff2bd 0,#f7cc55 46%,#dca02a 54%,#f4c960 100%);color:#35230a;border:2px solid #7a5410;box-shadow:inset 0 0 0 2px rgba(255,246,200,.8),0 0 22px rgba(255,205,90,.55);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+html[data-th=royal] #ax-d .tag{background:linear-gradient(180deg,#fff2bd 0,#f7cc55 46%,#dca02a 54%,#f4c960 100%);color:#35230a}
+html[data-th=royal] #ax-m .brief,html[data-th=royal] #ax-s .pv{border:2px solid #c9a24e;box-shadow:inset 0 0 0 4px rgba(50,66,122,.9),inset 0 0 0 5px rgba(232,196,106,.55),0 8px 20px rgba(14,22,62,.35)}
+html[data-th=royal] #ax-d .desc,html[data-th=royal] #ax-d .cams,html[data-th=royal] #ax-s .pv i{text-shadow:0 1px 3px #17204a}
+html[data-th=royal] #ax-d .cams{color:#fff8e4}
+html[data-th=royal] #ax-d .tile img{filter:drop-shadow(0 0 3px rgba(255,236,190,.8))}
+html[data-th=royal] [id^=modal-]>div,html[data-th=royal] #menu.ig,html[data-th=royal] #ax-upd .ax-updp{border:2px solid #c9a24e!important;box-shadow:inset 0 0 0 1px rgba(90,62,10,.7),0 14px 40px rgba(14,22,62,.55)!important}
+html[data-th=royal] [id^=modal-] .bg-sky-500,html[data-th=royal] #modal-gfx #gfx-auto,html[data-th=royal] #modal-gfx #gfx-apply,html[data-th=royal] .gfx-tab.on,html[data-th=royal] #modal-gfx #gfx-presets .adm-btn.on,html[data-th=royal] #modal-gfx #gfx-presets .adm-btn.bg-sky-500,html[data-th=royal] .au-tab.on{background:linear-gradient(180deg,#fff2bd 0,#f7cc55 46%,#dca02a 54%,#f4c960 100%)!important;color:#35230a!important;border-color:#8a6216!important}
+html[data-th=royal] #ax-s .thm button{background:#27346a}
+html[data-th=royal] #ax-s .srow:hover b.on{color:#0b5a30!important;text-shadow:none}
+/* starting-point line: themed */
+html[data-th] #ax-isr{background:var(--pn);border:1px solid var(--ln);padding:calc(var(--p)*6) calc(var(--p)*14)}
+html[data-th] #ax-isr>span{color:var(--mute)!important}
+html[data-th] #ax-isr>b{color:var(--ink)!important}
 </style>
 <script id="ui-admin-order-js">
 /* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
