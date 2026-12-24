@@ -1,16 +1,16 @@
 {
- "version": "1.9.330",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.330.html",
- "sha256": "f62e57508b2db4f22b27fa049e72f1138e8eeba6c6beff68dd423e7976c85d6f",
- "size": 119683688,
- "notes": "מפת ישראל: צילום אוויר חד (חצי מטר) במחשבים חזקים, 4096 פיקסל לכל האזור (MAPHD1); מחשבים חלשים ללא שינוי",
+ "version": "1.9.331",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.331.html",
+ "sha256": "1b548091d5dcf836d91246f3a420998a1253745296b85f9c223ed41b1dddc5ca",
+ "size": 119688245,
+ "notes": "ערכות נושא: בהגדרות אפשר לבחור כהה, כחול בהיר, חול או ירוק לילה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "adf6b7570dd602cb135c510163fe64c244b6b0eb9ff6266292860c276764c774",
-    "size": 332712
+    "sha256": "9a71d67c7f333ed33993f877db8b8bc2304909bdfe5b0b79b3f9a76ac5423152",
+    "size": 336724
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -58,9 +58,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.7a0ebbaf2a.js",
-    "sha256": "7a0ebbaf2a934711ab905c35e5c35f9641f40ed9045351a243193d141ab2b546",
-    "size": 3255454
+    "p": "f/hubart.8d3975e7da.js",
+    "sha256": "8d3975e7da03d0a4a2f3ad1dc6d4780236ba1a1e1a3074f51f84a000f6b2be23",
+    "size": 3255999
    },
    {
     "p": "f/models.e38253960f.js",
