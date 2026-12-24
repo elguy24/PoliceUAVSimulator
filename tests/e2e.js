@@ -558,7 +558,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     let top = 0; if (t) { await p.mouse.move(t.x, t.y); await p.mouse.down(); await p.mouse.move(t.x, t.y - 120, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(800); top = await p.evaluate(() => window.__hudV['gg-fly'].r.top); }
     if (process.env.HUD_SHOT) await p.screenshot({ path: process.env.HUD_SHOT.replace('.png', '_gg.png') });
     check('hud editor: the Avata goggles figures move too (canvas groups)', !!t && t.top - top > 90, JSON.stringify({ t, top })); noErrors('hud editor goggles', errors); await ctx.close(); };
-  await Promise.all([dji(), evo(), edit(), gg()]);
+  await Promise.all([dji(), evo()]); await Promise.all([edit(), gg()]);   // two pages at a time: four in parallel made the Pilot 2 timing checks flaky on GitHub
 }
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
