@@ -68,9 +68,14 @@ async function suiteLoad(b) {
   check('load: loading screen reached 100% and closed', await p.evaluate(() => !document.getElementById('boot') && typeof window.bootStep === 'function'));
   { const n = await p.evaluate(() => ({ menu: document.querySelectorAll('#hub-overlay .mb[data-a="go"]').length, fly: document.querySelectorAll('#hub-overlay .ax-go').length }));
     check('load: one fly button on the hub screen (none in the menu)', n.menu === 0 && n.fly === 1, JSON.stringify(n)); }
+  // the check needs something to keep out: put pilot data in storage for the export, then take it away again
+  const PRIVATE = ['dji_sim_users', 'dji_sim_recs', 'dji_sim_cur', 'dji_sim_lastid', 'dji_sim_access', 'dji_sim_assign', 'dji_sim_courses', 'dji_sim_errs', 'dji_sim_log', 'dji_sim_pin', 'dji_sim_adm', 'dji_dbhist'];
+  const before = await p.evaluate(ks => ks.map(k => { const v = localStorage.getItem(k); localStorage.setItem(k, '"e2e-private"'); return [k, v]; }), PRIVATE);
   const dl = p.waitForEvent('download', { timeout: 10000 }).catch(() => null);
   await p.evaluate(() => window.uavSettingsExport && window.uavSettingsExport()); const d = await dl;
-  if (d) { const keys = Object.keys(JSON.parse(fs.readFileSync(await d.path(), 'utf8')).items || {}); check('load: settings export has no pilot data', !keys.some(k => /^dji_sim_(users|recs|cur|courses|assign)|dji_pin/.test(k)), keys.join(',')); }
+  await p.evaluate(b => b.forEach(([k, v]) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)), before);
+  { const keys = d ? Object.keys(JSON.parse(fs.readFileSync(await d.path(), 'utf8')).items || {}) : [];
+    check('load: settings export has no pilot data', keys.length > 0 && !keys.some(k => PRIVATE.includes(k)), d ? keys.join(',') : 'nothing was exported'); }
   { // DJI smart controller (RC Plus / RC Plus 2 / RC Pro) over Wi-Fi: the controller's browser streams its sticks; the controller check shows them
     const r = await p.evaluate(async () => { const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); m.classList.add('flex'); let src = '';
       for (let i = 0; i < 60 && !/Wi-Fi/.test(src); i++) { window.PHONE.cmd({ c: 'rcax', a: [0.6, -0.9, 0, 0.7, 0, 0], b: 5, nb: 12, id: 'DJI RC Plus 2', model: 'RC Plus 2' }); await new Promise(r => setTimeout(r, 100)); src = (document.getElementById('rcv-src') || {}).textContent || ''; }
