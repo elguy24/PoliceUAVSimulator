@@ -17703,13 +17703,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         HX.init = true; if (!LS.get('hx_pip1', false)) { LS.set('hx_pip1', true); gfx.pip = 1; try { const q = JSON.parse(localStorage.getItem('dji_sim_gfx') || 'null'); if (q) { q.pip = 1; localStorage.setItem('dji_sim_gfx', JSON.stringify(q)); } } catch (e) {} } HX.map = LS.get('hx_map', null);
         document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-hx]'); if (b) { e.stopPropagation(); hxAct(b.dataset.hx, b); } }, true);
       }
-      if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
+      if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; setTimeout(() => window.__uiApply && window.__uiApply(), 0); B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
       if (!k) return;
-      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, u = Math.min(W / 1920, H / 1200); HX.u = u; HX.z = z;
+      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, hs = +LS.get('hud_scale', 1) || 1, u = Math.min(W / 1920, H / 1200) * hs; HX.u = u; HX.z = z;
       const spec = DRONE_SPECS[state.droneId], v = state.view, cam = v === 'gimbal';
-      const key = [W, H, z, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
+      const key = [W, H, z, hs, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
       if (HX.k !== key) {
-        HX.k = key; st.setProperty('--u', (u / z).toFixed(4) + 'px'); st.setProperty('--z', String(z));
+        HX.k = key; st.setProperty('--u', (u / z).toFixed(4) + 'px'); st.setProperty('--z', String(z)); st.setProperty('--hs', String(hs));
         B.toggle('hx-cam', cam); B.toggle('hx-fpv', v === 'fpv'); B.toggle('hx-zoom', cam && state.lens === 'zoom'); B.toggle('hx-map', hxMapOn()); B.toggle('hx-msm', /^[sm]$/.test(state.mapSize || 'm'));
         B.toggle('hx-m4', !!spec.m4x); B.toggle('hx-norng', !spec.hasLRF); B.toggle('hx-nortk', spec.id === 'mavic3t'); if (!cam || !spec.m4x) B.remove('hx-open');
       }

@@ -221,7 +221,7 @@
     /* ---------- Autel Enterprise app skin v2 (EVO Max 4N), laid out from Guy's Autel Enterprise screenshots (EN + UA, 4T on the Smart Controller) ---------- */
     #au { display: none; }
     /* ---------- VOYAGER1: Autel Voyager app (Dragonfish), laid out from the Dragonfish flight manual pp. 86-115; 1em = 10 px of the 1421 px wide reference screen ---------- */
-    #voy { display: none; position: absolute; inset: 0; pointer-events: none; font: 400 clamp(4.3px, min(.704vw, 1.12vh), 16px)/1.2 Roboto, 'Heebo', Arial, sans-serif; color: #111; direction: ltr; z-index: 3; user-select: none; }
+    #voy { display: none; position: absolute; inset: 0; pointer-events: none; font: 400 calc(clamp(4.3px, min(.704vw, 1.12vh), 16px) * var(--hs, 1))/1.2 Roboto, 'Heebo', Arial, sans-serif; color: #111; direction: ltr; z-index: 3; user-select: none; }
     body.voy-on #voy { display: block; } #voy button, #voy .pe { pointer-events: auto; } #voy button { font-family: inherit; cursor: pointer; border: 0; padding: 0; color: inherit; background: none; } #voy svg { display: block; } #voy .hidden { display: none !important; }
     body.voy-on #p2 .p2-top, body.voy-on #p2 .p2-line, body.voy-on #p2 .p2-left, body.voy-on #p2 .p2-rightcol, body.voy-on #p2 .p2-lenstabs, body.voy-on #p2 .p2-pfd, body.voy-on #p2 .p2-map, body.voy-on #p2 .p2-expo, body.voy-on #p2 .p2-lens,
     body.voy-on #p2 .p2-zoom, body.voy-on #p2 #p2-ztxt, body.voy-on #p2 #p2-lrf, body.voy-on #p2 .p2-reticle, body.voy-on #p2 #trk-panel, body.voy-on #p2 #m4-bar, body.voy-on #th-ui .th-bar, body.voy-on #th-ui #th-spot, body.voy-on #th-ui #th-ffc, body.voy-on .p2-pip .sw, body.voy-on .p2-pip #pip-lbl { display: none !important; }

@@ -1,16 +1,16 @@
 {
- "version": "1.9.336",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.336.html",
- "sha256": "e9f54a9fdf0f2064722bf9bd7786597937e40013ed9f83f4772f8428073f8629",
- "size": 119696748,
- "notes": "מפת ישראל: האזור והנקודה שנבחרו נשמרים גם אחרי הפעלה מחדש של הסימולטור (קודם חזר לירושלים)",
+ "version": "1.9.337",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.337.html",
+ "sha256": "b87ab0e730b013d92cf98f05deedfbf2e9160a8c4f801d37873db4dccca963a4",
+ "size": 119697953,
+ "notes": "גודל HUD נפרד למסך הטיסה בהגדרות הגרפיקה (50%-150%), בכל סוגי המסכים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ef23bd58ef324117295ccab5f4430c22011b11945380fc643e1c1fb587324e87",
-    "size": 336885
+    "sha256": "01f6db399e96fb3a754646e1cac651a3446275547274a4f5e9e97a33db06f9f3",
+    "size": 337928
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9de8edd5c5.js",
-    "sha256": "9de8edd5c542866b9935ae371c76e93f26e44bdaa2e4df68082c03f96e0c265e",
-    "size": 4039316
+    "p": "f/app.4954e9ce11.js",
+    "sha256": "4954e9ce1195ca9e37af59c2382d89bc4917ebfd65f491c55811978e181d4a3f",
+    "size": 4039457
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -88,9 +88,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.93489fbd09.css",
-    "sha256": "93489fbd097d693588f603e9ac55d97f9bb7eb1ce56fd4604f79f6450529a281",
-    "size": 86721
+    "p": "f/ui.be786d5ded.css",
+    "sha256": "be786d5deddf753b258448e6a1d6a52f04f5fb75dc28570dbdb9a621d006d72d",
+    "size": 86742
    },
    {
     "p": "f/voice.1786d37763.js",
