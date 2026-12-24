@@ -1,15 +1,15 @@
 {
- "version": "1.9.327",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.327.html",
- "sha256": "2383b55b3acff692fe491683371f3c552245d547f82f22344ad042734e0d473c",
- "size": 119665976,
- "notes": "העיר העתיקה: חומות ואכסדרות ללא חלונות בית, כותל עם אבני הורדוס, מעקות תקינים, סמטאות בלי הבהוב, צללים פחות שחורים (OLDCITY4)",
+ "version": "1.9.328",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.328.html",
+ "sha256": "736f11900a49265bcf67b4d1d1c5a0bc8fa45ed88a1466dfa99f5301bda64658",
+ "size": 119680224,
+ "notes": "העיר העתיקה: גדרות, קירות תמך, שערים, מעקות ובולארדים מנתוני OSM (רחבת הכותל, מדרגות, מחסומים) (OLDCITY5)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ddc5df5f5f747a0599df646bdd4fc20cebf86f3f761c318bea05a8ade7be8fca",
+    "sha256": "6895a8f254d4b07c74c9df7bb28c56c3c9c14061e5eb426a7ad32201be2a9f4d",
     "size": 332712
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.828b312156.js",
-    "sha256": "828b3121564770e031e24a73551fe7ca77d3d2a4bc70f028d85be2daf36d3908",
-    "size": 4014809
+    "p": "f/app.617421548a.js",
+    "sha256": "617421548ab86051c194842da30cb65c0d2a1d5f44b7ce3c726fcf426bced6f7",
+    "size": 4029057
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
