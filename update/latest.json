@@ -1,15 +1,15 @@
 {
- "version": "1.9.338",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.338.html",
- "sha256": "fe885c97e83502b539c3a9763c7b00ced88e9a952c0fa561c136b72c59cb49ce",
- "size": 119698020,
- "notes": "גודל הממשק מקטין גם את התפריט הראשי החדש (בחירת משימה ורחפן)",
+ "version": "1.9.339",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.339.html",
+ "sha256": "d9759fa2939ee2da3ffdc922d02ecf463a998acd63a78d45360c06268c26d8bf",
+ "size": 119699063,
+ "notes": "רוח גב ורוח אף: המקל קובע מהירות אוויר ומהירות הקרקע משתנה לפי הרוח (רוח אף מאטה, רוח גב מאיצה), גם ב-RTH ובמשימות אוטומטיות. גימבל: לא עוקב אחרי נדנוד הרחפן במשבים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "238f4f6677ae4dd63ec2044d5db7e152ead0c80e73d790082e4b1e90c2eed35d",
+    "sha256": "3b32085311b3403080c478cf08d2ae143cd9fc77b960c71045a2072c8fe68dba",
     "size": 337995
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.4954e9ce11.js",
-    "sha256": "4954e9ce1195ca9e37af59c2382d89bc4917ebfd65f491c55811978e181d4a3f",
-    "size": 4039457
+    "p": "f/app.1f74812552.js",
+    "sha256": "1f748125525092e30a605a79d6d15de963b2475da4f96ae455804af2d9fada06",
+    "size": 4040500
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

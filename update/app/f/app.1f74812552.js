@@ -12157,7 +12157,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       rcbStep();   // calibration display (switch indicator, raw bytes, "+ learn button") must keep updating from the hub too, before a flight starts; rcbStep() itself guards real drone actions with !state.inHub
       if (state.inHub) return;
       const spec = DRONE_SPECS[state.droneId];
-      const inpRaw = readInputs(); state._yawStick = inpRaw.yaw;
+      const inpRaw = readInputs(); state._yawStick = inpRaw.yaw; state._moveStick = Math.hypot(inpRaw.pit || 0, inpRaw.rol || 0);
       let inp = Object.assign({}, inpRaw);
       m4Cruise(inp, dt); m5TfSlow(spec, inp);
       const bottomY = craft.pos.y - spec.groundClearance;
@@ -12322,7 +12322,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const ds = spec.dirSpeed; let vDes = ap.vel ? ap.vel.clone() : fwd.clone().multiplyScalar(-expo(inp.pit) * maxSpd * (inp.pit > 0 ? ds[2] : 1)).addScaledVector(right, -expo(inp.rol) * maxSpd * ds[1]);
           if (SHP && SHIPV && SHP.assist && !ap.vel && shipActive()) { vDes.add(SHIPV); craft._hold = null; shipHold(vDes, velH, inp); } else if (SHP) SHP.hold = null;   // SHIPDR1: Boat Launch Mode, velocities and position hold relative to the ship
           const ws = windH.length();
-          if (ws > spec.windRes) vDes.addScaledVector(windH, (1 - spec.windRes / ws) * 0.9);
+          {   /* WINDSPEED1: the sticks (and an autopilot's speed) command the AIR speed; the ground speed is that plus the wind, so a headwind slows the aircraft and a tailwind speeds it up (hover is unchanged) */
+            const sk = ap.vel ? 0 : Math.min(1, Math.hypot(inp.pit, inp.rol)), vm = vDes.length();
+            let wf = ws > spec.windRes ? (1 - spec.windRes / ws) * 0.9 : 0;
+            if (ap.vel && vm > 3 && ws > 0.3) {   // along a path the autopilot crabs into the wind: ground speed g along the track so that |g*d - wind| = commanded airspeed
+              const d = vDes.clone().divideScalar(vm), wd = windH.x * d.x + windH.z * d.z, wp2 = ws * ws - wd * wd, g = wp2 < vm * vm ? wd + Math.sqrt(vm * vm - wp2) : Math.max(0, wd);
+              vDes.copy(d).multiplyScalar(THREE.MathUtils.clamp(g, 0.35 * vm, vm + ws)); wf = 0;
+            } else wf = Math.max(wf, sk * (vDes.x * windH.x + vDes.z * windH.z > 0 ? 0.7 : 1));   // a tailwind helps less than a headwind hurts (tilt and airspeed limits)
+            if (wf) vDes.addScaledVector(windH, wf);
+          }
           if (state.emg.compass) { const a = Math.min(1.2, state.flightTime * 0.02) * 0.9; vDes.add(new THREE.Vector3(Math.cos(state.flightTime * 0.9), 0, Math.sin(state.flightTime * 0.9)).multiplyScalar(1.2 + a * 3)); }
           if (!state.auto) { oaDecel = Math.max(1.5, Math.min(4.5, 9.81 * Math.tan(maxTilt) * 0.8)); oaTau = 1 / Math.max(0.5, Math.min(spec.accelGain, spec.brakeGain)); vDes = oaLimit(vDes, spec); }
           const hd = hyp(craft.pos.x - HOME.x, craft.pos.z - HOME.z), lim = dfFence();
@@ -12746,7 +12754,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const jit = 0;   // GIMBALSTEADY1: no random motor-vibration noise reaches the gimbal picture in any mode   // MTNRAND2: gimbal view completely steady   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
       // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
       let gYaw = yaw;
-      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 ? 20 : Math.hypot(craft.vel.x, craft.vel.z) > 1.5 || state.auto ? (Math.abs(dY) > 0.01 ? 6 : 0.4) : Math.abs(dY) > 0.6 ? 3 : 0.005;   /* GIMBALSTEADY2: hovering in wind, the aircraft's weathervane swing of its heading does not turn the picture (it holds its heading); a stick turn, flight along a path or a big heading change still bring it along */   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
+      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 ? 20 : (state._moveStick || 0) > 0.05 || state.auto ? (Math.abs(dY) > 0.01 ? 6 : 0.4) : Math.abs(dY) > 0.6 ? 3 : 0.002;   /* GIMBALSTEADY2: hovering in wind, the aircraft's weathervane swing of its heading does not turn the picture (it holds its heading); a stick turn, flight along a path or a big heading change still bring it along */   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
       else SMG.yi = yaw;
       if (spec.id === 'avata2') avataLook(gimbalCam);
       else gimbalCam.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch) + jit + (state.gimbalMode === 'fpv' ? euler.x * 0.6 : 0), gYaw + THREE.MathUtils.degToRad(state.gimbalYaw), gRoll + jit + (state.gimbalMode === 'fpv' ? euler.z : 0), 'YXZ'));
