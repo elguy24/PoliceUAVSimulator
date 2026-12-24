@@ -17708,6 +17708,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (a === 'gim') { state.gimbalPitch = Math.abs(state.gimbalPitch) < 3 ? Math.max(-90, DRONE_SPECS[state.droneId].gimbalRange[0]) : 0; state.gimbalYaw = 0; }
     }
     const hxMapOn = () => HX.map !== null ? HX.map : state.mission !== 'free';   // free flight: the map icon, as in Pilot 2; a mission opens with the map
+    // HUDSC2: the HUD size is remembered per drone (hud_scale_by); a drone without its own choice uses the size saved before (hud_scale)
+    const hsMap = () => { try { return JSON.parse(localStorage.getItem('hud_scale_by') || '{}') || {}; } catch (e) { return {}; } };
+    const hsId = () => { const t = state.inHub && document.querySelector('#ax-d .tile.sel'); return (t && t.dataset.id) || state.droneId; };
+    const hsOf = id => +hsMap()[id] || +localStorage.getItem('hud_scale') || 1;
+    window.__hudSize = { id: hsId, get: () => hsOf(hsId()), set: v => { const m = hsMap(); m[hsId()] = +v || 1; try { localStorage.setItem('hud_scale_by', JSON.stringify(m)); } catch (e) {} } };
     function hxSync() {
       const k = hxKind(), B = document.body.classList, st = document.body.style, E = id => document.getElementById(id);
       if (!HX.init) {
@@ -17716,7 +17721,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; setTimeout(() => window.__uiApply && window.__uiApply(), 0); B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
       if (!k) return;
-      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, hs = +LS.get('hud_scale', 1) || 1, u = Math.min(W / 1920, H / 1200) * hs; HX.u = u; HX.z = z;
+      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, hs = hsOf(state.droneId), u = Math.min(W / 1920, H / 1200) * hs; HX.u = u; HX.z = z;
       const spec = DRONE_SPECS[state.droneId], v = state.view, cam = v === 'gimbal';
       const key = [W, H, z, hs, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
       if (HX.k !== key) {

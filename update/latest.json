@@ -1,16 +1,16 @@
 {
- "version": "1.9.341",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.341.html",
- "sha256": "aa391fb06e06ec94bb040b7e327a889aab7f560fa5e63adf3dda463c1d31284c",
- "size": 119700243,
- "notes": "העיר העתיקה: ריצוף רחבת הכותל בהיר וחם יותר, מדרגות ושבילים פחות לבנים (OLDCITY8)",
+ "version": "1.9.342",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.342.html",
+ "sha256": "d34455bb6c1696d51e1ec1231ae3aff5fe776aa7ff99d45ffb563144a38b89cf",
+ "size": 119701514,
+ "notes": "גודל ה-HUD נשמר בנפרד לכל רחפן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "dbf3eb479bccb35cf76c9c366e4f72ff63d6dc0f7763eb0ef0b692d541a4288e",
-    "size": 337995
+    "sha256": "c721eebdc7a337f77e509a0912cfab2247f1ea7713a744c3f3fabdc4767d9f81",
+    "size": 338588
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.307756c2ee.js",
-    "sha256": "307756c2ee8590f3ad4595201fcda40cf8689433c2d4001b7db67721ebc0ef23",
-    "size": 4041680
+    "p": "f/app.9689f8ac6f.js",
+    "sha256": "9689f8ac6f4e0e41497d1ff953f8ae6a93669e42b9ca13b2f7080d25a7ebf5ee",
+    "size": 4042358
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

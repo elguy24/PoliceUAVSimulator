@@ -1186,7 +1186,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.307756c2ee.js" charset="utf-8"></script>
+<script src="f/app.9689f8ac6f.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1320,7 +1320,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   // 7: interface scale
   function uiScale() {
     // HUDSC1: "גודל ה-HUD" is separate from the menu size. On the flight screens laid out like the real apps (body.hx) it scales the whole layout (hxSync, --u); on the old layout it is added to the #hud zoom
-    const apply = v => { if (v != null) LS.set('ui_scale', +v || 1); v = +LS.get('ui_scale') || 1; const hs = +LS.get('hud_scale') || 1, hx = document.body.classList.contains('hx');
+    const apply = v => { if (v != null) LS.set('ui_scale', +v || 1); v = +LS.get('ui_scale') || 1; const hs = (window.__hudSize && window.__hudSize.get()) || +LS.get('hud_scale') || 1, hx = document.body.classList.contains('hx');
       // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
       const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) { ho.style.zoom = ''; ho.style.setProperty('--hubs', String(v)); } const hz = v * (hx ? 1 : hs);
       [[$('hud'), hz], [hc, v]].forEach(([e, z]) => { if (e) e.style.zoom = z === 1 ? '' : z; }); };
@@ -1347,7 +1347,11 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
     const lab = document.createElement('label'); lab.className = 'space-y-1'; lab.innerHTML = '<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>';
     els[0][1].appendChild(lab);
     const lh = document.createElement('label'); lh.className = 'space-y-1'; lh.innerHTML = '<span class="text-slate-400">גודל ה-HUD במסך הטיסה</span><select id="hud-scale" class="fld w-full">' + [50, 60, 70, 75, 80, 90, 100, 110, 125, 150].map(n => '<option value="' + n / 100 + '">' + n + '%</option>').join('') + '</select>';
-    els[0][1].appendChild(lh); const hh = lh.querySelector('select'); hh.value = String(LS.get('hud_scale') || 1); if (hh.value !== String(LS.get('hud_scale') || 1)) hh.value = '1'; hh.addEventListener('change', () => { LS.set('hud_scale', hh.value); window.__uiApply && window.__uiApply(); });
+    els[0][1].appendChild(lh); const hh = lh.querySelector('select'), hl = lh.querySelector('span');
+    // shows the size of the drone being flown (in the menu: the selected drone)
+    const hsShow = () => { const H = window.__hudSize; if (!H) return; const id = H.id(), sp = window.DRONE_SPECS && window.DRONE_SPECS[id], t = document.querySelector('#ax-d .tile[data-id="' + id + '"]'); hl.textContent = 'גודל ה-HUD במסך הטיסה' + (t ? ' · ' + t.textContent.trim() : sp && sp.name ? ' · ' + sp.name : ''); hh.value = String(H.get()); if (hh.selectedIndex < 0) hh.value = '1'; };
+    hsShow(); new MutationObserver(hsShow).observe(m, { attributes: true, attributeFilter: ['class'] });
+    hh.addEventListener('change', () => { if (window.__hudSize) window.__hudSize.set(hh.value); window.__uiApply && window.__uiApply(); });
     const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
     // "הכל": every setting on one page
     const all = document.createElement('button'); all.type = 'button'; all.className = 'gfx-tab'; all.textContent = 'הכל'; all.addEventListener('click', () => sel(-1)); tabs.appendChild(all);
