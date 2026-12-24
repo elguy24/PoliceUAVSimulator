@@ -1,16 +1,16 @@
 {
- "version": "1.9.363",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.363.html",
- "sha256": "ef728a371f19a0057cfa3f085175a5ec8c0a215c0184ff7b128b126facfd2da1",
- "size": 127653969,
- "notes": "סירנת הרמקול נשמעת כמו של ניידת משטרה ישראלית: עולה ויורד, ילפ וצליל מהיר. צליל המדחפים של Autel Alpha הותאם למדידות של רחפן בגודל דומה.",
+ "version": "1.9.364",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.364.html",
+ "sha256": "d7d04ac0759d76d46fdff8f80fcde52ff5b36d4ba89beb5d13d864083c34446a",
+ "size": 127658070,
+ "notes": "מקרא המקשים עוצב מחדש: המקשים מצוירים כלחצנים ברורים, מחולקים לפי נושאים, עם תרשים של שני הסטיקים. נוספו מקשים שהיו חסרים.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f6561a66db5c253958b28e19109de38eef72900adf12b6fafde7ae6ef8e30493",
-    "size": 352143
+    "sha256": "bdedee4cc688d0505b6f4d210cd3529ba8c25c29b19b783fab70cd52c38a77a2",
+    "size": 354795
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.60e5d15f55.js",
-    "sha256": "60e5d15f5582d31cf9b02666667d3a46c791b2e4a16f39e0e1104ef1ffaefdd5",
-    "size": 4206009
+    "p": "f/app.42e7aea007.js",
+    "sha256": "42e7aea0072f030a87ed4e0191c95f8c6e3e8091e12e548afb213242ee0d2d81",
+    "size": 4207458
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

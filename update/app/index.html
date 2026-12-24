@@ -909,10 +909,40 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div class="flex justify-between"><button id="emg-clear" class="adm-btn">בטל את כל החירומים</button><button data-close="modal-emg" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
     </div>
   </div>
+<style id="help-css">
+/* HELPKEYS1: the keyboard legend, keys drawn as real keycaps */
+#modal-help{padding:2vh 16px}
+#modal-help .dji-card{max-width:66rem;width:100%;max-height:96vh;display:flex;flex-direction:column}
+#modal-help .dji-card.hk-4{max-width:86rem}
+#modal-help .dji-card>*{flex:none}
+#modal-help #help-grid{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;align-items:start;color:#f1f5f9;font-size:13px;line-height:1.3}
+#help-grid .hk-box{--a:#38bdf8;background:#0b1322;border:1px solid #33415580;border-top:3px solid var(--a);border-radius:12px;padding:8px 10px 10px}
+#help-grid .hk-box.cam{--a:#34d399}#help-grid .hk-box.pay{--a:#c4b5fd}#help-grid .hk-box.tools{--a:#fbbf24}
+#help-grid h4{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--a)}
+#help-grid .hk-sub{margin:8px 0 2px;font-size:11px;font-weight:800;color:var(--a);border-bottom:1px solid #33415566;padding-bottom:2px}
+#help-grid .hk-row{display:flex;align-items:center;gap:10px;padding:3px 0}
+#help-grid .hk-keys{flex:none;width:96px;display:flex;justify-content:flex-end;align-items:center;gap:3px}
+#help-grid .hk-keys i{font-style:normal;font-size:11px;color:#64748b}
+#help-grid .hk-txt{flex:1;min-width:0}
+#help-grid .hk-txt small{display:block;font-size:11px;color:#94a3b8}
+#help-grid kbd.hk{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;padding:0 6px;border-radius:6px;background:linear-gradient(#fff,#dbe4ee);color:#0b1322;border:1px solid #94a3b8;box-shadow:0 2px 0 #64748b;font:800 13px/1 Arial,Helvetica,sans-serif;white-space:nowrap}
+#help-grid kbd.hk.wide{font-size:11px}
+#help-grid .hk-sticks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+#help-grid .hk-stick{background:#111c31;border-radius:10px;padding:6px;text-align:center}
+#help-grid .hk-stick>b{display:block;font-size:11px;color:#94a3b8;margin-bottom:4px}
+#help-grid .hk-pad{display:grid;grid-template-columns:repeat(3,30px);grid-template-areas:". u ." "l d r";gap:4px;justify-content:center}
+#help-grid .hk-pad kbd.hk{width:30px;height:28px}
+#help-grid .hk-pad .u{grid-area:u}#help-grid .hk-pad .l{grid-area:l}#help-grid .hk-pad .d{grid-area:d}#help-grid .hk-pad .r{grid-area:r}
+#help-grid .hk-stick ul{list-style:none;margin:7px 0 0;padding:0;font-size:12px;text-align:right}
+#help-grid .hk-stick li{display:flex;gap:6px;align-items:baseline}
+#help-grid .hk-stick em{font:800 11px Arial,Helvetica,sans-serif;font-style:normal;color:var(--a);min-width:13px;text-align:center}
+#help-grid .hk-note{margin:8px 0 0;font-size:11px;color:#94a3b8}
+#help-grid .hk-note.warn{color:#fda4af}
+</style>
   <div id="modal-help" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-2xl w-full p-5 space-y-3 text-xs">
       <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">מקרא מקשים ושליטה <span id="help-drone" class="text-sky-300"></span></h3><button data-close="modal-help" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
-      <div id="help-grid" class="grid grid-cols-3 gap-2.5 text-slate-200 leading-relaxed"></div>
+      <div id="help-grid"></div>
       <div class="flex justify-end"><button data-close="modal-help" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
     </div>
   </div>
@@ -1198,7 +1228,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.60e5d15f55.js" charset="utf-8"></script>
+<script src="f/app.42e7aea007.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */

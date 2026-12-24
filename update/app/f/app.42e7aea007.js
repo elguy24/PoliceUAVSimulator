@@ -18888,35 +18888,49 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ==================== ACTIONS & UI ====================
     function mmText(c, t, x, y) { c.save(); c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(t, x, y); c.fillStyle = '#000'; c.fillText(t, x, y); c.restore(); }
     function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(t._id); t._id = setTimeout(() => t.classList.add('hidden'), 3200); }
-    function buildHelp() {   // the key legend for the selected drone: only what this aircraft really has
+    function buildHelp() {   // the key legend for the selected drone: only what this aircraft really has (HELPKEYS1: keycaps)
       const s = DRONE_SPECS[state.droneId] || {}, id = state.droneId, fc = id === 'fc100', av = s.osd === 'gg', dr = !!s.dropper, g3 = id === 'g3';
-      const L = (k, t) => `<b>${k}</b> ${t}<br>`, box = (c, h, body) => `<div class="bg-slate-900/80 p-2.5 rounded-xl"><div class="${c} font-bold mb-1">${h}</div>${body}</div>`;
+      const K = (k, c) => `<kbd class="hk${c ? ' ' + c : ''}">${k}</kbd>`;
+      // a row: the keycaps, then what they do. 'A|B' = either key, 'Shift+L' = both together
+      const L = (keys, t, sub) => `<div class="hk-row"><span class="hk-keys" dir="ltr">${keys.split('|').map(g => g.split(/(?<=.)\+(?=.)/).map(x => K(x.trim(), x.length > 2 ? 'wide' : '')).join('<i>+</i>')).join('<i>/</i>')}</span><span class="hk-txt">${t}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+      const H = t => `<div class="hk-sub">${t}</div>`, note = (t, c) => `<p class="hk-note ${c || ''}">${t}</p>`;
+      const box = (cls, h, body) => `<section class="hk-box ${cls}"><h4>${h}</h4>${body}</section>`;
+      const stick = (t, keys, up, down, left, right) => `<div class="hk-stick"><b>${t}</b><div class="hk-pad" dir="ltr">${K(keys[0], 'u')}${K(keys[1], 'l')}${K(keys[2], 'd')}${K(keys[3], 'r')}</div>
+        <ul><li><em>${keys[0]}</em>${up}</li><li><em>${keys[2]}</em>${down}</li><li><em>${keys[1]}</em>${left}</li><li><em>${keys[3]}</em>${right}</li></ul></div>`;
       const modes = (s.modes || ['N', 'S', 'ATTI']).join(' / ');
-      const fly = L('Space / CSC', 'התנעה וכיבוי מנועים') + L('W / S', 'גובה · <b>A / D</b> סבסוב') + L('חיצים', 'קדימה / אחורה / הצידה') + L('M', 'מצב טיסה (' + modes + ')') +
-        L('T', 'המראה / נחיתה אוטומטית') + L('H', 'חזרה הביתה (RTH)') + L('B', s.hotSwap ? 'החלפה חמה של הסוללות על המנחת (Hot-swap)' : 'החלפת סוללה על המנחת') + L('R', 'איפוס ותיקון') +
-        '<span class="text-rose-300">⚠ ירידה אנכית מהירה (' + (s.modes || ['S', 'ATTI']).filter(m => m !== 'N').join(' / ') + ') עלולה לגרום לטבעת מערבולת (VRS) — יציאה בתנועה אופקית.</span>';
-      const lens = ['<b>5</b> Wide'].concat(s.hasZoom ? ['<b>6</b> Zoom'] : [], s.hasThermal ? ['<b>7</b> IR'] : []);
-      let cam = L('1–4', 'תצוגה: מעקב / ' + (av ? 'מצלמה' : 'גימבל') + ' / FPV / עין המטיס') + L('V', 'מעבר בין תצוגות');
-      if (lens.length > 1) cam += 'עדשה: ' + lens.join(' · ') + ' · <b>I</b> מעבר בין עדשות<br>';
-      if (s.hasZoom || s.hasThermal) cam += L('Z / X', 'זום פנימה / החוצה' + (s.optZoom ? ' (אופטי עד ' + s.optZoom + '×)' : ''));
-      cam += L('Q / E', 'הטיית ' + (av ? 'מצלמה' : 'גימבל'));
+      const fly = '<div class="hk-sticks">' + stick('סטיק שמאלי', ['W', 'A', 'S', 'D'], 'טיפוס', 'ירידה', 'סבסוב שמאלה', 'סבסוב ימינה') +
+        stick('סטיק ימני', ['▲', '◄', '▼', '►'], 'קדימה', 'אחורה', 'שמאלה', 'ימינה') + '</div>' +
+        L('Space', 'התנעה וכיבוי מנועים', 'או CSC בשלט') + L('T', 'המראה / נחיתה אוטומטית') + L('H', 'חזרה הביתה (RTH)') + L('M', 'מצב טיסה', modes) +
+        L('B', s.hotSwap ? 'החלפה חמה של הסוללות על המנחת' : 'החלפת סוללה על המנחת') + L('R', 'איפוס ותיקון') +
+        (shipActive() ? L('\\', 'C1: נחיתה אוטומטית על הסימון', 'במשימת הספינה') : '') +
+        note('⚠ ירידה אנכית מהירה (' + (s.modes || ['S', 'ATTI']).filter(m => m !== 'N').join(' / ') + ') עלולה לגרום לטבעת מערבולת (VRS). יוצאים ממנה בתנועה אופקית.', 'warn');
+      const lenses = [['5', 'Wide']].concat(s.hasZoom ? [['6', 'Zoom']] : [], s.hasThermal ? [['7', 'IR']] : []);
+      let cam = H('תצוגה') + L('1', 'מצלמת מעקב') + L('2', av ? 'מבט מצלמה' : 'מבט גימבל') + L('3', 'FPV') + L('4', 'עין המטיס') + L('V', 'מעבר בין התצוגות') + L('+|−', 'זום בעין המטיס', 'בתצוגה 4') +
+        H(av ? 'מצלמה' : 'מצלמה וגימבל') + L('Q|E', 'הטיית ' + (av ? 'המצלמה' : 'הגימבל') + ' מעלה / מטה') + (id === 'dfish' ? L(',|.', 'סיבוב המצלמה שמאלה / ימינה') : '');
+      if (lenses.length > 1) cam += L(lenses.map(l => l[0]).join('|'), 'עדשה: ' + lenses.map(l => l[1]).join(' / ')) + L('I', 'מעבר בין עדשות');
+      if (s.hasZoom || s.hasThermal) cam += L('Z|X', 'זום פנימה / החוצה', s.optZoom > 1 ? 'אופטי עד ' + s.optZoom + '×' : '');
       if (s.hasLRF) cam += L('K', 'מד טווח לייזר (RNG)');
-      if (s.hasThermal) cam += L('J', 'החלפת פלטה תרמית (' + ((s.irPalettes || PAL_KEYS).length) + ' פלטות)');
-      if (!av && !fc) cam += L('Y', 'Smart Track — נעילה על רכב / אדם במרכז הרטיקל (או לחיצה עליו)');
-      cam += L('P', 'צילום · <b>G</b> גלריה') + L('+ / −', 'זום בעין המטיס (תצוגה 4)') + L('F2', 'מצב צילום (מצלמה חופשית)') + L('0', 'הסתרת נתוני הטיסה');
-      if (g3) cam += '<span class="text-slate-400">מצלמת Kfir: כפתורי EO / IR / WH-BH / זום / נעילה במסך הגימבל.</span>';
+      if (s.hasThermal) cam += L('J', 'החלפת פלטה תרמית', (s.irPalettes || PAL_KEYS).length + ' פלטות');
+      if (!av && !fc) cam += L('Y', 'Smart Track: נעילה על מטרה', 'רכב או אדם במרכז הרטיקל (או לחיצה עליו)');
+      cam += H('צילום') + L('P', 'צילום תמונה') + L('G', 'גלריה') + L('F2', 'מצב צילום', 'מצלמה חופשית') + L('0', 'הסתרת נתוני הטיסה');
+      if (g3) cam += note('מצלמת Kfir: כפתורי EO / IR / WH-BH / זום / נעילה במסך הגימבל.');
       let pay = '';
-      if (dr) pay += box('text-violet-300', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה (או <b>P</b> כשמצלמת ההטלה פתוחה)') + L('8', 'טעינת קפסולות (על המנחת, מנועים כבויים)'));
-      if (fc) pay += box('text-violet-300', 'מטען FlyCart', L('] / [', 'כננת: הורדה / הרמה של הכבל') + L('F', 'שחרור הוו') + L('Numpad 2 / 8 / 5', 'מפעיל מטען (מצב שני מפעילים): כבל למטה / למעלה / וו') +
-        L('Numpad *', 'גודל מצלמת הבטן') + L('Numpad + / −', 'זום במצלמת הבטן') + L('Numpad 0', 'כיוון מצלמת הבטן (מטה / קדימה)') + '<span class="text-slate-400">מערכת ההרמה (כבל קבוע) וצוות — בתפריט •••.</span>');
-      let tools = (spotKey() && !spotDef().cam ? L('L', 'זרקור ' + spotDef().n + ' (Shift+L: ' + (spotDef().strobe ? 'סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'מצב קרן' : 'קרן אחת') + ')') : '') + (spotOptions(id).length ? L('9', id === 'm300' ? 'הרכבה / החלפה / הסרה: זרקור או מצלמה תרמית FLIR TZ20 (על המנחת, מנועים כבויים)' : 'הרכבה / החלפה / הסרת זרקור (על המנחת, מנועים כבויים)') : '') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
-      if (s.hasOA !== false) tools += L('O', 'חיישני מניעת התנגשות On/Off' + (s.sensing === 'down' ? ' (חיישנים תחתונים בלבד)' : ''));
-      tools += L('` / 🚨', 'מצבי חירום') + L('Shift + `', 'ממשק מינימלי') + L('•••', 'הגדרות הרחפן · <b>☰</b> תפריט הסימולטור') + L('Home', 'מקרא זה · <b>Esc</b> סגירת חלונות / חזרה לתפריט') +
-        '<br><span class="text-slate-400">הגבלות ובקרה — באזור המנהל. מבחן מיון — דורש סיסמת מנהל.</span>';
+      if (dr) pay = box('pay', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה') + L('P', 'הטלה כשמצלמת ההטלה פתוחה') + L('8', 'טעינת קפסולות', 'על המנחת, מנועים כבויים'));
+      else if (fc) pay = box('pay', 'מטען FlyCart', H('מטיס') + L(']', 'כננת: הורדת הכבל') + L('[', 'כננת: הרמת הכבל') + L('F', 'שחרור הוו') +
+        H('מפעיל מטען (מצב שני מפעילים)') + L('Num 2', 'הורדת הכבל') + L('Num 8', 'הרמת הכבל') + L('Num 5', 'הוו') +
+        H('מצלמת בטן') + L('Num *', 'גודל התמונה') + L('Num +|Num −', 'זום') + L('Num 0', 'כיוון: מטה / קדימה') + note('מערכת ההרמה (כבל קבוע) והצוות נבחרים בתפריט •••.'));
+      const sp = spotKey() && !spotDef().cam;
+      const tools = H('אורות') +
+        (sp ? L('L', 'זרקור ' + spotDef().n) + L('Shift+L', spotDef().strobe ? 'זרקור: סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'זרקור: מצב קרן' : 'זרקור: קרן אחת') : '') +
+        (spotOptions(id).length ? L('9', id === 'm300' ? 'הרכבה / הסרה: זרקור או FLIR TZ20' : 'הרכבה / הסרה של זרקור', 'על המנחת, מנועים כבויים') : '') +
+        L('U', 'אורות עזר תחתונים', 'Auto / On / Off') + L('N', 'Stealth Mode', 'כיבוי כל הנורות') +
+        H('בטיחות') + (s.hasOA !== false ? L('O', 'מניעת התנגשות On / Off', s.sensing === 'down' ? 'חיישנים תחתונים בלבד' : '') : '') + L('`', 'מצבי חירום 🚨') +
+        H('מסך ותפריטים') + L('Shift+`', 'ממשק מינימלי') + L('Home', 'פתיחה וסגירה של המקרא') + L('Esc', 'סגירת חלונות / חזרה לתפריט') +
+        L('•••', 'הגדרות הרחפן', 'כפתור על המסך') + L('☰', 'תפריט הסימולטור', 'כפתור על המסך') + L('גלגלת', 'זום המפה', 'כשהעכבר מעל המפה הקטנה') +
+        note('הגבלות ובקרה נמצאות באזור המנהל. מבחן מיון דורש סיסמת מנהל.');
       document.getElementById('help-drone').textContent = '· ' + (s.short || '');
-      document.getElementById('help-grid').innerHTML = box('text-sky-400', 'טיסה', fly) + box('text-emerald-400', 'מצלמה' + (av ? '' : ' וגימבל'), cam) + (pay || '') + box('text-amber-400', 'אורות וכלים', tools);
-      document.getElementById('help-grid').style.gridTemplateColumns = 'repeat(' + (pay ? 4 : 3) + ', minmax(0, 1fr))';
-      const card = document.querySelector('#modal-help .dji-card'); if (card) card.style.maxWidth = pay ? '64rem' : '';
+      document.getElementById('help-grid').innerHTML = box('fly', 'טיסה', fly) + box('cam', 'מצלמה ותצוגה', cam) + pay + box('tools', 'אורות וכלים', tools);
+      const card = document.querySelector('#modal-help .dji-card'); if (card) card.classList.toggle('hk-4', !!pay);
     }
     function openModal(id) { if (id === 'modal-help') try { buildHelp(); } catch (e) { console.warn('help', e); } const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
