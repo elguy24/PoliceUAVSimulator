@@ -22658,7 +22658,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnResults() {
       const box = document.getElementById('scn-res'); if (!box) return;
       const fs = document.getElementById('scn-res-f').value, fp = (document.getElementById('scn-res-q').value || '').trim().toLowerCase();
-      const recs = pRecs().filter(r => /^scn:/.test(r.m) && (!fs || r.m === 'scn:' + fs) && (!fp || String(r.un || '').toLowerCase().includes(fp)));
+      const recs = vRecs().filter(r => /^scn:/.test(r.m) && (!fs || r.m === 'scn:' + fs) && (!fp || String(r.un || '').toLowerCase().includes(fp)));
       const sel = document.getElementById('scn-res-f'), cur = sel.value; const names = {}; pRecs().filter(r => /^scn:/.test(r.m)).forEach(r => { names[r.m.slice(4)] = r.scn || r.m.slice(4); });
       sel.innerHTML = '<option value="">כל התרחישים</option>' + Object.entries(names).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
       box.innerHTML = recs.length ? `<table class="w-full text-xs"><tr class="text-slate-400"><th class="text-right">מטיס</th><th class="text-right">תרחיש</th><th>ציון</th><th>תוצאה</th><th>זמן</th><th class="text-right">פירוט</th><th>תאריך</th></tr>` +
@@ -26391,6 +26391,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const col = { err: 'text-rose-300', warn: 'text-amber-300', ok: 'text-emerald-300', info: 'text-slate-300' };
       document.getElementById('adm-events').innerHTML = state.events.map(e => `<div class="${col[e.lvl] || ''}"><span class="font-mono text-slate-500">${esc(e.t)}</span> ${esc(e.msg)}</div>`).join('') || '<div class="text-slate-500">אין אירועים</div>';
       let scl = []; try { scl = JSON.parse(localStorage.getItem('dji_sim_screen') || '[]'); } catch (e) {}
+      { const hn = new Set(pUsers().filter(u => isHid(u.id)).map(u => u.name)); scl = scl.filter(x => !(x.u && isHid(x.u)) && !hn.has(x.pilot)); }
       const live = state.mission === 'screen' && scr && scr.task < 3 ? `<div style="border:1px dashed #38bdf8;border-radius:8px;padding:6px;margin-bottom:6px"><b>מבחן פעיל עכשיו</b> — משימה ${scr.task + 1}/3 · ${scr.res.map((r, i) => `${i + 1}: ${r ? `${r.score} ${r.pass ? '✓' : '✗'}` : '—'}`).join(' · ')}</div>` : '';
       document.getElementById('adm-screen').innerHTML = live + (scl.length ? scl.map(x => `<div style="border-bottom:1px solid #ffffff14;padding:6px 0"><div>${x.pilot ? `👤 <b>${esc(x.pilot)}</b> · ` : ''}<b style="color:${x.pass ? '#4ade80' : '#f87171'}">${x.total} · ${x.pass ? 'עבר' : 'נכשל'}</b> · ${x.at} · ${x.drone} · רוח ${x.wind} kn · ${x.time} שנ׳</div>${x.summ ? `<div style="color:#e2e8f0;background:#0ea5e914;border-radius:6px;padding:4px 6px;margin:3px 0;white-space:pre-line">📝 ${esc(x.summ)}</div>` : ''}${x.res.map((r, i) => `<div style="color:#cbd5e1">${i + 1}. ${r.name} — <b style="color:${r.pass ? '#4ade80' : '#f87171'}">${r.score} ${r.pass ? '✓' : '✗'}</b>${r.narr ? `<div style="color:#e2e8f0">${esc(r.narr)}</div>` : ''}<div style="color:#94a3b8">${r.detail}</div></div>`).join('')}</div>`).join('') : (live ? '' : '<div class="text-slate-500">אין עדיין תוצאות</div>'));
       let log = []; try { log = JSON.parse(localStorage.getItem('dji_sim_log') || '[]'); } catch (e) {}
@@ -26400,6 +26401,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pUsers = () => LS.get('dji_sim_users', []), pCourses = () => LS.get('dji_sim_courses', []), pAssigns = () => LS.get('dji_sim_assign', []), pRecs = () => LS.get('dji_sim_recs', []);
+    // GHOST1: accounts the system owner marked GHOST are shown to the owner only. netOwner = the server confirmed the signed-in account is the owner.
+    var netOwner = false;
+    const ghostIds = () => LS.get('dji_sim_hidden', []);
+    const ghostNote = (lid, on) => { const g = new Set(ghostIds()); if (on) g.add(lid); else g.delete(lid); LS.set('dji_sim_hidden', [...g]); };
+    function isHid(id) { return !netOwner && !(curUser && curUser.id === id) && ghostIds().includes(id); }
+    const vUsers = () => pUsers().filter(u => !isHid(u.id)), vRecs = () => pRecs().filter(r => !isHid(r.u)), vMem = c => (c.members || []).filter(m => !isHid(m));
     const crsOf = uid => { const loc = pCourses().filter(c => (c.members || []).includes(uid)), m = LS.get('dji_sim_mycourses', null); if (m && m.uid === uid && Array.isArray(m.list)) m.list.forEach(c => { if (c && c.id && !loc.some(l => l.id === c.id)) loc.push({ ...c, members: [uid] }); }); return loc; };
     const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     let curUser = null; { let id = LS.get('dji_sim_cur', null); try { id = id || sessionStorage.getItem('dji_sim_cur'); } catch (e) {} curUser = pUsers().find(u => u.id === id) || null; }
@@ -26530,7 +26537,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         <h4>שיאים אישיים</h4><div style="overflow-x:auto">${bt}</div>`;
     }
     function openPilot(id, asAdmin) {
-      const u = pUsers().find(x => x.id === id); if (!u) return;
+      const u = pUsers().find(x => x.id === id); if (!u || isHid(id)) return;
       if (u.net && NET.isAdmin() && !openPilot._busy) { openPilot._busy = true; NET.loadRecs(id).finally(() => { openPilot(id, asAdmin); openPilot._busy = false; }); if (!NET.recsFor(id)) return; }
       const R = (u.net && NET.recsFor(id)) || pRecs().filter(r => r.u === id), F = R.filter(r => r.m === 'flight'), M = R.filter(r => r.m !== 'flight');
       const crs = crsOf(id).map(c => c.name);
@@ -26609,15 +26616,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function refreshPilotsAdmin() { setTimeout(() => { try { accAdm(); } catch (e) {} }, 0);
       syncAppearanceAdmin();
       if (typeof NET !== 'undefined' && NET.isAdmin() && !refreshPilotsAdmin._s) { refreshPilotsAdmin._s = true; NET.syncUsers().then(ch => { refreshPilotsAdmin._s = false; if (ch) refreshPilotsAdmin(); }); }
-      const us = pUsers(), cs = pCourses(), as = pAssigns(), rs = pRecs(), uName = id => (us.find(u => u.id === id) || {}).name || '(נמחק)';
-      document.getElementById('cr-list').innerHTML = cs.length ? cs.map(c => `<div class="pl-row" style="display:block"><div class="flex justify-between items-center"><b>🎓 ${esc(c.name)}</b><span class="text-xs text-slate-400">${c.members.length} מטיסים <button class="adm-btn" style="padding:2px 8px" data-crdel="${c.id}">מחק</button></span></div>
-        <div>${c.members.map(m => `<span class="pl-chip"><a href="#" data-plopen="${m}">${esc(uName(m))}</a><button data-crrm="${c.id}|${m}" title="הסר מהקורס">×</button></span>`).join('') || '<span class="text-xs text-slate-500">אין מטיסים בקורס</span>'}</div>
+      const us = vUsers(), cs = pCourses(), as = pAssigns().filter(a => !(a.scope === 'user' && isHid(a.target))), rs = vRecs(), uName = id => (us.find(u => u.id === id) || {}).name || '(נמחק)';
+      document.getElementById('cr-list').innerHTML = cs.length ? cs.map(c => `<div class="pl-row" style="display:block"><div class="flex justify-between items-center"><b>🎓 ${esc(c.name)}</b><span class="text-xs text-slate-400">${vMem(c).length} מטיסים <button class="adm-btn" style="padding:2px 8px" data-crdel="${c.id}">מחק</button></span></div>
+        <div>${vMem(c).map(m => `<span class="pl-chip"><a href="#" data-plopen="${m}">${esc(uName(m))}</a><button data-crrm="${c.id}|${m}" title="הסר מהקורס">×</button></span>`).join('') || '<span class="text-xs text-slate-500">אין מטיסים בקורס</span>'}</div>
         <div class="flex gap-1 mt-1"><select class="fld flex-1 text-xs" data-crsel="${c.id}"><option value="">+ הוסף מטיס לקורס…</option>${us.filter(u => !c.members.includes(u.id)).map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.unit)}</option>`).join('')}</select></div></div>`).join('') : '<div class="text-xs text-slate-500">עוד לא נפתחו קורסים</div>';
       const q = plQ.trim().toLowerCase();
       const ul = us.filter(u => !q || [u.name, u.unit, u.num, u.email].some(x => String(x).toLowerCase().includes(q)));
       document.getElementById('pl-list').innerHTML = ul.length ? ul.map(u => { const n = rs.filter(r => r.u === u.id), cr = cs.filter(c => c.members.includes(u.id)).map(c => c.name).join(', ');
-        return `<div class="pl-row"><div class="min-w-0"><b>${esc(u.name)}</b> <span class="text-xs text-slate-400">${esc(u.unit)} · <span dir="ltr">${esc(u.num)}</span>${cr ? ' · ' + esc(cr) : ''}</span><div class="text-[11px] text-slate-500">${n.filter(r => r.m === 'flight').length} טיסות · ${n.filter(r => r.m !== 'flight').length} משימות${curUser && curUser.id === u.id ? ' · <span class="text-emerald-400">מחובר עכשיו</span>' : ''}</div></div>
-        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${!u.net || (NET.isAdmin() && !(curUser && curUser.id === u.id)) ? `<button class="adm-btn" style="padding:3px 8px" data-plpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
+        return `<div class="pl-row"><div class="min-w-0"><b>${esc(u.name)}</b>${netOwner && ghostIds().includes(u.id) ? ' <span class="text-[11px] text-violet-300 font-bold">👻 GHOST</span>' : ''} <span class="text-xs text-slate-400">${esc(u.unit)} · <span dir="ltr">${esc(u.num)}</span>${cr ? ' · ' + esc(cr) : ''}</span><div class="text-[11px] text-slate-500">${n.filter(r => r.m === 'flight').length} טיסות · ${n.filter(r => r.m !== 'flight').length} משימות${curUser && curUser.id === u.id ? ' · <span class="text-emerald-400">מחובר עכשיו</span>' : ''}</div></div>
+        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="adm-btn" style="padding:3px 8px" data-plgh="${u.id}" title="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${!u.net || (NET.isAdmin() && !(curUser && curUser.id === u.id)) ? `<button class="adm-btn" style="padding:3px 8px" data-plpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
       const em = document.getElementById('as-emg'); if (!em.options.length) em.innerHTML = EMG.map(([id, n, ic]) => `<option value="${id}">${ic} ${n}</option>`).join('');
       const sc = document.getElementById('as-scope').value, tg = document.getElementById('as-target'), keep = tg.value;
       tg.innerHTML = (sc === 'user' ? us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`) : cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`)).join('') || `<option value="">${sc === 'user' ? 'אין מטיסים' : 'אין קורסים'}</option>`;
@@ -26630,6 +26637,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       root.querySelectorAll('[data-crdel]').forEach(b => b.onclick = () => armDel('c' + b.dataset.crdel, b, () => { LS.set('dji_sim_courses', pCourses().filter(c => c.id !== b.dataset.crdel)); LS.set('dji_sim_assign', pAssigns().filter(a => !(a.scope === 'course' && a.target === b.dataset.crdel))); refreshPilotsAdmin(); }));
       root.querySelectorAll('[data-crrm]').forEach(b => b.onclick = () => { const [cid, uid] = b.dataset.crrm.split('|'), all = pCourses(), c = all.find(x => x.id === cid); if (c) { c.members = c.members.filter(m => m !== uid); LS.set('dji_sim_courses', all); } refreshPilotsAdmin(); });
       root.querySelectorAll('[data-crsel]').forEach(s => s.onchange = () => { if (!s.value) return; const all = pCourses(), c = all.find(x => x.id === s.dataset.crsel); if (c && !c.members.includes(s.value)) { c.members.push(s.value); LS.set('dji_sim_courses', all); showToast(`${uName(s.value)} נוסף לקורס ${c.name}`); } refreshPilotsAdmin(); });
+      root.querySelectorAll('[data-plgh]').forEach(b => b.onclick = () => NET.setGhost(b.dataset.plgh, !ghostIds().includes(b.dataset.plgh)).then(refreshPilotsAdmin));
       root.querySelectorAll('[data-plpw]').forEach(b => b.onclick = () => window.pwResetDialog(b.dataset.plpw));
       root.querySelectorAll('[data-plok]').forEach(b => b.onclick = () => NET.adminAct(b.dataset.plok, 'approve').then(refreshPilotsAdmin));
       root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => armDel('u' + b.dataset.pldel, b, () => {
@@ -26666,7 +26674,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       function setTok(t, remember) { tok = t || ''; sessionStorage.setItem('dji_net_tok', tok); LS.set('dji_net_tok', remember ? tok : ''); }
       function lock(text) {
         const g = $('net-gate'); g.classList.remove('hidden'); g.classList.add('flex'); tab('in'); if (text) msg(text);
-        user = null; if (curUser && curUser.net) setUser(null); { const ab = $('hub-net-admin'); if (ab) ab.classList.add('hidden'); }
+        user = null; netOwner = false; if (curUser && curUser.net) setUser(null); { const ab = $('hub-net-admin'); if (ab) ab.classList.add('hidden'); }
         $('ng-url').value = base; { const li = LS.get('dji_net_lastid', ''); if (li && !$('ng-id').value) $('ng-id').value = li; } setTimeout(() => $(($('ng-id').value ? 'ng-pw' : 'ng-id')).focus(), 50);
       }
       function unlock(u) {
@@ -26674,7 +26682,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // mirror the server account as the local pilot so the pilot sheet, assignments and records keep working
         const lid = 'n' + u.id, us = pUsers().filter(x => x.id !== lid);
         const lu = { id: lid, name: u.name, unit: u.unit, num: u.num, email: '', created: u.created || Date.now(), net: true, role: u.role };
-        us.push(lu); LS.set('dji_sim_users', us); setUser(lu);
+        us.push(lu); LS.set('dji_sim_users', us); ghostNote(lid, !!u.private); netOwner = false; setUser(lu);
+        api('/api/owner/check').then(j => { if (user && user.id === u.id) netOwner = !!(j && j.owner); }).catch(() => {});
         const ab = $('hub-net-admin'); if (ab) ab.classList.toggle('hidden', u.role !== 'admin');
         showToast(`שלום ${u.name} — מחובר לשרת המדור`);
         flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {}
@@ -26704,7 +26713,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       async function check() {
         if (!tok) return lock();
-        try { const j = await api('/api/me'); if (!user) unlock(j.user); else user = j.user; }
+        try { const j = await api('/api/me'); if (!user) unlock(j.user); else { user = j.user; ghostNote('n' + j.user.id, !!j.user.private); } }
         catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) { if (e.net) { whyMsg = e.message; goLocal(); } else lock(e.message); } }
       }
       let why = '', whyMsg = '';
@@ -26761,7 +26770,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       async function syncUsers(force) {
         if (!isAdmin() || (!force && Date.now() - lastSync < 15e3)) return false; lastSync = Date.now();
         try {
-          const su = (await api('/api/admin/users')).users, ids = new Set(su.map(u => 'n' + u.id));
+          const res = await api('/api/admin/users'), su = res.users, ids = new Set(su.map(u => 'n' + u.id));
+          netOwner = !!res.owner;
+          if (netOwner) LS.set('dji_sim_hidden', su.filter(u => u.ghost).map(u => 'n' + u.id));
+          else {   // whoever the server no longer lists stays hidden here too (their records may still be stored on this station)
+            const gone = [...pUsers().filter(x => x.net).map(x => x.id), ...pRecs().map(r => r.u)].filter(i => /^n\d+$/.test(i));
+            const g = new Set([...ghostIds(), ...gone].filter(i => !ids.has(i))); if (user.private) g.add('n' + user.id); LS.set('dji_sim_hidden', [...g]);
+          }
           const keep = pUsers().filter(x => !x.net || ids.has(x.id)), byId = new Map(keep.map(x => [x.id, x]));
           su.forEach(u => { const lid = 'n' + u.id; byId.set(lid, { ...(byId.get(lid) || {}), id: lid, sid: u.id, name: u.name, unit: u.unit, num: u.num, email: u.email || '', created: u.created, net: true, role: u.role, status: u.status, online: u.online }); });
           LS.set('dji_sim_users', [...byId.values()]); return true;
@@ -26777,7 +26792,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         } catch (e) {}
       }
       async function adminAct(lid, act) { const u = pUsers().find(x => x.id === lid); if (!u || !u.sid) return; try { await api(`/api/admin/users/${u.sid}/${act}`, {}); showToast(act === 'approve' ? `${u.name} אושר ✓` : act === 'remove' ? `${u.name} הוסר` : 'בוצע'); } catch (e) { showToast(e.message); } await syncUsers(true); }
-      return { get enabled() { return enabled; }, get why() { return why; }, get diag() { return `שרת: ${base} · ${whyMsg || (enabled ? 'מחובר' : 'כבוי בהגדרות')} · גרסה ${(window.desktopApp && window.desktopApp.version) || '-'}`; }, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
+      async function setGhost(lid, on) { const u = pUsers().find(x => x.id === lid); if (!u || !u.sid || !netOwner) return; try { await api(`/api/admin/users/${u.sid}/ghost`, { on }); showToast(on ? `${u.name} סומן GHOST — רק אתה רואה אותו` : `${u.name} כבר לא GHOST`); } catch (e) { showToast(e.status === 404 ? 'השרת עדיין לא תומך בסימון GHOST' : e.message); } await syncUsers(true); }
+      return { setGhost, get enabled() { return enabled; }, get why() { return why; }, get diag() { return `שרת: ${base} · ${whyMsg || (enabled ? 'מחובר' : 'כבוי בהגדרות')} · גרסה ${(window.desktopApp && window.desktopApp.version) || '-'}`; }, init, send, step, takeTrack, logout, isAdmin, syncUsers, loadRecs, adminAct, api, recsFor: lid => recCache[lid] || null, get user() { return user; } };
     })();
     NET.init();
 
@@ -26859,7 +26875,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }, true);
     function accAdm() {
       const g = document.getElementById('ac-grid'); if (!g) return;
-      const sc = document.getElementById('ac-scope').value, tg = document.getElementById('ac-target'), keep = tg.value, us = pUsers(), cs = pCourses();
+      const sc = document.getElementById('ac-scope').value, tg = document.getElementById('ac-target'), keep = tg.value, us = vUsers(), cs = pCourses();
       tg.style.display = sc === 'all' ? 'none' : '';
       tg.innerHTML = sc === 'user' ? (us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('') || '<option value="">אין מטיסים רשומים</option>') : sc === 'course' ? (cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') || '<option value="">אין קורסים — פתח קורס בניהול מטיסים</option>') : '';
       if ([...tg.options].some(o => o.value === keep)) tg.value = keep;
@@ -30861,9 +30877,9 @@ var qrcode = function() {
         return true;
       }
       function recs() {   // server records for server pilots (when an instructor is logged in), this station's records for everyone else
-        const loc = pRecs(); if (!netRecs) return loc;
+        const loc = vRecs(); if (!netRecs) return loc;
         const netIds = new Set(pUsers().filter(u => u.net).map(u => u.id));
-        return netRecs.concat(loc.filter(r => !netIds.has(r.u))).sort((a, b) => b.ts - a.ts);
+        return netRecs.filter(r => !isHid(r.u)).concat(loc.filter(r => !netIds.has(r.u))).sort((a, b) => b.ts - a.ts);
       }
       const isMission = r => r.m && r.m !== 'flight';
       const passed = r => r.pass === true || (r.pass === undefined && typeof r.s === 'number');
@@ -30931,7 +30947,7 @@ var qrcode = function() {
       // ---- course report (print / PDF), Excel and certificates ----
       const dStr = v => v ? new Date(v).toLocaleDateString('he-IL') : '';
       function crsRows(c, R) {
-        const us = pUsers(), req = c.req || [];
+        const us = vUsers(), req = c.req || [];
         return c.members.map(id => us.find(u => u.id === id)).filter(Boolean).map(u => {
           const s = stats(u.id, R), p = progress(c, u.id, R), mine = R.filter(r => r.u === u.id && isMission(r));
           const best = req.map(m => { const t = mine.filter(r => r.m === m && typeof r.s === 'number'); return t.length ? Math.max(...t.map(r => r.s)) : null; });
@@ -31053,7 +31069,7 @@ var qrcode = function() {
       // ---- views ----
       const TITLES = { ov: ['סקירה', 'תמונת מצב של המטיסים והקורסים'], pl: ['מטיסים', 'כל המטיסים, ההתקדמות והפעולות'], cr: ['קורסים', 'פתיחת קורס, חברים, משימות חובה ומעקב'], rs: ['תוצאות', 'ציונים, דירוג ופעילות'], sc: ['תרחישים', 'תרחישי אימון: יצירה, עריכה, ניסוי, פרסום למטיסים ושיוך לקורס'] };
       function vOverview() {
-        const us = pUsers(), cs = pCourses(), R = recs(), now = Date.now(), R30 = R.filter(r => now - r.ts < 30 * DAY), F30 = R30.filter(r => r.m === 'flight');
+        const us = vUsers(), cs = pCourses(), R = recs(), now = Date.now(), R30 = R.filter(r => now - r.ts < 30 * DAY), F30 = R30.filter(r => r.m === 'flight');
         const sc = R30.filter(r => isMission(r) && r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100), avg = sc.length ? Math.round(sc.reduce((a, r) => a + r.s, 0) / sc.length) : null;
         const pend = us.filter(u => u.net && u.status === 'pending').length, act = cs.filter(c => cState(c)[1] === 'פעיל').length;
         const days = Array.from({ length: 14 }, (_, i) => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime() - (13 - i) * DAY, n = R.filter(r => r.m === 'flight' && r.ts >= t0 && r.ts < t0 + DAY).length, dd = new Date(t0);
@@ -31076,7 +31092,8 @@ var qrcode = function() {
       function liveHtml() {
         if (!isNetAdm()) { const on = !state.inHub && state.armed; return `<div class="ih-live"><span class="ih-dot ${on ? '' : 'off'}"></span><div style="flex:1"><b style="font-size:13px">עמדה זו${curUser ? ' · ' + esc(curUser.name) : ''}</b><div class="ih-mut">${on ? `${esc(DRONE_SPECS[state.droneId].name)} · ${Math.round(state.agl || 0)} מ׳ · ${Math.round(state.battery)}%` : 'לא בטיסה'}</div></div></div><div class="ih-mut" style="margin-top:8px">כשמדריך מחובר לשרת המדור, יוצגו כאן כל המטיסים המחוברים.</div>`; }
         if (!liveRows) return '<div class="ih-mut">טוען…</div>';
-        return liveRows.length ? liveRows.map(p => `<div class="ih-live"><span class="ih-dot ${p.armed ? '' : 'off'}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(p.name)}</b> <span class="ih-mut">${esc(p.unit || '')}</span><div class="ih-mut">${esc(p.drone || '')} · ${esc(MNAMES[p.mission] || (p.mission === 'free' ? 'טיסה חופשית' : p.mission) || '')}${p.armed ? ` · ${Math.round(p.alt || 0)} מ׳ · ${Math.round(p.bat || 0)}%` : ' · על הקרקע'}${(p.emg || []).length ? ` · <span style="color:#fda4af">חירום: ${esc(p.emg.join(', '))}</span>` : ''}</div></div>${p.share ? '<span class="ih-badge b">משתף</span>' : ''}</div>`).join('') : '<div class="ih-empty">אין כרגע מטיסים מחוברים</div>';
+        const lr = liveRows.filter(p => !isHid('n' + p.uid));
+        return lr.length ? lr.map(p => `<div class="ih-live"><span class="ih-dot ${p.armed ? '' : 'off'}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(p.name)}</b> <span class="ih-mut">${esc(p.unit || '')}</span><div class="ih-mut">${esc(p.drone || '')} · ${esc(MNAMES[p.mission] || (p.mission === 'free' ? 'טיסה חופשית' : p.mission) || '')}${p.armed ? ` · ${Math.round(p.alt || 0)} מ׳ · ${Math.round(p.bat || 0)}%` : ' · על הקרקע'}${(p.emg || []).length ? ` · <span style="color:#fda4af">חירום: ${esc(p.emg.join(', '))}</span>` : ''}</div></div>${p.share ? '<span class="ih-badge b">משתף</span>' : ''}</div>`).join('') : '<div class="ih-empty">אין כרגע מטיסים מחוברים</div>';
       }
       async function pollLive() {
         clearTimeout(liveT); if (!root.classList.contains('on') || tab !== 'ov') return;
@@ -31085,20 +31102,21 @@ var qrcode = function() {
         liveT = setTimeout(pollLive, 5000);
       }
       function vPilots() {
-        const us = pUsers(), cs = pCourses(), R = recs(), qq = q.trim().toLowerCase();
+        const us = vUsers(), cs = pCourses(), R = recs(), qq = q.trim().toLowerCase();
         let list = us.filter(u => !qq || [u.name, u.unit, u.num, u.email].some(x => String(x || '').toLowerCase().includes(qq)));
         if (fCourse) { const c = cs.find(x => x.id === fCourse); list = list.filter(u => c && c.members.includes(u.id)); }
+        if (fStat === 'ghost' && netOwner) list = list.filter(u => ghostIds().includes(u.id));
         if (fStat === 'pending') list = list.filter(u => u.net && u.status === 'pending'); else if (fStat === 'active') list = list.filter(u => !u.net || u.status === 'approved');
         const rows = list.map(u => ({ u, s: stats(u.id, R), crs: cs.filter(c => c.members.includes(u.id)) })).sort((a, b) => (b.u.status === 'pending') - (a.u.status === 'pending') || (b.s.last || 0) - (a.s.last || 0));
         return `<div class="ih-row" style="margin-bottom:14px"><input class="ih-in" id="ih-q" placeholder="🔍 חיפוש לפי שם, יחידה, מספר אישי או מייל" style="flex:1;min-width:240px" value="${esc(q)}">
           <select class="ih-in" id="ih-fc"><option value="">כל הקורסים</option>${cs.map(c => `<option value="${c.id}" ${fCourse === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-          <select class="ih-in" id="ih-fs"><option value="">כל הסטטוסים</option><option value="active" ${fStat === 'active' ? 'selected' : ''}>פעילים</option><option value="pending" ${fStat === 'pending' ? 'selected' : ''}>ממתינים לאישור</option></select></div>
+          <select class="ih-in" id="ih-fs"><option value="">כל הסטטוסים</option><option value="active" ${fStat === 'active' ? 'selected' : ''}>פעילים</option><option value="pending" ${fStat === 'pending' ? 'selected' : ''}>ממתינים לאישור</option>${netOwner ? `<option value="ghost" ${fStat === 'ghost' ? 'selected' : ''}>👻 GHOST</option>` : ''}</select></div>
           ${rows.length ? `<table class="ih-tbl"><tr><th>מטיס</th><th>קורסים</th><th>טיסות</th><th>שעות</th><th>ציון ממוצע</th><th>פעילות אחרונה</th><th>סטטוס</th><th></th></tr>${rows.map(({ u, s, crs }) => `<tr>
             <td><div class="ih-who">${av(u)}<div style="min-width:0"><b>${esc(u.name)}</b><small>${esc(u.unit || '')} · <span dir="ltr">${esc(u.num || '')}</span></small></div></div></td>
             <td>${crs.map(c => `<span class="ih-chip">🎓 ${esc(c.name)}</span>`).join('') || '<span class="ih-dim">—</span>'}</td>
             <td><b>${s.flights}</b>${s.crashes ? ` <span class="ih-dim" style="font-size:11px">(${s.crashes} התרסקויות)</span>` : ''}</td><td>${hours(s.secs)}</td>
-            <td>${s.avg == null ? '<span class="ih-dim">—</span>' : `<span class="ih-badge ${s.avg >= 80 ? 'g' : s.avg >= 60 ? 'y' : 'r'}">${s.avg}</span>`}</td><td class="ih-mut">${s.last ? 'לפני ' + ago(s.last) : '—'}</td><td>${stBadge(u)}</td>
-            <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>
+            <td>${s.avg == null ? '<span class="ih-dim">—</span>' : `<span class="ih-badge ${s.avg >= 80 ? 'g' : s.avg >= 60 ? 'y' : 'r'}">${s.avg}</span>`}</td><td class="ih-mut">${s.last ? 'לפני ' + ago(s.last) : '—'}</td><td>${stBadge(u)}${netOwner && ghostIds().includes(u.id) ? ' <span class="ih-badge b">👻 GHOST</span>' : ''}</td>
+            <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="ih-btn sm" data-ihgh="${u.id}" data-tip="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}
               <select class="ih-in" style="padding:5px 8px;font-size:12px" data-ihadd="${u.id}"><option value="">+ לקורס</option>${cs.filter(c => !c.members.includes(u.id) && !c.closed).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
               ${!u.net || (isNetAdm() && !(curUser && curUser.id === u.id)) ? `<button class="ih-btn sm" data-ihpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}<button class="ih-btn sm bad" data-ihdel="${u.id}" title="מחיקת מטיס">🗑</button></div></td></tr>`).join('')}</table>` : `<div class="ih-empty">${us.length ? 'אין מטיסים שמתאימים לחיפוש' : 'עוד אין מטיסים רשומים. מטיסים נרשמים מהמסך הראשי (התחברות / הרשמה) או בשרת המדור.'}</div>`}`;
       }
@@ -31116,7 +31134,7 @@ var qrcode = function() {
         const s = c.school, on = !!(s && s.on), sw = (a, chk, t, dis) => `<label class="ih-sw"><input type="checkbox" ${a}${chk ? ' checked' : ''}${dis ? ' disabled' : ''}><i></i><span>${t}</span></label>`;
         const head = `<div class="ih-row" style="justify-content:space-between"><b>🏫 מצב בית ספר</b>${sw('data-ihsch="on"', on, on ? 'פעיל' : 'כבוי')}</div>`;
         if (!on) return `<div class="ih-card" style="margin-top:14px">${head}<div class="ih-mut" style="margin-top:6px">כבוי: אין הגבלה מיוחדת לחברי הקורס (חלות רק הרשאות הגישה הרגילות). הדלק כדי שחברי הקורס יתחילו עם רחפן אחד ומפה אחת בלבד.</div></div>`;
-        const us = pUsers(), mem = c.members.map(id => us.find(u => u.id === id)).filter(Boolean); if (schU && !mem.some(u => u.id === schU)) schU = '';
+        const us = vUsers(), mem = c.members.map(id => us.find(u => u.id === id)).filter(Boolean); if (schU && !mem.some(u => u.id === schU)) schU = '';
         const CN = [['wind', '💨 רוח ומזג אוויר קשה'], ['night', '🌙 טיסת לילה'], ['emg', '🚨 מצבי חירום']];
         const grp = (pre, src, base, g, title, items) => `<div class="ih-row" style="justify-content:space-between;margin-top:10px"><b style="font-size:12px;color:#94a3b8">${title}</b><span><button class="ih-btn sm" data-ihschall="${pre}${g}:1">הכול</button> <button class="ih-btn sm" data-ihschall="${pre}${g}:0">כלום</button></span></div><div class="sch-g">${items.map(([i, n]) => { const inBase = !!base && (base[g] || []).includes(i); return sw(`data-ihsch="${pre}${g}:${esc(i)}"`, inBase || (src[g] || []).includes(i), esc(n), inBase); }).join('')}</div>`;
         const cond = (pre, src, base) => `<div class="ih-row" style="margin-top:10px"><b style="font-size:12px;color:#94a3b8">🔒 תנאים (סגורים עד שתפתח)</b></div><div class="sch-g">${CN.map(([k, n]) => { const inBase = !!base && !!(base.cond || {})[k]; return sw(`data-ihsch="${pre}cond:${k}"`, inBase || !!(src.cond || {})[k], n, inBase); }).join('')}</div>`;
@@ -31127,12 +31145,12 @@ var qrcode = function() {
           + (schU ? all('u:' + schU + ':', uo, s) : '') + '</div></div>';
       }
       function vCourses() {
-        const us = pUsers(), cs = pCourses(), R = recs();
+        const us = vUsers(), cs = pCourses(), R = recs();
         if (selC && selC !== 'new' && !cs.some(c => c.id === selC)) selC = null;
         if (!selC && cs.length) selC = cs[0].id;
-        const card = c => { const [k, t] = cState(c), pr = c.members.map(m => progress(c, m, R)).filter(Boolean), avgP = pr.length ? Math.round(pr.reduce((a, p) => a + p.pct, 0) / pr.length) : null;
+        const card = c => { const [k, t] = cState(c), pr = vMem(c).map(m => progress(c, m, R)).filter(Boolean), avgP = pr.length ? Math.round(pr.reduce((a, p) => a + p.pct, 0) / pr.length) : null;
           return `<button class="ih-cc ${selC === c.id ? 'on' : ''}" data-ihsel="${c.id}"><div class="ih-row" style="justify-content:space-between"><b>${c.school && c.school.on ? '🏫 ' : ''}${esc(c.name)}</b><span class="ih-badge ${k}">${t}</span></div>
-            <div class="ih-mut" style="margin:6px 0">${c.members.length} מטיסים${c.start ? ' · מ-' + new Date(c.start).toLocaleDateString('he-IL') : ''}${c.end ? ' עד ' + new Date(c.end).toLocaleDateString('he-IL') : ''}</div>
+            <div class="ih-mut" style="margin:6px 0">${vMem(c).length} מטיסים${c.start ? ' · מ-' + new Date(c.start).toLocaleDateString('he-IL') : ''}${c.end ? ' עד ' + new Date(c.end).toLocaleDateString('he-IL') : ''}</div>
             ${avgP == null ? '<div class="ih-dim" style="font-size:11px">לא הוגדרו משימות חובה</div>' : `<div class="ih-row" style="flex-wrap:nowrap"><div class="ih-bar" style="flex:1"><div style="width:${avgP}%"></div></div><span style="font-size:12px;font-weight:800">${avgP}%</span></div>`}</button>`; };
         let detail = '';
         if (selC === 'new') detail = `<div class="ih-card"><h3>＋ קורס חדש</h3>${courseForm(null)}</div>`;
@@ -31154,7 +31172,7 @@ var qrcode = function() {
         return `<div class="ih-grid" style="grid-template-columns:300px minmax(0,1fr);align-items:start"><div class="ih-clist"><button class="ih-btn pri" data-ihx="newc" style="justify-content:center">＋ קורס חדש</button>${cs.map(card).join('') || '<div class="ih-empty">עוד לא נפתחו קורסים</div>'}</div><div>${detail || '<div class="ih-empty">בחר קורס או פתח קורס חדש</div>'}</div></div>`;
       }
       function vResults() {
-        const us = pUsers(), cs = pCourses(), c = cs.find(x => x.id === rCourse), inC = id => !c || c.members.includes(id);
+        const us = vUsers(), cs = pCourses(), c = cs.find(x => x.id === rCourse), inC = id => !c || c.members.includes(id);
         const R = recs().filter(r => inC(r.u)), M = R.filter(r => isMission(r) && r.m !== 'screen' && typeof r.s === 'number' && r.s <= 100);
         const by = {}; M.forEach(r => { (by[r.m] = by[r.m] || []).push(r.s); });
         const mrows = Object.entries(by).map(([k, a]) => ({ label: MNAMES[k] || k, v: Math.round(a.reduce((x, y) => x + y, 0) / a.length), n: a.length })).sort((a, b) => b.n - a.n).slice(0, 12);
@@ -31199,10 +31217,11 @@ var qrcode = function() {
       }
       function render() {
         root.querySelectorAll('[data-ih]').forEach(b => b.classList.toggle('on', b.dataset.ih === tab));
-        const us = pUsers(); $i('ih-n-pl').textContent = us.length || ''; $i('ih-n-cr').textContent = pCourses().length || ''; $i('ih-n-sc').textContent = scnLib().length || '';
+        const us = vUsers(); $i('ih-n-pl').textContent = us.length || ''; $i('ih-n-cr').textContent = pCourses().length || ''; $i('ih-n-sc').textContent = scnLib().length || '';
         $i('ih-title').innerHTML = `${TITLES[tab][0]}<small>${TITLES[tab][1]}</small>`;
         $i('ih-src').textContent = isNetAdm() ? '● מחובר לשרת המדור · נתוני כל העמדות' : 'נתוני עמדה זו בלבד · התחבר לשרת כמדריך לנתוני כל העמדות';
         $i('ih-act').innerHTML = isNetAdm() ? '<button class="ih-btn sm" data-ihx="sync">⟳ רענון מהשרת</button>' : '';
+        $i('ih-act').querySelectorAll('[data-ihx]').forEach(x => x.onclick = () => act(x.dataset.ihx, x));
         const body = $i('ih-body'), keepScroll = body.scrollTop;
         body.innerHTML = tab === 'ov' ? vOverview() : tab === 'pl' ? vPilots() : tab === 'cr' ? vCourses() : tab === 'sc' ? vScenarios() : vResults();
         body.scrollTop = keepScroll; wire();
@@ -31214,6 +31233,7 @@ var qrcode = function() {
         const fs = $i('ih-fs'); if (fs) fs.onchange = () => { fStat = fs.value; render(); };
         const rc = $i('ih-rc'); if (rc) rc.onchange = () => { rCourse = rc.value; render(); };
         b.querySelectorAll('[data-ihopen]').forEach(x => x.onclick = () => openPilot(x.dataset.ihopen, true));
+        b.querySelectorAll('[data-ihgh]').forEach(x => x.onclick = () => NET.setGhost(x.dataset.ihgh, !ghostIds().includes(x.dataset.ihgh)).then(() => pullNet(true)).then(render));
         b.querySelectorAll('[data-ihpw]').forEach(x => x.onclick = () => window.pwResetDialog(x.dataset.ihpw));
         b.querySelectorAll('[data-ihok]').forEach(x => x.onclick = () => NET.adminAct(x.dataset.ihok, 'approve').then(() => pullNet(true)).then(render));
         b.querySelectorAll('[data-ihadd]').forEach(s => s.onchange = () => { if (!s.value) return; const cs = pCourses(), c = cs.find(x => x.id === s.value); if (c && !c.members.includes(s.dataset.ihadd)) { c.members.push(s.dataset.ihadd); saveCourses(cs); showToast(`נוסף לקורס ${c.name}`); } render(); });
@@ -31226,7 +31246,7 @@ var qrcode = function() {
         b.querySelectorAll('[data-ihcert]').forEach(x => x.onclick = () => { const c = pCourses().find(y => y.id === selC); if (c) crsCerts(c, x.dataset.ihcert); });
         b.querySelectorAll('[data-ihrm]').forEach(x => x.onclick = () => { const cs = pCourses(), c = cs.find(y => y.id === selC); if (c) { c.members = c.members.filter(m => m !== x.dataset.ihrm); saveCourses(cs); } render(); });
         const au = $i('ihc-addu'); if (au) au.onchange = () => { if (!au.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (c && !c.members.includes(au.value)) { c.members.push(au.value); saveCourses(cs); } render(); };
-        const aun = $i('ihc-addunit'); if (aun) aun.onchange = () => { if (!aun.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const add = pUsers().filter(u => u.unit === aun.value && (!u.net || u.status === 'approved') && !c.members.includes(u.id)).map(u => u.id); c.members.push(...add); saveCourses(cs); showToast(`נוספו ${add.length} מטיסים מהיחידה ${aun.value}`); render(); };
+        const aun = $i('ihc-addunit'); if (aun) aun.onchange = () => { if (!aun.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const add = vUsers().filter(u => u.unit === aun.value && (!u.net || u.status === 'approved') && !c.members.includes(u.id)).map(u => u.id); c.members.push(...add); saveCourses(cs); showToast(`נוספו ${add.length} מטיסים מהיחידה ${aun.value}`); render(); };
         b.querySelectorAll('[data-ihx]').forEach(x => x.onclick = () => act(x.dataset.ihx, x));
         const schT = (c, parts) => { const sc = c.school || (c.school = schoolDef()); if (parts[0] !== 'u') return [sc, parts]; sc.users = sc.users || {}; const o = sc.users[parts[1]] = sc.users[parts[1]] || { drones: [], maps: [], mis: [], cond: {} }; return [o, parts.slice(2)]; };   // SCHOOL1
         const schDone = cs => { saveCourses(cs); try { accApply(); } catch (e) {} render(); };
@@ -31480,7 +31500,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 <script>
 (function(){
   // ---- settings export / import (preferences only: no logbook, PIN, keys, server tokens)
-  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs)|dji_dbhist)/;
+  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs|hidden)|dji_dbhist)/;
   var KEEP=/^(dji_|ui_|avataVariant)/;
   function collect(){var o={},i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(KEEP.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k);}return o;}
   function toast(t){try{if(typeof logEvent==='function'){logEvent(t);return;}}catch(e){}alert(t);}

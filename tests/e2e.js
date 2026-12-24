@@ -761,7 +761,9 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   const mock = (r, u) => { const P = u.pathname, M = r.request().method();
     if (M === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
     if (P === '/api/me') return J(r, { user: { id: 1, name: 'מדריך ראשי', unit: 'מדור', num: '111', role: 'admin', status: 'approved' } });
-    if (P === '/api/admin/users') return J(r, { users: [{ id: 1, name: 'מדריך ראשי', role: 'admin', status: 'approved' }, { id: 2, name: 'יוסי מזרחי', unit: 'יס"מ דרום', role: 'pilot', status: 'approved' }] });
+    if (P === '/api/admin/users') { const U = [{ id: 1, name: 'מדריך ראשי', role: 'admin', status: 'approved' }, { id: 2, name: 'יוסי מזרחי', unit: 'יס"מ דרום', role: 'pilot', status: 'approved' }];
+      return J(r, SRV.owner ? { owner: true, users: U.map(x => ({ ...x, ghost: x.id === 2 && !!SRV.ghost })) } : { users: U.filter(x => !(SRV.ghost && x.id === 2)) }); }
+    if (P === '/api/admin/users/2/ghost' && M === 'POST') { SRV.ghost = JSON.parse(r.request().postData()).on; return J(r, { ok: true, ghost: SRV.ghost }); }
     if (P === '/api/admin/flights') return J(r, { flights: [{ id: 2, uid: 2, kind: 'mission', ts: NOW - 3000e3, drone: 'Matrice 30T', mission: 'buoy', dur: 300, score: 88, pass: 1, summary: {} }] });
     if (P === '/api/admin/daily-code') return J(r, { code: 'AB2CD', date: ilDay() });
     if (P === '/api/owner/check') return J(r, { owner: !!SRV.owner });
@@ -792,7 +794,20 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   const ow = await p.evaluate(async () => { const b = document.getElementById('hub-net-admin'), pin = document.getElementById('modal-pin'); let opened = 0; const wo = window.open; window.open = () => { opened++; }; window._admPinT = 0; pin.classList.add('hidden'); b.click(); await new Promise(r => setTimeout(r, 600));
     const asked = !pin.classList.contains('hidden'); window.open = wo; return [asked, opened, !!window._admPinT].join('/'); });
   check('server: owner account opens the central admin panel with no admin code', ow === 'false/1/true', ow);
+  // GHOST accounts: only the owner marks them and sees them; an instructor who syncs afterwards loses them, records included
+  const gh = () => p.evaluate(async () => { window.ihubClose && window.ihubClose(); window.ihubOpen('pl'); await new Promise(r => setTimeout(r, 300)); document.querySelector('[data-ihx="sync"]').click(); await new Promise(r => setTimeout(r, 2500));
+    const h = document.getElementById('ihub'); return { pilot: /יוסי מזרחי/.test(h.innerText), badge: h.querySelectorAll('.ih-tbl .ih-badge').length && /👻 GHOST/.test(h.querySelector('.ih-tbl').innerText), btn: !!h.querySelector('[data-ihgh="n2"]') }; });
+  SRV.owner = true;
+  let g = await gh();
+  check('server: owner gets the GHOST button', g.pilot && g.btn, JSON.stringify(g));
+  await p.click('[data-ihgh="n2"]'); await p.waitForTimeout(2500);
+  check('server: owner marks a GHOST and still sees it', SRV.ghost === true && await p.evaluate(() => /n2/.test(localStorage.getItem('dji_sim_hidden')) && /יוסי מזרחי/.test(document.querySelector('#ihub .ih-tbl').innerText) && /בטל GHOST/.test(document.querySelector('#ihub .ih-tbl').innerText)));
   SRV.owner = false;
+  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('dji_sim_recs') || '[]'); a.unshift({ u: 'n2', un: 'יוסי מזרחי', m: 'flight', d: 'Matrice 30T', t: 60, ts: Date.now() }); localStorage.setItem('dji_sim_recs', JSON.stringify(a)); });
+  g = await gh();
+  check('server: another instructor does not see the GHOST or the button', !g.pilot && !g.btn && !g.badge, JSON.stringify(g));
+  const ov = await p.evaluate(async () => { document.querySelector('#ihub [data-ih="ov"]').click(); await new Promise(r => setTimeout(r, 800)); return document.getElementById('ihub').innerText; });
+  check('server: GHOST records stored on the station stay hidden', !/יוסי מזרחי/.test(ov));
   noErrors('server', errors); await ctx.close();
 }
 

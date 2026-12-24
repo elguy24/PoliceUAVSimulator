@@ -1,16 +1,16 @@
 {
- "version": "1.9.371",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.371.html",
- "sha256": "f9edc11db7ca4fe6596b0458ff01702f8c7d6608ddb01d7dba2e01691c327cec",
- "size": 127749657,
- "notes": "חלון השלט: הסימולטור מזהה לבד אם מחובר RC Pro, RC Plus או RC Plus 2 לפי שם הדגם שהשלט שולח, בלי לעדכן את האפליקציה בשלט.",
+ "version": "1.9.372",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.372.html",
+ "sha256": "d7a7618ff5ebaa57cdc9a7eb293f838d7949260bf5fbc20e52ebf21b76f8662e",
+ "size": 127753227,
+ "notes": "חשבונות GHOST: המנהל הראשי יכול לסמן חשבונות משתמשים שרק הוא רואה. תוקן גם כפתור 'רענון מהשרת' במרכז הקורסים והמטיסים.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "257df64f263997c96c7d4e078e81cdb392f7a0bde1ebaf806572c8315d8d2c4c",
-    "size": 356103
+    "sha256": "21205a661feacd1c8536529848d5ef37004ffca1ac580c9854029e88b50768fa",
+    "size": 356110
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1fe374de75.js",
-    "sha256": "1fe374de7542c5688369b664c61413d97c99e8b54b90fb9ec35fc075f51bad7b",
-    "size": 4281699
+    "p": "f/app.cff34f13c2.js",
+    "sha256": "cff34f13c2d973c1497860b20abb67a4c3908b7b7965f64bb18dd5994ded9334",
+    "size": 4285262
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
