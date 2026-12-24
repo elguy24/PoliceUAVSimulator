@@ -19028,6 +19028,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
       // touching the ground straight out of flight: a landing, or a ground strike?
       if (onGround && state.phase === 'air' && (state.upMax || 0) > 0.35) { const ci = contactIntent(spec); if (!ci.landing) { craft.pos.y = gy; groundStrike(ci, spec); droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat); return; } }
+      if (onGround) craft._hold = null;
       if (onGround && inp.thr <= 0.05 && ap.vy === null && !state.auto) {
         // on the ground, motors idling
         state.phase = 'ground'; if (SHIPV && shipActive()) craft.vel.set(SHIPV.x, 0, SHIPV.z); else craft.vel.set(0, 0, 0);
@@ -19093,7 +19094,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (hd > lim - 2 && !spoofOn()) { const out = new THREE.Vector3(craft.pos.x - HOME.x, 0, craft.pos.z - HOME.z).normalize(), k = vDes.dot(out); if (k > 0) vDes.addScaledVector(out, -k * 1.05); state.fenceHit = true; } else state.fenceHit = false;
           const stickFree = !ap.vel && Math.abs(inp.pit) < 0.05 && Math.abs(inp.rol) < 0.05;
           // GNSS/vision position hold: once the aircraft has stopped after the sticks are released it locks the spot, and a gust that pushes it off is flown back
-          if (stickFree && !state.auto && !state.emg.gps) { if (!craft._hold && velH.length() < 0.3) craft._hold = { x: craft.pos.x, z: craft.pos.z }; if (craft._hold) { const ex = craft._hold.x - craft.pos.x, ez = craft._hold.z - craft.pos.z, el = hyp(ex, ez); if (el > 8) craft._hold = null; else { const k = Math.min(2.0, el * 1.8) / Math.max(el, 1e-3); vDes.x += ex * k; vDes.z += ez * k;   /* HOLDTIGHT1: GNSS hover keeps the spot to well under a metre in gusts inside the wind limit */ } } } else craft._hold = null;
+          if (craft._hold && craft._holdAt && hyp(craft.pos.x - craft._holdAt.x, craft.pos.z - craft._holdAt.z) > 3) craft._hold = null;   // moved by a reset / teleport, not by the wind
+          craft._holdAt = { x: craft.pos.x, z: craft.pos.z };
+          if (stickFree && !state.auto && !state.emg.gps) { if (!craft._hold && velH.length() < 0.3) craft._hold = { x: craft.pos.x, z: craft.pos.z }; if (craft._hold) { const ex = craft._hold.x - craft.pos.x, ez = craft._hold.z - craft.pos.z, el = hyp(ex, ez); if (el > 150) craft._hold = null; else { const k = Math.min(5, el * 1.8)   /* HOLDKEEP1: a strong gust no longer makes the aircraft forget its spot: it flies back */ / Math.max(el, 1e-3); vDes.x += ex * k; vDes.z += ez * k;   /* HOLDTIGHT1: GNSS hover keeps the spot to well under a metre in gusts inside the wind limit */ } } } else craft._hold = null;
           const gain = stickFree ? spec.brakeGain : spec.accelGain;
           const sb = spoofVelBias(); if (sb) { vDes.sub(sb); }
           accel.copy(vDes).sub(velH).multiplyScalar(gain);

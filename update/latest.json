@@ -1,15 +1,15 @@
 {
- "version": "1.9.351",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.351.html",
- "sha256": "81208f78705e4e9c7ea2a5513063455f6a45c28887b8b0b7cb19809667c54d7d",
- "size": 119797231,
- "notes": "בתי העיר העתיקה סביב רחבת הכותל: גבהים מדורגים, תבליט בחזיתות, מרפסות, כיפות, חדרי גג וציוד על הגגות",
+ "version": "1.9.352",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.352.html",
+ "sha256": "530a6def85b5412131a5952758ce9c0a8403019fa603be58a89a8f1d1fb65bbb",
+ "size": 119797613,
+ "notes": "ריחוף ברוח: הרחפן זוכר את נקודת הריחוף וחוזר אליה אחרי משב חזק, במקום להיסחף עשרות מטרים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "01689fe6004d30dd1d10179949e1b38abb94d3c8a6930c67825864ffdcfec767",
+    "sha256": "375a477b06ab0276c6319ff423d417e6d57f389eb6a609229f3a2c0058727234",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.d86b916edb.js",
-    "sha256": "d86b916edb6a714b3f897cd53a96173abc5b714d60aba6e835b2f176618ebd1c",
-    "size": 4138075
+    "p": "f/app.f1a836301e.js",
+    "sha256": "f1a836301e3ccfffacaf9ae530a224cdcca98e0d5db8924129640df5a3da0710",
+    "size": 4138457
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
