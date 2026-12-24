@@ -1,16 +1,16 @@
 {
- "version": "1.9.364",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.364.html",
- "sha256": "d7d04ac0759d76d46fdff8f80fcde52ff5b36d4ba89beb5d13d864083c34446a",
- "size": 127658070,
- "notes": "מקרא המקשים עוצב מחדש: המקשים מצוירים כלחצנים ברורים, מחולקים לפי נושאים, עם תרשים של שני הסטיקים. נוספו מקשים שהיו חסרים.",
+ "version": "1.9.365",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.365.html",
+ "sha256": "38e328b0302bba336864633ea8ab5b7a1337c7eb0aa9c93e511cb8b7824aaae6",
+ "size": 127715518,
+ "notes": "תפריט הגדרות הרחפן נראה עכשיו כמו בשלט של כל יצרן: DJI Pilot 2, DJI Delivery, Goggles 3, Autel Enterprise ו-Autel Voyager, בעברית או באנגלית. מתח הסוללה ומספר התאים תוקנו לכל רחפן.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "bdedee4cc688d0505b6f4d210cd3529ba8c25c29b19b783fab70cd52c38a77a2",
-    "size": 354795
+    "sha256": "98e194c434582406ae50c615d1d69c24f92ac840426ac025099a0af24ed23ba5",
+    "size": 355283
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.42e7aea007.js",
-    "sha256": "42e7aea0072f030a87ed4e0191c95f8c6e3e8091e12e548afb213242ee0d2d81",
-    "size": 4207458
+    "p": "f/app.94ec131613.js",
+    "sha256": "94ec1316135ef23e9074193af2c58c21073454b1ee4e4f718462df9168e6d74c",
+    "size": 4248435
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -93,9 +93,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.be786d5ded.css",
-    "sha256": "be786d5deddf753b258448e6a1d6a52f04f5fb75dc28570dbdb9a621d006d72d",
-    "size": 86742
+    "p": "f/ui.60a27c1861.css",
+    "sha256": "60a27c1861df1ed75268d54dc2d99317082708ac5c6950830a3e0b6b8622dde6",
+    "size": 102725
    },
    {
     "p": "f/voice.1786d37763.js",
