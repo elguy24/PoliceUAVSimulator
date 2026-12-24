@@ -819,7 +819,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <button id="gfx-auto" class="adm-btn w-full text-center" title="בתוך טיסה: מודד את קצב התמונה במחשב הזה ומוריד בהדרגה את ההגדרות הכבדות עד לתנועה חלקה">⚡ כוונון אוטומטי לפי המחשב (בתוך טיסה)</button>
       <button id="gfx-diag" class="adm-btn w-full text-center" title="מודד כמה FPS עולה כל אפקט, בתוך טיסה (כדקה וחצי), ומציג טבלה">🔬 אבחון ביצועים (בתוך טיסה)</button>
       <div class="grid grid-cols-2 gap-3">
-        <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></select></label>
+        <label class="space-y-1"><span class="text-slate-400">רזולוציית רינדור</span><select id="gfx-res" class="fld w-full"><optgroup label="רזולוציה קבועה"><option value="720">HD (1280×720)</option><option value="900">HD+ (1600×900)</option><option value="1080">FULL HD (1920×1080)</option><option value="1440">2K (2560×1440)</option><option value="2160">4K (3840×2160)</option></optgroup><optgroup label="אוטומטית, לפי גודל המסך"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100% (מקורית)</option><option value="1.25">125%</option><option value="1.5">150% (חדות-על)</option><option value="2">200%</option></optgroup></select></label>
+        <label class="space-y-1"><span class="text-slate-400">החלקת קצוות (HIGH END)</span><select id="gfx-msaa" class="fld w-full"><option value="4">MSAA x4 (איכות מרבית)</option><option value="2">MSAA x2</option><option value="0">כבוי + החלקה קלה (הכי מהיר)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צללים</span><select id="gfx-shadow" class="fld w-full"><option value="0">כבויים</option><option value="1024">נמוכה (1024)</option><option value="2048">בינונית (2048)</option><option value="4096">גבוהה (4096)</option><option value="8192">מרבית (8192)</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">טווח צללים</span><select id="gfx-sdist" class="fld w-full"><option value="45">קצר מאוד</option><option value="60">קצר</option><option value="95">בינוני</option><option value="110">רחוק-בינוני</option><option value="150">ארוך</option><option value="180">ארוך מאוד</option></select></label>
         <label class="space-y-1"><span class="text-slate-400">צפיפות צמחייה</span><select id="gfx-veg" class="fld w-full"><option value="0.25">מעטה</option><option value="0.4">דלילה</option><option value="0.6">בינונית</option><option value="1">מלאה</option><option value="1.25">צפופה</option><option value="1.5">עשירה</option></select></label>
@@ -846,7 +847,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <label class="flex items-center justify-between fld"><span>מחולל פריימים (ניסיוני): כמעט מכפיל FPS, תזוזת עצמים מהירה פחות חלקה</span><input id="gfx-fgen" type="checkbox"></label>
         <label class="flex items-center justify-between fld"><span>מונה FPS</span><input id="gfx-fps" type="checkbox"></label>
       </div>
-      <p class="text-slate-400">שינוי צפיפות צמחייה בונה את העולם מחדש. החלקת קצוות (Antialiasing) פעילה תמיד.</p>
+      <p class="text-slate-400">שינוי צפיפות צמחייה בונה את העולם מחדש. ברזולוציה קבועה (FULL HD, 2K, 4K) הרזולוציה הדינמית לא פועלת.</p>
       <div class="flex justify-end gap-2"><button id="gfx-apply" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">החל ושמור</button></div>
     </div>
   </div>
@@ -1263,7 +1264,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.d555224a6d.js" charset="utf-8"></script>
+<script src="f/app.d53799a4f9.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1415,7 +1416,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   function gfxTabs(applyScale) {
     const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
     const L = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const panes = [['תמונה', ['gfx-res', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
+    const panes = [['תמונה', ['gfx-res', 'gfx-msaa', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
     const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
     const els = panes.map(([title, ids], i) => {
       const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });

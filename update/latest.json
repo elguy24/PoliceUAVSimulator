@@ -1,16 +1,16 @@
 {
- "version": "1.9.369",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.369.html",
- "sha256": "8c682b91f83e037e77866280afe17bc3cd4e5111ad96ecdc0a299ab2c5c079fe",
- "size": 127746508,
- "notes": "תפריט השלט מזהה את דגם השלט לפי הכפתורים והחוגות שמפעילים: C3 או הגלגלת = RC Plus, ‏C4 = RC Plus 2, חוגה ימנית בכבל = שלט חכם.",
+ "version": "1.9.370",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.370.html",
+ "sha256": "bbe14e5900a982a6143bb40b988de29212a633196a3a6156084199cc17d88771",
+ "size": 127748420,
+ "notes": "הרבה יותר FPS ברמת HIGH END בכרטיסי מסך חזקים, באותה איכות תמונה. בתפריט הגרפיקה: בחירת החלקת קצוות MSAA x4, x2 או כבוי, ורשימת רזולוציות עם HD, FULL HD, 2K ו-4K.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "82d527e0337222c8e3aa2da4848fb1bb6aa6c8f28e01d1e9a03a398dcf5dfb43",
-    "size": 355369
+    "sha256": "04aa8422f920ee24e352ce93b018c30a1e51526daff617d219b44523d4138b36",
+    "size": 356103
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.d555224a6d.js",
-    "sha256": "d555224a6d820c3905717508ea2f98107fbe66ba7a621c28b0f33a2d70d9b787",
-    "size": 4279284
+    "p": "f/app.d53799a4f9.js",
+    "sha256": "d53799a4f9209c4fbc30651b073dc8c1da30e2e720031fdb45afecdaa40dbeac",
+    "size": 4280462
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

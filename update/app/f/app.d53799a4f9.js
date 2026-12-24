@@ -207,7 +207,7 @@
     Object.assign(DRONE_SPECS.g3, { thermW: 1280, thermH: 720 });   // thermal field of view estimated at 38° DFOV (~33° HFOV): 1280 px / 33° = 39 px per degree, a little finer than the FLIR TZ20 narrow lens (640 px / 18° = 36)   // Kfir EO-IR thermal 1280×720: twice the H20T's 640 px, so the G3 picture is sharper (8× digital still has 160 px)
     Object.assign(DRONE_SPECS.fc100, { optZoom: 1, zoomPx: 1920, thermW: 640, size: 3.2 });   // size = rotor-disc scale for downwash / ground effect (the airframe is 3.2 m wide)
 
-    const GFX_DEFAULT = { dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
+    const GFX_DEFAULT = { msaa: 4, dyn: true, vsync: 1, res: 1, shadow: 2048, sdist: 95, veg: 1, view: 1, pip: 1, grass: true, env: true, clouds: true, ao: true, fx: true, post: true, fps: false };   // the separate post effects (pSsao...pLens) follow `post` unless saved on their own (postNorm)
     const POST_SUBS = ['pSsao', 'pBloom', 'pDof', 'pRays', 'pHaze', 'pLens'];
     function postNorm(o) { POST_SUBS.forEach(k => { if (o[k] === undefined) o[k] = !!o.post; }); o.post = POST_SUBS.some(k => o[k]); return o; }   // post-processing split into separate effects
     const GFX_PRESETS = {
@@ -713,7 +713,9 @@
     const canvas = document.getElementById('sim-canvas');
     // dynamic resolution: when the frame rate drops, the 3D view renders at fewer pixels (down to 55%) and climbs back when there is headroom; the HUD stays sharp
     const DYN = { k: 1, n: 0, t0: 0, good: 0, low: 0 };
+    const gfxFix = () => gfx.res >= 100;   /*RESFIX1*/ // gfx.res: up to 2 = share of the screen's own resolution; 100 and up = a fixed picture height (1080 = as many pixels as 1920x1080)
     function gfxPR() {
+      if (gfxFix()) { const pr = gfx.res * Math.sqrt(16 / 9 / Math.max(1, window.innerWidth * window.innerHeight)); return typeof state !== 'undefined' && state.inHub ? Math.max(0.3, Math.min(pr, 1) * (WEAK_GPU ? 0.4 : 0.5)) : pr; }
       const rs = gfx.res > 0 ? gfx.res : 1, base = Math.min(gfx.dyn !== false ? 2 : 3, (window.devicePixelRatio || 1) * rs);
       // PERF: a 4K / high-DPI display (e.g. 3840x2160 at 150%) made the 3D canvas 8.3 Mpx with MSAA = GPU-bound at ~55 fps even on an RTX 5070. The 3D view is capped at ~3.7 Mpx (1440p) x res^2 and
       // scaled up by CSS; the HUD / text stay sharp because they are HTML. Raise "res" in the graphics menu for a sharper (slower) picture.
@@ -727,7 +729,7 @@
       const now = performance.now(); if (!DYN.t0) { DYN.t0 = now; return; } DYN.n++;
       const el = now - DYN.t0; if (el < 1500) return;
       const fps = DYN.n * 1000 / el; DYN.n = 0; DYN.t0 = now;
-      if (gfx.dyn === false || document.hidden || state.inHub) return;
+      if (gfx.dyn === false || gfxFix() || document.hidden || state.inHub) return;
       let k = DYN.k;
       // PERF: thresholds follow the best frame rate this display/PC has shown (a 165 Hz monitor must not be satisfied with 57 fps): drop resolution below ~72% of it, climb back above ~90%
       DYN.peak = Math.min(240, Math.max(60, (DYN.peak || 60) * 0.995, fps)); const lo = Math.max(48, DYN.peak * 0.72), hi = Math.max(57, DYN.peak * 0.9);
@@ -14851,19 +14853,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       sun.shadow.bias = on ? -0.00012 : -0.0004; sun.shadow.normalBias = on ? 0.05 : 0.04; if (on) hqMats(); else { sun.shadow.radius = 1; hqFree(); if (HQ.mod.size) hqRestore(); }
     }
     function hqFree() { if (!HQ.rt) return; [HQ.rt.depthTexture, HQ.rt, HQ.ao, HQ.a2, HQ.ld].concat(HQ.bl, HQ.eye, HQ.f).forEach(o => { try { o.dispose(); } catch (e) {} }); HQ.rt = null; }
+    function hqMs() { return gfx.msaa === 0 ? 0 : gfx.msaa === 2 ? 2 : 4; }
     function hqBuild(w, h) {
       hqFree(); const LF = THREE.LinearFilter, NF = THREE.NearestFilter, RT = (a, b, o) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), Object.assign({ minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false }, o || {}));
       const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedInt248Type; dt.format = THREE.DepthStencilFormat; dt.minFilter = dt.magFilter = NF;
-      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.rt.samples = 4; HQ.rt.depthTexture = dt;
+      HQ.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: LF, magFilter: LF, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: true, depthTexture: dt }); HQ.ms = hqMs(); HQ.rt.samples = HQ.ms; HQ.rt.depthTexture = dt;   /*MSAA1*/
       HQ.ao = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.a2 = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.ld = RT(w, h, { type: THREE.UnsignedByteType });
       HQ.bl = []; let bw = w, bh = h; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); HQ.bl.push(RT(bw, bh)); }
       HQ.eye = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.f = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.ei = HQ.fi = 0; HQ.w = w; HQ.h = h; HQ.init = true; HQ.chk = false;
+      // PERF /*NOSTRES1*/: copying the multisampled STENCIL out of the scene buffer is very slow through Direct3D 11. Only the scene pass itself uses it (the drone's ground shadow),
+      // so the buffers are created with a stencil here, and the flag is then cleared: three.js copies just colour + depth at the end of the pass.
+      { const o = renderer.getRenderTarget(); renderer.setRenderTarget(HQ.rt); renderer.setRenderTarget(o); HQ.rt.stencilBuffer = false; }
     }
     function renderHQ(cam) {
       const tm = renderer.toneMapping;
       try {
         renderer.getDrawingBufferSize(HQ.sz); const w = HQ.sz.x | 0, h = HQ.sz.y | 0; if (w < 8 || h < 8) return false;
-        if (!HQ.rt || HQ.w !== w || HQ.h !== h) hqBuild(w, h);
+        if (!HQ.rt || HQ.w !== w || HQ.h !== h || HQ.ms !== hqMs()) hqBuild(w, h);
         const now = performance.now(); if (now - HQ.nT > 1500) { HQ.nT = now; hqMats(); }
         const sc0 = sun.shadow.camera; sun.shadow.radius = (sc0.far - sc0.near) * 0.012 / (sc0.right - sc0.left);   // penumbra: the sun's disc, a little widened, in shadow-map units
         renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(HQ.rt); renderer.render(scene, cam); renderer.toneMapping = tm;
@@ -19684,7 +19690,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- Graphics modal ----------
     { const f = document.getElementById('gfx-fps'), g = f && f.closest('.grid');   // credits for the free 3D models and photo textures, under the graphics settings
       if (g && !document.getElementById('asset-credits')) g.insertAdjacentHTML('afterend', '<p id="asset-credits" class="text-[11px] leading-snug text-slate-500 mt-2" dir="rtl">קרדיטים: מודלים תלת-ממדיים וטקסטורות – Poly Haven (CC0) · דקלים – Nobiax/yughues, OpenGameArt (CC0) · קונוס תנועה – hinndia, Khronos glTF Sample Models (CC-BY 4.0) · Avata 2 – Voxel3D_Nederland, Printables (CC BY-NC 4.0)</p>'); }
-    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', pSsao: 'gfx-pssao', pBloom: 'gfx-pbloom', pDof: 'gfx-pdof', pRays: 'gfx-prays', pHaze: 'gfx-phaze', pLens: 'gfx-plens', fps: 'gfx-fps', dyn: 'gfx-dyn', fgen: 'gfx-fgen', hq: 'gfx-hq' };
+    const GFX_IDS = { vsync: 'gfx-vsync', res: 'gfx-res', shadow: 'gfx-shadow', sdist: 'gfx-sdist', veg: 'gfx-veg', view: 'gfx-view', pip: 'gfx-pip', msaa: 'gfx-msaa' }, GFX_CB = { grass: 'gfx-grass', env: 'gfx-env', clouds: 'gfx-clouds', ao: 'gfx-ao', fx: 'gfx-fx', pSsao: 'gfx-pssao', pBloom: 'gfx-pbloom', pDof: 'gfx-pdof', pRays: 'gfx-prays', pHaze: 'gfx-phaze', pLens: 'gfx-plens', fps: 'gfx-fps', dyn: 'gfx-dyn', fgen: 'gfx-fgen', hq: 'gfx-hq' };
     function fillGfx(src = gfx) { for (const k in GFX_IDS) { const el = document.getElementById(GFX_IDS[k]), v = String(src[k]); if (![...el.options].some(o => o.value === v) && src[k] != null) { const o = document.createElement('option'); o.value = v; o.textContent = 'מותאם (' + v + ')'; el.appendChild(o); } el.value = v; } for (const k in GFX_CB) document.getElementById(GFX_CB[k]).checked = !!src[k]; }
     document.querySelectorAll('#gfx-presets button').forEach(b => b.addEventListener('click', () => fillGfx(postNorm(Object.assign({}, gfx, { hq: false }, POST_SUBS.reduce((o, k) => (o[k] = undefined, o), {}), GFX_PRESETS[b.dataset.p])))));
     document.querySelector('#gfx-presets [data-p="hiend"]').addEventListener('click', () => { if (WEAK_GPU) showToast('HIGH END מיועדת לכרטיס מסך נפרד וחזק. במחשב הזה זוהה כרטיס מסך משולב, והתמונה עלולה להיתקע'); });
@@ -20984,6 +20990,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
     window.addEventListener('resize', () => {
       [camera, gimbalCam, fpvCam].forEach(c => { c.aspect = window.innerWidth / window.innerHeight; c.updateProjectionMatrix(); });
+      if (gfxFix()) renderer.setPixelRatio(gfxPR());   // a fixed resolution stays the same when the window size changes
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
