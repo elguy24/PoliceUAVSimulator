@@ -6,7 +6,10 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+// E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
+const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
+const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
 const LOAD_MS = +process.env.E2E_LOAD_MS || 25000;
 // E2E_CSP=1: serve the page under a content security policy like the claude.ai artifact's (own files, inline scripts, data:/blob: media; fetch/XHR/WebSocket only to the page's own origin)
 const CSP = process.env.E2E_CSP ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:" : null;
@@ -35,6 +38,11 @@ const server = http.createServer((q, s) => {
 const pbkdfChain = (code, salt, iter, rounds) => { let x = Buffer.from(code); for (let i = 0; i < rounds; i++) x = Buffer.from(crypto.pbkdf2Sync(x, salt, iter, 32, 'sha256').toString('hex')); return x.toString(); };
 const J = (r, o, st = 200) => r.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
 
+// wait until the loading screen has gone (the menu is up), then a short settle for the late-loading models; LOAD_MS is only the ceiling (it used to be a fixed wait on every load)
+async function menuReady(p) {
+  await p.waitForFunction(() => !document.getElementById('boot') && typeof window.bootStep === 'function', null, { timeout: LOAD_MS, polling: 250 }).catch(() => {});
+  await p.waitForTimeout(+process.env.E2E_SETTLE_MS || 3000);
+}
 async function page(browser, { seed = {}, mock = null, touch = null, onPage = null, init = null } = {}) {
   const ctx = await browser.newContext(touch
     ? { viewport: touch, hasTouch: true, isMobile: true, acceptDownloads: true }
@@ -48,7 +56,7 @@ async function page(browser, { seed = {}, mock = null, touch = null, onPage = nu
   if (init) await p.addInitScript(init);
   if (touch) await p.addInitScript(() => { window.__MOBILE = true; });   // the phone UI is only built inside the phone app (TOUCHSPLIT1)
   await p.addInitScript(sd => { if (sessionStorage.getItem('e2e-seeded')) return; sessionStorage.setItem('e2e-seeded', '1'); for (const k in sd) localStorage.setItem(k, JSON.stringify(sd[k])); }, seed);
-  await p.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p.waitForTimeout(LOAD_MS);
+  await p.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await menuReady(p);
   return { p, ctx, errors };
 }
 const noErrors = (name, errors) => check(name + ': no page errors', !errors.length, errors.slice(0, 3).join(' | '));
@@ -325,7 +333,7 @@ async function suiteMobile(b) {
   { // a touch-screen PC (no phone-app flag) keeps the desktop UI
     const ctx0 = await b.newContext({ viewport: { width: 1500, height: 900 }, hasTouch: true }); const p0 = await ctx0.newPage();
     await p0.route(/^https?:/, r => new URL(r.request().url()).host === 'localhost:' + PORT ? r.continue() : r.abort());
-    await p0.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await p0.waitForTimeout(LOAD_MS);
+    await p0.goto(`http://localhost:${PORT}/`, { timeout: 300000 }); await menuReady(p0);
     const tp = await p0.evaluate(() => [navigator.maxTouchPoints > 0, !!document.querySelector('#vjoy-l.on, #vgimb.on'), document.getElementById('rotate-prompt').classList.contains('on')].join('/'));
     check('mobile: a touch-screen PC gets no phone controls', tp === 'true/false/false', tp); await ctx0.close();
   }
