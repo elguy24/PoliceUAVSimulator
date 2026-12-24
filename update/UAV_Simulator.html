@@ -5058,7 +5058,7 @@ else
     /* ---------- Autel Enterprise app skin v2 (EVO Max 4N), laid out from Guy's Autel Enterprise screenshots (EN + UA, 4T on the Smart Controller) ---------- */
     #au { display: none; }
     /* ---------- VOYAGER1: Autel Voyager app (Dragonfish), laid out from the Dragonfish flight manual pp. 86-115; 1em = 10 px of the 1421 px wide reference screen ---------- */
-    #voy { display: none; position: absolute; inset: 0; pointer-events: none; font: 400 clamp(4.3px, min(.704vw, 1.12vh), 16px)/1.2 Roboto, 'Heebo', Arial, sans-serif; color: #111; direction: ltr; z-index: 3; user-select: none; }
+    #voy { display: none; position: absolute; inset: 0; pointer-events: none; font: 400 calc(clamp(4.3px, min(.704vw, 1.12vh), 16px) * var(--hs, 1))/1.2 Roboto, 'Heebo', Arial, sans-serif; color: #111; direction: ltr; z-index: 3; user-select: none; }
     body.voy-on #voy { display: block; } #voy button, #voy .pe { pointer-events: auto; } #voy button { font-family: inherit; cursor: pointer; border: 0; padding: 0; color: inherit; background: none; } #voy svg { display: block; } #voy .hidden { display: none !important; }
     body.voy-on #p2 .p2-top, body.voy-on #p2 .p2-line, body.voy-on #p2 .p2-left, body.voy-on #p2 .p2-rightcol, body.voy-on #p2 .p2-lenstabs, body.voy-on #p2 .p2-pfd, body.voy-on #p2 .p2-map, body.voy-on #p2 .p2-expo, body.voy-on #p2 .p2-lens,
     body.voy-on #p2 .p2-zoom, body.voy-on #p2 #p2-ztxt, body.voy-on #p2 #p2-lrf, body.voy-on #p2 .p2-reticle, body.voy-on #p2 #trk-panel, body.voy-on #p2 #m4-bar, body.voy-on #th-ui .th-bar, body.voy-on #th-ui #th-spot, body.voy-on #th-ui #th-ffc, body.voy-on .p2-pip .sw, body.voy-on .p2-pip #pip-lbl { display: none !important; }
@@ -23944,13 +23944,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         HX.init = true; if (!LS.get('hx_pip1', false)) { LS.set('hx_pip1', true); gfx.pip = 1; try { const q = JSON.parse(localStorage.getItem('dji_sim_gfx') || 'null'); if (q) { q.pip = 1; localStorage.setItem('dji_sim_gfx', JSON.stringify(q)); } } catch (e) {} } HX.map = LS.get('hx_map', null);
         document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-hx]'); if (b) { e.stopPropagation(); hxAct(b.dataset.hx, b); } }, true);
       }
-      if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
+      if (k !== HX.kind) { if (HX.kind) B.remove('hx-' + HX.kind); HX.kind = k; setTimeout(() => window.__uiApply && window.__uiApply(), 0); B.toggle('hx', !!k); if (k) B.add('hx-' + k); HX.k = ''; if (k) requestAnimationFrame(() => setView(state.view)); }
       if (!k) return;
-      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, u = Math.min(W / 1920, H / 1200); HX.u = u; HX.z = z;
+      const W = innerWidth, H = innerHeight, z = parseFloat(E('hud').style.zoom) || 1, hs = +LS.get('hud_scale', 1) || 1, u = Math.min(W / 1920, H / 1200) * hs; HX.u = u; HX.z = z;
       const spec = DRONE_SPECS[state.droneId], v = state.view, cam = v === 'gimbal';
-      const key = [W, H, z, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
+      const key = [W, H, z, hs, state.droneId, v, state.lens, hxMapOn(), state.mapSize, state.payload].join();
       if (HX.k !== key) {
-        HX.k = key; st.setProperty('--u', (u / z).toFixed(4) + 'px'); st.setProperty('--z', String(z));
+        HX.k = key; st.setProperty('--u', (u / z).toFixed(4) + 'px'); st.setProperty('--z', String(z)); st.setProperty('--hs', String(hs));
         B.toggle('hx-cam', cam); B.toggle('hx-fpv', v === 'fpv'); B.toggle('hx-zoom', cam && state.lens === 'zoom'); B.toggle('hx-map', hxMapOn()); B.toggle('hx-msm', /^[sm]$/.test(state.mapSize || 'm'));
         B.toggle('hx-m4', !!spec.m4x); B.toggle('hx-norng', !spec.hasLRF); B.toggle('hx-nortk', spec.id === 'mavic3t'); if (!cam || !spec.m4x) B.remove('hx-open');
       }
@@ -30271,11 +30271,12 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 
   // 7: interface scale
   function uiScale() {
-    const apply = v => { v = +v || 1;
+    // HUDSC1: "גודל ה-HUD" is separate from the menu size. On the flight screens laid out like the real apps (body.hx) it scales the whole layout (hxSync, --u); on the old layout it is added to the #hud zoom
+    const apply = v => { if (v != null) LS.set('ui_scale', +v || 1); v = +LS.get('ui_scale') || 1; const hs = +LS.get('hud_scale') || 1, hx = document.body.classList.contains('hx');
       // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
-      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) ho.style.zoom = '';
-      [$('hud'), hc].forEach(e => { if (e) e.style.zoom = v === 1 ? '' : v; }); LS.set('ui_scale', v); };
-    apply(LS.get('ui_scale') || 1); return apply;
+      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) ho.style.zoom = ''; const hz = v * (hx ? 1 : hs);
+      [[$('hud'), hz], [hc, v]].forEach(([e, z]) => { if (e) e.style.zoom = z === 1 ? '' : z; }); };
+    window.__uiApply = () => apply(null); apply(null); return apply;
   }
 
   // 8: warning badge colour follows the state (0 = green, caution = amber, alert = red)
@@ -30296,7 +30297,10 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
       const t = document.createElement('button'); t.type = 'button'; t.className = 'gfx-tab'; t.textContent = title; t.addEventListener('click', () => sel(i)); tabs.appendChild(t); return [t, p];
     });
     const lab = document.createElement('label'); lab.className = 'space-y-1'; lab.innerHTML = '<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>';
-    els[0][1].appendChild(lab); const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
+    els[0][1].appendChild(lab);
+    const lh = document.createElement('label'); lh.className = 'space-y-1'; lh.innerHTML = '<span class="text-slate-400">גודל ה-HUD במסך הטיסה</span><select id="hud-scale" class="fld w-full">' + [50, 60, 70, 75, 80, 90, 100, 110, 125, 150].map(n => '<option value="' + n / 100 + '">' + n + '%</option>').join('') + '</select>';
+    els[0][1].appendChild(lh); const hh = lh.querySelector('select'); hh.value = String(LS.get('hud_scale') || 1); if (hh.value !== String(LS.get('hud_scale') || 1)) hh.value = '1'; hh.addEventListener('change', () => { LS.set('hud_scale', hh.value); window.__uiApply && window.__uiApply(); });
+    const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
     // "הכל": every setting on one page
     const all = document.createElement('button'); all.type = 'button'; all.className = 'gfx-tab'; all.textContent = 'הכל'; all.addEventListener('click', () => sel(-1)); tabs.appendChild(all);
     function sel(i) { els.forEach(([t, p], k) => { t.classList.toggle('on', i === -1 || k === i); p.classList.toggle('on', i === -1 || k === i); }); all.classList.toggle('on', i === -1); LS.set('ui_gfx_tab', i); }
