@@ -1,16 +1,16 @@
 {
- "version": "1.9.353",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.353.html",
- "sha256": "25c7c47a237c67739eb8f204ad3508086bb3ab8b6f9b870ace1eb041af53080f",
- "size": 119797771,
- "notes": "טעינה מהירה יותר: התפריט עולה שוב כמו לפני שדרוג הבניינים",
+ "version": "1.9.357",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.357.html",
+ "sha256": "4eba3ecfded4ac027e8d4eaccdb592ac129a735f4d6a70bc147ff92fc79d6fac",
+ "size": 119957981,
+ "notes": "מסך הטעינה: חזיתות של עשרה רחפנים בגווני כחול משני צידי הכותרת, פונות החוצה וחופפות. תמונה מוכנה אחת, בלי תלת-ממד בזמן הטעינה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "dd1c6da41f149a6ae82607960a80d609e6eb0b37a3c47e8367b34f6d1eaf2668",
-    "size": 338588
+    "sha256": "5ee982944b818eec4102b8f80a1216777000ac000ecc4ec9b16b4e30faba95e0",
+    "size": 347631
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.394fc747db.js",
-    "sha256": "394fc747dbc8212d084239f1e8244ae4b190e8e21987cc9540edd9ac8602f999",
-    "size": 4138615
+    "p": "f/app.c8115a649c.js",
+    "sha256": "c8115a649c8613d25fe0bfc0585b7ac320f003456bef750a7d723d929597112f",
+    "size": 4148508
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -31,6 +31,11 @@
     "p": "f/assets_nature.7fc3d02cd5.js",
     "sha256": "7fc3d02cd57a59a58afda5b0bd8f07beec5c8d917dd06f5e8d4e3caad69315ff",
     "size": 983339
+   },
+   {
+    "p": "f/bootart.3cdf352b7f.css",
+    "sha256": "3cdf352b7f9bf3b9d4d1c926ed6bc322f6338f63dc9a4827609740b948d325e1",
+    "size": 142840
    },
    {
     "p": "f/cars.ebe5277b90.js",
@@ -58,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.8cfbb4209e.js",
-    "sha256": "8cfbb4209e34d4198517274af833575c5e06c689fd9ca9c8082f4659939627a3",
-    "size": 3257546
+    "p": "f/hubart.2f0fd19b72.js",
+    "sha256": "2f0fd19b725bb1fa0a89be4bf71527772302706c8785f709f6e3febc45f810ca",
+    "size": 3256038
    },
    {
     "p": "f/models.e38253960f.js",

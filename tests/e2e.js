@@ -528,73 +528,89 @@ function hubSeed() {
   const salt = crypto.randomBytes(16);
   return { dji_sim_users: users, dji_sim_recs: recs, dji_sim_courses: courses, dji_net_off: true, dji_pin_days: [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 1, h: pbkdfChain('ZX9QW', salt, 1000, 1) })) };
 }
-async function suiteIsr(b) {   // ISRAIR1: Israel launch picker offers "start in the air"
-  const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }, { id: 'g3', k: 'map', i: 'airfield', s: 'all' }] } });
-  await p.evaluate(() => { window.__state.map = 'israel'; document.querySelector('[data-launch="m300"]').click(); }); await p.waitForTimeout(3000); 
-  const shown = await p.evaluate(() => { const m = document.getElementById('modal-apick'); return m && m.style.display === 'flex' && !!document.getElementById('ap-air'); });
-  check('isr: launch picker shows the air-start button', shown);
-  await p.evaluate(() => { document.getElementById('ap-lat').value = ''; const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(); const o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + 30, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); });
-  const en = await p.evaluate(() => !document.getElementById('ap-air').disabled);
-  if (en) { await p.evaluate(() => document.getElementById('ap-air').click()); await p.waitForTimeout(15000); }
-  const a = await p.evaluate(() => ({ armed: window.__state.armed, phase: window.__state.phase, agl: window.__state.agl, crashed: window.__state.crashed }));
-  check('isr: air start hovers about 100 m up', en && a.armed && a.phase === 'air' && !a.crashed && a.agl > 80 && a.agl < 120, JSON.stringify([en, a]));
+// ---- Israel map: starting point (ISRAIR4). The choice lives in the mission screen, in the Israel map's panel; the picker shows the chosen city and any point of it can be taken ----
+const ISR_SEED = { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }, { id: 'g3', k: 'map', i: 'airfield', s: 'all' }] };
+const isrTap = (p, dx, dz) => p.evaluate(([dx, dz]) => {   // metres from the middle of the freshly opened picker (4200 m high)
+  const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(), k = Math.min(r.width, r.height) / 4200, o = { clientX: r.left + r.width / 2 + dx * k, clientY: r.top + r.height / 2 + dz * k, pointerId: 1, bubbles: true };
+  c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o));
+  return { ok: !document.getElementById('ap-go').disabled, info: document.getElementById('ap-info').textContent, note: document.getElementById('ap-note').textContent, warn: document.getElementById('ap-warn').textContent }; }, [dx, dz]);
+const isrTapFree = async (p, dx, dz) => { let r; for (let k = 0; k < 14; k++) { r = await isrTap(p, dx + k * 14, dz + (k % 3) * 9); if (r.ok) break; } return r; };
+const isrWhere = p => p.evaluate(() => { const S = window.__state, c = window.__phys.craft; return { isr: [S.isr.lat, S.isr.lon], name: S.isr.name, x: c.pos.x, z: c.pos.z, agl: S.agl, phase: S.phase, armed: S.armed, hub: S.inHub, modal: document.getElementById('modal-apick').style.display }; });
+const isrSettled = p => p.waitForFunction(() => window.__state.map !== 'israel' || !window.__state.realMap || /לא הצלחתי|פעילה/.test(document.getElementById('rm-st').textContent), null, { timeout: 90000, polling: 500 });   // the real map arrived or gave up
+const isrScreen = async p => { await p.waitForFunction(() => window.isrPickStart && document.querySelector('.ax-go') && window.__state.inHub, null, { timeout: 90000, polling: 500 }); await p.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); document.querySelector('.ax-menu [data-a="mission"]').click(); }); await p.waitForTimeout(1200); await isrSettled(p); };
+const isrCity = async (p, n) => { await p.evaluate(n => { const c = document.getElementById('isr-city'); c.value = [...c.options].find(o => o.textContent.includes(n)).value; c.dispatchEvent(new Event('change')); }, n); await p.waitForTimeout(2500); await isrSettled(p); };
+const isrBtn = async (p, k) => { await p.evaluate(k => document.querySelector(`#isr-start [data-i="${k}"]`).click(), k); await p.waitForTimeout(900); };
+const isrFly = async p => { await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForFunction(() => !window.__state.inHub || document.getElementById('modal-apick').style.display === 'flex', null, { timeout: 90000, polling: 300 }); await p.waitForTimeout(6000); };
+
+async function suiteIsr(b) {   // the question at launch when nothing was chosen before; "start in the air" from there
+  const { p, ctx, errors } = await page(b, { seed: ISR_SEED });
+  await isrScreen(p); await isrFly(p);
+  check('isr: launch without a choice opens the picker', (await isrWhere(p)).modal === 'flex' && (await isrWhere(p)).hub);
+  const t = await isrTapFree(p, 0, 190); if (t.ok) { await p.evaluate(() => document.getElementById('ap-air').click()); await p.waitForTimeout(14000); }
+  const a = await isrWhere(p);
+  check('isr: air start hovers about 100 m up', t.ok && a.armed && a.phase === 'air' && a.agl > 80 && a.agl < 120, JSON.stringify([t, a]));
   noErrors('isr', errors); await ctx.close();
 }
 
-async function suiteIsrBar(b) {   // ISRAIR2: the start choice sits on the main screen; a choice made there skips the question at launch
-  const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }] } });
-  await p.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); window.isrChoiceChanged(); }); await p.waitForTimeout(500);
-  const bar = await p.evaluate(() => { const q = document.getElementById('ax-isr'); return !!q && q.style.display === 'flex' && !!q.querySelector('[data-i="pick"]') && !!q.querySelector('[data-i="air"]'); });
-  check('isrbar: main screen shows the pick / air choice on the Israel map', bar);
-  await p.evaluate(() => document.querySelector('#ax-isr [data-i="pick"]').click()); await p.waitForTimeout(800);
-  check('isrbar: "pick take-off point" opens the map', await p.evaluate(() => document.getElementById('modal-apick').style.display === 'flex'));
-  await p.evaluate(() => document.getElementById('ap-x').click());
-  await p.evaluate(() => document.querySelector('#ax-isr [data-i="air"]').click());
-  await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForTimeout(15000);
-  const a = await p.evaluate(() => ({ modal: document.getElementById('modal-apick').style.display, hub: window.__state.inHub, armed: window.__state.armed, agl: window.__state.agl }));
+async function suiteIsrBar(b) {   // where the choice is, and what each button does
+  const { p, ctx, errors } = await page(b, { seed: ISR_SEED });
+  const box = q => p.evaluate(q => { const e = document.querySelector(q); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }, q);
+  await p.evaluate(() => document.querySelector('.map-btn[data-map="israel"]').click()); await p.waitForTimeout(500);
+  check('isrbar: no starting-point row on the main menu', await p.evaluate(() => !document.getElementById('ax-isr') && !/נקודת התחלה/.test(document.getElementById('ax-h').innerText)));
+  await isrScreen(p); const map = await box('#ax-m .mmap'), mis = await box('#ax-m .mgrid'), br = await box('#ax-m .brief'), st = await box('#isr-start');
+  check('isrbar: maps on top, missions under them, starting point visible in the panel beside', map && mis && br && st && map.b < mis.t && st.t >= br.t && st.b <= br.b && br.r <= map.l + 12, JSON.stringify({ map, mis, br, st }));
+  await isrBtn(p, 'air'); const air = await p.evaluate(() => document.getElementById('isr-start').innerText);
+  await isrCity(p, 'חיפה'); const air2 = await p.evaluate(() => [document.getElementById('isr-start').innerText, window.__state.isrPre]);
+  check('isrbar: the air choice is shown and survives a change of city', /מתחיל 100|תתחיל 100/.test(air) && /חיפה/.test(air2[0]) && air2[1] && air2[1].air === true, JSON.stringify([air, air2]));
+  await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = [...s.options].find(o => !['free', 'scn', 'tut'].includes(o.value)).value; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(500);
+  const other = await p.evaluate(() => ({ map: window.__state.map, dis: (document.querySelector('#isr-start [data-i="air"]') || {}).disabled }));
+  await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector('.map-btn[data-map="israel"]').click(); }); await p.waitForTimeout(800);
+  check('isrbar: air start is offered for free flight only', other.map !== 'israel' || other.dis === true, JSON.stringify(other));
+  if (!await p.evaluate(() => window.__state.isrPre && window.__state.isrPre.air)) await isrBtn(p, 'air');
+  await isrFly(p); const a = await isrWhere(p);
   check('isrbar: air choice launches without asking, 100 m up', a.modal === 'none' && !a.hub && a.armed && a.agl > 80 && a.agl < 120, JSON.stringify(a));
   noErrors('isrbar', errors); await ctx.close();
 }
 
-async function suiteIsrFly(b) {   // ISRAIR3: pick a take-off point from the main-screen row, fly from it (inside the area, outside it, after a restart)
-  const seed = { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }] };
-  const { p, ctx, errors } = await page(b, { seed });
-  const tap = async fx => p.evaluate(fx => { const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(), o = { clientX: r.left + r.width * fx, clientY: r.top + r.height * 0.5, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); }, fx);
-  const where = () => p.evaluate(() => { const S = window.__state, c = window.__phys.craft; return { isr: [S.isr.lat, S.isr.lon], x: c.pos.x, z: c.pos.z, agl: S.agl, phase: S.phase, armed: S.armed, hub: S.inHub }; });
-  const takeoff = () => p.evaluate(() => { const X = window.__phys, S = window.__state, c = X.craft; S.armed = true; S.spoolUpTimer = 0; X.keys.KeyW = true; const y0 = c.pos.y; for (let f = 0; f < 240; f++) { X.PHYS.i = 0; X.stepPhysics(1 / 60); } X.keys.KeyW = false; return { dy: c.pos.y - y0, phase: S.phase }; });
-  await p.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); window.isrChoiceChanged(); }); await p.waitForTimeout(500);
-  const before = await p.evaluate(() => [window.__state.isr.lat, window.__state.isr.lon]);
-  // 1. a point inside the loaded area, away from the default pad
-  await p.evaluate(() => document.querySelector('#ax-isr [data-i="pick"]').click()); await p.waitForTimeout(1500);
-  await tap(0.62); const info = await p.evaluate(() => ({ t: document.getElementById('ap-info').textContent, bad: document.getElementById('ap-go').disabled, w: document.getElementById('ap-warn').textContent }));
-  await p.evaluate(() => document.getElementById('ap-go').click()); await p.waitForTimeout(6000);
-  const rowTxt = await p.evaluate(() => (document.getElementById('ax-isr') || {}).textContent);
-  await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForTimeout(12000);
-  const a = await where(), tk = await takeoff();
-  check('isrfly: inside area - stands on the picked point, then takes off', !info.bad && /המראה מהנקודה/.test(rowTxt) && Math.hypot(a.x, a.z - 12) < 3 && a.agl < 1.5 && !a.hub && Math.hypot(a.isr[0] - before[0], a.isr[1] - before[1]) > 1e-5 && tk.dy > 3, JSON.stringify({ info, rowTxt, a, tk, before }));
-  // 3. restart the simulator: the chosen area is kept, the launch still offers the choice
-  await p.reload(); await p.waitForTimeout(15000);
-  await p.evaluate(() => document.querySelector('.map-btn[data-map="israel"]').click()); await p.waitForTimeout(800);
-  const kept = await p.evaluate(() => [window.__state.isr.lat, window.__state.isr.lon]);
-  await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForTimeout(1500);
-  const ask = await p.evaluate(() => document.getElementById('modal-apick').style.display);
-  await p.evaluate(() => { const h = document.getElementById('ap-here'); if (h) h.click(); }); await p.waitForTimeout(12000);
-  const r2 = await where();
-  check('isrfly: after a restart the area is kept and flying from it works', Math.abs(kept[0] - a.isr[0]) < 1e-6 && Math.abs(kept[1] - a.isr[1]) < 1e-6 && ask === 'flex' && !r2.hub && r2.agl < 1.5 && Math.hypot(r2.x, r2.z - 12) < 3, JSON.stringify({ kept, a: a.isr, ask, r2 }));
-  // 2. a point outside the loaded area, typed as coordinates: the area moves there
-  const pg = await page(b, { seed });
-  const q = pg.p;
-  await q.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); window.isrChoiceChanged(); }); await q.waitForTimeout(500);
-  await q.evaluate(() => document.querySelector('#ax-isr [data-i="pick"]').click()); await q.waitForTimeout(1500);
-  await q.evaluate(() => { document.getElementById('ap-lat').value = '32.0853'; document.getElementById('ap-lon').value = '34.7818'; document.getElementById('ap-ll').click(); });
-  const warn = await q.evaluate(() => ({ w: document.getElementById('ap-warn').textContent, mv: !!document.getElementById('ap-move') }));
-  await q.evaluate(() => { const m = document.getElementById('ap-move'); if (m) m.click(); }); await q.waitForTimeout(7000);
-  const far = await q.evaluate(() => ({ isr: [window.__state.isr.lat, window.__state.isr.lon], row: (document.getElementById('ax-isr') || {}).textContent, modal: document.getElementById('modal-apick').style.display }));
-  await q.evaluate(() => document.querySelector('.ax-go').click()); await q.waitForTimeout(12000);
-  const f2 = await q.evaluate(() => { const S = window.__state, c = window.__phys.craft; return { x: c.pos.x, z: c.pos.z, agl: S.agl, hub: S.inHub, mod: document.getElementById('modal-apick').style.display }; });
-  check('isrfly: outside the area - coordinates move the area, then it flies from there without asking', warn.mv && Math.abs(far.isr[0] - 32.0853) < 0.002 && Math.abs(far.isr[1] - 34.7818) < 0.002 && /המראה/.test(far.row) && !f2.hub && f2.mod === 'none' && f2.agl < 1.5, JSON.stringify({ warn, far, f2 }));
-  noErrors('isrfly (outside)', pg.errors); await pg.ctx.close();
+async function suiteIsrFly(b) {   // choose a city, take a point in it (inside and outside the loaded area), fly from it; restart; a returning pilot with a moved pad
+  const takeoff = p => p.evaluate(() => { const X = window.__phys, S = window.__state, c = X.craft; S.armed = true; S.spoolUpTimer = 0; X.keys.KeyW = true; const y0 = c.pos.y; for (let f = 0; f < 240; f++) { X.PHYS.i = 0; X.stepPhysics(1 / 60); } X.keys.KeyW = false; return { dy: c.pos.y - y0, phase: S.phase }; });
+  const ll = t => t.split(' · ')[0].split(',').map(Number), near = (w, t) => { const [la, lo] = ll(t), k = Math.cos(la * Math.PI / 180); return Math.hypot((w.isr[0] - w.z / 110540 - la) * 110540, (w.isr[1] + w.x / (111320 * k) - lo) * 111320 * k); };   // metres between the drone and the clicked point
+  const { p, ctx, errors } = await page(b, { seed: { ...ISR_SEED, 'dji_sim_home_isr_תל אביב-יפו': { x: 150, z: -90 } } });
+  await isrScreen(p); await isrCity(p, 'תל אביב');
+  await isrBtn(p, 'pick'); const view = await p.evaluate(() => [document.getElementById('ap-area').textContent, document.getElementById('ap-lat').value]);
+  check('isrfly: the picker opens on the chosen city', /תל אביב/.test(view[0]) && Math.abs(+view[1] - 32.085) < 0.02, JSON.stringify(view));
+  const t1 = await isrTapFree(p, 230, 150); await p.evaluate(() => document.getElementById('ap-go').click()); await p.waitForTimeout(3500);
+  const row = await p.evaluate(() => document.getElementById('isr-start').innerText);
+  await isrFly(p); const a = await isrWhere(p), d1 = near(a, t1.info), tk = await takeoff(p);
+  check('isrfly: point inside the loaded area - on the ground there (old moved pad ignored), takes off', t1.ok && /מהנקודה שבחרת/.test(row) && a.modal === 'none' && !a.hub && d1 < 25 && a.agl < 1.5 && !a.armed && tk.dy > 3, JSON.stringify({ t1, row, a, d1, tk }));
+  await p.reload(); await p.waitForTimeout(LOAD_MS); await isrScreen(p);
+  const re = await p.evaluate(() => ({ isr: [window.__state.isr.lat, window.__state.isr.lon], city: document.getElementById('isr-city').selectedOptions[0].textContent }));
+  await isrFly(p); const ask = (await isrWhere(p)).modal; await p.evaluate(() => document.getElementById('ap-here').click()); await p.waitForTimeout(7000); const r2 = await isrWhere(p);
+  check('isrfly: after a restart the point and the city name are kept', Math.abs(re.isr[0] - a.isr[0]) < 1e-6 && Math.abs(re.isr[1] - a.isr[1]) < 1e-6 && /תל אביב/.test(re.city) && ask === 'flex' && !r2.hub && near(r2, t1.info) < 25, JSON.stringify({ re, ask, r2 }));
   noErrors('isrfly', errors); await ctx.close();
+}
+
+async function suiteIsrCity(b) {   // a point elsewhere in the city, typed coordinates far away, and the real map (mock tiles and buildings) arriving with a building right on the picked point
+  const { p, ctx, errors } = await page(b, { seed: { ...ISR_SEED, dji_realmap: false } });
+  await isrScreen(p); await isrCity(p, 'תל אביב'); await isrBtn(p, 'pick');
+  const t = await isrTap(p, 1100, -1400); await p.evaluate(() => document.getElementById('ap-go').click()); await p.waitForTimeout(4000);
+  const nm = await p.evaluate(() => window.__state.isr.name); await isrFly(p); const a = await isrWhere(p), [la, lo] = t.info.split(' · ')[0].split(',').map(Number);
+  check('isrcity: a point in the same city outside the loaded area', t.ok && /ייטען סביב/.test(t.note) && nm === 'תל אביב-יפו' && !a.hub && a.modal === 'none' && a.agl < 1.5 && Math.hypot((a.isr[0] - a.z / 110540 - la) * 110540, (a.isr[1] + a.x / 94300 - lo) * 94300) < 160, JSON.stringify({ t, nm, a }));
+  noErrors('isrcity', errors); await ctx.close();
+  // real map: flat terrain tile (50 m), a grey photo, one 40 x 40 m building centred on the picked point
+  const g = await page(b, { seed: ISR_SEED, onPage: null }), q = g.p, cors = { 'access-control-allow-origin': '*' };
+  const png = async c => Buffer.from((await q.evaluate(c => { const k = document.createElement('canvas'); k.width = k.height = 256; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 256, 256); return k.toDataURL('image/png'); }, c)).split(',')[1], 'base64');
+  const dem = await png('rgb(128,50,0)'), pic = await png('rgb(120,120,110)'); let spot = null;
+  await q.route(/elevation-tiles-prod/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: dem }));
+  await q.route(/arcgisonline/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: pic }));
+  await q.route(/overpass/, r => { const el = []; if (spot) { const dy = 20 / 110540, dx = 20 / 94300, P = (i, k) => ({ lat: spot[0] + i * dy, lon: spot[1] + k * dx }); el.push({ type: 'way', id: 1, tags: { building: 'yes', height: '12' }, geometry: [P(-1, -1), P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)] }); } return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ elements: el }) }); });
+  const ready = () => q.waitForFunction(() => /פעילה|✓/.test(document.getElementById('rm-st').textContent) && !/מוריד|טוען/.test(document.getElementById('rm-st').textContent), null, { timeout: 90000, polling: 500 }).then(() => q.waitForTimeout(1500));
+  await isrScreen(q); await isrCity(q, 'תל אביב'); await ready(); await isrBtn(q, 'pick');
+  const t2 = await isrTap(q, 400, 300), inside = t2.note === ''; spot = t2.info.split(' · ')[0].split(',').map(Number);
+  await q.evaluate(() => document.getElementById('ap-go').click()); await q.waitForTimeout(1500); await ready();
+  await isrFly(q); const w = await isrWhere(q), off = Math.hypot((w.isr[0] - w.z / 110540 - spot[0]) * 110540, (w.isr[1] + w.x / 94300 - spot[1]) * 94300);
+  check('isrcity: real map - a building on the picked point moves the take-off to the nearest clear ground', t2.ok && inside && !w.hub && w.modal === 'none' && w.agl < 1.5 && off > 20 && off < 70, JSON.stringify({ t2, w, off, st: await q.evaluate(() => document.getElementById('rm-st').textContent) }));
+  noErrors('isrcity (real map)', g.errors); await g.ctx.close();
 }
 
 async function suiteHub(b) {
@@ -700,7 +716,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
