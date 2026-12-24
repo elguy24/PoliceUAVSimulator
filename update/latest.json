@@ -1,15 +1,15 @@
 {
- "version": "1.9.332",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.332.html",
- "sha256": "be69746bd5e51388186f81993332a8b924341e966cb947f77dcbec00d4f45b62",
- "size": 119688406,
- "notes": "גודל הממשק: נוספו 50%, 60%, 70%, 75%, 80%",
+ "version": "1.9.333",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.333.html",
+ "sha256": "697d48a72cc8327186b09315911055b378c3f4037f9ed29d71c9d5b294e66263",
+ "size": 119693588,
+ "notes": "העמק: הוסרו תחנת הדלק, תחנת הכיבוי והמרכז המסחרי. נוספו כבישי אספלט ושבילי עפר לעמק ולדיונות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "bf840239ad467833fffe5dbc5d15649508761b789b00a57b5db9626bb781b1d3",
+    "sha256": "d89ac674b829141e22ad7ccbc67136ac42636bbd8a847c649ebd61ac99c71b23",
     "size": 336885
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.7fa58c075d.js",
-    "sha256": "7fa58c075d5fa8a712fd461e76f9e448983f3b90b806ebb938280dd725869f22",
-    "size": 4032521
+    "p": "f/app.8e60d35896.js",
+    "sha256": "8e60d35896f5a439d380dd1209874882cad2322d46ae4922e3cefe963e016928",
+    "size": 4037703
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
