@@ -1490,7 +1490,7 @@
           let cx = 0, cy = 0, cz = 0; idx.forEach(i => { const e = mats[i].elements; cx += e[12]; cy += e[13]; cz += e[14]; }); cx /= idx.length; cy /= idx.length; cz /= idx.length;
           let R = 0; idx.forEach(i => { const e = mats[i].elements, sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); R = Math.max(R, Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) + gb.radius * sc + Math.hypot(gb.center.x, gb.center.y, gb.center.z) * sc); });
           g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + 0.5); g2.boundingBox = null;
-          const im = new THREE.InstancedMesh(g2, mat, idx.length);
+          const im = new THREE.InstancedMesh(g2, mat, idx.length); { let sz = 0; idx.forEach(i => { const e = mats[i].elements; sz = Math.max(sz, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); }); im.cullSz = sz * (gb.radius + gb.center.length()); }
           idx.forEach((i, j) => { im.setMatrixAt(j, mats[i]); if (colors) im.setColorAt(j, colors[i]); });
           im.castShadow = castShadow; im.receiveShadow = true; im.matrixAutoUpdate = false; im.frustumCulled = true;
           if (geoLo) {   // PERF: far cells swap to the low-detail geometry (see lodCells)
@@ -1511,7 +1511,7 @@
         mats.forEach(m => { const e = m.elements; cx += e[12]; cy += e[13]; cz += e[14]; }); cx /= mats.length; cy /= mats.length; cz /= mats.length;
         let R = 0; mats.forEach(m => { const e = m.elements, sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); R = Math.max(R, Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) + gb.radius * sc + Math.hypot(gb.center.x, gb.center.y, gb.center.z) * sc); });
         if (isFinite(R) && R > 0) { const g2 = new THREE.BufferGeometry(); g2.userData.src = geo; g2.index = geo.index; for (const k in geo.attributes) g2.setAttribute(k, geo.attributes[k]); g2.groups = geo.groups; g2.drawRange = geo.drawRange;
-          g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + 0.5); g2.boundingBox = null; im.geometry = g2; im.frustumCulled = true; }
+          g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + 0.5); g2.boundingBox = null; im.geometry = g2; im.frustumCulled = true; { let sz = 0; mats.forEach(m => { const e = m.elements; sz = Math.max(sz, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); }); im.cullSz = sz * (gb.radius + gb.center.length()); } }
       } catch (e) { im.frustumCulled = false; }
       group.add(im);
       if (heat !== null && group === worldGroup) thermalObjects.push({ mesh: im, origMat: mat, heat });
@@ -5381,11 +5381,24 @@
         if (Math.abs(k - 1) > 0.01) c.tracks.forEach(t => { if (t.name === 'Hips.position') for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }); out[q] = c; }
       return (C.userData.clips = out);
     }
+    // PERF /*CROWD1*/: a skinned figure's own bounding sphere is its bind pose, so culling was off and every person on the map (~8 draw calls each) was drawn in every pass, in view or not.
+    // Figures are now culled by a sphere around the animated hips (camera, PiP and shadow map each with their own frustum). While the PiP inset is drawn (CULL.k > 0) things under one of ITS pixels are skipped too.
+    const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere() };
+    THREE.Frustum.prototype.intersectsObject = function (o) {
+      const S = CULL.S;
+      if (o.cullHip) { const e = o.cullHip.matrixWorld.elements; S.center.set(e[12], e[13], e[14]); S.radius = 1.9; }
+      else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
+      if (!this.intersectsSphere(S)) return false;
+      if (!CULL.k) return true;
+      const d = S.center.distanceTo(CULL.p), r = o.cullHip ? 0.9 : o.isInstancedMesh ? (o.cullSz || 1e9) : S.radius;   // instanced cells: the size of ONE item, seen from the nearest edge of the cell
+      return r * CULL.k > 0.5 * Math.max(0.01, o.isInstancedMesh ? d - S.radius : d);
+    };
     function humanInstance(which) {
       const pool = HUM.chars.filter(c => c.userData.nm !== 'pilot_light'), C = which !== undefined ? HUM.chars[which % HUM.chars.length] : pool[Math.floor(Math.random() * pool.length)];
       const root = THREE.SkeletonUtils.clone(C), wrap = new THREE.Group(), turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(root); wrap.add(turn);   // the characters face +Z, a mover's front is its local -Z (the clips drive the root's own rotation, so the turn sits on a parent)
       const sc = 0.94 + Math.random() * 0.1; turn.scale.setScalar(sc); wrap.userData.nm = C.userData.nm;
-      root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, person: true, cloth: !/^Skin|Eyes/.test(o.material.name) }); } });
+      const hip = root.getObjectByName('Hips');
+      root.traverse(o => { if (o.isMesh) { if (o.isSkinnedMesh) { if (hip) o.cullHip = hip; o.frustumCulled = !!hip; } else o.frustumCulled = false; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, person: true, cloth: !/^Skin|Eyes/.test(o.material.name) }); } });
       const mixer = new THREE.AnimationMixer(root), A = {}, clips = humClips(C);
       for (const q in clips) A[q] = mixer.clipAction(clips[q]);
       ['walk', 'run', 'idle'].forEach(q => { if (A[q]) { A[q].play(); A[q].setEffectiveWeight(q === 'idle' ? 1 : 0); A[q].time = Math.random() * clips[q].duration; } });
@@ -15322,7 +15335,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           else if (pc === gimbalCam && state.lens === 'thermal') renderThermal(pc, r.left, H - r.bottom, r.width, r.height);
           else if (pipReuse(r, H)) { /* PERF: drawn from the last PiP snapshot (see pipReuse) */ }
           else if (WEAK_GPU && pipLow(r, H, pc)) { /* PERF: weak GPU: PiP drawn at half size into a texture, then scaled up */ }
-          else { const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false; renderer.render(scene, pc); decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au; pipSnap(r, H); }   // PERF: no grass tufts / fronds in the small inset (hundreds of draw calls, invisible at that size)
+          else { const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false; pipScene(pc, pipDims(r)[1], () => renderer.render(scene, pc)); decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au; pipSnap(r, H); }   // PERF: no grass tufts / fronds in the small inset (hundreds of draw calls, invisible at that size)
           renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
           gimbalCam.aspect = W / H; gimbalCam.updateProjectionMatrix(); fpvCam.aspect = W / H; fpvCam.updateProjectionMatrix();
           droneParts(!dVis);
@@ -21120,6 +21133,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const PIPS = { n: 0, tex: null, w: 0, h: 0, ok: false, scene: new THREE.Scene(), cam: new THREE.Camera(), mat: null, v2: new THREE.Vector2() };
     PIPS.mat = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }', depthTest: false, depthWrite: false });
     { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), PIPS.mat); q.frustumCulled = false; PIPS.scene.add(q); }
+    // PERF /*PIPLOD1*/: the inset is ~200 px high, so while it is drawn every tree / car cell uses the detail level that fits ITS pixels (zoom included), not the big picture's, and sub-pixel things are skipped
+    const PIPL = [];
+    function pipScene(pc, h, draw) {
+      const k = h / 2 / Math.tan(pc.fov * Math.PI / 360) * (pc.zoom || 1); pc.updateMatrixWorld(); CULL.p.setFromMatrixPosition(pc.matrixWorld); PIPL.length = 0;
+      for (const e of lodCells) { if (!e.im.visible || e.im.geometry !== e.hi) continue; const d = Math.hypot(e.c.x - CULL.p.x, e.c.y - CULL.p.y, e.c.z - CULL.p.z) - e.R; if (d * 16 > k) { e.im.geometry = e.lo; PIPL.push(e); } }   // 16 px per metre: finer than the main view's own switch
+      CULL.k = k; try { draw(); } finally { CULL.k = 0; for (const e of PIPL) e.im.geometry = e.hi; }
+    }
     function pipDims(r) { const pr = renderer.getPixelRatio(); return [Math.max(2, Math.round(r.width * pr)), Math.max(2, Math.round(r.height * pr)), pr]; }
     function pipReuse(r, H) {
       PIPS.n++; const [w, h] = pipDims(r); if (!PIPS.ok || !PIPS.tex || PIPS.w !== w || PIPS.h !== h) return false;
@@ -21135,7 +21155,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           PIPS.rt.texture.encoding = renderer.outputEncoding; PIPS.rt.texture.isRenderTargetTexture = true;   // same output encoding as the screen → the same shader programs (no recompile)
         }
         const au = renderer.shadowMap.autoUpdate, dg = decoGroup.visible; renderer.shadowMap.autoUpdate = false; decoGroup.visible = false;
-        renderer.setScissorTest(false); renderer.setRenderTarget(PIPS.rt); renderer.clear(); renderer.render(scene, pc); renderer.setRenderTarget(null);
+        renderer.setScissorTest(false); renderer.setRenderTarget(PIPS.rt); renderer.clear(); pipScene(pc, lh, () => renderer.render(scene, pc)); renderer.setRenderTarget(null);
         decoGroup.visible = dg; renderer.shadowMap.autoUpdate = au;
         renderer.setScissorTest(true); renderer.setScissor(r.left, H - r.bottom, r.width, r.height); renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
         PIPS.tex = PIPS.rt.texture; PIPS.w = w; PIPS.h = h; PIPS.ok = true;

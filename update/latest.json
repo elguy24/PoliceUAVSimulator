@@ -1,15 +1,15 @@
 {
- "version": "1.9.375",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.375.html",
- "sha256": "1b2677a4ade7204b6dfa45f9915d2654fee5d7c9477578fb59080f67edf7b027",
- "size": 127763940,
- "notes": "ערכת נושא חדשה \"משטרתי\": כחול משטרתי עם פסים לבנים והבזקי צ'קלקה אדום-כחול מהצדדים. בוחרים אותה בהגדרות, בשורה \"ערכת נושא\".",
+ "version": "1.9.376",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.376.html",
+ "sha256": "3e38f557712840452af2eea78c6ed5b205a1f560acf2dcddb95d46b26f2f42f0",
+ "size": 127767828,
+ "notes": "יותר FPS באתרים עמוסים (קבר הרשב\"י): חלון ה-PiP נשאר דלוק ומצויר בזול יותר, ואנשים שמחוץ לתמונה כבר לא מצוירים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4b8ed2aa84e7a2dd6c2a41749337f0a3b002b46869d2257f73f41b8e74ff19a2",
+    "sha256": "00322788dc4f217885a89b48e35c30d78dfd67c70fd6c08e784baa700da7a75e",
     "size": 364045
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c3cd909d75.js",
-    "sha256": "c3cd909d75d6530d6f2a45471cb285c724ba7755391d60538ea7ddfb04f8201c",
-    "size": 4286737
+    "p": "f/app.efb0057eab.js",
+    "sha256": "efb0057eab2b2fc65265e2f68e25147e18d35c9f0e6ed7b2622c003180870a6b",
+    "size": 4289412
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -88,9 +88,9 @@
     "size": 2827089
    },
    {
-    "p": "f/three.9274bbcec8.js",
-    "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2",
-    "size": 603445
+    "p": "f/three.8098a02c64.js",
+    "sha256": "8098a02c64fc1249f8b093090445db7f35f2dcae286a57e9824a70182332d6a4",
+    "size": 604658
    },
    {
     "p": "f/ui.58f9101b65.css",

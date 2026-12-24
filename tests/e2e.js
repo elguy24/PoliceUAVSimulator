@@ -233,6 +233,16 @@ async function suiteHiend(b) {   // the HIGH END graphics level: chosen in the m
     check('hiend: a fixed resolution survives a window resize', Math.abs(a / 0.9216 - 1) < 0.01 && Math.abs(b2 / 0.9216 - 1) < 0.01, JSON.stringify([a, b2])); 
     if (process.env.E2E_SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: process.env.E2E_SHOT }); } }
   }
+  { // the PiP is drawn in another colour format than the main picture: switching between them must not look every material's program up again, and the picture must be the one a full look-up gives
+    const r = await p.evaluate(() => { const X = window.__phys, R = X.renderer, T = window.THREE, cam = new T.PerspectiveCamera(50, 1.6, 0.5, 2600), P = T.Material.prototype, ck = P.customProgramCacheKey; let n = 0;
+      cam.position.set(X.craft.pos.x + 40, X.craft.pos.y + 35, X.craft.pos.z + 40); cam.lookAt(X.craft.pos.x, X.craft.pos.y, X.craft.pos.z); cam.updateMatrixWorld();
+      const a = new T.WebGLRenderTarget(160, 100), b = new T.WebGLRenderTarget(160, 100); b.texture.encoding = T.sRGBEncoding; const au = R.shadowMap.autoUpdate, tm = R.toneMapping; R.shadowMap.autoUpdate = false;
+      const pair = () => { R.toneMapping = T.NoToneMapping; R.setRenderTarget(a); R.clear(); R.render(X.scene, cam); R.toneMapping = tm; R.setRenderTarget(b); R.clear(); R.render(X.scene, cam); const px = new Uint8Array(64000); R.readRenderTargetPixels(b, 0, 0, 160, 100, px); return px; };
+      P.customProgramCacheKey = function () { n++; return ck.call(this); };
+      pair(); pair(); n = 0; const q = pair(), again = n; X.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); n = 0; const f = pair(), full = n; P.customProgramCacheKey = ck; R.setRenderTarget(null); R.toneMapping = tm; R.shadowMap.autoUpdate = au; a.dispose(); b.dispose();
+      let d = 0, lit = 0; for (let i = 0; i < q.length; i++) { d = Math.max(d, Math.abs(q[i] - f[i])); if (q[i] > 40 && i % 4 < 3) lit++; }
+      let fig = 0, open = 0; X.scene.traverse(o => { if (o.cullHip) { fig++; if (!o.frustumCulled) open++; } }); return { again, full, d, lit, fig, open }; });
+    check('hiend: PiP and main picture share the looked-up programs, same picture', r.full > 40 && r.again < r.full * 0.1 && r.d <= 2 && r.lit > 5000, JSON.stringify(r)); check('hiend: people out of view are not drawn', r.fig > 0 && r.open === 0, JSON.stringify(r)); }
   await pick('low'); await p.waitForTimeout(6000); const off = await stat(); check('hiend: another level restores the standard renderer', !off.hq && !off.last && !off.glass && !off.a2c && off.sh === 2 && !off.err, JSON.stringify(off));
   noErrors('hiend', errors); await ctx.close();
 }
