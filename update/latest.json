@@ -1,16 +1,16 @@
 {
- "version": "1.9.358",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.358.html",
- "sha256": "05a3b6a77273e98e905b7319f042bac2b4e9defbd9a079bd78dd7877cddb0b5f",
- "size": 119961300,
- "notes": "מסך הטעינה: כותרת חדשה בסגנון משחק מחשב, באותיות נטויות ותלת-ממדיות גדולות בשתי שורות",
+ "version": "1.9.359",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.359.html",
+ "sha256": "34735cf78aa85dea0615abebf303d1ece2201bbe013b4d25afc42ac97eb11fe2",
+ "size": 127603555,
+ "notes": "רחפן חדש: Autel Alpha עם מצלמת DG-L35T: זום אופטי ×35 (עד ×560), שתי מצלמות תרמיות, מד טווח עד 2 ק\"מ, 40 דקות טיסה, מסך Autel ותאורה לפי המדריך של היצרן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b8e755cf9ad73e52df8350d0f8fe0a1ff20088f8fef69b4fdf64f35335fe7fb9",
-    "size": 350950
+    "sha256": "24a474c89f98ddcabc29ada3e13cff2a972510f86febf6a32e68b39371c0ad31",
+    "size": 351017
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c8115a649c.js",
-    "sha256": "c8115a649c8613d25fe0bfc0585b7ac320f003456bef750a7d723d929597112f",
-    "size": 4148508
+    "p": "f/app.342b27abbd.js",
+    "sha256": "342b27abbd39009e7eb335914133c54b26f7a3a34c4d4a4dc003a35aad8163e5",
+    "size": 4153437
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.2f0fd19b72.js",
-    "sha256": "2f0fd19b725bb1fa0a89be4bf71527772302706c8785f709f6e3febc45f810ca",
-    "size": 3256038
+    "p": "f/hubart.c07d100c73.js",
+    "sha256": "c07d100c735ed52f8bb5f1d68ccda316c60565f5bbeed6fe2bcb48a9acc2a3d4",
+    "size": 3413676
    },
    {
-    "p": "f/models.e38253960f.js",
-    "sha256": "e38253960fdb8501cfdef9799c349b34f3fc1f4d68388a27baec30b77cb4cf73",
-    "size": 57716379
+    "p": "f/models.2c77ac34e4.js",
+    "sha256": "2c77ac34e43b1db7ea145ca114d42683bfad6e3c4048e254aecc05eef2f3ae3d",
+    "size": 65196000
    },
    {
     "p": "f/people.6dab62b129.js",

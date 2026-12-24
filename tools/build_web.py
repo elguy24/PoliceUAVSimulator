@@ -6,7 +6,7 @@ Usage: python3 tools/build_web.py [--src update/UAV_Simulator.html] [--out out/w
 Same split as the desktop's update/app/ (tools/build_split.py: index.html + f/<name>.<hash>.js|css), then:
  - the heavy asset blocks (airframes, people, animals, gunshots, CC0 asset packs) are not loaded by index.html but on demand
    by the simulator's own loaders, which look the hashed file name up in window.LAZY (injected here);
- - models.js is cut in two (CUT: the FC100 transport airframe goes to models3.js) so neither part nears the 32 MiB file limit;
+ - models.js is cut in three (CUT: from the FC100 transport airframe on goes to models3.js, from the Autel Alpha on to models4.js) so no part nears the 32 MiB file limit;
  - index.html gets <meta name="sim-version">, <meta name="claude:search">, and the folder gets version.json {version, commit}
    and manifest.json [{path, sha256, size}] (the shape list_files returns, so a session can diff the two directly);
  - checks: every path relative, no script/style from another host (nothing on the network is needed to boot),
@@ -25,7 +25,8 @@ LAZY = {'models': 'models.js', 'fc100': 'models2.js', 'people': 'people.js', 'an
         'assets_city': 'assets_city.js', 'assets_nature': 'assets_nature.js'}
 # lazy files cut in two here (32 MiB artifact limit): (lazy name, marker where the second file starts, its lazy name, its file prefix).
 # The simulator's cadLoad() asks for the second file only when what it holds is not there yet (window.CAD_GLB.fc100).
-CUT = [('models.js', '\n\nwindow.CAD_GLB.fc100="', 'models3.js', 'models3')]
+CUT = [('models.js', '\n\nwindow.CAD_GLB.fc100="', 'models3.js', 'models3'),
+       ('models3.js', '\n\nwindow.CAD_GLB.alpha="', 'models4.js', 'models4')]
 SEARCH = ('A 3D police drone flight simulator in Hebrew: pick a DJI drone and a map (city, desert, valley airfield, mountains, '
           'a map of Israel) and fly search, surveillance and rescue missions with a live camera view, thermal imaging and an on-screen HUD. '
           'It looks like a dark game hub with drone cards, then a full-screen 3D world. Also called a UAV or quadcopter training simulator.')

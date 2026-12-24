@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const ALL = ['load', 'flight', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'alpha', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 // E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
 const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
 const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
@@ -473,6 +473,13 @@ async function suiteMobileFit(b) {
   noErrors('mobile 667x375', errors); await ctx.close();
 }
 
+async function suiteAlpha(b) {   // Autel Alpha: real airframe and gimbal, weight and flight time with the DG-L35T, Autel screen without the EVO's Starlight wording
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] } }); await flyFree(p, 'alpha');
+  const r = await p.evaluate(async () => { const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), T = id => (document.getElementById(id) || {}).textContent; await z(1500);
+    const o = { id: S.droneId, kg: S.payloadKg, hud: document.body.classList.contains('au-on'), mode: T('au-mode') }; document.querySelector('#au-lens [data-aul="zoom"]').click(); await z(700); o.nv = T('au-nvn'); o.zoom = T('au-zv'); document.querySelector('#au-lens [data-aul="thermal"]').click(); await z(500); o.ir = S.lens; return o; });
+  check('alpha: flies with its gimbal weight and the Autel screen', r.id === 'alpha' && r.kg === 0.92 && r.hud && r.mode === 'Standard' && r.nv === 'ZOOM' && r.zoom === '1.4X' && r.ir === 'thermal', JSON.stringify(r));
+  noErrors('alpha', errors); await ctx.close();
+}
 async function suiteHud(b) {   // the flight screens laid out like each aircraft's real app (HX1)
   const seed = { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, z = 'const z = ms => new Promise(r => setTimeout(r, ms)), V = e => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, r.width]; };';
   const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
@@ -716,7 +723,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
