@@ -1,5 +1,5 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub school server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
@@ -627,6 +627,42 @@ async function suiteIsrCity(b) {   // a point elsewhere in the city, typed coord
   noErrors('isrcity (real map)', g.errors); await g.ctx.close();
 }
 
+async function suiteSchool(b) {   // SCHOOL1: school mode of a course: members start with the Mavic 3T and the concrete range only; the instructor opens more with switches
+  const seed = hubSeed(); seed.dji_sim_courses = [{ id: 'cs1', name: 'בית ספר', members: ['u1'], school: { on: true, drones: ['mavic3t'], maps: ['range'], mis: ['free', 'dr1'] } }, { id: 'cp1', name: 'רגיל', members: ['u2'] }]; seed.dji_sim_cur = 'u1';
+  const lock = p => p.evaluate(() => ({ d: [...document.querySelectorAll('[data-launch]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.launch), m: [...document.querySelectorAll('.map-btn[data-map]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.map), s: [...document.querySelectorAll('[data-mission]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.mission) }));
+  let { p, ctx, errors } = await page(b, { seed });
+  let r = await lock(p);
+  check('school: member sees only the Mavic 3T', r.d.join() === 'mavic3t', r.d.join());
+  check('school: member sees only the concrete range', r.m.join() === 'range', r.m.join());
+  check('school: member sees only the course missions', r.s.slice().sort().join() === 'dr1,free', r.s.join());
+  await p.waitForTimeout(700); check('school: wind, night and emergencies stay locked by default', await p.evaluate(() => ['sch-nowind', 'sch-nonight', 'sch-noemg'].every(c => document.body.classList.contains(c))));
+  await p.evaluate(() => document.querySelector('[data-launch="m400"]').click()); await p.waitForTimeout(300);
+  check('school: a locked drone does not launch', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
+  await ctx.close();
+  seed.dji_sim_courses[0].school.users = { u1: { drones: ['m5t'], cond: { emg: true } } }; ({ p, ctx, errors } = await page(b, { seed })); r = await lock(p); await p.waitForTimeout(700);
+  check('school: a drone opened for one trainee shows only for that trainee', r.d.slice().sort().join() === 'm5t,mavic3t', r.d.join());
+  check('school: a condition opened for one trainee (emergencies) is open, the others stay locked', await p.evaluate(() => document.body.classList.contains('sch-nowind') && !document.body.classList.contains('sch-noemg')));
+  await ctx.close(); delete seed.dji_sim_courses[0].school.users;
+  seed.dji_sim_cur = 'u2'; ({ p, ctx, errors } = await page(b, { seed })); r = await lock(p);
+  check('school: a pilot of an ordinary course keeps all drones', r.d.length >= 10, r.d.join());
+  await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
+  await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
+  await p.click('text=מרכז קורסים ומטיסים'); await p.waitForTimeout(800); await p.click('[data-ih="cr"]'); await p.waitForTimeout(300);
+  await p.click('[data-ihsel="cs1"]'); await p.waitForTimeout(300);
+  check('school: course card shows the switches', await p.evaluate(() => !!document.querySelector('[data-ihsch="drones:m4t"]')));
+  await p.evaluate(() => document.querySelector('[data-ihsch="drones:m4t"]').click()); await p.waitForTimeout(300);
+  const cs = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.id === 'cs1'));
+  check('school: switching a drone on is saved in the course', cs.school.on && cs.school.drones.includes('m4t') && cs.school.drones.includes('mavic3t'), JSON.stringify(cs.school));
+  await p.selectOption('#ihsch-u', 'u1'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-ihsch="u:u1:maps:airfield"]').click()); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('[data-ihsch="cond:night"]').click()); await p.waitForTimeout(200);
+  const cu = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.id === 'cs1').school);
+  check('school: personal unlock and a condition switch are saved', cu.users.u1.maps.includes('airfield') && cu.cond.night === true && !cu.maps.includes('airfield'), JSON.stringify(cu));
+  await p.click('[data-ihx="newc"]'); await p.fill('#ihc-name', 'חדש'); await p.click('[data-ihx="savec"]'); await p.waitForTimeout(300);
+  const nc = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.name === 'חדש'));
+  check('school: a new course starts in school mode', !!nc && nc.school && nc.school.on && nc.school.drones.join() === 'mavic3t' && nc.school.maps.join() === 'range', JSON.stringify(nc && nc.school));
+  noErrors('school', errors); await ctx.close();
+}
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -730,7 +766,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
