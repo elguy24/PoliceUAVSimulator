@@ -1,5 +1,5 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub school server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
@@ -88,6 +88,17 @@ async function suiteLoad(b) {
       let src = ''; for (let i = 0; i < 60 && !/App/.test(src); i++) { window.__androidRc({ c: 'rcax', a: [0.4, -0.5, 0, 0.2], b: 3, nb: 17, id: 'DJI RC Pro', model: 'RC Pro' }); await new Promise(r => setTimeout(r, 100)); src = (document.getElementById('rcv-src') || {}).textContent || ''; }
       if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } return { src }; });
     check('load: RC Pro app input reaches the controller check', /RC Pro \(App\)/.test(r.src), JSON.stringify(r));
+    const d = await p.evaluate(async () => { // the app always reports "RC Pro": C3 proves an RC Plus, C4 an RC Plus 2
+      const m = document.getElementById('modal-rc'), out = []; m.classList.remove('hidden'); m.classList.add('flex');
+      for (const b of [0, 64, 0, 128, 0]) { for (let i = 0; i < 6; i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, 0, 0, 0], b, nb: 17, id: 'DJI RC Pro Enterprise', model: 'RC Pro', raw: [b, 0, 0, 0, 0, 0] }); await new Promise(r => setTimeout(r, 90)); } out.push(document.getElementById('rcp-name').textContent.replace('· ', '')); }
+      m.classList.add('hidden'); m.classList.remove('flex'); return out; });
+    check('load: the controller model is recognised by its buttons', d.join() === 'RC Pro,RC Plus,RC Plus,RC Plus 2,RC Plus 2', d.join());
+    const u = await p.evaluate(async () => { // the desktop app passes on the User-Agent of the paired controller, which holds its model name
+      const m = document.getElementById('modal-rc'), out = []; m.classList.remove('hidden'); m.classList.add('flex');
+      const ua = n => 'Dalvik/2.1.0 (Linux; U; Android 10; ' + n + ' Build/QKQ1.200830.002)', phone = ua('23113RKC6G');
+      for (const l of [['DJI RC Pro'], ['DJI RC Plus'], ['DJI RC Plus 2'], ['rm510b']]) { window.__rcpDevices({ devices: l.map(n => ({ ua: ua(n) })).concat({ ua: phone }) }); for (let i = 0; i < 6; i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, 0, 0, 0], b: 0, nb: 17, id: 'DJI RC Pro Enterprise', model: 'RC Pro', raw: [0, 0, 0, 0, 0, 0] }); await new Promise(r => setTimeout(r, 90)); } out.push(document.getElementById('rcp-name').textContent.replace('· ', '')); }
+      window.__rcpDevices({ devices: [] }); m.classList.add('hidden'); m.classList.remove('flex'); return out; });
+    check('load: the controller model is read from the name it sends', u.join() === 'RC Pro,RC Plus,RC Plus 2,RC Pro', u.join());
   }
   { // desktop app with no DJI port (smart controllers show only as a file-transfer device): another COM port is never opened
     const r = await p.evaluate(async () => {
@@ -208,6 +219,20 @@ async function suiteHiend(b) {   // the HIGH END graphics level: chosen in the m
   await pick('hiend'); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad);
   for (const v of ['chase', 'fpv', 'gimbal', 'los']) { await p.evaluate(v => { const X = window.__phys; X.setView(v); X.HQ.last = false; }, v); await until(() => window.__phys.HQ.last || window.__phys.HQ.bad); const r = await stat(); check(`hiend: renders in the ${v} view`, r.hq && r.last && !r.bad && !r.err && r.tm === 4, JSON.stringify(r)); }
   const on = await stat(); check('hiend: glass towers and leaf edges use the high-end materials', on.glass > 0 && on.a2c > 0 && on.sh === 1, JSON.stringify(on));
+  // edge smoothing choice: the scene buffer really gets the chosen number of samples, and every choice renders
+  await p.evaluate(() => { const G = WebGL2RenderingContext.prototype, o = G.renderbufferStorageMultisample; window.__ms = []; G.renderbufferStorageMultisample = function (t, n, ...r) { o.call(this, t, n, ...r); window.__ms.push([n, this.getRenderbufferParameter(t, this.RENDERBUFFER_SAMPLES), r[0]]); }; const bl = G.blitFramebuffer; window.__bl = new Set(); G.blitFramebuffer = function (...a) { window.__bl.add(a[8]); bl.apply(this, a); }; });
+  const ms = async v => { await p.evaluate(v => { window.__ms.length = 0; window.__phys.HQ.last = false; document.querySelector('[data-act="gfx"]').click(); document.getElementById('gfx-msaa').value = String(v); document.getElementById('gfx-apply').click(); }, v);
+    await p.waitForFunction(v => (window.__phys.HQ.ms === v && window.__phys.HQ.last) || window.__phys.HQ.bad, v, { timeout: 120000 }).catch(() => {}); return Object.assign(await stat(), { set: await p.evaluate(() => window.__phys.gfx.msaa), got: await p.evaluate(() => window.__ms.slice(0, 4)) }); };
+  for (const v of [2, 0, 4]) { const r = await ms(v); check(`hiend: edge smoothing ${v} renders`, r.set === v && r.last && !r.bad && !r.err && r.got.length > 0 && r.got.every(q => q[0] === v), JSON.stringify(r)); }
+  { const bits = await p.evaluate(() => [...window.__bl]); check('hiend: the scene buffer copy leaves out the slow stencil part', bits.length > 0 && bits.every(b => !(b & 0x400) && (b & 0x4100) === 0x4100), JSON.stringify(bits)); }
+  { const r = await p.evaluate(() => { const X = window.__phys, cv = X.renderer.domElement, el = document.getElementById('gfx-res'), out = [];
+      for (const v of ['1080', '1440', '2160', '0.5']) { document.querySelector('[data-act="gfx"]').click(); el.value = v; document.getElementById('gfx-apply').click(); out.push([v, X.gfx.res, cv.width * cv.height / 1e6]); } document.querySelector('[data-act="gfx"]').click(); return out; });
+    const near = (a, b) => Math.abs(a / b - 1) < 0.01; check('hiend: the resolution list sets FULL HD / 2K / 4K pictures, and a percentage again', near(r[0][2], 2.0736) && near(r[1][2], 3.6864) && near(r[2][2], 8.2944) && r[3][1] === 0.5 && r[3][2] < 1, JSON.stringify(r));
+  { const set = v => p.evaluate(v => { document.querySelector('[data-act="gfx"]').click(); document.getElementById('gfx-res').value = v; document.getElementById('gfx-apply').click(); }, v), mp = () => p.evaluate(() => { const c = window.__phys.renderer.domElement; return c.width * c.height / 1e6; }), vp = p.viewportSize();
+    await set('720'); const a = await mp(); await p.setViewportSize({ width: 1100, height: 700 }); await p.waitForTimeout(800); const b2 = await mp(); await p.setViewportSize(vp); await p.waitForTimeout(500); await set('0.5'); await p.evaluate(() => document.querySelector('[data-act="gfx"]').click());
+    check('hiend: a fixed resolution survives a window resize', Math.abs(a / 0.9216 - 1) < 0.01 && Math.abs(b2 / 0.9216 - 1) < 0.01, JSON.stringify([a, b2])); 
+    if (process.env.E2E_SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: process.env.E2E_SHOT }); } }
+  }
   await pick('low'); await p.waitForTimeout(6000); const off = await stat(); check('hiend: another level restores the standard renderer', !off.hq && !off.last && !off.glass && !off.a2c && off.sh === 2 && !off.err, JSON.stringify(off));
   noErrors('hiend', errors); await ctx.close();
 }
@@ -295,7 +320,9 @@ async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the
     sel.selectedIndex = 5; sel.dispatchEvent(new Event('change')); await z(500); o.list = !!V.VOICE.src && ta.value === window.VOX_CLIPS[4][0]; V.voxStop();
     say('הרימו ידיים'); await z(6000); o.ended = !V.VOICE.on && !V.MX4.spk.on; o.sysBefore = window.__said.length;
     say('טקסט חופשי לבדיקה'); await z(200); o.free = window.__said.join('|'); o.freeOn = V.range() > 0; await z(1500); o.freeEnd = !V.VOICE.on;
-    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); for (let i = 0; i < 60 && window.__said.filter(x => x === 'שלום').length < 2; i++) await z(250); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k; return o; });
+    sp.querySelector('[data-sp="rep"]').click(); say('שלום'); for (let i = 0; i < 60 && window.__said.filter(x => x === 'שלום').length < 2; i++) await z(250); o.rep = window.__said.filter(x => x === 'שלום').length; sp.querySelector('[data-sp="stop"]').click(); const k = window.__said.length; await z(2500); o.repStop = window.__said.length === k;
+    sp.querySelector('[data-sp="siren"]').click(); await z(300); const s = V.MX4.spk.siren; if (s) { const c = s.l.buffer.getChannelData(0); let lo = 1e9, hi = 0; for (const v of c) { lo = Math.min(lo, v); hi = Math.max(hi, v); } o.sir = [Math.round(lo), Math.round(hi), +s.l.buffer.duration.toFixed(1), s.l.loop, s.g.gain.value > 0]; } sp.querySelector('[data-sp="stop"]').click(); o.sirOff = !V.MX4.spk.siren; return o; });
+  check('voice AS1: police siren sweeps 740-1660 Hz in a loop, stop ends it (POLSIREN1)', a.sir && a.sir[0] === 740 && a.sir[1] > 1650 && a.sir[1] <= 1660 && a.sir[3] && a.sir[4] && a.sirOff, JSON.stringify([a.sir, a.sirOff]));
   check('voice AS1: every ready message has a clip and is in the list', a.n >= 12 && a.opts === a.n && a.pre.length === 4 && a.pre.every(Boolean) && a.list, JSON.stringify(a));
   check('voice AS1: clips have sound and a sane length', a.peak && a.dur.every(d => d > 1 && d < 9), a.dur.join());
   check('voice AS1: heard by people in the scene only while speaking', a.quiet === 0 && a.loud && a.stopped && a.ended, JSON.stringify(a));
@@ -487,7 +514,15 @@ async function suiteAlpha(b) {   // Autel Alpha: real airframe and gimbal, weigh
 }
 async function suiteHud(b) {   // the flight screens laid out like each aircraft's real app (HX1)
   const seed = { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, z = 'const z = ms => new Promise(r => setTimeout(r, ms)), V = e => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, r.width]; };';
+  // RCMENU2: the ••• settings open in the look of the maker's own app, with the real cell count, and a changed setting is kept
+  const menu = p => p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, C = () => $('#djim-content'), tab = t => $('#djim-tabs [data-tab="' + t + '"]').click(), o = {}, L = JSON.stringify(S.limits);
+      if ($('#djim').classList.contains('hidden')) $('#p2-more').click(); await z(150); o.look = ($('#djim').className.match(/dj-\\w+/) || [''])[0]; o.right = Math.round($('#djim').getBoundingClientRect().right) === innerWidth; tab('batt'); o.cells = C().querySelectorAll('.djce i').length; o.volt = +(/([\\d.]+) V/.exec(C().textContent) || [])[1];
+      const lo = C().querySelector('[data-du="lowB"]'); lo.value = 40; lo.oninput(); lo.onchange(); o.low = S.limits.lowB; const cr = C().querySelector('[data-du="critB"]'); cr.value = 55; cr.oninput(); cr.onchange(); o.gap = S.limits.lowB - S.limits.critB;
+      tab('fc'); const n = [...C().querySelectorAll('.djn')].find(e => /RTH/.test(e.closest('.djr').textContent)); n.value = '99999'; n.onchange(); o.rth = S.limits.rthAlt;
+      tab('sense'); const bp = [...C().querySelectorAll('.djr')].find(e => /צליל/.test(e.textContent)); bp.querySelector('.djsw').click(); o.beep = S.oaBeep; o.saved = JSON.parse(localStorage.getItem('dji_sim_prefs')).oaBeep; S.oaBeep = true;
+      S.menuLang = 'en'; tab('fc'); o.en = /RTH Altitude/.test(C().textContent) && C().dir === 'ltr'; S.menuLang = 'he'; tab('fc'); Object.assign(S.limits, JSON.parse(L)); $('#djim-x').click(); o.shut = $('#djim').classList.contains('hidden'); return o; })()`);
   const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
+    { const m = await menu(p); check('hud Pilot 2: the settings look like DJI Pilot 2, 4 battery cells, changes are kept', m.look === 'dj-p2' && m.right && m.cells === 4 && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 1500 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
       const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3));
@@ -498,6 +533,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
+    { const m = await menu(p); check('hud EVO Max 4N: the settings look like Autel Enterprise, with its own limits', m.look === 'dj-au' && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 800 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, P = $('#spot-panel'), o = {}, shown = e => { const r = e.getBoundingClientRect(); return r.width > 20 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button') === e; };
       for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && !shown($('#btn-spk'));   /* BEACON2: no speaker button before a DU4 is mounted */
       $('#btn-pay').click(); await z(200); const d = $('#spot-pick [data-sp="du4"]'); o.pick = !!d; if (!d) return o; d.click(); for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); P.classList.add('hidden');
@@ -627,6 +663,42 @@ async function suiteIsrCity(b) {   // a point elsewhere in the city, typed coord
   noErrors('isrcity (real map)', g.errors); await g.ctx.close();
 }
 
+async function suiteSchool(b) {   // SCHOOL1: school mode of a course: members start with the Mavic 3T and the concrete range only; the instructor opens more with switches
+  const seed = hubSeed(); seed.dji_sim_courses = [{ id: 'cs1', name: 'בית ספר', members: ['u1'], school: { on: true, drones: ['mavic3t'], maps: ['range'], mis: ['free', 'dr1'] } }, { id: 'cp1', name: 'רגיל', members: ['u2'] }]; seed.dji_sim_cur = 'u1';
+  const lock = p => p.evaluate(() => ({ d: [...document.querySelectorAll('[data-launch]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.launch), m: [...document.querySelectorAll('.map-btn[data-map]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.map), s: [...document.querySelectorAll('[data-mission]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.mission) }));
+  let { p, ctx, errors } = await page(b, { seed });
+  let r = await lock(p);
+  check('school: member sees only the Mavic 3T', r.d.join() === 'mavic3t', r.d.join());
+  check('school: member sees only the concrete range', r.m.join() === 'range', r.m.join());
+  check('school: member sees only the course missions', r.s.slice().sort().join() === 'dr1,free', r.s.join());
+  await p.waitForTimeout(700); check('school: wind, night and emergencies stay locked by default', await p.evaluate(() => ['sch-nowind', 'sch-nonight', 'sch-noemg'].every(c => document.body.classList.contains(c))));
+  await p.evaluate(() => document.querySelector('[data-launch="m400"]').click()); await p.waitForTimeout(300);
+  check('school: a locked drone does not launch', await p.evaluate(() => !!document.getElementById('hub-overlay') && !document.getElementById('hub-overlay').classList.contains('hidden')));
+  await ctx.close();
+  seed.dji_sim_courses[0].school.users = { u1: { drones: ['m5t'], cond: { emg: true } } }; ({ p, ctx, errors } = await page(b, { seed })); r = await lock(p); await p.waitForTimeout(700);
+  check('school: a drone opened for one trainee shows only for that trainee', r.d.slice().sort().join() === 'm5t,mavic3t', r.d.join());
+  check('school: a condition opened for one trainee (emergencies) is open, the others stay locked', await p.evaluate(() => document.body.classList.contains('sch-nowind') && !document.body.classList.contains('sch-noemg')));
+  await ctx.close(); delete seed.dji_sim_courses[0].school.users;
+  seed.dji_sim_cur = 'u2'; ({ p, ctx, errors } = await page(b, { seed })); r = await lock(p);
+  check('school: a pilot of an ordinary course keeps all drones', r.d.length >= 10, r.d.join());
+  await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
+  await p.fill('#pin-input', 'zx9qw'); await p.click('#pin-ok', { force: true }); await p.waitForTimeout(2000);
+  await p.click('text=מרכז קורסים ומטיסים'); await p.waitForTimeout(800); await p.click('[data-ih="cr"]'); await p.waitForTimeout(300);
+  await p.click('[data-ihsel="cs1"]'); await p.waitForTimeout(300);
+  check('school: course card shows the switches', await p.evaluate(() => !!document.querySelector('[data-ihsch="drones:m4t"]')));
+  await p.evaluate(() => document.querySelector('[data-ihsch="drones:m4t"]').click()); await p.waitForTimeout(300);
+  const cs = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.id === 'cs1'));
+  check('school: switching a drone on is saved in the course', cs.school.on && cs.school.drones.includes('m4t') && cs.school.drones.includes('mavic3t'), JSON.stringify(cs.school));
+  await p.selectOption('#ihsch-u', 'u1'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-ihsch="u:u1:maps:airfield"]').click()); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('[data-ihsch="cond:night"]').click()); await p.waitForTimeout(200);
+  const cu = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.id === 'cs1').school);
+  check('school: personal unlock and a condition switch are saved', cu.users.u1.maps.includes('airfield') && cu.cond.night === true && !cu.maps.includes('airfield'), JSON.stringify(cu));
+  await p.click('[data-ihx="newc"]'); await p.fill('#ihc-name', 'חדש'); await p.click('[data-ihx="savec"]'); await p.waitForTimeout(300);
+  const nc = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).find(c => c.name === 'חדש'));
+  check('school: a new course starts in school mode', !!nc && nc.school && nc.school.on && nc.school.drones.join() === 'mavic3t' && nc.school.maps.join() === 'range', JSON.stringify(nc && nc.school));
+  noErrors('school', errors); await ctx.close();
+}
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -730,7 +802,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
