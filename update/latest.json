@@ -1,16 +1,16 @@
 {
- "version": "1.9.359",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.359.html",
- "sha256": "34735cf78aa85dea0615abebf303d1ece2201bbe013b4d25afc42ac97eb11fe2",
- "size": 127603555,
- "notes": "רחפן חדש: Autel Alpha עם מצלמת DG-L35T: זום אופטי ×35 (עד ×560), שתי מצלמות תרמיות, מד טווח עד 2 ק\"מ, 40 דקות טיסה, מסך Autel ותאורה לפי המדריך של היצרן",
+ "version": "1.9.360",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.360.html",
+ "sha256": "a22b003f612a234ca820fa555e1ef02838b94e78be307bc0cc1f967663787f96",
+ "size": 127600168,
+ "notes": "מסך הטעינה: הכותרת בלבן ותכלת עם חתך ופס אור, ומטריס 30 חזר לעמוד ליד הכיתוב",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "24a474c89f98ddcabc29ada3e13cff2a972510f86febf6a32e68b39371c0ad31",
-    "size": 351017
+    "sha256": "13cefb1f3dc31b8c507e98b8278f60a7e2ef965e42806fbc80ae84ad19687d21",
+    "size": 350914
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -33,9 +33,9 @@
     "size": 983339
    },
    {
-    "p": "f/bootart.3cdf352b7f.css",
-    "sha256": "3cdf352b7f9bf3b9d4d1c926ed6bc322f6338f63dc9a4827609740b948d325e1",
-    "size": 142840
+    "p": "f/bootart.939c688355.css",
+    "sha256": "939c6883557f6f3883d51e46dca6e0291cccddbf710982bf7fe776f5bc5aed16",
+    "size": 139556
    },
    {
     "p": "f/cars.ebe5277b90.js",
