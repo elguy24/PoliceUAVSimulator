@@ -1,15 +1,15 @@
 {
- "version": "1.9.344",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.344.html",
- "sha256": "139cf5f83b9fcf78207840a68e1d4cc88c1d39f34068d600f75a9df2e3bf8d17",
- "size": 119704888,
- "notes": "ביקונים: ב-M4T נוסף ביקון (הכיפה מאחורי אנטנת ה-GNSS); ב-M300 וב-M30 הביקון התחתון מהבהב; ב-M400 הביקונים בשני צידי האף לפי שרטוט היצרן; ל-FlyCart, Dragonfish ו-Avata אין ביקון; ב-EVO כפתורי DU4 רק כשמורכב DU4 (BEACON2)",
+ "version": "1.9.345",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.345.html",
+ "sha256": "c8172ab3a6d2abb68a71578662666e68eb76f8fc7d3799b4476ca288c369400d",
+ "size": 119711344,
+ "notes": "העיר העתיקה: רחבת הכותל באבן בהירה, גווני אבן אפור-בז', שרידי חפירות נמוכים מדרום לרחבה, פרטים בבתים (קומה עליונה, כיפות, דלתות, תריסים), תיקון קוביות הפוכות, וללא שוליים צבעוניים בכל התצוגות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "8cd926f07348b7753ad7df45583c285a933b589818a2686fddddc11001ed0860",
+    "sha256": "da34b53b6cda1ea41f891841a536ef62523cd75e5a0c378fc235194de31d52d0",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.15dd93b416.js",
-    "sha256": "15dd93b4165204968592b18ed09317834965aa57451c939857a76bcba12f3bbc",
-    "size": 4045732
+    "p": "f/app.3969a1a787.js",
+    "sha256": "3969a1a7878a95e14b2f6863684091ed26612c12cca19285c30910dd5c1f2418",
+    "size": 4052188
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
