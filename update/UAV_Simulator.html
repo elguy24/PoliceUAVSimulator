@@ -338,6 +338,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סימולטור מדור כטב"מ</title>
+  <script>/*THEME1*/
+window.UI_THEMES=[['classic','כהה','#0b1220','#ff8a1f'],['light','כחול בהיר','#ffffff','#1e78e6'],['sand','חול','#fffaf0','#b4661a'],['green','ירוק לילה','#10241a','#2fd17c']];
+window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
+window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
+window.setUiTheme(window.uiTheme(),true);</script>
   <script>/*CIVIL1: civil mode (drone master). Set from the settings screen (admin code). Flag + text cleanup of police wording*/
 (function(){try{window.CIVIL=localStorage.getItem('dji_civil')==='1'}catch(e){window.CIVIL=false}
 if(!window.CIVIL)return;
@@ -30637,128 +30642,143 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #admin .adm-body .max-h-80,#admin .adm-body .max-h-96,#admin .adm-body .max-h-56,#admin #adm-events,#admin #adm-log,#admin #adm-screen,#admin #scn-res{background:#0b1220!important;border:1px solid #2a3a5c;border-radius:0!important;padding:8px}
 #admin .adm-body .adm-note{color:#7f93b5;font-size:11.5px;margin-top:8px}
 </style>
-<style id="civil-light">
-/* CIVIL LIGHT THEME (Guy 2026-12-23): same game-style menus, but bright blue and white instead of dark navy and orange. Only when html.civil. */
-html.civil #hub-overlay{--o:#1e78e6;--y:#0d5bd1;--c:#0ea5e9;--r:#e5484d;--ink:#0b2a52;--pn:#ffffff;--pn2:#eaf3ff;--ln:#b9d3f5;color:#0b2a52}
-html.civil #hub-overlay:not(.hidden){background:#dcebfb}
-html.civil #ax{color:#0b2a52}
-html.civil #ax .ax-bg{background:
- linear-gradient(115deg,transparent 0 38%,rgba(30,120,230,.16) 38% 52%,transparent 52%),
- linear-gradient(115deg,transparent 0 62%,rgba(14,165,233,.16) 62% 78%,transparent 78%),
- repeating-linear-gradient(115deg,rgba(255,255,255,.35) 0 2px,transparent 2px 26px),
- radial-gradient(ellipse at 50% 55%,#ffffff 0,#cfe4fb 60%,#a9cdf5 100%)}
-html.civil #ax .ax-bg:after{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(30,90,170,.22) 100%)}
-html.civil #ax .ax-top{background:linear-gradient(#ffffffd0,transparent)}
-html.civil #ax .hub-tool{background:#ffffffd9!important;border:1px solid #9cc2f0!important;color:#0b2a52}
-html.civil #ax #hub-user{background:#fff!important;color:#0b2a52!important;border-color:#9cc2f0!important}
-html.civil #ax .hub-tool:hover{background:var(--o)!important;color:#fff!important}
-html.civil #ax .big{-webkit-text-stroke-color:rgba(30,120,230,.16)}
-html.civil #ax .big.b{-webkit-text-stroke-color:rgba(14,165,233,.22)}
-html.civil #ax .ax-name h1,html.civil #ax .h2{color:#0b2a52}
-html.civil #ax .ax-name p{color:var(--y)}
-html.civil #ax .mb{background:linear-gradient(90deg,#ffffff,#e3effd);color:#0b2a52;border-right-color:#8db8ee;box-shadow:0 2px 8px rgba(30,90,170,.14)}
-html.civil #ax .mb small{color:#4a6b95}
-html.civil #ax .mb:hover,html.civil #ax .mb.act{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-right-color:#0b2a52}
-html.civil #ax .mb:hover small,html.civil #ax .mb.act small{color:#e3f0ff}
-html.civil #ax .mb.ex{border-right-color:var(--r)}
-html.civil .mb .ic{color:#4a6b95}html.civil .mb:hover .ic,html.civil #ax .mb.act .ic{color:#fff}
-html.civil #ax .ax-vs>div{background:#ffffffee;box-shadow:0 2px 10px rgba(30,90,170,.15)}
-html.civil #ax .ax-vs>div:hover{background:#fff}
-html.civil #ax .ax-vs label{color:#4a6b95}
-html.civil #ax .ax-vs>div:nth-child(3){border-color:#0d5bd1}
-html.civil #ax .ax-go,html.civil #ax-d .okb,html.civil #ax-m .okm{background:linear-gradient(135deg,#1e78e6,#43a6ff);color:#fff;box-shadow:0 4px 14px rgba(30,120,230,.4)}
-html.civil .ax-back,html.civil #ax .back{background:#fff;border-right-color:#8db8ee;color:#0b2a52}
-html.civil .ax-back:hover,html.civil #ax .back:hover{background:var(--o);color:#fff}
-html.civil #ax-d .tag{color:#fff}
-html.civil #ax-d .desc{color:#27466f}
-html.civil #ax-d .chips span{background:#fff;color:#0b2a52;box-shadow:0 1px 4px rgba(30,90,170,.15)}
-html.civil #ax-d .cams{color:#4a6b95}
-html.civil #ax-d .tile,html.civil #ax-m .mt{background:linear-gradient(160deg,#ffffff,#e3effd);border-color:#b9d3f5;box-shadow:0 2px 8px rgba(30,90,170,.12)}
-html.civil #ax-d .tile.sel,html.civil #ax-m .mt.sel{background:linear-gradient(160deg,#d6e8ff,#bcd9ff);border-color:var(--y)}
-html.civil #ax-d .tile span{background:#0b2a52cc;color:#fff}
-html.civil #ax-m .mt i{color:#1e78e61f}
-html.civil #ax-m .mt p{color:#4a6b95}
-html.civil #ax-m .brief{background:#ffffffee;color:#0b2a52;box-shadow:0 2px 12px rgba(30,90,170,.16)}
-html.civil #ax-m .brief .bd{color:#27466f}
-html.civil #ax-m .ml{background:#eaf3ff;border-right-color:#8db8ee;color:#0b2a52}
-html.civil #ax-m .ml:hover{background:#d4e6fd}
-html.civil #ax-m .ml.sel{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-right-color:#0b2a52}
-html.civil #ax-m .bx .fld,html.civil #ax-m .bx select,html.civil #ax-m .bx input{color:#0b2a52;background:#fff;border-color:#b9d3f5}
-html.civil #ax-d .kit .hub-kit{background:#fff;color:#0b2a52}
-html.civil #ax-d .kit .fcvar .seg button{background:#fff;color:#0b2a52;border-color:#b9d3f5}
-html.civil #ax-d .kit .fcvar .seg button:hover{background:#d4e6fd;color:#0b2a52}
-html.civil #ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-color:#1e78e6}
-html.civil #ax-d .tile img{filter:drop-shadow(0 3px 5px rgba(20,60,120,.35))}
-html.civil #ax-s .srow{background:#fff;border-right-color:#8db8ee;color:#0b2a52;box-shadow:0 2px 8px rgba(30,90,170,.12)}
-html.civil #ax-s .srow:hover{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff;border-color:#0b2a52}
-html.civil #ax-s .srow:hover b{color:#fff}
-html.civil #ax-s .srow b.on,html.civil #ax-s .srow b.on::before{color:#0f9d58}html.civil #ax-s .srow b.on::before{background:#0f9d58}
-html.civil #ax-s .srow b.new{color:#fff;background:linear-gradient(90deg,#1e78e6,#4aa3ff)}
-html.civil #ax-s .srow b.off{color:#6b86ab}
-html.civil #ax-s .pv{background:linear-gradient(#cfe4fb,#8fbdf0 70%)}
-html.civil #ax-s .pv i{color:#27466f}
-html.civil #hub-overlay .hub-panel{background:#fff;color:#0b2a52}
-html.civil #hub-overlay .map-btn{background:#eaf3ff;color:#0b2a52}
-html.civil #hub-overlay .map-btn.bg-sky-500{color:#fff!important}
-html.civil #hub-overlay .map-btn:hover:not([data-lock="1"]){background:#d4e6fd}
-html.civil #hub-overlay .hub-card{border-color:#b9d3f5;background:linear-gradient(160deg,#fff,#e3effd);color:#0b2a52}
-html.civil #hub-overlay .hub-card.sel{background:linear-gradient(160deg,#d6e8ff,#bcd9ff)}
-html.civil #hub-overlay .hub-img{background:linear-gradient(#dcebfb,#a9cdf5)}
+<style id="ui-themes">
+/* UI THEMES (Guy 2026-12-24): picked in the settings screen (LS dji_theme). "classic" = the dark skin above (no data-th). Every other theme = the rules below + one palette. */
+html[data-th=light]{--ink:#0b2a52;--ink2:#27466f;--mute:#4a6b95;--pn:#ffffff;--pn2:#eaf3ff;--pn3:#d4e6fd;--sel1:#d6e8ff;--sel2:#bcd9ff;--ln:#b9d3f5;--ln2:#8db8ee;--acc:#1e78e6;--acc2:#4aa3ff;--ai:#ffffff;--title:#0d5bd1;--cy:#0ea5e9;--bg1:#dcebfb;--bg2:#a9cdf5;--arg:30,120,230;--crg:14,165,233;--srg:30,90,170;--stripe:.35;--tag:#0b2a52cc;--tagink:#ffffff}
+html[data-th=sand]{--ink:#3b2a14;--ink2:#5a4526;--mute:#8a7250;--pn:#fffaf0;--pn2:#f7ecd6;--pn3:#efdfbd;--sel1:#f6e2b8;--sel2:#ecd094;--ln:#e0cca2;--ln2:#cfb176;--acc:#b4661a;--acc2:#d98a2b;--ai:#ffffff;--title:#8f4d0c;--cy:#6f8f3a;--bg1:#f6ead0;--bg2:#dcc592;--arg:180,102,26;--crg:111,143,58;--srg:110,80,30;--stripe:.3;--tag:#3b2a14cc;--tagink:#ffffff}
+html[data-th=green]{--ink:#dcf7e6;--ink2:#b5dcc4;--mute:#7fae92;--pn:#10241a;--pn2:#0b1a13;--pn3:#173626;--sel1:#1d4a32;--sel2:#143524;--ln:#24503a;--ln2:#2f7a52;--acc:#2fd17c;--acc2:#7cf0ae;--ai:#04180d;--title:#63eaa0;--cy:#2fb8a0;--bg1:#123022;--bg2:#050c08;--arg:47,209,124;--crg:47,184,160;--srg:0,0,0;--stripe:.03;--tag:#000000aa;--tagink:#dcf7e6}
+html[data-th] #hub-overlay{--o:var(--acc);--y:var(--title);--c:var(--cy);--r:#e5484d;color:var(--ink)}
+html[data-th] #hub-overlay:not(.hidden){background:var(--bg1)}
+html[data-th] #ax{color:var(--ink)}
+html[data-th] #ax .ax-bg{background:
+ linear-gradient(115deg,transparent 0 38%,rgba(var(--arg),.16) 38% 52%,transparent 52%),
+ linear-gradient(115deg,transparent 0 62%,rgba(var(--crg),.16) 62% 78%,transparent 78%),
+ repeating-linear-gradient(115deg,rgba(255,255,255,var(--stripe)) 0 2px,transparent 2px 26px),
+ radial-gradient(ellipse at 50% 55%,var(--pn) 0,var(--bg1) 60%,var(--bg2) 100%)}
+html[data-th] #ax .ax-bg:after{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(var(--srg),.22) 100%)}
+html[data-th] #ax .ax-top{background:linear-gradient(var(--pn),transparent)}
+html[data-th] #ax .hub-tool{background:var(--pn)!important;border:1px solid var(--ln)!important;color:var(--ink)}
+html[data-th] #ax #hub-user{background:var(--pn)!important;color:var(--ink)!important;border-color:var(--ln)!important}
+html[data-th] #ax .hub-tool:hover{background:var(--o)!important;color:var(--ai)!important}
+html[data-th] #ax .big{-webkit-text-stroke-color:rgba(var(--arg),.16)}
+html[data-th] #ax .big.b{-webkit-text-stroke-color:rgba(var(--crg),.22)}
+html[data-th] #ax .ax-name h1,html[data-th] #ax .h2{color:var(--ink)}
+html[data-th] #ax .ax-name p{color:var(--y)}
+html[data-th] #ax .mb{background:linear-gradient(90deg,var(--pn),var(--pn2));color:var(--ink);border-right-color:var(--ln2);box-shadow:0 2px 8px rgba(var(--srg),.14)}
+html[data-th] #ax .mb small{color:var(--mute)}
+html[data-th] #ax .mb:hover,html[data-th] #ax .mb.act{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--ai);border-right-color:var(--ink)}
+html[data-th] #ax .mb:hover small,html[data-th] #ax .mb.act small{color:var(--ai)}
+html[data-th] #ax .mb.ex{border-right-color:var(--r)}
+html[data-th] .mb .ic{color:var(--mute)}html[data-th] .mb:hover .ic,html[data-th] #ax .mb.act .ic{color:var(--ai)}
+html[data-th] #ax .ax-vs>div{background:var(--pn);box-shadow:0 2px 10px rgba(var(--srg),.15)}
+html[data-th] #ax .ax-vs>div:hover{background:var(--pn)}
+html[data-th] #ax .ax-vs label{color:var(--mute)}
+html[data-th] #ax .ax-vs>div:nth-child(3){border-color:var(--title)}
+html[data-th] #ax .ax-go,html[data-th] #ax-d .okb,html[data-th] #ax-m .okm{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--ai);box-shadow:0 4px 14px rgba(var(--arg),.4)}
+html[data-th] .ax-back,html[data-th] #ax .back{background:var(--pn);border-right-color:var(--ln2);color:var(--ink)}
+html[data-th] .ax-back:hover,html[data-th] #ax .back:hover{background:var(--o);color:var(--ai)}
+html[data-th] #ax-d .tag{color:var(--ai)}
+html[data-th] #ax-d .desc{color:var(--ink2)}
+html[data-th] #ax-d .chips span{background:var(--pn);color:var(--ink);box-shadow:0 1px 4px rgba(var(--srg),.15)}
+html[data-th] #ax-d .cams{color:var(--mute)}
+html[data-th] #ax-d .tile,html[data-th] #ax-m .mt{background:linear-gradient(160deg,var(--pn),var(--pn2));border-color:var(--ln);box-shadow:0 2px 8px rgba(var(--srg),.12)}
+html[data-th] #ax-d .tile.sel,html[data-th] #ax-m .mt.sel{background:linear-gradient(160deg,var(--sel1),var(--sel2));border-color:var(--y)}
+html[data-th] #ax-d .tile span{background:var(--tag);color:var(--tagink)}
+html[data-th] #ax-m .mt i{color:rgba(var(--arg),.12)}
+html[data-th] #ax-m .mt p{color:var(--mute)}
+html[data-th] #ax-m .brief{background:var(--pn);color:var(--ink);box-shadow:0 2px 12px rgba(var(--srg),.16)}
+html[data-th] #ax-m .brief .bd{color:var(--ink2)}
+html[data-th] #ax-m .ml{background:var(--pn2);border-right-color:var(--ln2);color:var(--ink)}
+html[data-th] #ax-m .ml:hover{background:var(--pn3)}
+html[data-th] #ax-m .ml.sel{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--ai);border-right-color:var(--ink)}
+html[data-th] #ax-m .bx .fld,html[data-th] #ax-m .bx select,html[data-th] #ax-m .bx input{color:var(--ink);background:var(--pn);border-color:var(--ln)}
+html[data-th] #ax-d .kit .hub-kit{background:var(--pn);color:var(--ink)}
+html[data-th] #ax-d .kit .fcvar .seg button{background:var(--pn);color:var(--ink);border-color:var(--ln)}
+html[data-th] #ax-d .kit .fcvar .seg button:hover{background:var(--pn3);color:var(--ink)}
+html[data-th] #ax-d .kit .fcvar .seg button.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--ai);border-color:var(--acc)}
+html[data-th] #ax-d .tile img{filter:drop-shadow(0 3px 5px rgba(var(--srg),.35))}
+html[data-th] #ax-s .srow{background:var(--pn);border-right-color:var(--ln2);color:var(--ink);box-shadow:0 2px 8px rgba(var(--srg),.12)}
+html[data-th] #ax-s .srow:hover{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--ai);border-color:var(--ink)}
+html[data-th] #ax-s .srow:hover b{color:var(--ai)}
+html[data-th] #ax-s .srow b.on,html[data-th] #ax-s .srow b.on::before{color:#0f9d58}html[data-th] #ax-s .srow b.on::before{background:#0f9d58}
+html[data-th] #ax-s .srow b.new{color:var(--ai);background:linear-gradient(90deg,var(--acc),var(--acc2))}
+html[data-th] #ax-s .srow b.off{color:var(--mute)}
+html[data-th] #ax-s .pv{background:linear-gradient(var(--bg1),var(--bg2) 70%)}
+html[data-th] #ax-s .pv i{color:var(--ink2)}
+html[data-th] #hub-overlay .hub-panel{background:var(--pn);color:var(--ink)}
+html[data-th] #hub-overlay .map-btn{background:var(--pn2);color:var(--ink)}
+html[data-th] #hub-overlay .map-btn.bg-sky-500{color:var(--ai)!important}
+html[data-th] #hub-overlay .map-btn:hover:not([data-lock="1"]){background:var(--pn3)}
+html[data-th] #hub-overlay .hub-card{border-color:var(--ln);background:linear-gradient(160deg,var(--pn),var(--pn2));color:var(--ink)}
+html[data-th] #hub-overlay .hub-card.sel{background:linear-gradient(160deg,var(--sel1),var(--sel2))}
+html[data-th] #hub-overlay .hub-img{background:linear-gradient(var(--bg1),var(--bg2))}
 /* modals */
-html.civil [id^=modal-]{background:rgba(20,60,120,.45)!important}
-html.civil [id^=modal-]>div{border-top-color:#1e78e6!important;background:linear-gradient(160deg,#ffffff,#eaf3ff)!important;color:#0b2a52;box-shadow:0 12px 40px rgba(20,60,120,.3)!important}
-html.civil .au-tab{background:#eaf3ff!important;color:#0b2a52!important;border:1px solid #b9d3f5!important}
-html.civil .au-tab.on{background:#1e78e6!important;color:#fff!important;border-color:#1e78e6!important}
-html.civil .au-l{color:#4a6b95}
-html.civil #modal-gfx>div{border-top-color:#1e78e6!important}
-html.civil [id^=modal-] h2,html.civil [id^=modal-] h3,html.civil #modal-gfx h3{color:#0b2a52!important}
-html.civil [id^=modal-] .adm-btn{background:#eaf3ff;border-color:#b9d3f5;color:#0b2a52}
-html.civil [id^=modal-] .adm-btn:hover{background:#1e78e6;color:#fff}
-html.civil .gfx-tab{background:#eaf3ff!important;color:#0b2a52}
-html.civil .gfx-tab.on{background:#1e78e6!important;color:#fff!important}
-html.civil [id^=modal-] .fld,html.civil [id^=modal-] select{background:#fff!important;border-color:#b9d3f5!important;color:#0b2a52}
-html.civil [id^=modal-] .fld:focus,html.civil [id^=modal-] select:focus{border-color:#1e78e6!important}
-html.civil [id^=modal-] label>span.text-slate-400,html.civil [id^=modal-] label.text-slate-400,html.civil [id^=modal-] .text-slate-400,html.civil [id^=modal-] .text-slate-300{color:#4a6b95!important}
-html.civil [id^=modal-] .text-sky-300{color:#0d5bd1!important}
-html.civil [id^=modal-] input[type=range],html.civil [id^=modal-] input[type=checkbox]{accent-color:#1e78e6}
-html.civil [id^=modal-] .bg-sky-500,html.civil [id^=modal-] #btn-rc-dji{background:linear-gradient(90deg,#1e78e6,#4aa3ff)!important;color:#fff!important}
-html.civil [id^=modal-] .bg-emerald-700,html.civil [id^=modal-] .bg-slate-700{background:#eaf3ff!important;border-color:#b9d3f5;color:#0b2a52}
-html.civil [id^=modal-] .bg-emerald-700:hover,html.civil [id^=modal-] .bg-slate-700:hover{background:#d4e6fd!important}
-html.civil [id^=modal-] .ig-sec,html.civil #modal-gfx .ig-sec{color:#1e78e6}
-html.civil #gfx-sum,html.civil #modal-gfx #gfx-sum{background:#fff!important;border-color:#b9d3f5!important;color:#27466f!important}
-html.civil #gfx-diag{color:#27466f}
-html.civil #modal-gfx>div>.flex.items-center.justify-between:first-child{background:linear-gradient(90deg,#ffffff,#dcebfb);border-bottom-color:#b9d3f5}
-html.civil #modal-gfx h3:before{background:#1e78e6}
-html.civil #modal-gfx [data-close]{background:#eaf3ff;border-color:#b9d3f5;color:#27466f}
-html.civil #modal-gfx #gfx-presets .adm-btn.on,html.civil #modal-gfx #gfx-presets .adm-btn.bg-sky-500{background:#1e78e6;color:#fff;border-color:#1e78e6}
-html.civil #modal-gfx #gfx-auto,html.civil #modal-gfx #gfx-apply{background:linear-gradient(90deg,#1e78e6,#4aa3ff)!important;color:#fff!important}
-html.civil #modal-gfx #gfx-diag{border-color:#0ea5e9!important;color:#0b6fa8}
-html.civil #modal-gfx #gfx-diag:hover{background:#0ea5e9;color:#fff}
-html.civil #modal-gfx #gfx-find{background:#fff;border-color:#b9d3f5}
-html.civil #modal-gfx .gfx-tabs{border-bottom-color:#b9d3f5!important}
-html.civil #modal-gfx label.space-y-1{border-bottom-color:#d4e6fd}
-html.civil #modal-gfx label.space-y-1>span,html.civil #modal-gfx label.fld{color:#0b2a52!important}
-html.civil #modal-gfx label.space-y-1>select{background:#fff;border-color:#b9d3f5;color:#0d5bd1}
-html.civil #modal-gfx label.fld{border-bottom-color:#d4e6fd!important}
-html.civil #modal-gfx label.fld:hover{background:rgba(30,120,230,.08)!important}
-html.civil #modal-gfx label.fld input[type=checkbox]{background:#fff;border-color:#8db8ee}
-html.civil #modal-gfx label.fld input[type=checkbox]:after{background:#8db8ee}
-html.civil #modal-gfx label.fld input[type=checkbox]:checked{background:#cfe4fb;border-color:#1e78e6}
-html.civil #modal-gfx label.fld input[type=checkbox]:checked:after{background:#1e78e6}
-html.civil #modal-gfx>div>.flex.justify-end:last-child{background:linear-gradient(90deg,#dcebfb,#ffffff);border-top-color:#b9d3f5}
-html.civil #modal-gfx>div>p{color:#4a6b95}
+html[data-th] [id^=modal-]{background:rgba(var(--srg),.45)!important}
+html[data-th] [id^=modal-]>div{border-top-color:var(--acc)!important;background:linear-gradient(160deg,var(--pn),var(--pn2))!important;color:var(--ink);box-shadow:0 12px 40px rgba(var(--srg),.3)!important}
+html[data-th] .au-tab{background:var(--pn2)!important;color:var(--ink)!important;border:1px solid var(--ln)!important}
+html[data-th] .au-tab.on{background:var(--acc)!important;color:var(--ai)!important;border-color:var(--acc)!important}
+html[data-th] .au-l{color:var(--mute)}
+html[data-th] #modal-gfx>div{border-top-color:var(--acc)!important}
+html[data-th] [id^=modal-] h2,html[data-th] [id^=modal-] h3,html[data-th] #modal-gfx h3{color:var(--ink)!important}
+html[data-th] [id^=modal-] .adm-btn{background:var(--pn2);border-color:var(--ln);color:var(--ink)}
+html[data-th] [id^=modal-] .adm-btn:hover{background:var(--acc);color:var(--ai)}
+html[data-th] .gfx-tab{background:var(--pn2)!important;color:var(--ink)}
+html[data-th] .gfx-tab.on{background:var(--acc)!important;color:var(--ai)!important}
+html[data-th] [id^=modal-] .fld,html[data-th] [id^=modal-] select{background:var(--pn)!important;border-color:var(--ln)!important;color:var(--ink)}
+html[data-th] [id^=modal-] .fld:focus,html[data-th] [id^=modal-] select:focus{border-color:var(--acc)!important}
+html[data-th] [id^=modal-] label>span.text-slate-400,html[data-th] [id^=modal-] label.text-slate-400,html[data-th] [id^=modal-] .text-slate-400,html[data-th] [id^=modal-] .text-slate-300{color:var(--mute)!important}
+html[data-th] [id^=modal-] .text-sky-300{color:var(--title)!important}
+html[data-th] [id^=modal-] input[type=range],html[data-th] [id^=modal-] input[type=checkbox]{accent-color:var(--acc)}
+html[data-th] [id^=modal-] .bg-sky-500,html[data-th] [id^=modal-] #btn-rc-dji{background:linear-gradient(90deg,var(--acc),var(--acc2))!important;color:var(--ai)!important}
+html[data-th] [id^=modal-] .bg-emerald-700,html[data-th] [id^=modal-] .bg-slate-700{background:var(--pn2)!important;border-color:var(--ln);color:var(--ink)}
+html[data-th] [id^=modal-] .bg-emerald-700:hover,html[data-th] [id^=modal-] .bg-slate-700:hover{background:var(--pn3)!important}
+html[data-th] [id^=modal-] .ig-sec,html[data-th] #modal-gfx .ig-sec{color:var(--acc)}
+html[data-th] #gfx-sum,html[data-th] #modal-gfx #gfx-sum{background:var(--pn)!important;border-color:var(--ln)!important;color:var(--ink2)!important}
+html[data-th] #gfx-diag{color:var(--ink2)}
+html[data-th] #modal-gfx>div>.flex.items-center.justify-between:first-child{background:linear-gradient(90deg,var(--pn),var(--bg1));border-bottom-color:var(--ln)}
+html[data-th] #modal-gfx h3:before{background:var(--acc)}
+html[data-th] #modal-gfx [data-close]{background:var(--pn2);border-color:var(--ln);color:var(--ink2)}
+html[data-th] #modal-gfx #gfx-presets .adm-btn.on,html[data-th] #modal-gfx #gfx-presets .adm-btn.bg-sky-500{background:var(--acc);color:var(--ai);border-color:var(--acc)}
+html[data-th] #modal-gfx #gfx-auto,html[data-th] #modal-gfx #gfx-apply{background:linear-gradient(90deg,var(--acc),var(--acc2))!important;color:var(--ai)!important}
+html[data-th] #modal-gfx #gfx-diag{border-color:var(--cy)!important;color:var(--title)}
+html[data-th] #modal-gfx #gfx-diag:hover{background:var(--cy);color:var(--ai)}
+html[data-th] #modal-gfx #gfx-find{background:var(--pn);border-color:var(--ln)}
+html[data-th] #modal-gfx .gfx-tabs{border-bottom-color:var(--ln)!important}
+html[data-th] #modal-gfx label.space-y-1{border-bottom-color:var(--pn3)}
+html[data-th] #modal-gfx label.space-y-1>span,html[data-th] #modal-gfx label.fld{color:var(--ink)!important}
+html[data-th] #modal-gfx label.space-y-1>select{background:var(--pn);border-color:var(--ln);color:var(--title)}
+html[data-th] #modal-gfx label.fld{border-bottom-color:var(--pn3)!important}
+html[data-th] #modal-gfx label.fld:hover{background:rgba(var(--arg),.08)!important}
+html[data-th] #modal-gfx label.fld input[type=checkbox]{background:var(--pn);border-color:var(--ln2)}
+html[data-th] #modal-gfx label.fld input[type=checkbox]:after{background:var(--ln2)}
+html[data-th] #modal-gfx label.fld input[type=checkbox]:checked{background:var(--bg1);border-color:var(--acc)}
+html[data-th] #modal-gfx label.fld input[type=checkbox]:checked:after{background:var(--acc)}
+html[data-th] #modal-gfx>div>.flex.justify-end:last-child{background:linear-gradient(90deg,var(--bg1),var(--pn));border-top-color:var(--ln)}
+html[data-th] #modal-gfx>div>p{color:var(--mute)}
 /* in-game menu + update box */
-html.civil #menu.ig{border-top-color:#1e78e6;background:linear-gradient(160deg,#ffffff,#eaf3ff)!important;box-shadow:0 10px 30px rgba(20,60,120,.3)}
-html.civil #menu.ig .ig-t{color:#0b2a52}
-html.civil #menu.ig .ig-s{border-top-color:#0b2a5218}
-html.civil #menu.ig .ig-h{color:#1e78e6}
-html.civil #menu.ig button{color:#0b2a52}
-html.civil #menu.ig button:hover{background:linear-gradient(90deg,transparent,#1e78e633);border-right-color:#1e78e6}
-html.civil #menu.ig .ig-i{color:#4a6b95}html.civil #menu.ig button:hover .ig-i{color:#1e78e6}
-html.civil #menu.ig kbd{color:#4a6b95;border-color:#b9d3f5;background:#fff}
-html.civil #ax-upd .ax-updp{background:linear-gradient(160deg,#fff,#eaf3ff);border-top-color:#1e78e6;color:#0b2a52}
-html.civil #ax-upd #upd-box>span:first-child{color:#1e78e6}
-html.civil #ax-upd .adm-btn{background:linear-gradient(90deg,#1e78e6,#4aa3ff);color:#fff}
+html[data-th] #menu.ig{border-top-color:var(--acc);background:linear-gradient(160deg,var(--pn),var(--pn2))!important;box-shadow:0 10px 30px rgba(var(--srg),.3)}
+html[data-th] #menu.ig .ig-t{color:var(--ink)}
+html[data-th] #menu.ig .ig-s{border-top-color:var(--line)}
+html[data-th] #menu.ig .ig-h{color:var(--acc)}
+html[data-th] #menu.ig button{color:var(--ink)}
+html[data-th] #menu.ig button:hover{background:linear-gradient(90deg,transparent,rgba(var(--arg),.2));border-right-color:var(--acc)}
+html[data-th] #menu.ig .ig-i{color:var(--mute)}html[data-th] #menu.ig button:hover .ig-i{color:var(--acc)}
+html[data-th] #menu.ig kbd{color:var(--mute);border-color:var(--ln);background:var(--pn)}
+html[data-th] #ax-upd .ax-updp{background:linear-gradient(160deg,var(--pn),var(--pn2));border-top-color:var(--acc);color:var(--ink)}
+html[data-th] #ax-upd #upd-box>span:first-child{color:var(--acc)}
+html[data-th] #ax-upd .adm-btn{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--ai)}
+html[data-th=green] [id^=modal-]{background:rgba(0,0,0,.75)!important}
+html[data-th=green] #ax .ax-bg:after{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.6) 100%)}
+html[data-th=green] #ax .ax-top{background:linear-gradient(#000a,transparent)}
+/* theme picker row */
+#ax-s .thm button.on::after{content:"✓";font-weight:900}
+#ax-s .set{gap:calc(var(--p)*10)}#ax-s .srow{height:calc(var(--p)*62);flex:none}
+#ax-s .thm{display:flex;gap:calc(var(--p)*6)}
+#ax-s .thm button{display:flex;align-items:center;gap:calc(var(--p)*6);font:700 calc(var(--p)*14) Heebo;color:#dbe6ff;background:#0c1220;border:2px solid #2a3a5c;padding:calc(var(--p)*5) calc(var(--p)*9);cursor:pointer;white-space:nowrap}
+#ax-s .thm button i{width:calc(var(--p)*16);height:calc(var(--p)*16);border:1px solid #fff6}
+#ax-s .thm button.on{border-color:#ffd21f;box-shadow:0 0 0 1px #ffd21f}
+html[data-th] #ax-s .thm button{color:var(--ink);background:var(--pn2);border-color:var(--ln)}
+html[data-th] #ax-s .thm button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 </style>
 <script id="ui-admin-order-js">
 /* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
@@ -30966,11 +30986,12 @@ function vals(){
   const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
 }
 // settings rows proxy the original buttons / slider
+function themeBtns(){const cur=window.uiTheme();return '<div class="thm">'+window.UI_THEMES.map(t=>'<button type="button" data-th-pick="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'"><i style="background:linear-gradient(135deg,'+t[2]+' 50%,'+t[3]+' 50%)"></i>'+t[1]+'</button>').join('')+'</div>'}
 function buildSettings(){
   const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
-  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · drone master',null,window.CIVIL?'פעיל':'כבוי']];
+  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['theme','ערכת נושא',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · drone master',null,window.CIVIL?'פעיל':'כבוי']];
   if(window.CIVIL)rows.splice(rows.findIndex(r=>r[0]==='admin'),1);
-  set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':'<b>'+r[3]+'</b>')+'</div>').join('');
+  set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':r[0]==='theme'?themeBtns():'<b>'+r[3]+'</b>')+'</div>').join('');
   const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
   try{refreshSettings()}catch(e){} updRow();
   const ub=$('upd-box'); if(ub&&!ub.dataset.rowObs){ub.dataset.rowObs='1'; const o=new MutationObserver(updRow); o.observe(ub,{attributes:true,attributeFilter:['class','data-st','data-nv']}); const uv=$('upd-ver'); if(uv)o.observe(uv,{childList:true,characterData:true,subtree:true})}
@@ -31043,6 +31064,7 @@ ax.addEventListener('click',e=>{
   const tile=e.target.closest('.tile'); if(tile){cur=tile.dataset.id; drawDrone();return}
   const mt=e.target.closest('.mt'); if(mt){ if(mt.dataset.map){const b=ov.querySelector('.map-btn[data-map="'+mt.dataset.map+'"]'); if(b)b.click()} else {const t=mTabs()[+mt.dataset.tab]; if(t){t.click(); const g=mGrids()[+mt.dataset.tab]; if(g){const ms=[...g.querySelectorAll('[data-mission]')].filter(b=>b.style.display!=='none'&&b.dataset.lock!=='1'); if(ms.length&&![...g.querySelectorAll('[data-mission]')].some(b=>/bg-sky-500/.test(b.className)))ms[0].click()}}} setTimeout(()=>{drawMission();vals()},60); return}
   const ml=e.target.closest('.ml'); if(ml){const b=ov.querySelector('[data-mission="'+ml.dataset.mis+'"]'); if(b)b.click(); setTimeout(()=>{drawMission();vals()},60); return}
+  const tb=e.target.closest('[data-th-pick]'); if(tb){window.setUiTheme(tb.dataset.thPick); tb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===tb)); return}
   const r=e.target.closest('.srow'); if(r&&r.dataset.s==='upd'){updRowTap();return} if(r&&r.dataset.s==='civil'){window.civilToggle&&window.civilToggle();return} if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
 });
 ax.querySelectorAll('.mb').forEach(b=>b.addEventListener('mouseenter',()=>{ax.querySelectorAll('.mb').forEach(x=>x.classList.toggle('act',x===b))}));
