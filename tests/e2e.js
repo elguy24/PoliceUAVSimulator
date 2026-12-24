@@ -525,8 +525,10 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     { const m = await menu(p); check('hud Pilot 2: the settings look like DJI Pilot 2, 4 battery cells, changes are kept', m.look === 'dj-p2' && m.right && m.cells === 4 && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 1500 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
-      const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
-      $('#btn-zin').click(); $('#btn-zin').click(); await z(1500); o.w1 = V(f[0])[1]; $('#btn-zout').click(); $('#btn-zout').click(); await z(1500); o.w2 = V(f[0])[1];
+      const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3));
+      const W = async ok => { let a = -1; for (let i = 0; i < 60; i++) { await z(250); const w = V(f[0])[1]; if (Math.abs(w - a) < 0.5 && ok(w)) return w; a = w; } return V(f[0])[1]; };   // the zoom eases in: wait until the frame stops at the expected size (a slow machine needs more than a fixed time)
+      o.w0 = await W(w => w > 0);
+      $('#btn-zin').click(); $('#btn-zin').click(); o.w1 = await W(w => w < o.w0 * 0.8); $('#btn-zout').click(); $('#btn-zout').click(); o.w2 = await W(w => Math.abs(w - o.w0) < 2);
       $('[data-m4="sbs"]').click(); for (let i = 0; i < 40 && V(f[1])[1] > 0; i++) await z(250); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
