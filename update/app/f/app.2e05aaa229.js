@@ -19827,7 +19827,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       box.innerHTML = EMG.map(([id, n, ic]) => `<button class="adm-btn ${state.emg[id] ? 'on' : ''}" data-emgp="${id}"><span>${ic}</span><span>${n}</span></button>`).join('');
       box.querySelectorAll('[data-emgp]').forEach(b => b.onclick = () => { const id = b.dataset.emgp; if (state.emg[id]) clearEmg(id); else triggerEmg(id); emgPanel(); });
     }
-    document.getElementById('emg-fab').addEventListener('click', () => { emgPanel(); openModal('modal-emg'); });
+    document.getElementById('emg-fab').addEventListener('click', () => { if (window.schoolCondOpen && !window.schoolCondOpen('emg')) { showToast('🔒 מצבי חירום נעולים במצב בית ספר — המדריך פותח אותם'); return; } emgPanel(); openModal('modal-emg'); });
     document.getElementById('emg-clear').addEventListener('click', () => { Object.keys(state.emg).filter(k => state.emg[k]).forEach(k => clearEmg(k)); emgPanel(); });
     setInterval(() => { const f = document.getElementById('emg-fab'); if (f) f.style.display = state.inHub ? 'none' : 'flex'; }, 400);
     // ---------- Admin (PIN-protected) ----------
@@ -20360,7 +20360,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('au-tab-reg').addEventListener('click', () => auTab('reg'));
     document.getElementById('au-ok').addEventListener('click', auSubmit);
     document.getElementById('modal-auth').addEventListener('keydown', e => { if (e.key === 'Enter') auSubmit(); e.stopPropagation(); });
-    document.getElementById('cr-add').addEventListener('click', () => { const n = document.getElementById('cr-name').value.trim(); if (!n) { showToast('הזן שם לקורס'); return; } const all = pCourses(); all.push({ id: newId('c'), name: n, created: Date.now(), members: [] }); LS.set('dji_sim_courses', all); document.getElementById('cr-name').value = ''; refreshPilotsAdmin(); });
+    document.getElementById('cr-add').addEventListener('click', () => { const n = document.getElementById('cr-name').value.trim(); if (!n) { showToast('הזן שם לקורס'); return; } const all = pCourses(); all.push({ id: newId('c'), name: n, created: Date.now(), members: [], school: schoolDef() }); LS.set('dji_sim_courses', all); document.getElementById('cr-name').value = ''; refreshPilotsAdmin(); });
     document.getElementById('pl-q').addEventListener('input', e => { plQ = e.target.value; refreshPilotsAdmin(); });
     document.getElementById('as-scope').addEventListener('change', refreshPilotsAdmin);
     document.getElementById('as-add').addEventListener('click', () => {
@@ -20371,6 +20371,24 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     updateUserBtn();
     // ==================== ACCESS: maps / missions / scenarios stay locked until the instructor opens them (all · course · pilot) ====================
     const ACC_DEF = [{ k: 'map', i: 'airfield', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }];
+    // SCHOOL1: "school mode" per course. A pilot who belongs to a course with c.school.on sees only what the course opens (default: Mavic 3T, the concrete range, free flight + the flight drills); the instructor switches more on in the instructor centre. Course / pilot grants from the access list still apply on top.
+    const schoolDef = () => ({ on: true, drones: ['mavic3t'], maps: ['range'], mis: ['free', 'tut', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr8', 'dr10'], cond: { wind: false, night: false, emg: false }, users: {} });   // conditions (wind / bad weather, night, emergencies) stay closed until the instructor opens them; the wind drill dr7 and the night drill dr9 are off by default
+    { const sc = document.createElement('style'); sc.id = 'school-css'; sc.textContent = '.ih-sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;color:#cbd5e1}.ih-sw input{display:none}.ih-sw i{width:34px;height:19px;border-radius:10px;background:#475569;position:relative;flex:none;transition:background .2s}.ih-sw i::after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:right .2s}.ih-sw input:checked+i{background:#22c55e}.ih-sw input:checked+i::after{right:17px}.ih-sw input:disabled+i{opacity:.45}.sch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px 14px;margin:6px 0 10px}body.sch-noemg #emg-fab{display:none!important}body.sch-nowind #env-weather,body.sch-nowind #env-temp,body.sch-nonight #env-hour,body.sch-nonight #env-flow{pointer-events:none;opacity:.4}'; document.head.appendChild(sc); }
+    window.schoolDef = schoolDef;
+    const schoolMine = () => { if (!curUser) return null; const l = crsOf(curUser.id).filter(c => c.school && c.school.on).map(c => c.school); return l.length ? l : null; };
+    const schoolUser = x => (x.users || {})[curUser.id] || {};
+    const condOpen = k => { if (accAdmin()) return true; const sm = schoolMine(); return !sm || sm.some(x => (x.cond || {})[k] || (schoolUser(x).cond || {})[k]); };
+    window.schoolCondOpen = condOpen;
+    let _schW = null;   // wind a locked pilot had before it was calmed
+    function schoolGuard() {   // free flight of a school pilot: calm air, daylight, clear weather until the instructor opens those conditions (missions set their own conditions)
+      const sm = !accAdmin() && schoolMine(), lw = !!sm && !condOpen('wind'), ln = !!sm && !condOpen('night'), le = !!sm && !condOpen('emg'), bc = document.body.classList;
+      bc.toggle('sch-nowind', lw); bc.toggle('sch-nonight', ln); bc.toggle('sch-noemg', le);
+      const ok = !state.inHub && state.mission === 'free';
+      if (lw && ok) { const w = state.wind; if (w.speed > 0 || w.gust > 0 || w.vari > 0) { _schW = _schW || { speed: w.speed, gust: w.gust, vari: w.vari }; w.speed = 0; w.gust = 0; w.vari = 0; } if (['rain', 'storm', 'fog'].includes(state.weather)) wxTo('clear'); }
+      else if (_schW && !lw) { Object.assign(state.wind, _schW); _schW = null; }
+      if (ln && ok && (typeof sunElev === 'number' ? sunElev : 1) < 0.12) { state.hour = 13; applyEnv(); }
+    }
+    setInterval(() => { try { schoolGuard(); } catch (e) {} }, 500);
     let accInstr = false, accPerm = (() => { try { return localStorage.getItem('dji_sim_admstation') === '1'; } catch (e) { return false; } })();
     function accAll() { const a = LS.get('dji_sim_access', null); return Array.isArray(a) ? a : ACC_DEF.map(g => ({ ...g, id: newId('g') })); }
     function accSave(a) { LS.set('dji_sim_access', a); accApply(); accAdm(); }
@@ -20378,6 +20396,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function accOpen(k, i) {
       try {
         if (window.CIVIL) return k === 'map' ? !window.CIVIL_MAPS_OFF.includes(i) : k === 'mis' ? !window.CIVIL_MIS_OFF.includes(i) : false;
+        if (!accAdmin()) { const sm = schoolMine(); if (sm) {   // SCHOOL1
+          const key = { map: 'maps', mis: 'mis', drone: 'drones' }[k]; if (key && sm.some(x => (x[key] || []).includes(i) || (schoolUser(x)[key] || []).includes(i))) return true;
+          const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
+        } }
+        if (k === 'drone') return true;
         if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad])$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
@@ -20387,12 +20410,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const accMis = () => MBTN.filter(([v]) => v !== 'scn').map(([v, , t]) => [v, t]);
     const accScn = () => scnLib().filter(s => s.published || /^((fc)?mtn|fcfire)_/.test(s.id)).map(s => [s.id, s.name]);
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
-    function accLaunchOk() {
-      if (accAdmin() || window._scnTry) return true;   // the instructor (or the editor's ▶ / the dashboard's fly button, both behind the admin PIN) can always fly, also an unpublished draft — it used to bounce back to the menu
+    function accLaunchOk(drone) {
+      if (accAdmin() || window._scnTry) return true;
+      if (drone && !accOpen('drone', drone)) return false;   // SCHOOL1   // the instructor (or the editor's ▶ / the dashboard's fly button, both behind the admin PIN) can always fly, also an unpublished draft — it used to bounce back to the menu
       if (state.mission === 'scn') { const sc = scnGet(state.scnId) || scnGet(document.getElementById('hub-scn-sel').value); return !!sc && accOpen('scn', sc.id); }
       return accOpen('mis', state.mission) && accOpen('map', state.map);
     }
     function accApply() {
+      document.querySelectorAll('[data-launch]').forEach(b => { b.dataset.lock = accOpen('drone', b.dataset.launch) ? '' : '1'; });   // SCHOOL1
       document.querySelectorAll('.map-btn[data-map]').forEach(b => { b.dataset.lock = accOpen('map', b.dataset.map) || state.mission === 'scn' && b.dataset.map === state.map ? '' : '1'; });
       document.querySelectorAll('[data-mission]').forEach(b => { const v = b.dataset.mission; b.dataset.lock = (v === 'scn' ? accAdmin() || accScnOpen() : accOpen('mis', v)) ? '' : '1'; });
       if (!state.inHub) return;
@@ -20405,7 +20430,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const lk = e.target.closest && e.target.closest('[data-lock="1"]');
       if (lk) { e.stopPropagation(); e.preventDefault(); playTone(300, 0.12); showToast('🔒 נעול — המדריך צריך לפתוח לך את זה (לך או לקורס שלך)'); return; }
       const L = e.target.closest && e.target.closest('[data-launch]');
-      if (L && !accLaunchOk()) { e.stopPropagation(); e.preventDefault(); showToast('🔒 המשימה או המפה שנבחרו נעולות עבורך'); }
+      if (L && !accLaunchOk(L.dataset.launch)) { e.stopPropagation(); e.preventDefault(); showToast('🔒 המשימה או המפה שנבחרו נעולות עבורך'); }
     }, true);
     function accAdm() {
       const g = document.getElementById('ac-grid'); if (!g) return;
@@ -24435,9 +24460,12 @@ var qrcode = function() {
         const K = 'dji_sim_courses_sync', isN = m => /^n\d+$/.test(m);
         let busy = false, last = 0, off = false, tmr = 0;
         const shared = c => ({ name: String(c.name || '').slice(0, 80), start: c.start || '', end: c.end || '', desc: String(c.desc || '').slice(0, 500), req: (c.req || []).slice(0, 40), closed: !!c.closed, created: c.created || 0,
+          school: c.school ? schoolShare(c.school) : undefined,
           members: [...new Set((c.members || []).filter(isN).map(m => +m.slice(1)))].sort((a, b) => a - b) });
+        const lst = (a, n) => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string').slice(0, n), cnd = o => ({ wind: !!(o && o.wind), night: !!(o && o.night), emg: !!(o && o.emg) });
+        const schoolShare = x => ({ on: !!x.on, drones: lst(x.drones, 40), maps: lst(x.maps, 40), mis: lst(x.mis, 80), cond: cnd(x.cond), users: Object.fromEntries(Object.entries(x.users || {}).slice(0, 200).map(([u, o]) => [u, { drones: lst(o.drones, 40), maps: lst(o.maps, 40), mis: lst(o.mis, 80), cond: cnd(o.cond) }])) });
         const hash = c => JSON.stringify(shared(c));
-        const fromSrv = (s, loc) => { const d = s.data || {}; return { id: s.id, name: d.name || '(ללא שם)', start: d.start || '', end: d.end || '', desc: d.desc || '', req: Array.isArray(d.req) ? d.req : [], closed: !!d.closed, created: d.created || s.updated,
+        const fromSrv = (s, loc) => { const d = s.data || {}; return { id: s.id, name: d.name || '(ללא שם)', start: d.start || '', end: d.end || '', desc: d.desc || '', req: Array.isArray(d.req) ? d.req : [], closed: !!d.closed, created: d.created || s.updated, school: d.school && typeof d.school === 'object' ? d.school : undefined,
           members: [...(d.members || []).map(i => 'n' + i), ...((loc && loc.members) || []).filter(m => !isN(m))] }; };
         async function sync(force) {
           if (off || busy || !isNetAdm() || (!force && Date.now() - last < 20e3)) return false;
@@ -24471,7 +24499,7 @@ var qrcode = function() {
       })();
       // a pilot's own courses, from any station (read-only copy, never merged into the instructor's course list)
       window.myCoursesSync = async function () {
-        try { if (!(NET.enabled && NET.user)) return; const j = await NET.api('/api/courses/mine'); if (j && Array.isArray(j.courses)) LS.set('dji_sim_mycourses', { uid: 'n' + NET.user.id, list: j.courses.slice(0, 50) }); } catch (e) {}
+        try { if (!(NET.enabled && NET.user)) return; const j = await NET.api('/api/courses/mine'); if (j && Array.isArray(j.courses)) LS.set('dji_sim_mycourses', { uid: 'n' + NET.user.id, list: j.courses.slice(0, 50) }); try { accApply(); } catch (e) {} } catch (e) {}
       };
 
       // ---- course report (print / PDF), Excel and certificates ----
@@ -24656,12 +24684,28 @@ var qrcode = function() {
           <label class="full">משימות חובה לסיום הקורס<div class="ih-mis">${misOpts().map(([k, n]) => `<label><input type="checkbox" value="${k}" ${req.has(k) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></label></div>
           <div class="ih-row" style="margin-top:12px;justify-content:flex-end"><button class="ih-btn" data-ihx="cancel">ביטול</button><button class="ih-btn pri" data-ihx="savec">${c ? 'שמור שינויים' : '＋ פתח קורס'}</button></div>`;
       }
+      // SCHOOL1: the "school mode" card of a course (master switch + switches for drones / maps / missions)
+      let schU = '';   // the trainee whose personal unlocks are shown
+      function schoolCard(c) {
+        const s = c.school, on = !!(s && s.on), sw = (a, chk, t, dis) => `<label class="ih-sw"><input type="checkbox" ${a}${chk ? ' checked' : ''}${dis ? ' disabled' : ''}><i></i><span>${t}</span></label>`;
+        const head = `<div class="ih-row" style="justify-content:space-between"><b>🏫 מצב בית ספר</b>${sw('data-ihsch="on"', on, on ? 'פעיל' : 'כבוי')}</div>`;
+        if (!on) return `<div class="ih-card" style="margin-top:14px">${head}<div class="ih-mut" style="margin-top:6px">כבוי: אין הגבלה מיוחדת לחברי הקורס (חלות רק הרשאות הגישה הרגילות). הדלק כדי שחברי הקורס יתחילו עם רחפן אחד ומפה אחת בלבד.</div></div>`;
+        const us = pUsers(), mem = c.members.map(id => us.find(u => u.id === id)).filter(Boolean); if (schU && !mem.some(u => u.id === schU)) schU = '';
+        const CN = [['wind', '💨 רוח ומזג אוויר קשה'], ['night', '🌙 טיסת לילה'], ['emg', '🚨 מצבי חירום']];
+        const grp = (pre, src, base, g, title, items) => `<div class="ih-row" style="justify-content:space-between;margin-top:10px"><b style="font-size:12px;color:#94a3b8">${title}</b><span><button class="ih-btn sm" data-ihschall="${pre}${g}:1">הכול</button> <button class="ih-btn sm" data-ihschall="${pre}${g}:0">כלום</button></span></div><div class="sch-g">${items.map(([i, n]) => { const inBase = !!base && (base[g] || []).includes(i); return sw(`data-ihsch="${pre}${g}:${esc(i)}"`, inBase || (src[g] || []).includes(i), esc(n), inBase); }).join('')}</div>`;
+        const cond = (pre, src, base) => `<div class="ih-row" style="margin-top:10px"><b style="font-size:12px;color:#94a3b8">🔒 תנאים (סגורים עד שתפתח)</b></div><div class="sch-g">${CN.map(([k, n]) => { const inBase = !!base && !!(base.cond || {})[k]; return sw(`data-ihsch="${pre}cond:${k}"`, inBase || !!(src.cond || {})[k], n, inBase); }).join('')}</div>`;
+        const all = (pre, src, base) => grp(pre, src, base, 'drones', '🚁 רחפנים', Object.values(DRONE_SPECS).map(d => [d.id, d.short || d.name])) + grp(pre, src, base, 'maps', '🗺 מפות', accMaps()) + grp(pre, src, base, 'mis', '🎯 משימות', accMis()) + cond(pre, src, base);
+        const uo = schU ? ((s.users || {})[schU] || {}) : null;
+        return `<div class="ih-card" style="margin-top:14px">${head}<div class="ih-mut" style="margin-top:6px">מטיסי הקורס רואים רק את מה שמסומן כאן; כל השאר נעול. תרחישים: בניהול הגישה בתפריט המנהל.</div>` + all('', s, null)
+          + `<div style="border-top:1px solid #ffffff22;margin-top:12px;padding-top:10px"><b>🔓 פתיחה לחניך יחיד</b><div class="ih-mut" style="margin:4px 0 6px">מי שמתקדם מהר מקבל עוד רחפן, מפה, משימה או תנאי בלי לפתוח לכל הקורס.</div><select class="ih-in" id="ihsch-u"><option value="">בחר חניך…</option>${mem.map(u => `<option value="${u.id}"${u.id === schU ? ' selected' : ''}>${esc(u.name)}${(s.users || {})[u.id] ? ' ✓' : ''}</option>`).join('')}</select>`
+          + (schU ? all('u:' + schU + ':', uo, s) : '') + '</div></div>';
+      }
       function vCourses() {
         const us = pUsers(), cs = pCourses(), R = recs();
         if (selC && selC !== 'new' && !cs.some(c => c.id === selC)) selC = null;
         if (!selC && cs.length) selC = cs[0].id;
         const card = c => { const [k, t] = cState(c), pr = c.members.map(m => progress(c, m, R)).filter(Boolean), avgP = pr.length ? Math.round(pr.reduce((a, p) => a + p.pct, 0) / pr.length) : null;
-          return `<button class="ih-cc ${selC === c.id ? 'on' : ''}" data-ihsel="${c.id}"><div class="ih-row" style="justify-content:space-between"><b>${esc(c.name)}</b><span class="ih-badge ${k}">${t}</span></div>
+          return `<button class="ih-cc ${selC === c.id ? 'on' : ''}" data-ihsel="${c.id}"><div class="ih-row" style="justify-content:space-between"><b>${c.school && c.school.on ? '🏫 ' : ''}${esc(c.name)}</b><span class="ih-badge ${k}">${t}</span></div>
             <div class="ih-mut" style="margin:6px 0">${c.members.length} מטיסים${c.start ? ' · מ-' + new Date(c.start).toLocaleDateString('he-IL') : ''}${c.end ? ' עד ' + new Date(c.end).toLocaleDateString('he-IL') : ''}</div>
             ${avgP == null ? '<div class="ih-dim" style="font-size:11px">לא הוגדרו משימות חובה</div>' : `<div class="ih-row" style="flex-wrap:nowrap"><div class="ih-bar" style="flex:1"><div style="width:${avgP}%"></div></div><span style="font-size:12px;font-weight:800">${avgP}%</span></div>`}</button>`; };
         let detail = '';
@@ -24672,6 +24716,7 @@ var qrcode = function() {
           detail = editing ? `<div class="ih-card"><h3>✎ עריכת קורס</h3>${courseForm(c)}</div>` : `<div class="ih-card"><div class="ih-row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div class="ih-row"><h3 style="margin:0;font-size:20px;color:#fff">${esc(c.name)}</h3><span class="ih-badge ${cState(c)[0]}">${cState(c)[1]}</span></div>
               <div class="ih-mut" style="margin-top:6px">${c.start ? 'נפתח ' + new Date(c.start).toLocaleDateString('he-IL') : 'ללא תאריך פתיחה'}${c.end ? ' · מסתיים ' + new Date(c.end).toLocaleDateString('he-IL') : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div></div>
               <button class="ih-btn sm" data-ihx="rep" data-tip="דוח הקורס להדפסה או לשמירה כ-PDF">🖨 דוח / PDF</button><button class="ih-btn sm" data-ihx="xls" data-tip="ייצוא הקורס לקובץ אקסל">📊 אקסל</button>${req.length ? '<button class="ih-btn sm" data-ihx="certs" data-tip="תעודות סיום לכל מי שהשלים את משימות החובה">🎓 תעודות</button>' : ''}<button class="ih-btn sm" data-ihx="edit">✎ עריכה</button><button class="ih-btn sm" data-ihx="close">${c.closed ? '↺ פתח מחדש' : '■ סגור קורס'}</button><button class="ih-btn sm bad" data-ihx="delc">🗑 מחק</button></div>
+            ${schoolCard(c)}
             <div class="ih-row" style="margin:16px 0 6px"><select class="ih-in" id="ihc-addu" style="flex:1"><option value="">＋ הוסף מטיס לקורס…</option>${us.filter(u => !c.members.includes(u.id) && (!u.net || u.status === 'approved')).map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.unit || '')}</option>`).join('')}</select>
               <select class="ih-in" id="ihc-addunit"><option value="">＋ הוסף יחידה שלמה…</option>${units.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
             ${mem.length ? `<table class="ih-tbl"><tr><th>מטיס</th>${req.map(m => `<th data-tip="${esc(MNAMES[m] || m)}" style="max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(MNAMES[m] || m)}</th>`).join('')}<th>התקדמות</th><th>טיסות</th><th></th></tr>${mem.map(u => { const p = progress(c, u.id, R), s = stats(u.id, R);
@@ -24757,6 +24802,21 @@ var qrcode = function() {
         const au = $i('ihc-addu'); if (au) au.onchange = () => { if (!au.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (c && !c.members.includes(au.value)) { c.members.push(au.value); saveCourses(cs); } render(); };
         const aun = $i('ihc-addunit'); if (aun) aun.onchange = () => { if (!aun.value) return; const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const add = pUsers().filter(u => u.unit === aun.value && (!u.net || u.status === 'approved') && !c.members.includes(u.id)).map(u => u.id); c.members.push(...add); saveCourses(cs); showToast(`נוספו ${add.length} מטיסים מהיחידה ${aun.value}`); render(); };
         b.querySelectorAll('[data-ihx]').forEach(x => x.onclick = () => act(x.dataset.ihx, x));
+        const schT = (c, parts) => { const sc = c.school || (c.school = schoolDef()); if (parts[0] !== 'u') return [sc, parts]; sc.users = sc.users || {}; const o = sc.users[parts[1]] = sc.users[parts[1]] || { drones: [], maps: [], mis: [], cond: {} }; return [o, parts.slice(2)]; };   // SCHOOL1
+        const schDone = cs => { saveCourses(cs); try { accApply(); } catch (e) {} render(); };
+        b.querySelectorAll('[data-ihsch]').forEach(x => x.onchange = () => {
+          const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c) return; const k = x.dataset.ihsch;
+          if (k === 'on') { c.school = { ...schoolDef(), ...(c.school || {}), on: x.checked }; return schDone(cs); }
+          const [t, [g, i]] = schT(c, k.split(':'));
+          if (g === 'cond') { t.cond = t.cond || {}; t.cond[i] = x.checked; }
+          else { const set = new Set(t[g] || []); x.checked ? set.add(i) : set.delete(i); t[g] = [...set]; }
+          schDone(cs);
+        });
+        b.querySelectorAll('[data-ihschall]').forEach(x => x.onclick = () => {
+          const cs = pCourses(), c = cs.find(y => y.id === selC); if (!c || !c.school) return; const p = x.dataset.ihschall.split(':'), on = p.pop() === '1', [t, [g]] = schT(c, p);
+          t[g] = on ? (g === 'drones' ? Object.keys(DRONE_SPECS) : (g === 'maps' ? accMaps() : accMis()).map(q => q[0]) ) : []; schDone(cs);
+        });
+        { const su = $i('ihsch-u'); if (su) su.onchange = () => { schU = su.value; render(); }; }
         b.querySelectorAll('[data-ihsc]').forEach(x => x.onclick = () => { const [a, id] = x.dataset.ihsc.split(':'); if (a === 'del' && !confirm('למחוק את התרחיש?')) return; scAct(a, id); });
         b.querySelectorAll('[data-ihsccrs]').forEach(x => x.onchange = () => { if (!x.value) return; const cs = pCourses(), c = cs.find(y => y.id === x.value); if (c) { c.req = [...new Set([...(c.req || []), 'scn:' + x.dataset.ihsccrs])]; saveCourses(cs); const sc = scnGet(x.dataset.ihsccrs); if (sc && !sc.published) { const lib = scnLib(), t = lib.find(y => y.id === sc.id); t.published = true; scnSave(lib); scnServerPush(t); scnHubList(); } showToast(`התרחיש נוסף כמשימת חובה בקורס ${c.name}`); } render(); });
       }
@@ -24772,7 +24832,7 @@ var qrcode = function() {
           const name = $i('ihc-name').value.trim().replace(/\s+/g, ' '); if (name.length < 2) { showToast('הזן שם לקורס'); return; }
           const start = $i('ihc-start').value, end = $i('ihc-end').value; if (start && end && end < start) { showToast('תאריך הסיום לפני תאריך הפתיחה'); return; }
           const fields = { name, start, end, desc: $i('ihc-desc').value.trim().slice(0, 200), req: [...root.querySelectorAll('.ih-mis input:checked')].map(i => i.value) };
-          if (selC === 'new') { const nc = { id: newId('c'), members: [], created: Date.now(), ...fields }; cs.push(nc); selC = nc.id; logEvent(`נפתח קורס: ${name}`, 'ok'); }
+          if (selC === 'new') { const nc = { id: newId('c'), members: [], created: Date.now(), school: schoolDef(), ...fields }; cs.push(nc); selC = nc.id; logEvent(`נפתח קורס: ${name}`, 'ok'); }
           else if (c) Object.assign(c, fields);
           saveCourses(cs); delete root.dataset.edit; showToast('הקורס נשמר'); render();
         }

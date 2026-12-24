@@ -1,15 +1,15 @@
 {
- "version": "1.9.366",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.366.html",
- "sha256": "a4d5fab22fa831b81e9343a7d8afde638c0f26ae907f39c2786ecc1622656b2d",
- "size": 127733779,
- "notes": "תפריט השלט עוצב מחדש: תמונה של השלט המחובר (RC-N, RC Pro, RC Plus, RC Plus 2, גיימפאד) שבה הסטיקים, הכפתורים והחוגות מגיבים בזמן אמת, וליד כל כפתור הפעולה שלו.",
+ "version": "1.9.367",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.367.html",
+ "sha256": "c31ee566894f8192308ee79a15a364730d255fc17f0358d5eecc48426e2d7740",
+ "size": 127743673,
+ "notes": "מצב בית ספר לקורסים: חניכי קורס חדש מתחילים עם Mavic 3T ומגרש הבטון בלבד; המדריך פותח עוד בתפריט המנהל עם מתגים, לחניך יחיד או לכל הקורס; רוח, לילה ומצבי חירום נעולים עד שהמדריך פותח.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7f116723d6875ceac163efcd51ae4ccd9d1b587826338be435c375663205d3a5",
+    "sha256": "e4d01be0e0f1553fbc88326dba14f1ee22983c80d5507f7dab7f89ffd6fbe48a",
     "size": 355284
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e59cb86ffc.js",
-    "sha256": "e59cb86ffcc90ea1e4d6ac3d2cefbb2f8fe9e344cd710e49fa8be91c44855518",
-    "size": 4266695
+    "p": "f/app.2e05aaa229.js",
+    "sha256": "2e05aaa229bc47e7bd93dc8c32f30d1482ad7e16addb39b05de25d299fc34a45",
+    "size": 4276589
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
