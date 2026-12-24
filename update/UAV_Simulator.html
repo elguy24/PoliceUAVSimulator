@@ -7273,7 +7273,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       } else {
         const stone = kind === 'stone';
         x.fillStyle = stone ? '#dccca6' : ({ cream: '#e6d9bb', grey: '#cbcdc9', peach: '#e9cfb4' }[kind] || '#ebe8e1'); x.fillRect(0, 0, S, S);
-        if (img && stone) { for (let ty = 0; ty < S; ty += 128) for (let tx2 = 0; tx2 < S; tx2 += 128) x.drawImage(img, tx2, ty, 128, 128); }   // real Jerusalem-stone photo
+        if (img && stone) { for (let ty = 0; ty < S; ty += 128) for (let tx2 = 0; tx2 < S; tx2 += 128) x.drawImage(img, tx2, ty, 128, 128); x.fillStyle = 'rgba(226,212,178,0.42)'; x.fillRect(0, 0, S, S); }   // real Jerusalem-stone photo
         else if (img) { x.save(); x.globalCompositeOperation = 'soft-light'; for (let ty = 0; ty < S; ty += 128) for (let tx2 = 0; tx2 < S; tx2 += 128) x.drawImage(img, tx2, ty, 128, 128); x.restore(); }   // real plaster grain, tinted by the facade colour
         else if (stone) for (let r = 0; r < S; r += 16) for (let c = (r / 16 % 2) * 20 - 20; c < S; c += 40) {
           const t = 205 + Math.random() * 30; x.fillStyle = `rgb(${t},${t - 14 | 0},${t - 46 | 0})`; x.fillRect(c, r, 39, 15);
@@ -7322,7 +7322,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     const nightMats = [];
     const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, a: 0.03 }, WDRIFT = { value: new THREE.Vector2() }, WBANK = { value: new THREE.Vector4() };
     const FM = {
-      stone: new THREE.MeshStandardMaterial({ map: FTX.stone.map, emissiveMap: FTX.stone.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.86, bumpMap: FTX.stone.bump, bumpScale: 1.6 }),
+      stone: new THREE.MeshStandardMaterial({ map: FTX.stone.map, emissiveMap: FTX.stone.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.86, bumpMap: FTX.stone.bump, bumpScale: 0.35 }),
       white: new THREE.MeshStandardMaterial({ map: FTX.white.map, emissiveMap: FTX.white.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.72, bumpMap: FTX.white.bump, bumpScale: 0.45 }),
       glass: new THREE.MeshStandardMaterial({ map: FTX.glass.map, emissiveMap: FTX.glass.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.1, metalness: 0.88, envMapIntensity: 1.3 }),
       cream: new THREE.MeshStandardMaterial({ map: FTX.cream.map, emissiveMap: FTX.cream.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.78, bumpMap: FTX.cream.bump, bumpScale: 0.45 }),
@@ -7346,7 +7346,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         transparent: true, opacity: 0.9, envMapIntensity: 0.25   // the sky reflection is computed in the shader (below), so it also works with the sky light turned off
       })
     };
-    { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
+    if (0) { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
     const WFOAM = { value: 1 };
     FM.water.onBeforeCompile = sh => {
       sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK;
@@ -8320,19 +8320,19 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       if (PM) return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
       return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
     }
-    function placeCars(list) {
+    function placeCars(list, cheap) {
       if (window.CIVIL) list = list.map(c => c.kind === 'police' ? Object.assign({}, c, { kind: 'car', color: 0xb8bcc2 }) : c);
       const by = {}; list.forEach((c, i) => { if (c.kind === 'car') c.kind = ['car', 'hatch', 'suv', 'car', 'hatch', 'suv', 'car'][i % 7]; (by[c.kind] = by[c.kind] || []).push(c); });
       for (const k in by) {
-        const parts = carParts(k), arr = by[k];
-        const mats = arr.map(c => M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry));
+        const parts = (cheap && carPartsLo(k)) || carParts(k), arr = by[k];
+        const mats = arr.map(c => M4(c.x, c.y !== undefined ? c.y : terrainHeight(c.x, c.z), c.z, c.ry));
         const cols = arr.map(c => lin(c.color));
-        const lo = carPartsLo(k);
+        const lo = cheap ? null : carPartsLo(k);
         for (const cat in parts) instanced(parts[cat], carMat(cat, parts[cat]), mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined);
         arr.forEach(c => aoAdd(c.x, c.z, 2.6, 5.4, c.ry));
         if (k === 'police') ['bcnB', 'bcnR'].forEach(b => { const G = parts[b]; if (!G) return; G.computeBoundingBox(); const ce = G.boundingBox.getCenter(new THREE.Vector3());   // light-bar glow on parked patrol cars too
           mats.forEach(m => { const sp = new THREE.Sprite(b === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(ce).applyMatrix4(m); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; worldGroup.add(sp); }); });
-        const PI = arr.flatMap(c => plateItems(k, M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry)));
+        const PI = cheap ? [] : arr.flatMap(c => plateItems(k, M4(c.x, terrainHeight(c.x, c.z), c.z, c.ry)));
         [false, true].forEach(r => { const L = PI.filter(p => !!p.rear === r); if (L.length) worldGroup.add(new THREE.Mesh(mergeGeos(L), r ? plateMatR : plateMat)); });
         const D = carDim(k); arr.forEach(c => { const sw = Math.abs(Math.sin(c.ry)) > 0.7; colliders.push({ type: 'box', x: c.x, z: c.z, hx: sw ? D.L / 2 : D.W / 2, hz: sw ? D.W / 2 : D.L / 2, topY: terrainHeight(c.x, c.z) + D.roof + 0.1 }); });
       }
@@ -8361,11 +8361,12 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       [-1, 1].forEach(sx => { const X = sx * gx; gt.push([[X, 0, -Wd / 2], [X, 0, Wd / 2], [X, hz, Wd / 2]], [[X, 0, -Wd / 2], [X, hz, Wd / 2], [X, hz, -Wd / 2]], [[X, hz, -Wd / 2], [X, hz, Wd / 2], [X, rh, 0]]); });
       const gabs = bldPoly(gt, ce => new THREE.Vector3(Math.sign(ce.x), 0, 0), v => v[2] / 12 + 0.3, v => v[1] / 12);
       const mk = (g, m) => { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); if (alongZ) me.rotation.y = -Math.PI / 2; me.castShadow = me.receiveShadow = true; worldGroup.add(me); thermalObjects.push({ mesh: me, origMat: m, heat: 0.5 }); return me; };
+      if (wallMat.userData && wallMat.userData.T) { const uv = gabs.attributes.uv, k = 12 / wallMat.userData.T; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k); }
       mk(slopes, roofMat); mk(gabs, wallMat);
       return rh;
     }
     function bldDomeMinaret(x, y, z, w, d, nx, nz) {   // mosque: a dome on the roof + a minaret (shaft, balcony, upper shaft, cone, crescent post) at a corner
-      if (!FM.mosqueW) { FM.mosqueW = new THREE.MeshStandardMaterial({ color: lin(0xf1eee4), roughness: 0.6 }); FM.mosqueD = new THREE.MeshStandardMaterial({ color: lin(0xb9cdb6), roughness: 0.45, metalness: 0.15 }); }
+      if (!FM.mosqueW) { FM.mosqueW = bm(0xf1eee4, 0.8, 0, 'plaster'); FM.mosqueD = bm(0xb9cdb6, 0.55, 0.2, 'concrete'); }
       const mat = FM.mosqueW, r = Math.min(w, d) * 0.3;
       const dm = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), FM.mosqueD); dm.position.set(x, y + 1.0, z); dm.castShadow = true; worldGroup.add(dm);
       const dr = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 1.0, 18), FM.mosqueW); dr.position.set(x, y + 0.5, z); worldGroup.add(dr);
@@ -8377,159 +8378,364 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function industrialHall(x, z, w, d, h) {   // low-rise hall: corrugated walls, low gable roof with a ridge skylight, roller doors, a loading dock or two
       const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2));
       const base = Math.min(...corners) - 0.6, PH = h + (Math.max(...corners) - Math.min(...corners)) + 0.6, top = base + PH;
-      const g = new THREE.BoxGeometry(w, PH, d); boxUV(g, w, PH, d, 8, 8, 8);
-      if (!FM.hallWall) { FM.hallWall = new THREE.MeshStandardMaterial({ color: lin(0xd8d3c6), roughness: 0.6, metalness: 0.15 }); FM.hallRoof = new THREE.MeshStandardMaterial({ color: lin(0x9aa3a8), roughness: 0.5, metalness: 0.35 }); }
+      const g = new THREE.BoxGeometry(w, PH, d); boxUV(g, w, PH, d, 2, 2, 2);
+      if (!FM.hallWall) { FM.hallWall = bm(0xf3efe4, 0.7, 0.1, 'metal'); FM.hallRoof = bm(0xc9d0d4, 0.65, 0.25, 'metal'); }
       const mesh = new THREE.Mesh(g, FM.hallWall); mesh.position.set(x, base + PH / 2, z); mesh.castShadow = mesh.receiveShadow = true; worldGroup.add(mesh); thermalObjects.push({ mesh, origMat: FM.hallWall, heat: 0.5 });
       const rh = bldGable(x, top, z, w, d, FM.hallWall, FM.hallRoof, Math.min(2.4, Math.min(w, d) * 0.12), 0.35);
       const alongZ = d > w, L = alongZ ? d : w, sk = new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 1.6 : L * 0.55, 0.7, alongZ ? L * 0.55 : 1.6), FM.whiteMetal); sk.position.set(x, top + rh + 0.3, z); sk.castShadow = true; worldGroup.add(sk);
       const fr = terrainHeight(x, z + d / 2), nd = Math.max(1, Math.floor(w / 9));
       for (let i = 0; i < nd; i++) { const dx = x - w / 2 + (i + 0.5) * w / nd, dg = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.0, 0.14), FM.darkGlass); dg.position.set(dx, fr + 2.0, z + d / 2 + 0.05); worldGroup.add(dg); }
+      bfaces(x, z, w, d).forEach(F => { const gy = terrainHeight(x, z); if (F.f !== 0) brow(F, gy + h - 2.2, Math.floor(F.L / 3.5), 1.8, 0.9, { shutter: false }); bon(F, 0, top - 0.12, F.L + 0.2, 0.16, 0.14, bm(0x6d7378, 0.6, 0.4)); bon(F, 0, gy, F.L + 0.1, 0.6, 0.06, bm(0xbdb8ac, 0.95, 0, 'concrete')); bpipe(F, F.L / 2 - 0.3, gy, h - 0.4); });   // BLD4
+      if (bfine()) for (let i = 0; i < nd; i++) for (let q = 0.35; q < 4; q += 0.35) bbox(x - w / 2 + (i + 0.5) * w / nd, fr + q, z + d / 2 + 0.15, 3.8, 0.05, 0.04, bm(0x8b9196, 0.6, 0.4));
       const dp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.22, 1.0), FM.concrete); dp.position.set(x, fr + 4.5, z + d / 2 + 0.5); dp.castShadow = true; worldGroup.add(dp);
       minimapBuildings.push({ x, z, w, d }); colliders.push({ type: 'box', x, z, hx: w / 2, hz: d / 2, topY: top + rh }); aoAdd(x, z, w + 5, d + 5);
       return top + rh;
     }
     // BLD3: twelve more building types (villa, school, offices, mall, parking garage, filling station, building site with a crane, hospital, church, synagogue, fire station, farm)
-    const BLD = { n: 0, m: {}, types: ['villa', 'school', 'offices', 'mall', 'gas', 'church', 'site', 'synagogue', 'parking', 'fire', 'hospital', 'farm'] };
-    function bm(hex, rough = 0.7, metal = 0.05) { const k = hex + '/' + rough + '/' + metal; return BLD.m[k] || (BLD.m[k] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: metal })); }
-    function bbox(cx, y, cz, w, h, d, mat, heat = 0.45, ry = 0) {   // a box standing on y; facade materials get real window bays + a flat roof
+    const BLD = { n: 0, m: {}, cars: [], types: ['villa', 'school', 'offices', 'mall', 'gas', 'church', 'site', 'synagogue', 'parking', 'fire', 'hospital', 'farm'] };
+    // BLD4: every surface gets a photo texture (CC0, tex/) with matching bump, tinted by the material colour; tile size in metres is kept in userData.T
+    const BT = { plaster: [['plaster_w.jpg', 'plaster.jpg'], 3, 0.05], concrete: [['concrete.jpg'], 3, 0.06], metal: [[], 2, 0.25], asphalt: [['asphalt_a.jpg', 'asphalt.jpg'], 4, 0.25], pavers: [['pavers_i.jpg', 'pavers.jpg'], 2, 0.5], earth: [['sand.jpg'], 5, 0.4], wood: [['planks.jpg'], 2, 0.8], stone: [['jstone.jpg'], 2.2, 0.12], roofing: [['roof_b.jpg', 'roof.jpg'], 4, 0.4], tile: [[], 3, 0.5] };
+    function tileRows(x, S, neutral) {   // 10 courses of rounded clay tiles with shadow under each course and weathered single tiles
+      const h = (i, j) => { const v = Math.sin(i * 91.7 + j * 47.3) * 43758.5453; return v - Math.floor(v); }, rows = 10, cols = 12, rh = S / rows, cw = S / cols;
+      for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
+        const px = c * cw + (r % 2) * cw / 2, py = r * rh, v = h((c + cols) % cols, r), L = neutral ? 196 + v * 48 : 0;
+        const col = neutral ? 'rgb(' + L + ',' + L + ',' + L + ')' : 'rgb(' + Math.round(164 + v * 42) + ',' + Math.round(80 + v * 30) + ',' + Math.round(52 + v * 18) + ')';
+        x.fillStyle = col; x.fillRect(px, py, cw, rh);
+        const g = x.createLinearGradient(px, 0, px + cw, 0); g.addColorStop(0, 'rgba(0,0,0,0.38)'); g.addColorStop(0.35, 'rgba(255,255,255,0.16)'); g.addColorStop(0.7, 'rgba(0,0,0,0.02)'); g.addColorStop(1, 'rgba(0,0,0,0.3)'); x.fillStyle = g; x.fillRect(px, py, cw, rh);
+        x.fillStyle = 'rgba(30,14,8,0.5)'; x.fillRect(px, py + rh - 8, cw, 8); x.fillStyle = 'rgba(255,230,205,0.22)'; x.fillRect(px + 2, py + rh - 12, cw - 4, 4);
+      }
+    }
+    function officeGlass() {   // one bay of curtain wall: sky reflection, mullions, transom and the floor band; some bays lit at night
+      if (BLD.m.oglass) return BLD.m.oglass;
+      const draw = (lit) => cnv(512, 256, (x, W, H) => {
+        for (let b = 0; b < 4; b++) { const px = b * W / 4, pw = W / 4;
+          if (lit) { x.fillStyle = [0, 1, 0, 0][b] ? '#ffcf86' : (b === 3 ? '#8a6a3e' : '#000'); x.fillRect(px, 0, pw, H); continue; }
+          const g = x.createLinearGradient(px, 0, px + pw * 0.6, H); g.addColorStop(0, '#a9c3d8'); g.addColorStop(0.45 + 0.06 * b, '#6f8ea8'); g.addColorStop(0.55 + 0.06 * b, '#3d586e'); g.addColorStop(1, '#2b3f50'); x.fillStyle = g; x.fillRect(px, 0, pw, H);
+          x.fillStyle = 'rgba(255,255,255,0.14)'; x.beginPath(); x.moveTo(px + 10, H); x.lineTo(px + 50 + b * 8, 0); x.lineTo(px + 78 + b * 8, 0); x.lineTo(px + 38, H); x.fill(); }
+        x.fillStyle = lit ? '#000' : '#c9cfd4'; for (let b = 0; b <= 4; b++) x.fillRect(b * W / 4 - 3, 0, 6, H); x.fillRect(0, H * 0.28, W, 4);
+        x.fillStyle = lit ? '#000' : '#4a545d'; x.fillRect(0, H - 26, W, 26);
+      });
+      const t = toTex(draw(false)), e = toTex(draw(true)); [t, e].forEach(q => (q.userData || (q.userData = {})).keep = true);
+      const m = BLD.m.oglass = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0, roughness: 0.14, metalness: 0.25, envMapIntensity: 1.2 });
+      nightMats.push({ mat: m, on: 1.0 }); m.emissiveIntensity = FM.lamp.emissiveIntensity / 3.2; return m;
+    }
+    function tileMat() {   // FM.tile drawn as real tile courses (1 texture = 3 m)
+      if (!BLD.m.fmtile) { const t = toTex(cnv(512, 512, (x, S) => tileRows(x, S, false)), true); (t.userData || (t.userData = {})).keep = true; BLD.m.fmtile = 1; FM.tile.map = t; FM.tile.bumpMap = t; FM.tile.bumpScale = 0.5; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }
+      return FM.tile;
+    }
+    const tileUV = (g, along, up) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * along / 3, u.getY(i) * up / 3); return g; };
+    function shopMat() {   // a shop front: glazing with sky reflection, a lit interior with shelves and goods behind it, door and aluminium frame
+      if (BLD.m.shopfront) return BLD.m.shopfront;
+      const h = (i, j) => { const v = Math.sin(i * 57.3 + j * 23.9) * 43758.5453; return v - Math.floor(v); };
+      const draw = lit => cnv(512, 512, (x, W, H) => {
+        const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, lit ? '#f2c988' : '#8c8478'); g.addColorStop(1, lit ? '#b98a52' : '#4d473f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = lit ? '#fff1d0' : '#d8d2c4'; for (let i = 0; i < 4; i++) x.fillRect(30 + i * 126, 26, 80, 12);
+        for (let r = 0; r < 4; r++) { const y = 150 + r * 80; x.fillStyle = lit ? '#7a5a36' : '#2e2a25'; x.fillRect(14, y + 52, 318, 9); for (let i = 0; i < 17; i++) { const c = ['#c0392b', '#2e86c1', '#f1c40f', '#27ae60', '#ecf0f1', '#d35400'][Math.floor(h(i, r) * 6)], ph = 22 + h(r, i) * 28; x.globalAlpha = lit ? 0.95 : 0.7; x.fillStyle = c; x.fillRect(20 + i * 18, y + 52 - ph, 14, ph); x.globalAlpha = 1; } }
+        if (!lit) { const s = x.createLinearGradient(0, 0, W, H); s.addColorStop(0, 'rgba(180,210,235,0.55)'); s.addColorStop(0.4, 'rgba(150,180,205,0.18)'); s.addColorStop(0.55, 'rgba(210,230,245,0.34)'); s.addColorStop(1, 'rgba(60,80,100,0.22)'); x.fillStyle = s; x.fillRect(0, 0, W, H); }
+        x.fillStyle = lit ? '#000' : '#c9cfd3'; [0, 168, 340, 502].forEach(px => x.fillRect(px, 0, 10, H)); x.fillRect(0, 0, W, 10); x.fillRect(0, 92, W, 8); x.fillRect(0, H - 34, W, 34);
+        x.fillRect(420, 100, 6, H - 134); x.fillStyle = lit ? '#000' : '#3a4046'; x.fillRect(404, 290, 8, 56);
+      });
+      const t = toTex(draw(false)), e = toTex(draw(true)); [t, e].forEach(q => (q.userData || (q.userData = {})).keep = true);
+      const m = BLD.m.shopfront = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0, roughness: 0.2, metalness: 0.1 });
+      nightMats.push({ mat: m, on: 0.9 }); m.emissiveIntensity = 0.9 * (FM.lamp.emissiveIntensity / 3.2); return m;
+    }
+    function awningMat() {   // striped canvas awning; the instance / material colour tints the stripes
+      if (BLD.m.awning) return BLD.m.awning;
+      const t = toTex(cnv(256, 128, (x, W, H) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f4f1e8' : '#8f8c86'; x.fillRect(i * W / 8, 0, W / 8, H); } const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.25)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(70,55,35,0.22)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }));
+      (t.userData || (t.userData = {})).keep = true; return BLD.m.awning = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    }
+    function awningGeo(w, depth) {   // sloping canvas with a hanging valance, stripes about 40 cm wide
+      const top = new THREE.BoxGeometry(w, 0.08, depth).rotateX(0.22), lip = new THREE.BoxGeometry(w, 0.28, 0.05).translate(0, -0.11 * depth - 0.12, depth * 0.49);
+      return mergeGeos([{ geo: top }, { geo: lip }]);
+    }
+    function btex(kind) {   // one shared canvas per kind: grain (and ribs for metal) at once, the photo when it arrives; grime streaks on top
+      const k = 'tex/' + kind; if (BLD.m[k]) return BLD.m[k];
+      const [files, , ] = BT[kind], S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+      const h = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+      const over = () => {
+        for (let i = 0; i < 2600; i++) { x.fillStyle = h(i, 1) < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)'; x.fillRect(h(i, 2) * S, h(i, 3) * S, 1 + h(i, 4) * 3, 1 + h(i, 5) * 3); }
+        for (let i = 0; i < 46; i++) { const px = h(i, 6) * S, py = h(i, 7) * S, L = 40 + h(i, 8) * 160, g = x.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, 'rgba(60,50,38,' + (0.05 + h(i, 9) * 0.09) + ')'); g.addColorStop(1, 'rgba(60,50,38,0)'); x.fillStyle = g; x.fillRect(px, py, 2 + h(i, 10) * 6, L); }
+        if (kind === 'metal') for (let px = 0; px < S; px += 64) { const g = x.createLinearGradient(px, 0, px + 64, 0); g.addColorStop(0, 'rgba(0,0,0,0.08)'); g.addColorStop(0.18, 'rgba(255,255,255,0.14)'); g.addColorStop(0.45, 'rgba(255,255,255,0.02)'); g.addColorStop(0.85, 'rgba(0,0,0,0.04)'); g.addColorStop(1, 'rgba(0,0,0,0.08)'); x.fillStyle = g; x.fillRect(px, 0, 64, S);
+          for (let py = 20; py < S; py += 160) { x.fillStyle = 'rgba(40,40,40,0.5)'; x.fillRect(px + 14, py, 4, 4); } }
+        if (kind === 'metal') { x.fillStyle = 'rgba(0,0,0,0.14)'; x.fillRect(0, 0, S, 3); }
+      };
+      x.fillStyle = '#e4e2de'; x.fillRect(0, 0, S, S); if (kind === 'tile') tileRows(x, S, true); over();
+      const t = toTex(c, true); (t.userData || (t.userData = {})).keep = true; BLD.m[k] = t;
+      const load = (i) => { if (!files[i]) return; const im = new Image(); im.onerror = () => load(i + 1); im.onload = () => { if (im.naturalWidth < 8) return load(i + 1);
+        x.drawImage(im, 0, 0, S, S);
+        if (kind === 'stone') { const d = x.getImageData(0, 0, S, S), p = d.data; for (let q = 0; q < p.length; q += 4) for (let c = 0; c < 3; c++) p[q + c] = 236 - (236 - p[q + c]) * 0.55; x.putImageData(d, 0, 0); }   // pale thin joints
+        if (kind !== 'stone' && kind !== 'tile' && kind !== 'wood') { const d = x.getImageData(0, 0, S, S), p = d.data; let m = 0; for (let q = 0; q < p.length; q += 4) m += p[q] * 0.3 + p[q + 1] * 0.59 + p[q + 2] * 0.11; m /= p.length / 4;   // neutral and bright, so the material colour is what you see
+          for (let q = 0; q < p.length; q += 4) { const v = 222 + (p[q] * 0.3 + p[q + 1] * 0.59 + p[q + 2] * 0.11 - m) * 0.45; p[q] = p[q + 1] = p[q + 2] = v; } x.putImageData(d, 0, 0); }
+        over(); t.needsUpdate = true; }; im.src = texURL(files[i]); };
+      load(0); return t;
+    }
+    function bm(hex, rough = 0.7, metal = 0.05, kind) {
+      kind = kind || (metal > 0.25 ? 'metal' : rough >= 0.93 ? 'concrete' : 'plaster');
+      const k = hex + '/' + rough + '/' + metal + '/' + kind; if (BLD.m[k]) return BLD.m[k];
+      const t = btex(kind), m = new THREE.MeshStandardMaterial({ color: lin(hex), map: t, bumpMap: t, bumpScale: BT[kind][2], roughness: Math.max(rough, 0.3), metalness: Math.min(metal, 0.45) }); m.userData.T = BT[kind][1]; return BLD.m[k] = m;
+    }
+    const bfine = () => window.__BLDFINE || !WEAK_GPU;   // small trims (frames, sills, shutters, pipes) are left out on weak PCs
+    function blit() { if (!BLD.m.lit) { const m = BLD.m.lit = new THREE.MeshStandardMaterial({ color: lin(0x16222c), roughness: 0.08, metalness: 0.6, envMapIntensity: 1.3, emissive: lin(0xffc476), emissiveIntensity: 0 }); nightMats.push({ mat: m, on: 1.5 }); m.emissiveIntensity = 1.5 * (FM.lamp.emissiveIntensity / 3.2); } return BLD.m.lit; }
+    function bbox(cx, y, cz, w, h, d, mat, heat = 0.45, ry = 0) {   // a box standing on y; facade materials get real window bays + a flat roof, textured ones get metre-true UVs
       const g = new THREE.BoxGeometry(w, h, d), facade = mat === FM.white || mat === FM.cream || mat === FM.stone || mat === FM.grey || mat === FM.peach || mat === FM.glass;
       if (facade) boxUV(g, w, h, d, mat === FM.glass ? 24 : 12, mat === FM.glass ? 24 : 12, 10);
+      else if (mat.userData && mat.userData.T) boxUV(g, w, h, d, mat.userData.T, mat.userData.T, mat.userData.T);
       return addMesh(g, facade ? [mat, mat, FM.roof, FM.concrete, mat, mat] : mat, cx, y + h / 2, cz, heat, ry);
     }
+    function bcyl(rt, rb, h, seg, mat) { const g = new THREE.CylinderGeometry(rt, rb, h, seg); if (mat.userData && mat.userData.T) { const uv = g.attributes.uv, a = 2 * Math.PI * Math.max(rt, rb) / mat.userData.T, b = h / mat.userData.T; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * a, uv.getY(i) * b); } return g; }
+    // a part on a wall: F = { x, z, f (0 = +z, 1 = -z, 2 = +x, 3 = -x), o (distance of the wall from x,z) }; u runs along the wall, t is the thickness, out how far it stands proud
+    function bon(F, u, y, w, h, t, mat, out = 0, heat = 0.45) {
+      const o = F.o + out + t / 2, P = [[F.x + u, F.z + o, 0], [F.x - u, F.z - o, Math.PI], [F.x + o, F.z - u, Math.PI / 2], [F.x - o, F.z + u, -Math.PI / 2]][F.f];
+      return bbox(P[0], y, P[1], w, h, t, mat, heat, P[2]);
+    }
+    const bfaces = (x, z, w, d) => [{ x, z, f: 0, o: d / 2, L: w }, { x, z, f: 1, o: d / 2, L: w }, { x, z, f: 2, o: w / 2, L: d }, { x, z, f: 3, o: w / 2, L: d }];
+    function bwin(F, u, y, w = 1.3, h = 1.4, opt = {}) {   // recessed-looking window: dark (or lit at night) glass, aluminium frame and mullion, stone sill, shutter box, some shutters half down
+      const r = gaHash(F.x + u * 1.7 + F.f, F.z + y * 2.3, 61), fr = bm(opt.frame || 0xdfe2e4, 0.45, 0.2, 'plaster');
+      bon(F, u, y, w, h, 0.04, r < 0.4 ? blit() : FM.darkGlass, 0, 0.55);
+      if (!bfine()) return;
+      bon(F, u, y - 0.08, w + 0.14, 0.08, 0.16, bm(0xd9d2c0, 0.85, 0, 'concrete'), 0);
+      bon(F, u, y + h, w + 0.12, 0.08, 0.09, fr, 0); [-1, 0, 1].forEach(s => bon(F, u + s * w / 2, y, s ? 0.08 : 0.05, h, 0.08, fr, 0));
+      if (opt.shutter !== false) { bon(F, u, y + h + 0.08, w + 0.16, 0.24, 0.12, bm(0xc9ccd0, 0.5, 0.3), 0); if (r > 0.72) { const dh = h * (0.25 + (r - 0.72) * 2); for (let q = 0; q < dh; q += 0.14) bon(F, u, y + h - q - 0.12, w - 0.06, 0.11, 0.05, bm(0xd4d0c4, 0.6, 0.1), 0.03); } }
+      if (opt.bars) for (let q = -w / 2 + 0.18; q < w / 2; q += 0.22) bon(F, u + q, y, 0.025, h, 0.025, FM.pole, 0.11, 0.2);
+    }
+    function brow(F, y, n, w, h, opt = {}, skip) { for (let i = 0; i < n; i++) { const u = -F.L / 2 + (i + 0.5) * F.L / n; if (!skip || !skip(u, i)) bwin(F, u, y, w, h, opt); } }
+    function bdoor(F, u, y, w, h, mat, canopy) {   // door leaf in a stone frame, handle, step and an optional canopy
+      const st = bm(0xd9d2c0, 0.85, 0, 'concrete');
+      bon(F, u, y, w, h, 0.07, mat || bm(0x5a3a22, 0.7, 0, 'wood')); [-1, 1].forEach(s => bon(F, u + s * (w / 2 + 0.08), y, 0.16, h + 0.16, 0.12, st)); bon(F, u, y + h, w + 0.32, 0.16, 0.12, st);
+      bon(F, u + w * 0.3, y + h * 0.45, 0.06, 0.22, 0.05, FM.whiteMetal, 0.07); bon(F, u, y, w + 0.7, 0.12, 0.7, st);
+      if (canopy) { bon(F, u, y + h + 0.35, w + 1.2, 0.14, 1.2, canopy); [-1, 1].forEach(s => bon(F, u + s * (w / 2 + 0.45), y + h - 0.1, 0.05, 0.45, 0.6, FM.pole)); }
+    }
+    function bac(F, u, y) { if (!bfine()) return; bon(F, u, y, 0.85, 0.55, 0.3, bm(0xeceae4, 0.5, 0.1), 0.02, 0.85); bon(F, u - 0.12, y + 0.08, 0.4, 0.4, 0.02, FM.darkGlass, 0.32, 0.85); bon(F, u + 0.46, y - 0.9, 0.04, 1.2, 0.04, FM.pole, 0.03); }
+    function bpipe(F, u, y, h) { if (!bfine()) return; bon(F, u, y, 0.12, h, 0.12, bm(0x8b8f93, 0.5, 0.4), 0.04, 0.2); for (let q = 0.4; q < h; q += 2.2) bon(F, u, y + q, 0.2, 0.06, 0.15, FM.pole, 0.02, 0.2); }
+    function broof(x, z, w, d, top, n = 3) {   // Israeli roof gear: solar water heaters with tanks, AC units, a dish and an antenna
+      const h = k => gaHash(x + k * 3.1, z - k, 62);
+      for (let i = 0; i < n; i++) { const px = x - w / 2 + 1.4 + (w - 2.8) * (i + 0.5) / n, pz = z - d / 2 + 1.5 + h(i) * 0.6; roofProps.solar.push(M4(px, top + 0.75, pz, 0, -0.75)); roofProps.solarTank.push(M4(px, top + 1.45, pz + 0.7)); }
+      roofProps.ac.push(M4(x + (h(7) - 0.5) * (w - 4), top + 0.5, z + d / 2 - 1.6)); roofProps.antenna.push(M4(x + w / 2 - 1, top, z + d / 2 - 1, 0, 0, 0, 1, 2.5 + h(8) * 2, 1));
+      if (bfine()) { const px = x - w / 2 + 1.3, pz = z + d / 2 - 1.3; bbox(px, top, pz, 0.1, 0.8, 0.1, FM.pole, 0.2); const dish = addMesh(new THREE.SphereGeometry(0.55, 14, 6, 0, 6.3, 0, 0.9), FM.whiteMetal, px, top + 1.25, pz, 0.3); dish.rotation.x = -2.1; bbox(x + 0.6, top, z + d / 2 - 2.4, 1.4, 0.35, 1, bm(0x9aa0a4, 0.6, 0.35)); }
+    }
+    function bbush(x, y, z, r = 0.6) { if (!bfine()) return; const g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.75, 1); addMesh(g, bm(0x4c6b2f, 1, 0, 'earth'), x, y + r * 0.6, z, 0.3); }
+    function bcar(x, y, z, ry, i) { BLD.cars.push({ x, y, z, ry, kind: 'car', color: [0xf4f4f2, 0x8b8f94, 0x1d2a44, 0x7f1d1d, 0x111111, 0xd9dadc][i % 6] }); }
     const bcol = (cx, cz, w, d, top) => colliders.push({ type: 'box', x: cx, z: cz, hx: w / 2, hz: d / 2, topY: top });
     function bsign(text, cx, y, cz, w, h, bg, fg = '#ffffff', ry = 0) {
       const k = 'sign/' + text + bg; if (!BLD.m[k]) { const t = toTex(cnv(512, 128, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.font = 'bold 76px Heebo, Arial, sans-serif'; x.fillText(text, W / 2, H / 2 + 4, W - 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); }
       return addMesh(new THREE.PlaneGeometry(w, h), BLD.m[k], cx, y, cz, 0.35, ry);
     }
-    function bflat(cx, y, cz, w, d, mat, heat = 0.35) { return addMesh(new THREE.BoxGeometry(w, 0.06, d), mat, cx, y + 0.03, cz, heat); }
-    function bparapet(cx, top, cz, w, d, mat) { const m = mat || FM.concrete; [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]].forEach(([dx, dz, a, b]) => bbox(cx + dx, top, cz + dz, a, 0.8, b, m)); }
-    function bprism(cx, y, cz, r, h, seg, mat, heat = 0.4, rTop) { return addMesh(new THREE.CylinderGeometry(rTop === undefined ? r : rTop, r, h, seg), mat, cx, y + h / 2, cz, heat); }
+    function bflat(cx, y, cz, w, d, mat, heat = 0.35) { return bbox(cx, y, cz, w, 0.06, d, mat, heat); }
+    function bparapet(cx, top, cz, w, d, mat) { const m = mat || bm(0xd6d0c2, 0.9, 0, 'concrete'), cap = bm(0xbfb8a8, 0.8, 0, 'concrete'); [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d - 0.6], [-w / 2 + 0.15, 0, 0.3, d - 0.6]].forEach(([dx, dz, a, b]) => { bbox(cx + dx, top, cz + dz, a, 0.8, b, m); bbox(cx + dx, top + 0.8, cz + dz, a + 0.1, 0.07, b + 0.1, cap); }); }
+    function bprism(cx, y, cz, r, h, seg, mat, heat = 0.4, rTop) { return addMesh(bcyl(rTop === undefined ? r : rTop, r, h, seg, mat), mat, cx, y + h / 2, cz, heat); }
     const BKIT = {
-      villa(x, z, w, d, y, hv) {   // walled plot, two staggered floors, timber deck and a small pool
-        const wall = bm(0xe9e4d8), pw = w - 0.6, pd = d - 0.6;
-        [[0, -pd / 2, pw, 0.25], [-pw / 2, 0, 0.25, pd], [pw / 2, 0, 0.25, pd], [-pw / 4 - 1, pd / 2, pw / 2 - 2, 0.25], [pw / 4 + 1, pd / 2, pw / 2 - 2, 0.25]].forEach(([dx, dz, a, b]) => { bbox(x + dx, y, z + dz, a, 1.7, b, wall); bcol(x + dx, z + dz, a, b, y + 1.7); });
-        const hw = Math.min(12, w - 4), hd = Math.min(9, d * 0.5), hz = z - d / 2 + hd / 2 + 1.5, m = hv < 0.5 ? FM.white : FM.cream;
-        bbox(x, y, hz, hw, 3.2, hd, m); bbox(x - hw * 0.17, y + 3.2, hz - 0.6, hw * 0.62, 3, hd - 1.2, hv < 0.3 ? FM.stone : m);
-        bldGable(x - hw * 0.17, y + 6.2, hz - 0.6, hw * 0.62, hd - 1.2, m, FM.tile);
+      villa(x, z, w, d, y, hv) {   // walled stone plot with an iron gate, two staggered floors with a tiled roof, pergola, pool and garden
+        const wall = bm(0xf1e8d2, 0.9, 0, 'stone'), cap = bm(0xbfb4a0, 0.8, 0, 'concrete'), pw = w - 0.6, pd = d - 0.6;
+        bflat(x, y, z, pw, pd, bm(0x6f8a3c, 1, 0, 'earth'));
+        [[0, -pd / 2, pw, 0.3], [-pw / 2, 0, 0.3, pd - 0.3], [pw / 2, 0, 0.3, pd - 0.3], [-pw / 4 - 1, pd / 2, pw / 2 - 2, 0.3], [pw / 4 + 1, pd / 2, pw / 2 - 2, 0.3]].forEach(([dx, dz, a, b]) => { bbox(x + dx, y, z + dz, a, 1.5, b, wall); bbox(x + dx, y + 1.5, z + dz, a + 0.08, 0.1, b + 0.08, cap); bcol(x + dx, z + dz, a, b, y + 1.6); });
+        [-1.95, 1.95].forEach(o => bbox(x + o, y, z + pd / 2, 0.45, 2.1, 0.45, wall)); for (let q = -1.6; q <= 1.6; q += 0.2) bbox(x + q, y + 0.12, z + pd / 2, 0.05, 1.45, 0.05, FM.pole, 0.2); [0.3, 1.4].forEach(h => bbox(x, y + h, z + pd / 2, 3.4, 0.07, 0.07, FM.pole, 0.2));
+        const hw = Math.min(12, w - 4), hd = Math.min(9, d * 0.5), hz = z - d / 2 + hd / 2 + 1.5, m = hv < 0.5 ? bm(0xeeeae0, 0.85) : bm(0xf1e8d2, 0.9, 0, 'stone'), ux = x - hw * 0.17, uw = hw * 0.62;
+        bbox(x, y, hz, hw, 3.2, hd, m); bbox(ux, y + 3.2, hz - 0.6, uw, 3, hd - 1.2, m);
+        bldGable(ux, y + 6.2, hz - 0.6, uw, hd - 1.2, m, tileMat());
+        bbox(ux - uw * 0.3, y + 6.6, hz - 1.4, 0.6, 2.2, 0.6, wall); bbox(ux - uw * 0.3, y + 8.8, hz - 1.4, 0.78, 0.12, 0.78, cap);
         bparapet(x + hw * 0.31, y + 3.2, hz, hw * 0.36, hd, wall); bcol(x, hz, hw, hd, y + 6.2);
-        bflat(x - 1, y, hz + hd / 2 + 1.7, hw * 0.7, 3, bm(0x8a6238, 0.8));
-        if (d > 17) { bflat(x + w / 4 - 0.5, y, z + d / 2 - 3.6, 3.6, 4.6, bm(0xdedad0)); bflat(x + w / 4 - 0.5, y + 0.05, z + d / 2 - 3.6, 3, 4, bm(0x2a9ec4, 0.08, 0.4), 0.15); }
+        roofProps.solar.push(M4(x + hw * 0.31, y + 3.95, hz - 1, 0, -0.75)); roofProps.solarTank.push(M4(x + hw * 0.31, y + 4.65, hz - 0.3)); bac({ x, z: hz, f: 2, o: hw / 2 }, 1.2, y + 2.1); bpipe({ x, z: hz, f: 0, o: hd / 2 }, hw / 2 - 0.25, y, 3.2);
+        const F = { x, z: hz, f: 0, o: hd / 2 }; bdoor(F, -hw * 0.28, y, 1.2, 2.3, null, tileMat()); bwin(F, hw * 0.05, y + 0.9, 1.6, 1.4, { bars: true }); bwin(F, hw * 0.33, y + 0.9, 1.6, 1.4, { bars: true });
+        const U = { x: ux, z: hz - 0.6, f: 0, o: (hd - 1.2) / 2, L: uw }; brow(U, y + 4, 2, 1.5, 1.35);
+        bfaces(x, hz, hw, hd).slice(1).forEach(G => { brow(G, y + 0.9, 2, 1.1, 1.2); }); brow({ x: ux, z: hz - 0.6, f: 3, o: uw / 2, L: hd - 1.2 }, y + 4, 2, 1, 1.2);
+        const tz = hz + hd / 2 + 1.7; bflat(x - 0.5, y + 0.06, tz, hw * 0.75, 3, bm(0xa87c52, 0.8, 0, 'wood'));
+        if (bfine()) { [-1, 1].forEach(s => bbox(x - 0.5 + s * hw * 0.34, y, tz + 1.3, 0.12, 2.6, 0.12, bm(0x7a5230, 0.8, 0, 'wood'))); for (let q = -hw * 0.34; q <= hw * 0.34; q += 0.55) bbox(x - 0.5 + q, y + 2.6, tz - 0.1, 0.09, 0.1, 3, bm(0x7a5230, 0.8, 0, 'wood'));
+          [[-1, 0.75], [0.2, 0.75]].forEach(([a, r]) => { bbox(x + a, y + 0.1, tz, 0.9, r, 0.9, FM.whiteMetal); }); }
+        bflat(x, y + 0.03, z + d / 2 - (d - hd) / 4 - 0.3, 1.6, (d - hd) / 2 - 1, bm(0xc9c0ac, 0.95, 0, 'pavers'));
+        if (d > 17) { const px = x + w / 4 - 0.2, pz = z + d / 2 - 3.8; bflat(px, y + 0.05, pz, 4.2, 5.2, bm(0xe2ddd0, 0.9, 0, 'pavers')); bflat(px, y + 0.1, pz, 3, 4, bm(0x2a9ec4, 0.3, 0.4, 'plaster'), 0.15); if (bfine()) [-0.5, 0.5].forEach(o => bbox(px + o * 0.8, y + 0.1, pz + 2, 0.06, 0.9, 0.06, FM.whiteMetal)); }
+        for (let i = 0; i < 6; i++) bbush(x - pw / 2 + 1, y, z - pd / 2 + 2 + i * (pd - 4) / 5, 0.55 + gaHash(x, z + i, 63) * 0.3); bbush(x + pw / 2 - 1.2, y, z + pd / 2 - 1.2, 0.9);
       },
-      school(x, z, w, d, y) {   // L-shaped two-wing school, painted yard with a basketball court, fence and flag
-        const sh = Math.min(10, d * 0.34), sw = Math.min(8, w * 0.32);
-        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x9a9a94, 0.95));
-        bbox(x, y, z - d / 2 + sh / 2 + 0.4, w - 1, 9.3, sh, FM.cream); bcol(x, z - d / 2 + sh / 2 + 0.4, w - 1, sh, y + 9.3); bparapet(x, y + 9.3, z - d / 2 + sh / 2 + 0.4, w - 1, sh);
-        const wl = (d - sh) * 0.6, wz = z - d / 2 + sh + wl / 2 + 0.4;
-        bbox(x - w / 2 + sw / 2 + 0.5, y, wz, sw, 6.2, wl, FM.peach); bcol(x - w / 2 + sw / 2 + 0.5, wz, sw, wl, y + 6.2); bparapet(x - w / 2 + sw / 2 + 0.5, y + 6.2, wz, sw, wl);
-        [0, 3.1, 6.2].forEach(f => bbox(x + 1, y + f + 2.7, z - d / 2 + sh + 0.55, w - 3, 0.18, 0.4, bm(0x2f7fc1)));
-        bsign('בית ספר', x, y + 8.6, z - d / 2 + sh + 0.83, Math.min(9, w - 4), 1.3, '#1f5f99');
-        const cw = Math.min(11, w - sw - 3), cl = Math.min(14, d - sh - 4), cx = x + sw / 2, cz = z - d / 2 + sh + 2 + cl / 2, white = bm(0xf4f4f4);
-        bflat(cx, y + 0.02, cz, cw, cl, bm(0xb8603a, 0.85)); [-1, 1].forEach(s => { bflat(cx, y + 0.05, cz + s * cl / 2, cw, 0.12, white); bflat(cx + s * cw / 2, y + 0.05, cz, 0.12, cl, white); bbox(cx, y, cz + s * (cl / 2 - 0.2), 0.14, 3.1, 0.14, FM.pole, 0.2); bbox(cx, y + 2.6, cz + s * (cl / 2 - 0.35), 1.6, 0.95, 0.08, white); });
-        bflat(cx, y + 0.05, cz, cw, 0.12, white);
-        [[0, d / 2 - 0.3, w - 6, 0.06, -3], [w / 2 - 0.3, sh / 2, 0.06, d - sh - 0.8, 0]].forEach(([dx, dz, a, b, o]) => { bbox(x + dx + o, y + 1.5, z + dz, a, 0.1, b, FM.pole, 0.2); const L = Math.max(a, b); for (let t = -L / 2; t <= L / 2; t += 1.6) bbox(x + dx + o + (a > b ? t : 0), y, z + dz + (a > b ? 0 : t), 0.08, 1.6, 0.08, FM.pole, 0.2); });
-        bprism(x + w / 2 - 2, y, z + d / 2 - 2, 0.07, 8, 8, FM.whiteMetal); bbox(x + w / 2 - 2.9, y + 6.8, z + d / 2 - 2, 1.8, 1.1, 0.05, white); [7.02, 7.64].forEach(f => bbox(x + w / 2 - 2.9, y + f, z + d / 2 - 2, 1.82, 0.14, 0.07, bm(0x1d4ed8)));
+      school(x, z, w, d, y) {   // L-shaped two-wing school: entrance with canopy, shaded walkway, painted court, fence, flag, roof gear
+        const sh = Math.min(10, d * 0.34), sw = Math.min(8, w * 0.32), mz = z - d / 2 + sh / 2 + 0.4, trim = bm(0x2f7fc1, 0.6), con = bm(0xd6d0c2, 0.9, 0, 'concrete');
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xb9ad94, 0.95, 0, 'pavers'));
+        bbox(x, y, mz, w - 1, 9.3, sh, FM.cream); bcol(x, mz, w - 1, sh, y + 9.3); bparapet(x, y + 9.3, mz, w - 1, sh); broof(x, mz, w - 1, sh, y + 9.3, 4);
+        const wl = (d - sh) * 0.6, wz = z - d / 2 + sh + wl / 2 + 0.4, wx = x - w / 2 + sw / 2 + 0.5;
+        bbox(wx, y, wz, sw, 6.2, wl, FM.peach); bcol(wx, wz, sw, wl, y + 6.2); bparapet(wx, y + 6.2, wz, sw, wl); broof(wx, wz, sw, wl, y + 6.2, 2);
+        [3.1, 6.2, 9.1].forEach(f => bbox(x, y + f - 0.15, mz, w - 0.86, 0.22, sh + 0.14, con));
+        const F = { x, z: mz, f: 0, o: sh / 2 }; [-1.6, 1.6].forEach(u => bdoor(F, u + 1.5, y, 1.5, 2.6, bm(0x2f5f8a, 0.5, 0.3), null)); bon(F, 1.5, y + 3, 7.5, 0.2, 2.4, trim); [-3.4, 0, 3.4].forEach(u => bon(F, u + 1.5, y, 0.14, 3, 0.14, FM.pole, 2.1));
+        bpipe(F, -(w - 1) / 2 + 0.25, y, 9); bpipe(F, (w - 1) / 2 - 0.25, y, 9); for (let i = 0; i < 6; i++) { const u = -w / 2 + 2 + i * (w - 4) / 5; bac(F, u - 0.7, y + 5.4); }
+        bsign('בית ספר', x, y + 8.55, mz + sh / 2 + 0.14, Math.min(9, w - 4), 1.3, '#1f5f99');
+        const cw = Math.min(11, w - sw - 3), cl = Math.min(14, d - sh - 5), cx = x + sw / 2, cz = z - d / 2 + sh + 3 + cl / 2, white = bm(0xf4f4f4, 0.95);
+        bflat(cx, y + 0.02, cz, cw, cl, bm(0xb8603a, 0.95, 0, 'asphalt')); [-1, 1].forEach(s => { bflat(cx, y + 0.05, cz + s * cl / 2, cw, 0.12, white); bflat(cx + s * cw / 2, y + 0.05, cz, 0.12, cl, white); bbox(cx, y, cz + s * (cl / 2 - 0.2), 0.14, 3.1, 0.14, FM.pole, 0.2); bbox(cx, y + 2.6, cz + s * (cl / 2 - 0.35), 1.6, 0.95, 0.08, white); bbox(cx, y + 2.55, cz + s * (cl / 2 - 0.62), 0.45, 0.05, 0.45, bm(0xe05a1e, 0.5, 0.4)); bflat(cx, y + 0.05, cz + s * (cl / 2 - 2.6), 3.6, 0.1, white); });
+        bflat(cx, y + 0.05, cz, cw, 0.12, white); addMesh(new THREE.RingGeometry(1.5, 1.62, 28).rotateX(-Math.PI / 2), white, cx, y + 0.1, cz, 0.35);
+        for (let t = -w / 2 + 0.3; t <= w / 2 - 0.3; t += 1.1) if (Math.abs(t) > 2) bbox(x + t, y, z + d / 2 - 0.3, 0.07, 1.6, 0.07, FM.pole, 0.2);
+        for (let t = -d / 2 + sh + 1; t <= d / 2 - 0.3; t += 1.1) bbox(x + w / 2 - 0.3, y, z + t, 0.07, 1.6, 0.07, FM.pole, 0.2);
+        [0.5, 1.45].forEach(h => { [-1, 1].forEach(s => bbox(x + s * (w / 4 + 0.85), y + h, z + d / 2 - 0.3, w / 2 - 2.3, 0.07, 0.07, FM.pole, 0.2)); bbox(x + w / 2 - 0.3, y + h, z + sh / 2 + 0.3, 0.07, 0.07, d - sh - 1.2, FM.pole, 0.2); });
+        if (bfine()) { [-1, 1].forEach(s => { const bx = cx + s * (cw / 2 + 0.7); [0.3, 0.55].forEach((h, k) => bbox(bx + s * k * 0.2, y + h, cz, 0.35, 0.07, 2.2, bm(0x8a6238, 0.8, 0, 'wood'))); }); [[x + w / 2 - 1.3, z - d / 2 + sh + 1.5], [x - 1, z + d / 2 - 1.4]].forEach(([a, b]) => bbush(a, y, b, 0.9)); }
+        bprism(x + w / 2 - 2, y, z + d / 2 - 2, 0.07, 8, 8, FM.whiteMetal); bbox(x + w / 2 - 2.9, y + 6.8, z + d / 2 - 2, 1.8, 1.1, 0.05, white); [7.02, 7.64].forEach(f => bbox(x + w / 2 - 2.9, y + f, z + d / 2 - 2, 1.82, 0.14, 0.07, bm(0x1d4ed8, 0.6)));
       },
-      offices(x, z, w, d, y, hv) {   // office block: dark glass core with a white slab edge at every floor
-        const n = 5 + Math.floor(hv * 5), bw = Math.min(w - 2, 22), bd = Math.min(d - 2, 18), slab = bm(hv < 0.5 ? 0xf1f0ea : 0xc9b28f, 0.55);
-        for (let i = 0; i < n; i++) { bbox(x, y + i * 3.4, z, bw - 0.8, 3.1, bd - 0.8, FM.glass); bbox(x, y + i * 3.4 + 3.1, z, bw, 0.32, bd, slab); }
-        const top = y + n * 3.4; [-1, 1].forEach(s => bbox(x + s * (bw / 2 - 0.3), y, z + bd / 2 - 0.3, 0.6, n * 3.4 + 1, 0.6, slab));
-        bbox(x - bw * 0.15, top, z, bw * 0.4, 2.2, bd * 0.45, FM.whiteMetal); for (let i = 0; i < 3; i++) bbox(x + bw * 0.2, top, z - bd / 3 + i * bd / 3, 1.6, 1, 1.4, FM.whiteMetal, 0.8);
-        bsign('בניין משרדים', x, y + 3.9, z + bd / 2 + 0.06, Math.min(10, bw - 2), 1.2, '#20262e'); bcol(x, z, bw, bd, top);
+      offices(x, z, w, d, y, hv) {   // office block: glass floors with mullions and stone slab edges, lit rooms at night, lobby canopy, roof plant
+        const n = 5 + Math.floor(hv * 5), bw = Math.min(w - 2, 22), bd = Math.min(d - 2, 18), slab = bm(hv < 0.5 ? 0xe8e5dc : 0xd8c8a8, 0.75, 0, 'concrete');
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xbdb6a6, 0.95, 0, 'pavers'));
+        for (let i = 0; i < n; i++) { { const g = new THREE.BoxGeometry(bw - 0.8, 3.1, bd - 0.8); boxUV(g, bw - 0.8, 3.1, bd - 0.8, 8.8, 3.1, 8.8); addMesh(g, officeGlass(), x, y + i * 3.4 + 1.55, z, 0.3); } bbox(x, y + i * 3.4 + 3.1, z, bw, 0.34, bd, slab); }
+        const top = y + n * 3.4 + 0.04;
+        bfaces(x, z, bw - 0.8, bd - 0.8).forEach(F => { const m = Math.round(F.L / 2.2); for (let q = 0; q <= m; q++) bon(F, -F.L / 2 + q * F.L / m, y, 0.1, n * 3.4, 0.16, bm(0x9aa0a6, 0.35, 0.45)); });
+        [-1, 1].forEach(s => bbox(x + s * (bw / 2 - 0.3), y, z + bd / 2 - 0.3, 0.6, n * 3.4 + 1, 0.6, slab));
+        bparapet(x, top, z, bw, bd, slab); broof(x, z, bw, bd, top, 3); bbox(x - bw * 0.15, top, z, bw * 0.4, 2.2, bd * 0.45, bm(0xcfd3d6, 0.5, 0.35));
+        const F = { x, z, f: 0, o: bd / 2 - 0.4 }; bdoor(F, 0, y, 2.4, 2.6, FM.darkGlass, null); bon(F, 0, y + 3.05, 6, 0.22, 2.6, bm(0x2a3138, 0.5, 0.4), 0.3); [-2.7, 2.7].forEach(u => bon(F, u, y, 0.14, 3.05, 0.14, FM.whiteMetal, 2.6));
+        bsign('בניין משרדים', x, y + 3.75, z + bd / 2 + 0.07, Math.min(8, bw - 2), 0.95, '#20262e'); bcol(x, z, bw, bd, top);
+        [-1, 1].forEach(s => { bbox(x + s * (bw / 2 - 2), y, z + bd / 2 + 0.6, 1.6, 0.6, 0.8, slab); bbush(x + s * (bw / 2 - 2), y + 0.5, z + bd / 2 + 0.6, 0.55); });
       },
-      mall(x, z, w, d, y, hv) {   // two-storey shopping centre: glass front, coloured fascia with the sign, canopy and rooftop plant
-        const bw = w - 1, bd = Math.min(d - 6, 24), bz = z - d / 2 + bd / 2 + 0.5, top = y + 8;
-        bbox(x, y, bz, bw, 8, bd, bm(0xe6ddcb, 0.8)); bbox(x, y + 0.3, bz + bd / 2 + 0.05, bw - 2, 3.4, 0.12, FM.darkGlass, 0.5);
-        bbox(x, y + 4.4, bz + bd / 2 + 0.1, bw, 2.2, 0.2, bm(hv < 0.5 ? 0xb3261e : 0x14655a)); bsign('מרכז מסחרי', x, y + 5.5, bz + bd / 2 + 0.22, Math.min(12, bw - 2), 1.7, hv < 0.5 ? '#b3261e' : '#14655a');
-        bbox(x, y + 3.9, bz + bd / 2 + 1.3, bw, 0.22, 2.6, FM.concrete); for (let t = -bw / 2 + 1; t <= bw / 2 - 1; t += 5) bbox(x + t, y, bz + bd / 2 + 2.4, 0.18, 3.9, 0.18, FM.pole, 0.2);
-        bparapet(x, top, bz, bw, bd); for (let i = 0; i < 5; i++) bbox(x - bw / 3 + i * bw / 6, top, bz - 2 + (i % 2) * 4, 1.8, 1.1, 1.5, FM.whiteMetal, 0.8);
-        bflat(x, y, z + d / 2 - 2.6, w - 1, 4.8, bm(0x4a4c50, 0.95)); for (let t = -w / 2 + 2; t <= w / 2 - 2; t += 2.7) bflat(x + t, y + 0.04, z + d / 2 - 2.6, 0.1, 4, bm(0xf4f4f4)); bcol(x, bz, bw, bd, top);
+      mall(x, z, w, d, y, hv) {   // shopping centre: stone ground floor, shop bays with their own signs, windows on every side, loading dock, roof plant, car park
+        const bw = w - 1, bd = Math.min(d - 6, 24), bz = z - d / 2 + bd / 2 + 0.5, top = y + 8, ac = hv < 0.5 ? 0xa8362c : 0x1f6355;
+        const stone = bm(0xf1e8d2, 0.9, 0, 'stone'), pl = bm(0xe2d9c6, 0.85), con = bm(0xd6d0c2, 0.9, 0, 'concrete');
+        bbox(x, y, bz, bw, 4, bd, stone); bbox(x, y + 4, bz, bw - 0.02, 4, bd - 0.02, pl); bbox(x, y + 3.9, bz, bw + 0.2, 0.22, bd + 0.2, con);
+        const F = { x, z: bz, f: 0, o: bd / 2 }, names = ['סופר', 'פלאפל', 'בית מרקחת', 'אופנה', 'קפה'], cols = ['#1d5f3a', '#9a3412', '#14655a', '#3b3f8f', '#5a3a22'];
+        const nb = Math.max(3, Math.floor(bw / 5)), bay = bw / nb;
+        for (let i = 0; i < nb; i++) { const u = -bw / 2 + (i + 0.5) * bay, k = (i + Math.floor(hv * 5)) % 5;
+          bon(F, u, y + 0.15, bay - 0.7, 2.8, 0.05, shopMat()); for (let q = -(bay - 0.7) / 2; q <= (bay - 0.7) / 2 + 0.01; q += (bay - 0.7) / 3) bon(F, u + q, y + 0.15, 0.07, 2.8, 0.08, FM.whiteMetal);
+          bon(F, u, y + 2.95, bay - 0.6, 0.09, 0.14, FM.whiteMetal); bon(F, u - bay / 2 + 0.17, y, 0.34, 3.9, 0.22, stone); if (bfine()) { bsign(names[k], x + u, y + 3.45, bz + bd / 2 + 0.16, bay - 1, 0.65, cols[k]); if (i % 2 === 0) { if (!BLD.m['aw' + (k % 2)]) { const a = BLD.m['aw' + (k % 2)] = awningMat().clone(); a.color.set(lin(k % 2 ? 0xc2410c : 0x2563eb)); } addMesh(awningGeo(bay - 0.9, 1), BLD.m['aw' + (k % 2)], x + u, y + 2.78, bz + bd / 2 + 0.55, 0.4); } } }
+        bon(F, 0, y + 4.55, bw - 0.4, 1.7, 0.18, bm(ac, 0.7, 0.1, 'metal')); bsign('מרכז מסחרי', x, y + 5.4, bz + bd / 2 + 0.2, Math.min(11, bw - 2), 1.45, hv < 0.5 ? '#a8362c' : '#1f6355');
+        brow({ x, z: bz, f: 0, o: bd / 2, L: bw }, y + 6.45, Math.floor(bw / 2.8), 1.4, 0.9, { shutter: false });
+        bfaces(x, bz, bw, bd).slice(1).forEach(G => { brow(G, y + 5, Math.floor(G.L / 3.4), 1.4, 1.3); brow(G, y + 1.5, Math.floor(G.L / 4.6), 1.2, 1, { bars: true }, (u, i) => i % 3 === 1); for (let i = 0; i < 4; i++) bac(G, -G.L / 2 + 2.5 + i * (G.L - 5) / 3, y + 3.1); bpipe(G, -G.L / 2 + 0.5, y, 8); bpipe(G, G.L / 2 - 0.5, y, 8); });
+        const B = { x, z: bz, f: 1, o: bd / 2 }; bdoor(B, -3, y, 1.1, 2.3, bm(0x8b8f93, 0.5, 0.4), con); bon(B, 3.5, y, 4, 3.2, 0.1, bm(0x9aa0a4, 0.6, 0.35)); if (bfine()) for (let q = 0.3; q < 3.2; q += 0.3) bon(B, 3.5, y + q, 4, 0.05, 0.04, FM.pole, 0.1);
+        bparapet(x, top, bz, bw, bd); broof(x, bz, bw, bd, top, 2); for (let i = 0; i < 4; i++) { const px = x - bw / 3 + i * bw / 5, pz = bz - 2 + (i % 2) * 4; bbox(px, top, pz, 2.2, 1.2, 1.6, bm(0xc7ccd0, 0.5, 0.35)); bprism(px, top + 1.2, pz, 0.55, 0.12, 12, FM.pole, 0.9); }
+        const pz = z + d / 2 - 2.6, white = bm(0xf4f4f4, 0.95);
+        bflat(x, y, pz, w - 1, 4.8, bm(0x55585c, 0.95, 0, 'asphalt')); let i = 0; for (let t = -w / 2 + 2; t <= w / 2 - 2; t += 2.7, i++) { bflat(x + t, y + 0.05, pz, 0.1, 4, white); if (gaHash(x + t, z, 64) < 0.5 && t + 1.35 < w / 2 - 2) bcar(x + t + 1.35, y + 0.06, pz, gaHash(t, z, 65) < 0.5 ? 0 : Math.PI, i); }
+        bcol(x, bz, bw, bd, top);
       },
-      parking(x, z, w, d, y, hv) {   // open multi-storey car park: decks on columns, edge walls, a stair tower and cars on the roof
-        const bw = Math.min(w - 1, 26), bd = Math.min(d - 1, 26), con = bm(0xb9b6ae, 0.9), n = 3 + Math.floor(hv * 2);
-        for (let k = 1; k <= n; k++) { const h = y + k * 3; bbox(x, h - 0.3, z, bw, 0.3, bd, con); bparapet(x, h, z, bw, bd, con); }
-        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) bbox(x - bw / 2 + 0.4 + (bw - 0.8) * i / 3, y, z - bd / 2 + 0.4 + (bd - 0.8) * j / 3, 0.45, n * 3 - 0.3, 0.45, con);
-        bbox(x - bw / 2 + 1.8, y, z - bd / 2 + 1.8, 3.4, n * 3 + 3, 3.4, FM.grey);
-        const C = [0xf4f4f2, 0x8b8f94, 0x1d2a44, 0x7f1d1d, 0x111111]; for (let i = 0; i < 5; i++) { const cx = x - bw / 2 + 3.5 + i * (bw - 7) / 4, cz = z + bd / 2 - 3.2, m = bm(C[(i + Math.floor(hv * 5)) % 5], 0.3, 0.5); bbox(cx, y + n * 3 + 0.35, cz, 1.8, 0.6, 4.2, m); bbox(cx, y + n * 3 + 0.95, cz - 0.3, 1.66, 0.55, 2.2, FM.darkGlass); }
-        bsign('חניון', x, y + 3.9, z + bd / 2 + 0.05, 4.5, 1.1, '#1d4ed8'); bcol(x, z, bw, bd, y + n * 3 + 0.8);
+      parking(x, z, w, d, y, hv) {   // open multi-storey car park: concrete decks and columns, railings, stair tower with slit windows, entrance barrier, cars
+        const bw = Math.min(w - 1, 26), bd = Math.min(d - 1, 26), con = bm(0xbdb9b0, 0.95, 0, 'concrete'), dk = bm(0x5c5e61, 0.95, 0, 'asphalt'), n = 3 + Math.floor(hv * 2), yel = bm(0xe6b01e, 0.6, 0.2);
+        bflat(x, y, z, bw, bd, dk);
+        for (let k = 1; k <= n; k++) { const h = y + k * 3; bbox(x, h - 0.32, z, bw, 0.32, bd, con); bflat(x, h, z, bw - 0.7, bd - 0.7, dk);
+          bfaces(x, z, bw, bd).forEach(F => { bon(F, 0, h, F.L, 0.55, 0.16, con, -0.16); bon(F, 0, h + 0.95, F.L, 0.07, 0.07, FM.pole, -0.1); for (let u = -F.L / 2 + 0.2; u < F.L / 2; u += 1.6) bon(F, u, h + 0.55, 0.05, 0.42, 0.05, FM.pole, -0.09); });
+          if (bfine() && k < n) for (let i = 0; i < 6; i++) if (gaHash(x + i, z + k, 66) < 0.4) bcar(x - bw / 2 + 3.5 + i * (bw - 7) / 5, h + 0.06, z + bd / 2 - 3, 0, i + k); }
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) { const cx = x - bw / 2 + 0.4 + (bw - 0.8) * i / 3, cz = z - bd / 2 + 0.4 + (bd - 0.8) * j / 3; bbox(cx, y, cz, 0.45, n * 3 - 0.3, 0.45, con); bbox(cx, y, cz, 0.49, 0.9, 0.49, yel); }
+        const tx = x - bw / 2 + 1.8, tz = z - bd / 2 + 1.8, th = n * 3 + 3; bbox(tx, y, tz, 3.4, th, 3.4, bm(0xd9d2c0, 0.85)); bbox(tx, y + th, tz, 3.6, 0.25, 3.6, con);
+        [{ x: tx, z: tz, f: 3, o: 1.7 }, { x: tx, z: tz, f: 1, o: 1.7 }].forEach(F => { for (let k = 0; k < n; k++) bwin(F, 0, y + 1.2 + k * 3, 0.6, 1.5, { shutter: false }); });
+        const top = y + n * 3; for (let i = 0; i < 9; i++) { const cx = x - bw / 2 + 3 + i * (bw - 6) / 8; bflat(cx - (bw - 6) / 16, top + 0.07, z + bd / 2 - 3.2, 0.1, 4.6, bm(0xf4f4f4, 0.95)); if (gaHash(cx, z, 67) < 0.6) bcar(cx, top + 0.07, z + bd / 2 - 3.2, 0, i); if (gaHash(cx, z, 68) < 0.4) bcar(cx, top + 0.07, z - 1, Math.PI, i + 2); }
+        [-1, 1].forEach(s => { bbox(x + s * bw / 4, top, z - bd / 2 + 4, 0.14, 4, 0.14, FM.pole, 0.2); bbox(x + s * bw / 4, top + 4, z - bd / 2 + 4, 0.8, 0.16, 0.4, FM.lamp, 0.6); });
+        const F = { x, z, f: 0, o: bd / 2 }; bon(F, 3, y, 0.35, 1.1, 0.35, yel); bon(F, 4.9, y + 0.9, 3.6, 0.1, 0.1, bm(0xd0202a, 0.6)); bon(F, -3.5, y, 2.2, 2.4, 1.6, bm(0xdfe2e4, 0.5, 0.3), 0.1); bon(F, -3.5, y + 1.05, 1.8, 0.95, 0.04, blit(), 1.7); bon(F, -3.5, y + 2.4, 2.5, 0.14, 1.9, FM.pole, 0.05);
+        bsign('חניון', x, y + 2.75, z + bd / 2 + 0.06, 4.5, 0.9, '#1d4ed8'); bcol(x, z, bw, bd, y + n * 3 + 1);
       },
-      gas(x, z, w, d, y) {   // filling station: canopy on four columns, two pump islands, shop and price sign
-        const cw = Math.min(14, w - 2), cd = Math.min(9, d * 0.45), cz = z + d / 2 - cd / 2 - 1, red = bm(0xc62a1f, 0.45), white = bm(0xf1f1ee, 0.5);
-        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x55575a, 0.95));
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(x + a * (cw / 2 - 1.2), y, cz + b * (cd / 2 - 1.2), 0.35, 4.8, 0.35, white));
-        bbox(x, y + 4.8, cz, cw, 0.35, cd, white); bbox(x, y + 5.15, cz, cw + 0.1, 0.6, cd + 0.1, red); bsign('תחנת דלק', x, y + 5.45, cz + cd / 2 + 0.07, 5, 0.55, '#c62a1f'); bcol(x, cz, cw, cd, y + 5.75);
-        [-1, 1].forEach(s => { bbox(x + s * cw / 5, y, cz, 1, 0.22, 3.4, FM.concrete); [-0.9, 0.9].forEach(o => { bbox(x + s * cw / 5, y + 0.22, cz + o, 0.7, 1.5, 0.45, red, 0.5); bbox(x + s * cw / 5, y + 1.15, cz + o, 0.72, 0.4, 0.47, FM.darkGlass); }); });
-        const sz = z - d / 2 + 3.2, sw = Math.min(10, w - 3); bbox(x, y, sz, sw, 3.6, 5, white); bbox(x, y + 0.2, sz + 2.53, sw - 1.4, 2.4, 0.08, FM.darkGlass, 0.55); bbox(x, y + 3.6, sz + 0.3, sw + 0.4, 0.3, 5.8, red); bcol(x, sz, sw, 5, y + 3.9);
-        bbox(x - w / 2 + 1.2, y, z + d / 2 - 1.2, 0.3, 7, 0.3, FM.pole, 0.2); bbox(x - w / 2 + 1.2, y + 5, z + d / 2 - 1.2, 1.7, 2.6, 0.25, red); bsign('95 · סולר', x - w / 2 + 1.2, y + 6.3, z + d / 2 - 1.06, 1.6, 0.6, '#111111');
+      gas(x, z, w, d, y) {   // filling station: white canopy with a coloured fascia and soffit lamps, pump islands with screens and hoses, shop, price sign, forecourt markings
+        const cw = Math.min(14, w - 2), cd = Math.min(9, d * 0.45), cz = z + d / 2 - cd / 2 - 1, red = bm(0x9f2a22, 0.75, 0.1, 'metal'), white = bm(0xe4e4df, 0.7, 0.15), roof = bm(0xaeb2b4, 0.85, 0.2, 'metal'), con = bm(0xc9c4b8, 0.9, 0, 'concrete'), yel = bm(0xe6b01e, 0.6, 0.2);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x66696d, 0.95, 0, 'asphalt'));
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const px = x + a * (cw / 2 - 1.2), pz = cz + b * (cd / 2 - 1.2); bbox(px, y, pz, 0.35, 4.8, 0.35, white); bbox(px, y, pz, 0.5, 1, 0.5, con); });
+        bbox(x, y + 4.8, cz, cw - 0.3, 0.5, cd - 0.3, white); bfaces(x, cz, cw - 0.3, cd - 0.3).forEach(F => { bon(F, 0, y + 4.85, F.L + 0.3, 0.62, 0.15, red); bon(F, 0, y + 4.85, F.L + 0.32, 0.1, 0.16, white, 0.005); });
+        bflat(x, y + 5.3, cz, cw - 0.3, cd - 0.3, roof); for (let q = -cw / 2 + 1; q < cw / 2 - 0.5; q += 1.3) bbox(x + q, y + 5.36, cz, 0.08, 0.07, cd - 0.6, roof); bbox(x + cw / 4, y + 5.36, cz, 1.3, 0.45, 1, bm(0xc7ccd0, 0.5, 0.35));
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j += 2) bbox(x + i * cw / 3.4, y + 4.73, cz + j * cd / 4.5, 0.9, 0.07, 0.4, FM.lamp, 0.6);
+        bsign('תחנת דלק', x, y + 5.17, cz + cd / 2 + 0.02, 4.5, 0.5, '#9f2a22'); bcol(x, cz, cw, cd, y + 5.75);
+        [-1, 1].forEach(s => { const ix = x + s * cw / 5; bbox(ix, y, cz, 1.1, 0.2, 3.8, con); [-2.05, 2.05].forEach(o => bprism(ix, y, cz + o, 0.11, 0.9, 10, yel));
+          [-0.9, 0.9].forEach(o => { bbox(ix, y + 0.2, cz + o, 0.62, 1.45, 0.45, white, 0.5); bbox(ix, y + 1.65, cz + o, 0.68, 0.22, 0.5, red); [-1, 1].forEach(k => { bbox(ix + k * 0.32, y + 1.1, cz + o, 0.04, 0.4, 0.34, FM.darkGlass); bbox(ix + k * 0.34, y + 0.5, cz + o - 0.12, 0.06, 0.55, 0.06, FM.pole, 0.2); bbox(ix + k * 0.34, y + 0.5, cz + o + 0.12, 0.09, 0.2, 0.09, bm(k > 0 ? 0x1f7a3a : 0x222428, 0.6)); }); }); });
+        const sz = z - d / 2 + 3.2, sw = Math.min(10, w - 3), F = { x, z: sz, f: 0, o: 2.5 };
+        bbox(x, y, sz, sw, 3.6, 5, bm(0xe2d9c6, 0.85)); bbox(x, y + 3.6, sz + 0.3, sw + 0.4, 0.3, 5.8, red); bflat(x, y + 3.9, sz, sw - 0.2, 4.6, roof); bbox(x - sw / 4, y + 3.96, sz - 0.5, 1.6, 0.7, 1.2, bm(0xc7ccd0, 0.5, 0.35));
+        bon(F, -sw * 0.18, y + 0.15, sw * 0.52, 2.5, 0.05, shopMat()); for (let q = -sw * 0.44; q <= sw * 0.09; q += sw * 0.13) bon(F, q, y + 0.15, 0.07, 2.5, 0.09, FM.whiteMetal); bdoor(F, sw * 0.3, y, 1.3, 2.4, FM.darkGlass, null); bon(F, 0, y + 2.75, sw - 0.3, 0.55, 0.1, red); bsign('חנות נוחות', x, y + 3.02, sz + 2.66, 3.6, 0.45, '#9f2a22');
+        bfaces(x, sz, sw, 5).slice(1).forEach(G => { brow(G, y + 1.3, 2, 1.1, 1, { bars: true }); bac(G, G.L / 2 - 1, y + 2.7); }); bon(F, -sw / 2 + 0.8, y, 0.9, 1.3, 0.55, bm(0x2563eb, 0.6, 0.2), 0.05); bcol(x, sz, sw, 5, y + 3.9);
+        const px = x - w / 2 + 1.2, pz = z + d / 2 - 1.2; bbox(px - 0.55, y, pz, 0.18, 7, 0.18, FM.pole, 0.2); bbox(px + 0.55, y, pz, 0.18, 7, 0.18, FM.pole, 0.2); bbox(px, y + 4.2, pz, 1.7, 3.2, 0.28, white); bbox(px, y + 6.7, pz, 1.74, 0.72, 0.3, red);
+        [['95  7.12', 6], ['סולר 8.06', 5.25], ['98  8.40', 4.5]].forEach(([t, h]) => bsign(t, px, y + h, pz + 0.16, 1.55, 0.55, '#14161a', '#ffd34d'));
+        [-1, 1].forEach(s => bflat(x + s * cw / 2.6, y + 0.05, cz, 0.14, cd + 1, yel)); bflat(x + w / 2 - 2, y + 0.04, sz + 1, 1.2, 1.2, FM.pole); bbox(x + sw / 2 + 0.7, y, sz + 2, 0.5, 0.9, 0.5, bm(0x1f7a3a, 0.7, 0.2));
       },
-      site(x, z, w, d, y, hv) {   // building site: concrete frame going up, tower crane, sand heap, fence
-        const con = bm(0xa9a59c, 0.95), bw = Math.min(16, w - 5), bd = Math.min(13, d - 5), bx0 = x + 1.5, bz0 = z - 1, n = 3 + Math.floor(hv * 3);
-        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xb29c74, 1));
-        for (let k = 0; k < n; k++) { for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, y + k * 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.4, 2.75, 0.4, con); bbox(bx0, y + k * 3 + 2.75, bz0, bw, 0.25, bd, con); }
-        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, y + n * 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.08, 1.2, 0.08, bm(0x7a4a2a, 0.6, 0.5));
+      site(x, z, w, d, y, hv) {   // building site: cast frame with column rebar and formwork, block walls going up, scaffolding, site office, materials and a tower crane
+        const con = bm(0xaaa69d, 0.95, 0, 'concrete'), wood = bm(0xb98f5a, 0.85, 0, 'wood'), rust = bm(0x8a4f2c, 0.7, 0.4), blk = bm(0x9d9a93, 0.95, 0, 'stone'), bw = Math.min(16, w - 5), bd = Math.min(13, d - 5), bx0 = x + 1.5, bz0 = z - 1, n = 3 + Math.floor(hv * 3);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xb89a6e, 1, 0, 'earth'));
+        for (let k = 0; k < n; k++) { for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, y + k * 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.4, 2.75, 0.4, con); bbox(bx0, y + k * 3 + 2.75, bz0, bw, 0.25, bd, con);
+          if (k < n - 1) { for (let i = 0; i < 3; i++) if (gaHash(i, k, 69) < 0.65) bbox(bx0 - bw / 2 + 0.2 + (bw - 0.4) * (i + 0.5) / 3, y + k * 3, bz0 - bd / 2 + 0.2, (bw - 0.4) / 3 - 0.45, gaHash(i, k, 70) < 0.5 ? 2.75 : 1.2, 0.2, blk); }
+          if (bfine()) for (let i = 0; i < 7; i++) bbox(bx0 - bw / 2 + 0.8 + i * (bw - 1.6) / 6, y + k * 3, bz0, 0.09, 2.75, 0.09, k === n - 1 ? wood : FM.pole, 0.2); }
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) { const cx = bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, cz = bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2; [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]].forEach(([a, b]) => bbox(cx + a, y + n * 3, cz + b, 0.035, 1.2, 0.035, rust)); }
+        bbox(bx0, y + n * 3, bz0 - bd / 2, bw, 0.6, 0.06, wood); bbox(bx0 - bw / 2, y + n * 3, bz0, 0.06, 0.6, bd, wood);
+        for (let u = -bw / 2; u <= bw / 2; u += 2) { [0.2, 1.1].forEach(o => bbox(bx0 + u, y, bz0 + bd / 2 + o, 0.07, n * 3, 0.07, FM.pole, 0.2)); }
+        for (let k = 1; k <= n; k++) { bbox(bx0, y + k * 3 - 1, bz0 + bd / 2 + 0.65, bw, 0.07, 0.9, wood); bbox(bx0, y + k * 3, bz0 + bd / 2 + 1.1, bw, 0.05, 0.05, FM.pole, 0.2); }
         bcol(bx0, bz0, bw, bd, y + n * 3 + 1.2);
-        const yel = bm(0xe6b01e, 0.5, 0.3), mx = x - w / 2 + 2, mz = z - d / 2 + 2, H = n * 3 + 14, J = Math.min(26, w + 6);
-        [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(([a, b]) => bbox(mx + a, y, mz + b, 0.14, H, 0.14, yel));
+        const yel = bm(0xe0a81a, 0.6, 0.3), mx = x - w / 2 + 2, mz = z - d / 2 + 2, H = n * 3 + 14, J = Math.min(26, w + 6);
+        bbox(mx, y, mz, 2.6, 0.7, 2.6, con); [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(([a, b]) => bbox(mx + a, y, mz + b, 0.14, H, 0.14, yel));
         for (let h = 0; h < H - 1.4; h += 1.4) [[0, -0.6, 0], [0, 0.6, 0], [-0.6, 0, Math.PI / 2], [0.6, 0, Math.PI / 2]].forEach(([a, b, ry], i) => { const m = addMesh(new THREE.BoxGeometry(1.84, 0.07, 0.07), yel, mx + a, y + h + 0.7, mz + b, 0.3, ry); m.rotation.order = 'YXZ'; m.rotation.z = (Math.round(h / 1.4) + i) % 2 ? 0.86 : -0.86; });
         bbox(mx, y + H, mz, 1.7, 1.6, 1.7, yel); bbox(mx + 0.4, y + H + 0.1, mz + 0.95, 1, 1.2, 0.3, FM.darkGlass);
         bbox(mx + J / 2, y + H + 1.6, mz, J, 0.14, 0.14, yel); bbox(mx + J / 2, y + H + 2.5, mz, J - 2, 0.14, 0.14, yel); for (let t = 1; t < J - 1; t += 1.5) bbox(mx + t, y + H + 1.6, mz, 0.08, 0.95, 0.08, yel);
-        bbox(mx - 4, y + H + 1.6, mz, 8, 0.14, 0.8, yel); bbox(mx - 7, y + H + 0.5, mz, 2, 1.1, 1.4, con);
-        bbox(mx + J * 0.7, y + H - 6, mz, 0.05, 7.6, 0.05, FM.pole, 0.2); bbox(mx + J * 0.7, y + H - 6.5, mz, 0.5, 0.5, 0.5, bm(0xb3261e)); bbox(mx + J * 0.7, y + H - 7.4, mz, 3, 0.3, 0.6, bm(0x7a4a2a, 0.6, 0.5));
+        bbox(mx - 4, y + H + 1.6, mz, 8, 0.14, 0.8, yel); bbox(mx - 7, y + H + 0.5, mz, 2, 1.1, 1.4, con); bbox(mx, y + H + 2.6, mz, 0.3, 0.3, 0.3, bm(0xd0202a, 0.4));
+        bbox(mx + J * 0.7, y + H - 6, mz, 0.05, 7.6, 0.05, FM.pole, 0.2); bbox(mx + J * 0.7, y + H - 6.5, mz, 0.5, 0.5, 0.5, bm(0xb3261e, 0.6)); bbox(mx + J * 0.7, y + H - 7.4, mz, 3, 0.3, 0.6, rust);
         bcol(mx, mz, 1.6, 1.6, y + H + 2.6);
-        bprism(x + w / 2 - 3, y, z + d / 2 - 3, 2.2, 1.6, 12, bm(0xcdb27e, 1), 0.35, 0.05);
-        const fz = bm(0x2f6b4f, 0.8); bbox(x, y, z + d / 2 - 0.2, w - 7, 2, 0.08, fz); bbox(x + w / 2 - 0.2, y, z, 0.08, 2, d - 0.5, fz); bbox(x - w / 2 + 0.2, y, z + 2, 0.08, 2, d - 4.5, fz);
+        bprism(x + w / 2 - 3, y, z + d / 2 - 3, 2.2, 1.6, 12, bm(0xd2b47e, 1, 0, 'earth'), 0.35, 0.05); bprism(x + w / 2 - 6.5, y, z + d / 2 - 2.2, 1.3, 0.9, 10, bm(0x8d8a84, 1, 0, 'stone'), 0.35, 0.1);
+        const ox = x - w / 2 + 3.6, oz = z + d / 2 - 2.4, O = { x: ox, z: oz, f: 1, o: 1.2 }; bbox(ox, y + 0.15, oz, 5, 2.5, 2.4, bm(0xe1e3df, 0.6, 0.3)); bbox(ox, y + 2.65, oz, 5.1, 0.12, 2.5, FM.pole); bwin(O, 0.9, y + 1.1, 1.1, 0.9, { shutter: false, bars: true }); bdoor(O, -1.4, y + 0.15, 0.9, 2.05, FM.whiteMetal, null); bcol(ox, oz, 5, 2.4, y + 2.8);
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { bbox(x + w / 2 - 2, y, z - 2 + i * 1.5 + j * 0.1, 1.2, 0.14, 1.2, wood); bbox(x + w / 2 - 2, y + 0.14, z - 2 + i * 1.5 + j * 0.1, 1.1, 0.5 + 0.3 * ((i + j) % 2), 1.1, blk); }
+        for (let q = 0; q < 6; q++) bbox(bx0 - 2, y + 0.05 + (q % 2) * 0.06, z + d / 2 - 4.6 + q * 0.09, 6, 0.05, 0.05, rust);
+        const fz = bm(0x2f6b4f, 0.8, 0.3, 'metal'); bbox(x + 3, y, z + d / 2 - 0.2, w - 10, 2, 0.08, fz); bbox(x + w / 2 - 0.2, y, z, 0.08, 2, d - 0.5, fz); bbox(x - w / 2 + 0.2, y, z + 2, 0.08, 2, d - 4.5, fz);
+        for (let t = -w / 2 + 6; t < w / 2; t += 2.4) bbox(x + t, y, z + d / 2 - 0.1, 0.1, 2.1, 0.1, FM.pole, 0.2);
+        bsign('אתר בנייה · הכניסה אסורה', x + w / 4, y + 1.35, z + d / 2 - 0.13, 4, 0.8, '#e6b01e', '#14161a');
       },
-      hospital(x, z, w, d, y) {   // main block + wing, red cross, and a rooftop helipad
-        const bw = Math.min(w - 2, 24), bd = Math.min(d - 2, 16), bz = z - d / 2 + bd / 2 + 1, top = y + 18.6, red = bm(0xd0202a, 0.5);
-        bbox(x, y, bz, bw, 18.6, bd, FM.white); bparapet(x, top, bz, bw, bd); bcol(x, bz, bw, bd, top);
-        const rest = d - bd - 2; if (rest > 4) { bbox(x - bw / 4, y, bz + bd / 2 + rest / 2, bw / 2, 6.2, rest, FM.cream); bparapet(x - bw / 4, y + 6.2, bz + bd / 2 + rest / 2, bw / 2, rest); bcol(x - bw / 4, bz + bd / 2 + rest / 2, bw / 2, rest, y + 6.2); }
-        const fx = x + bw / 2 - 2.6, f = bz + bd / 2; bbox(fx, y + 13.8, f + 0.05, 3.2, 3.2, 0.1, bm(0xffffff)); bbox(fx, y + 14.3, f + 0.12, 0.8, 2.2, 0.1, red); bbox(fx, y + 15, f + 0.12, 2.2, 0.8, 0.1, red);
-        bsign('בית חולים', x - 2, y + 17.2, f + 0.08, Math.min(10, bw - 8), 1.5, '#b3161f');
-        bbox(x + bw / 4 - 1, y + 3.4, f + 1.6, 6, 0.25, 3.2, red); [-2.7, 2.7].forEach(o => bbox(x + bw / 4 - 1 + o, y, f + 3, 0.2, 3.4, 0.2, FM.pole, 0.2)); bbox(x + bw / 4 - 1, y, f + 0.06, 4, 3, 0.1, FM.darkGlass, 0.55);
-        if (!BLD.m.pad) { const t = toTex(cnv(256, 256, (c) => { c.fillStyle = '#4b5057'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#f2c230'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.fillStyle = '#ffffff'; c.fillRect(72, 60, 24, 136); c.fillRect(160, 60, 24, 136); c.fillRect(72, 116, 112, 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m.pad = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); }
-        const r = Math.min(bd / 2 - 0.8, 6); addMesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), BLD.m.pad, x - bw / 4 + 1, top + 0.9, bz, 0.35); bbox(x - bw / 4 + 1, top, bz, r * 1.4, 0.85, r * 1.4, FM.concrete); bbox(x + bw / 4, top, bz, 4, 2.6, 4, FM.whiteMetal);
+      hospital(x, z, w, d, y) {   // main block + wing with window trim and slab bands, emergency entrance with an ambulance, red cross, rooftop helipad
+        const bw = Math.min(w - 2, 24), bd = Math.min(d - 2, 16), bz = z - d / 2 + bd / 2 + 1, top = y + 18.6, red = bm(0xc0202a, 0.6), con = bm(0xd6d0c2, 0.9, 0, 'concrete'), white = bm(0xf1f1ee, 0.6);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x66696d, 0.95, 0, 'asphalt'));
+        bbox(x, y, bz, bw, 18.6, bd, FM.white); for (let k = 1; k <= 6; k++) bbox(x, y + k * 3.1 - 0.15, bz, bw + 0.14, 0.18, bd + 0.14, con); bbox(x, y, bz, bw + 0.1, 3.05, bd + 0.1, bm(0xf1e8d2, 0.9, 0, 'stone'));
+        bfaces(x, bz, bw + 0.1, bd + 0.1).forEach(F => brow(F, y + 0.9, Math.floor(F.L / 3.2), 1.5, 1.4, {}, F.f === 0 ? u => u > 1 : null));
+        bparapet(x, top, bz, bw, bd); bcol(x, bz, bw, bd, top); [2, 3].forEach(f => { const F = { x, z: bz, f, o: bw / 2 }; bpipe(F, -bd / 2 + 0.4, y, 18.6); bpipe(F, bd / 2 - 0.4, y, 18.6); for (let k = 1; k < 6; k += 2) bac(F, (k % 4 === 1 ? -2 : 3), y + k * 3.1 + 0.15); });
+        const rest = d - bd - 2; if (rest > 4) { const wx = x - bw / 4, wz = bz + bd / 2 + rest / 2; bbox(wx, y, wz, bw / 2, 6.2, rest, FM.cream); bbox(wx, y + 3, wz, bw / 2 + 0.12, 0.18, rest + 0.12, con); bparapet(wx, y + 6.2, wz, bw / 2, rest); broof(wx, wz, bw / 2, rest, y + 6.2, 2); bcol(wx, wz, bw / 2, rest, y + 6.2); }
+        const fx = x + bw / 2 - 2.6, f = bz + bd / 2; bbox(fx, y + 13.8, f + 0.1, 3.2, 3.2, 0.14, white); bbox(fx, y + 14.3, f + 0.2, 0.8, 2.2, 0.1, red); bbox(fx, y + 15, f + 0.2, 2.2, 0.8, 0.1, red);
+        bsign('בית חולים', x - 2, y + 17.3, f + 0.12, Math.min(10, bw - 8), 1.4, '#b3161f');
+        const ex = x + bw / 4 - 1, E = { x, z: bz, f: 0, o: bd / 2 + 0.05 }; bbox(ex, y + 3.4, f + 1.8, 7, 0.3, 3.6, con); bbox(ex, y + 3.45, f + 3.55, 7.05, 0.45, 0.14, red); [-3.2, 3.2].forEach(o => bbox(ex + o, y, f + 3.4, 0.22, 3.4, 0.22, FM.whiteMetal, 0.2));
+        bon(E, bw / 4 - 1, y, 4, 2.7, 0.08, blit()); [-2, -0.02, 2].forEach(o => bon(E, bw / 4 - 1 + o, y, 0.09, 2.8, 0.14, FM.whiteMetal)); bsign('חדר מיון', ex, y + 3.68, f + 3.65, 3.6, 0.4, '#b3161f');
+        const az = f + 5.6; if (az + 1.4 < z + d / 2) { bbox(ex, y + 0.55, az, 3.6, 1.9, 2.1, white, 0.6); bbox(ex + 2.5, y + 0.55, az, 1.4, 1.5, 2.05, white, 0.7); bbox(ex + 3.0, y + 1.35, az, 0.45, 0.62, 1.95, FM.darkGlass); bbox(ex - 0.2, y + 1.35, az, 3.62, 0.32, 2.12, red); bbox(ex + 2.4, y + 2.06, az, 0.4, 0.14, 1.2, bm(0x2563eb, 0.3, 0.2)); [-1.2, 2.4].forEach(o => [-1, 1].forEach(s => addMesh(bcyl(0.45, 0.45, 0.35, 14, bm(0x1b1c1e, 0.95)).rotateX(Math.PI / 2), bm(0x1b1c1e, 0.95), ex + o, y + 0.45, az + s, 0.6))); }
+        if (!BLD.m.pad) { const t = toTex(cnv(256, 256, (c) => { c.fillStyle = '#4b5057'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.1)'; c.fillRect((i * 73) % 256, (i * 151) % 256, 3, 3); } c.strokeStyle = '#f2c230'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.fillStyle = '#ffffff'; c.fillRect(72, 60, 24, 136); c.fillRect(160, 60, 24, 136); c.fillRect(72, 116, 112, 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m.pad = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); }
+        const r = Math.min(bd / 2 - 0.8, 6), px = x - bw / 4 + 1; bbox(px, top, bz, r * 1.4, 0.85, r * 1.4, con); addMesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), BLD.m.pad, px, top + 0.9, bz, 0.35);
+        for (let a = 0; a < 6.28; a += Math.PI / 4) bbox(px + Math.cos(a) * (r - 0.15), top + 0.9, bz + Math.sin(a) * (r - 0.15), 0.16, 0.12, 0.16, FM.greenLight, 0.6);
+        bbox(x + bw / 4, top, bz, 4, 2.6, 4, bm(0xd9d2c0, 0.85)); bbox(x + bw / 4, top + 2.6, bz, 4.2, 0.18, 4.2, con); roofProps.antenna.push(M4(x + bw / 4, top + 2.8, bz, 0, 0, 0, 1, 4, 1)); for (let i = 0; i < 3; i++) bbox(x + bw / 2 - 2, top, bz - bd / 2 + 2 + i * 2.4, 1.8, 1, 1.6, bm(0xc7ccd0, 0.5, 0.35));
       },
-      church(x, z, w, d, y) {   // stone nave with a tiled gable, apse and a bell tower with a spire and cross
-        const nw = Math.min(9, w - 5), nd = Math.min(15, d - 4), nz = z - 0.5, top = y + 7.5, dk = FM.darkGlass;
-        bbox(x, y, nz, nw, 7.5, nd, FM.stone); bldGable(x, top, nz, nw, nd, FM.stone, FM.tile, 3.2); bcol(x, nz, nw, nd, top + 3.2);
-        bprism(x, y, nz - nd / 2, nw * 0.3, 5.5, 12, bm(0xcdbb95, 0.85)); addMesh(new THREE.ConeGeometry(nw * 0.33, 1.8, 12), FM.tile, x, y + 6.4, nz - nd / 2, 0.4);
-        for (let t = -nd / 2 + 2.5; t < nd / 2 - 2; t += 3) [-1, 1].forEach(s => { bbox(x + s * (nw / 2 + 0.02), y + 2.2, nz + t, 0.08, 2.6, 1, dk, 0.5); addMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.09, 12, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2), dk, x + s * (nw / 2 + 0.02), y + 4.8, nz + t, 0.5); });
-        const tx = x + nw / 2 + 1.6, tz = nz + nd / 2 - 1.8; bbox(tx, y, tz, 3.4, 15, 3.4, FM.stone); [[0, 1.72, 1, 0.08], [0, -1.72, 1, 0.08], [1.72, 0, 0.08, 1], [-1.72, 0, 0.08, 1]].forEach(([a, b, ww, dd]) => bbox(tx + a, y + 11.8, tz + b, ww, 2, dd, dk, 0.5));
-        bbox(tx, y + 15, tz, 3.8, 0.35, 3.8, bm(0xd8cbaa)); addMesh(new THREE.ConeGeometry(2.6, 5, 4).rotateY(Math.PI / 4), FM.tile, tx, y + 17.85, tz, 0.4); bbox(tx, y + 20.2, tz, 0.16, 1.8, 0.16, FM.pole, 0.3); bbox(tx, y + 21.2, tz, 1, 0.16, 0.16, FM.pole, 0.3); bcol(tx, tz, 3.4, 3.4, y + 20);
-        bbox(x, y, nz + nd / 2 + 0.05, 2.2, 3.4, 0.1, bm(0x5a3a22, 0.7)); addMesh(new THREE.CircleGeometry(1.1, 20), dk, x, y + 5.6, nz + nd / 2 + 0.07, 0.5);
+      church(x, z, w, d, y) {   // stone church: nave with tiled roof and buttresses, apse, arched windows with stone surrounds, rose window, bell tower
+        const nw = Math.min(9, w - 5), nd = Math.min(15, d - 4), nz = z - 0.5, top = y + 7.5, dk = FM.darkGlass, st = bm(0xf1e8d2, 0.9, 0, 'stone'), tr = bm(0xe2d8c0, 0.85, 0, 'concrete'), tx = x + nw / 2 + 1.6, tz = nz + nd / 2 - 1.8;
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xc4b89c, 0.95, 0, 'pavers'));
+        bbox(x, y, nz, nw, 7.5, nd, st); bbox(x, y, nz, nw + 0.2, 0.9, nd + 0.2, st); bbox(x, top - 0.2, nz, nw + 0.3, 0.26, nd + 0.3, tr); bldGable(x, top, nz, nw, nd, st, tileMat(), 3.2); bbox(x, top + 3.14, nz, 0.3, 0.18, nd + 0.9, tr); bcol(x, nz, nw, nd, top + 3.2);
+        bprism(x, y, nz - nd / 2, nw * 0.3, 5.5, 12, st); addMesh(tileUV(new THREE.ConeGeometry(nw * 0.34, 1.8, 12), nw * 2, 3), tileMat(), x, y + 6.4, nz - nd / 2, 0.4);
+        const arch = (ax, ay, az, ww, hh, side) => { const g = m => { if (side) m.rotation.y = Math.PI / 2; return m; }; g(addMesh(new THREE.BoxGeometry(ww, hh, 0.08), blit(), ax, ay + hh / 2, az, 0.5)); g(addMesh(new THREE.CircleGeometry(ww / 2, 14, 0, Math.PI), dk, ax, ay + hh, az, 0.5)).rotation.y = side ? side * Math.PI / 2 : 0;
+          g(addMesh(new THREE.TorusGeometry(ww / 2 + 0.08, 0.09, 6, 14, Math.PI), tr, ax, ay + hh, az, 0.45)); [-1, 1].forEach(k => bbox(ax + (side ? 0 : k * (ww / 2 + 0.08)), ay, az + (side ? k * (ww / 2 + 0.08) : 0), 0.16, hh, 0.16, tr)); bbox(ax, ay - 0.14, az, side ? 0.26 : ww + 0.4, 0.14, side ? ww + 0.4 : 0.26, tr); };
+        for (let t = -nd / 2 + 2.5; t < nd / 2 - 2; t += 3) [-1, 1].forEach(s => { arch(x + s * (nw / 2 + 0.06), y + 2.2, nz + t, 0.95, 2.6, s); });
+        for (let t = -nd / 2 + 1; t <= nd / 2 - 1; t += 3) { bbox(x - nw / 2 - 0.25, y, nz + t, 0.5, 5.4, 0.55, st); bbox(x - nw / 2 - 0.25, y + 5.4, nz + t, 0.62, 0.16, 0.65, tr); }
+        bbox(tx, y, tz, 3.4, 15, 3.4, st); [5, 10, 14.7].forEach(h => bbox(tx, y + h, tz, 3.62, 0.24, 3.62, tr)); [[0, 1.73, 0], [0, -1.73, 0], [1.73, 0, 1], [-1.73, 0, -1]].forEach(([a, b, s]) => arch(tx + a, y + 11.2, tz + b, 0.9, 1.9, s));
+        bbox(tx, y + 15, tz, 3.8, 0.35, 3.8, tr); addMesh(tileUV(new THREE.ConeGeometry(2.6, 5, 4).rotateY(Math.PI / 4), 15, 5.5), tileMat(), tx, y + 17.85, tz, 0.4); bbox(tx, y + 20.2, tz, 0.16, 1.8, 0.16, FM.pole, 0.3); bbox(tx, y + 21.2, tz, 1, 0.16, 0.16, FM.pole, 0.3); bcol(tx, tz, 3.4, 3.4, y + 20);
+        const F = { x, z: nz, f: 0, o: nd / 2 }; bdoor(F, 0, y, 2.2, 3.4, null, null); bon(F, 0, y, 0.08, 3.4, 0.03, FM.pole, 0.07); addMesh(new THREE.TorusGeometry(1.45, 0.16, 8, 18, Math.PI), tr, x, y + 3.5, nz + nd / 2 + 0.1, 0.45);
+        addMesh(new THREE.CircleGeometry(1.05, 20), blit(), x, y + 6.2, nz + nd / 2 + 0.07, 0.5); addMesh(new THREE.TorusGeometry(1.1, 0.14, 8, 24), tr, x, y + 6.2, nz + nd / 2 + 0.1, 0.45); [0, 1, 2, 3].forEach(i => { bbox(x, y + 6.17, nz + nd / 2 + 0.1, 2.1, 0.06, 0.05, tr).rotation.z = i * Math.PI / 4; });
+        [-1, 1].forEach(s => { bbox(x + s * 2.4, y, nz + nd / 2 + 1.2, 0.8, 0.45, 0.8, st); bbush(x + s * 2.4, y + 0.4, nz + nd / 2 + 1.2, 0.5); });
       },
-      synagogue(x, z, w, d, y) {   // Jerusalem-stone hall: arched windows, low dome, Tablets of the Law and a sign
-        const bw = Math.min(14, w - 2), bd = Math.min(13, d - 3), top = y + 7.6, dk = FM.darkGlass, trim = bm(0xe7dcc0, 0.8);
-        bbox(x, y, z, bw, 7.6, bd, FM.stone); bbox(x, top, z, bw + 0.5, 0.4, bd + 0.5, trim); bparapet(x, top + 0.4, z, bw, bd, trim); bcol(x, z, bw, bd, top + 1.2);
-        bprism(x, top + 0.4, z, Math.min(bw, bd) * 0.26, 1.4, 16, trim); addMesh(new THREE.SphereGeometry(Math.min(bw, bd) * 0.26, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), bm(0xc8a24a, 0.35, 0.7), x, top + 1.8, z, 0.4);
-        const f = z + bd / 2 + 0.04, arch = (ax, ay, az, ry) => { addMesh(new THREE.BoxGeometry(1.1, 2.6, 0.08), dk, ax, ay, az, 0.5, ry); addMesh(new THREE.CircleGeometry(0.55, 16, 0, Math.PI), dk, ax, ay + 1.3, az + (ry ? 0 : 0.05), 0.5, ry); };
-        [-bw / 2 + 2, bw / 2 - 2].forEach(o => arch(x + o, y + 3.6, f, 0)); [-1, 1].forEach(s => [-bd / 4, bd / 4].forEach(o => arch(x + s * (bw / 2 + 0.05), y + 3.6, z + o, s * Math.PI / 2)));
-        bbox(x, y, f, 2.4, 3.2, 0.1, bm(0x4e3320, 0.7)); bsign('בית כנסת', x, y + 4.2, f + 0.08, 4.6, 0.9, '#e7dcc0', '#3b2a14');
-        [-0.62, 0.62].forEach(o => { bbox(x + o, y + 5.2, f + 0.06, 1.1, 1.5, 0.12, trim); addMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), trim, x + o, y + 6.7, f + 0.06, 0.4); });
-        bflat(x, y, z + d / 2 - 1, bw, 1.8, bm(0xcfc3a3, 0.95));
+      synagogue(x, z, w, d, y) {   // Jerusalem-stone hall: arched windows with stone surrounds, cornices, dome on a drum, Tablets of the Law, steps and roof gear
+        const bw = Math.min(14, w - 2), bd = Math.min(13, d - 3), top = y + 7.6, dk = FM.darkGlass, trim = bm(0xe4dac0, 0.85, 0, 'concrete'), st = bm(0xf1e8d2, 0.9, 0, 'stone'), R = Math.min(bw, bd) * 0.26;
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xc4b89c, 0.95, 0, 'pavers'));
+        bbox(x, y, z, bw, 7.6, bd, st); bbox(x, y, z, bw + 0.24, 0.8, bd + 0.24, st); bbox(x, y + 2.95, z, bw + 0.2, 0.18, bd + 0.2, trim); bbox(x, top, z, bw + 0.5, 0.4, bd + 0.5, trim); bparapet(x, top + 0.4, z, bw, bd, st); bflat(x, top + 0.4, z, bw - 0.6, bd - 0.6, bm(0xcfcabd, 0.95, 0, 'roofing')); bcol(x, z, bw, bd, top + 1.2);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(x + a * bw / 2, y, z + b * bd / 2, 0.5, 7.6, 0.5, st));
+        bprism(x, top + 0.4, z, R, 1.4, 16, st); for (let a = 0; a < 6.28; a += Math.PI / 4) bbox(x + Math.cos(a) * R, top + 0.7, z + Math.sin(a) * R, 0.3, 0.8, 0.3, dk); bprism(x, top + 1.8, z, R + 0.12, 0.16, 20, trim);
+        addMesh(new THREE.SphereGeometry(R, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), bm(0xb9953f, 0.55, 0.45, 'metal'), x, top + 1.95, z, 0.4); bprism(x, top + 1.9 + R, z, 0.08, 0.8, 8, FM.pole);
+        bac({ x, z, f: 1, o: bd / 2 }, 3, y + 1.6); broof(x, z - bd / 2 + 1.6, bw, 3, top + 0.4, 1);
+        const f = z + bd / 2 + 0.06, arch = (ax, ay, az, s) => { const ry = s ? s * Math.PI / 2 : 0; addMesh(new THREE.BoxGeometry(1.1, 2.6, 0.08), blit(), ax, ay, az, 0.5, ry); addMesh(new THREE.CircleGeometry(0.55, 16, 0, Math.PI), dk, ax, ay + 1.3, az, 0.5, ry); addMesh(new THREE.TorusGeometry(0.66, 0.11, 6, 16, Math.PI), trim, ax, ay + 1.3, az, 0.45, ry);
+          [-1, 1].forEach(k => bbox(ax + (s ? 0 : k * 0.64), ay - 1.3, az + (s ? k * 0.64 : 0), 0.18, 2.6, 0.18, trim)); bbox(ax, ay - 1.45, az, s ? 0.3 : 1.6, 0.16, s ? 1.6 : 0.3, trim); addMesh(new THREE.BoxGeometry(0.06, 2.6, 0.12), FM.pole, ax, ay, az, 0.3, ry); addMesh(new THREE.BoxGeometry(1.1, 0.06, 0.12), FM.pole, ax, ay + 0.3, az, 0.3, ry); };
+        [-bw / 2 + 2, bw / 2 - 2].forEach(o => arch(x + o, y + 4.6, f, 0)); [-1, 1].forEach(s => [-bd / 4, bd / 4].forEach(o => arch(x + s * (bw / 2 + 0.07), y + 4.6, z + o, s)));
+        const F = { x, z, f: 0, o: bd / 2 }; [-1, 1].forEach(s => bdoor(F, s * 0.62, y + 0.4, 1.15, 2.6, null, null)); [0, 1, 2].forEach(k => bbox(x, y + k * 0.13, z + bd / 2 + 1.15 - k * 0.35, 4.4 - k * 0.4, 0.13, 1.5 - k * 0.3, trim));
+        [-1.9, 1.9].forEach(o => { bprism(x + o, y + 0.4, z + bd / 2 + 0.55, 0.2, 2.9, 12, trim); bbox(x + o, y + 3.3, z + bd / 2 + 0.55, 0.55, 0.2, 0.55, trim); }); bbox(x, y + 3.5, z + bd / 2 + 0.45, 4.6, 0.4, 1, st);
+        bsign('בית כנסת', x, y + 4.4, f + 0.08, 4.4, 0.85, '#e7dcc0', '#3b2a14');
+        [-0.62, 0.62].forEach(o => { bbox(x + o, y + 5.2, f + 0.06, 1.1, 1.5, 0.14, trim); addMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), trim, x + o, y + 6.7, f + 0.06, 0.4); for (let q = 0; q < 5; q++) bbox(x + o, y + 5.35 + q * 0.27, f + 0.15, 0.7, 0.06, 0.02, FM.pole, 0.3); });
+        [-1, 1].forEach(s => bbush(x + s * (bw / 2 - 1), y, z + d / 2 - 0.9, 0.55));
       },
-      fire(x, z, w, d, y) {   // fire station: three red doors, drill tower, apron with a fire engine
-        const bw = Math.min(16, w - 4), bd = Math.min(10, d * 0.5), bz = z - d / 2 + bd / 2 + 1, top = y + 6.4, red = bm(0xb5201a, 0.45), white = bm(0xf1f1ee);
-        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x6b6d70, 0.95));
-        bbox(x, y, bz, bw, 6.4, bd, FM.peach); bparapet(x, top, bz, bw, bd, red); bcol(x, bz, bw, bd, top);
-        [-1, 0, 1].forEach(i => { const dx = x + i * bw / 3.2; bbox(dx, y, bz + bd / 2 + 0.04, bw / 4, 4, 0.1, red); for (let h = 1; h < 4; h += 1) bbox(dx, y + h, bz + bd / 2 + 0.1, bw / 4, 0.06, 0.04, white); });
-        bsign('כיבוי והצלה', x, y + 5.1, bz + bd / 2 + 0.08, Math.min(9, bw - 3), 1.1, '#b5201a');
-        const tx = x + bw / 2 + 1.5; bbox(tx, y, bz - bd / 4, 2.6, 13, 2.6, FM.grey); bbox(tx, y + 13, bz - bd / 4, 3, 0.3, 3, red); bcol(tx, bz - bd / 4, 2.6, 2.6, y + 13.3);
-        const ex = x - bw / 4, ez = bz + bd / 2 + 4; if (ez + 1.4 < z + d / 2) { bbox(ex, y + 0.6, ez, 6, 1.7, 2.4, red, 0.6); bbox(ex + 3.7, y + 0.6, ez, 1.6, 2.1, 2.4, red, 0.7); bbox(ex + 3.7, y + 1.7, ez, 1.62, 0.7, 2.42, FM.darkGlass); bbox(ex, y + 2.35, ez, 5.6, 0.12, 1, FM.whiteMetal); [-2, 1, 3.7].forEach(o => [-1.15, 1.15].forEach(s => addMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14).rotateX(Math.PI / 2), bm(0x17181a, 0.9), ex + o, y + 0.55, ez + s, 0.6))); bbox(ex + 3.7, y + 2.7, ez, 0.4, 0.2, 1.4, bm(0x2563eb, 0.3)); }
+      fire(x, z, w, d, y) {   // fire station: panelled red roll doors, office windows, drill tower, marked apron with a detailed engine
+        const bw = Math.min(16, w - 4), bd = Math.min(10, d * 0.5), bz = z - d / 2 + bd / 2 + 1, top = y + 6.4, red = bm(0xa42019, 0.55, 0.3, 'metal'), white = bm(0xecece8, 0.6), con = bm(0xd6d0c2, 0.9, 0, 'concrete'), pl = bm(0xe4d5b8, 0.85);
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x77797c, 0.95, 0, 'concrete'));
+        bbox(x, y, bz, bw, 6.4, bd, pl); bbox(x, y, bz, bw + 0.12, 0.7, bd + 0.12, bm(0x8d8578, 0.9, 0, 'stone')); bbox(x, y + 4.35, bz, bw + 0.16, 0.2, bd + 0.16, con); bparapet(x, top, bz, bw, bd, red); broof(x, bz, bw, bd, top, 2); bcol(x, bz, bw, bd, top);
+        const F = { x, z: bz, f: 0, o: bd / 2 };
+        [-1, 0, 1].forEach(i => { const u = i * bw / 3.2; bon(F, u, y, bw / 4, 4, 0.08, red); for (let h = 0.5; h < 4; h += 0.5) bon(F, u, y + h, bw / 4 - 0.1, 0.035, 0.02, FM.pole, 0.08); for (let q = -1; q <= 1; q++) bon(F, u + q * bw / 14, y + 2.55, bw / 19, 0.42, 0.02, FM.darkGlass, 0.08); [-1, 1].forEach(s => bon(F, u + s * (bw / 8 + 0.15), y, 0.3, 4.2, 0.22, con)); bflat(x + u - bw / 8, y + 0.05, bz + bd / 2 + 4, 0.14, 7, bm(0xe6b01e, 0.95)); });
+        brow({ x, z: bz, f: 0, o: bd / 2, L: bw }, y + 4.65, 6, 1.3, 1.1, { shutter: false }, (u, i) => i === 2 || i === 3); bsign('כיבוי והצלה', x, y + 5.25, bz + bd / 2 + 0.14, 4.4, 0.8, '#a42019');
+        bfaces(x, bz, bw, bd).slice(1).forEach(G => { brow(G, y + 1.3, Math.floor(G.L / 3.2), 1.3, 1.2); brow(G, y + 4.6, Math.floor(G.L / 3.2), 1.3, 1.2); bac(G, G.L / 2 - 0.8, y + 3.2); bpipe(G, -G.L / 2 + 0.4, y, 6.4); });
+        const tx = x + bw / 2 + 1.5, tz = bz - bd / 4; bbox(tx, y, tz, 2.6, 13, 2.6, bm(0xc9c4b8, 0.9, 0, 'concrete')); bbox(tx, y + 13, tz, 3, 0.3, 3, red); [0, 2, 3].forEach(f => { const T = { x: tx, z: tz, f, o: 1.3 }; for (let k = 0; k < 4; k++) bwin(T, 0, y + 1.4 + k * 3, 0.9, 1.3, { shutter: false }); }); if (bfine()) { [-0.3, 0.3].forEach(o => bbox(tx + o, y, tz - 1.4, 0.06, 13, 0.06, FM.pole, 0.2)); for (let h = 0.3; h < 13; h += 0.35) bbox(tx, y + h, tz - 1.4, 0.6, 0.04, 0.04, FM.pole, 0.2); } bcol(tx, tz, 2.6, 2.6, y + 13.3);
+        const ex = x - bw / 4, ez = bz + bd / 2 + 4; if (ez + 1.4 < z + d / 2) { const paint = bm(0xc0231b, 0.35, 0.4, 'plaster'), rub = bm(0x17181a, 0.95); bbox(ex, y + 0.6, ez, 5.6, 1.75, 2.4, paint, 0.6); bbox(ex + 3.8, y + 0.6, ez, 1.9, 2.15, 2.4, paint, 0.7); bbox(ex + 4.55, y + 1.7, ez, 0.45, 0.8, 2.3, FM.darkGlass); bbox(ex + 3.8, y + 1.75, ez, 1.1, 0.65, 2.42, FM.darkGlass);
+          for (let q = -2.2; q <= 2.2; q += 1.1) [-1, 1].forEach(s => { bbox(ex + q, y + 0.8, ez + s * 1.21, 1, 1.4, 0.03, bm(0xb9bdc0, 0.5, 0.45)); }); bbox(ex + 0.4, y + 0.55, ez, 7.6, 0.18, 2.3, FM.pole, 0.6); bbox(ex + 4.85, y + 0.55, ez, 0.2, 0.45, 2.45, white);
+          [-0.45, 0.45].forEach(o => bbox(ex - 0.2, y + 2.55, ez + o, 5.4, 0.08, 0.08, FM.whiteMetal)); for (let q = -2.8; q < 2.4; q += 0.45) bbox(ex + q, y + 2.55, ez, 0.06, 0.06, 0.9, FM.whiteMetal);
+          [-1.9, -0.6, 3.9].forEach(o => [-1.15, 1.15].forEach(s => { addMesh(bcyl(0.56, 0.56, 0.42, 16, rub).rotateX(Math.PI / 2), rub, ex + o, y + 0.56, ez + s, 0.6); addMesh(new THREE.CylinderGeometry(0.26, 0.26, 0.44, 10).rotateX(Math.PI / 2), FM.whiteMetal, ex + o, y + 0.56, ez + s * 1.01, 0.6); })); bbox(ex + 3.8, y + 2.75, ez, 0.4, 0.2, 1.4, bm(0x2563eb, 0.3, 0.2)); }
       },
-      farm(x, z, w, d, y, hv) {   // moshav yard: a long poultry house under a metal roof, two feed silos, hay bales and a water trough
-        const bw = Math.min(8, w * 0.45), bd = Math.min(d - 2, 24), bx0 = x - w / 2 + bw / 2 + 1, wall = bm(0xd8d3c6, 0.8), roof = bm(0x9aa3a8, 0.5, 0.35), steel = bm(0xc7ccd0, 0.35, 0.6);
-        bflat(x, y, z, w - 0.5, d - 0.5, bm(0x9c8560, 1));
-        bbox(bx0, y, z, bw, 3.2, bd, wall); bldGable(bx0, y + 3.2, z, bw, bd, wall, roof, 1.5, 0.4); bcol(bx0, z, bw, bd, y + 4.7);
-        for (let t = -bd / 2 + 2; t < bd / 2 - 1; t += 2.6) bbox(bx0 + bw / 2 + 0.03, y + 1.3, z + t, 0.08, 0.9, 1.4, FM.darkGlass, 0.5);
-        [0, 1].forEach(i => { const sx = x + w / 2 - 2.4, sz = z - d / 2 + 2.6 + i * 3.6; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(sx + a, y, sz + b, 0.16, 2.2, 0.16, FM.pole, 0.2)); bprism(sx, y + 1.2, sz, 0.3, 1.4, 16, steel, 0.4, 1.45); bprism(sx, y + 2.6, sz, 1.45, 4.6, 16, steel); addMesh(new THREE.ConeGeometry(1.55, 1.2, 16), steel, sx, y + 7.8, sz, 0.4); colliders.push({ type: 'cyl', x: sx, z: sz, r: 1.5, topY: y + 8.4 }); });
-        for (let i = 0; i < 6; i++) { const hx = x + w / 2 - 3 - (i % 3) * 1.5, hz = z + d / 2 - 3, lv = i < 3 ? 0 : 1; addMesh(new THREE.CylinderGeometry(0.65, 0.65, 1.3, 14).rotateX(Math.PI / 2), bm(0xcbb05a, 1), hx - lv * 0.7, y + 0.65 + lv * 1.15, hz, 0.35); }
-        bbox(x + 1, y, z + 2, 0.7, 0.6, 3.4, steel);
+      farm(x, z, w, d, y, hv) {   // moshav yard: corrugated poultry house with vents and fans, feed silos with rings and ladders, tractor, hay bales, fence
+        const bw = Math.min(8, w * 0.45), bd = Math.min(d - 2, 24), bx0 = x - w / 2 + bw / 2 + 1, wall = bm(0xd8d3c6, 0.7, 0.3, 'metal'), roof = bm(0x9aa3a8, 0.6, 0.35, 'metal'), steel = bm(0xc2c8cc, 0.45, 0.45, 'metal'), con = bm(0xc9c4b8, 0.95, 0, 'concrete'), wood = bm(0x8a6238, 0.85, 0, 'wood');
+        bflat(x, y, z, w - 0.5, d - 0.5, bm(0xa89066, 1, 0, 'earth'));
+        bbox(bx0, y, z, bw + 0.2, 0.5, bd + 0.2, con); bbox(bx0, y + 0.5, z, bw, 2.7, bd, wall); bldGable(bx0, y + 3.2, z, bw, bd, wall, roof, 1.5, 0.4); bcol(bx0, z, bw, bd, y + 4.7);
+        for (let t = -bd / 2 + 3; t < bd / 2 - 2; t += 4) { bbox(bx0, y + 4.55, z + t, 0.9, 0.5, 0.9, steel); bbox(bx0, y + 5.05, z + t, 1.2, 0.1, 1.2, roof); }
+        const S = { x: bx0, z, f: 2, o: bw / 2 }; for (let t = -bd / 2 + 2; t < bd / 2 - 1; t += 2.6) { bon(S, t, y + 1.4, 1.5, 0.95, 0.04, FM.darkGlass); bon(S, t, y + 1.4, 1.62, 0.07, 0.12, steel); bon(S, t, y + 2.35, 1.66, 0.09, 0.18, steel); }
+        const E = { x: bx0, z, f: 0, o: bd / 2 }; bdoor(E, -bw / 5, y, 1.6, 2.4, bm(0x8b8f93, 0.6, 0.4), null); addMesh(new THREE.CircleGeometry(0.75, 18), FM.darkGlass, bx0 + bw / 4, y + 1.9, z + bd / 2 + 0.03, 0.6); addMesh(new THREE.TorusGeometry(0.78, 0.07, 6, 20), steel, bx0 + bw / 4, y + 1.9, z + bd / 2 + 0.06, 0.5); [0, 1, 2].forEach(i => { bbox(bx0 + bw / 4, y + 1.87, z + bd / 2 + 0.06, 1.45, 0.07, 0.04, steel).rotation.z = i * 1.05; });
+        [0, 1].forEach(i => { const sx = x + w / 2 - 2.4, sz = z - d / 2 + 2.6 + i * 3.6; bbox(sx, y, sz, 3, 0.15, 3, con); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bbox(sx + a, y, sz + b, 0.16, 2.2, 0.16, FM.pole, 0.2)); bprism(sx, y + 1.2, sz, 0.3, 1.4, 16, steel, 0.4, 1.45); bprism(sx, y + 2.6, sz, 1.45, 4.6, 16, steel); [3.4, 4.9, 6.4].forEach(h => bprism(sx, y + h, sz, 1.5, 0.09, 16, FM.pole)); addMesh(new THREE.ConeGeometry(1.55, 1.2, 16), steel, sx, y + 7.8, sz, 0.4); bprism(sx, y + 8.35, sz, 0.3, 0.25, 8, FM.pole);
+          if (bfine()) { [-0.25, 0.25].forEach(o => bbox(sx - 1.55, y + 0.5, sz + o, 0.05, 6.8, 0.05, FM.pole, 0.2)); for (let h = 0.8; h < 7.2; h += 0.35) bbox(sx - 1.55, y + h, sz, 0.04, 0.04, 0.5, FM.pole, 0.2); } colliders.push({ type: 'cyl', x: sx, z: sz, r: 1.5, topY: y + 8.4 }); });
+        const straw = bm(0xd2b45c, 1, 0, 'earth'); for (let i = 0; i < 6; i++) { const hx = x + w / 2 - 3 - (i % 3) * 1.5, hz = z + d / 2 - 3, lv = i < 3 ? 0 : 1; addMesh(bcyl(0.65, 0.65, 1.3, 16, straw).rotateX(Math.PI / 2), straw, hx - lv * 0.7, y + 0.65 + lv * 1.15, hz, 0.35); }
+        const tx = x + 1.2, tz = z + 1, grn = bm(0x2f6b2f, 0.4, 0.4, 'plaster'), rub = bm(0x17181a, 0.95); bbox(tx, y + 0.75, tz + 0.6, 0.9, 0.7, 1.7, grn, 0.7); bbox(tx, y + 0.75, tz - 0.7, 1.3, 0.35, 1.2, grn); bbox(tx, y + 1.1, tz - 0.75, 1.15, 1.2, 1.1, FM.darkGlass); bbox(tx, y + 2.3, tz - 0.75, 1.35, 0.1, 1.3, grn); bprism(tx + 0.25, y + 1.45, tz + 0.9, 0.06, 0.8, 8, FM.pole);
+        [[0.85, 0.8, -0.8], [0.48, 0.48, 1.05]].forEach(([r, yy, dz]) => [-0.75, 0.75].forEach(s => { addMesh(bcyl(r, r, 0.38, 18, rub).rotateZ(Math.PI / 2), rub, tx + s, y + yy, tz + dz, 0.5); addMesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.4, 10).rotateZ(Math.PI / 2), bm(0xe6b01e, 0.6, 0.3), tx + s * 1.01, y + yy, tz + dz, 0.4); })); bcol(tx, tz, 1.9, 3.2, y + 2.4);
+        for (let t = -d / 2 + 0.4; t <= d / 2 - 0.4; t += 2) bbox(x + w / 2 - 0.3, y, z + t, 0.12, 1.2, 0.12, wood); [0.55, 1].forEach(h => bbox(x + w / 2 - 0.3, y + h, z, 0.06, 0.1, d - 0.8, wood));
+        bbox(x + 1, y, z + d / 2 - 1, 3.4, 0.5, 0.7, steel);
       },
     };
     // place one of the types on a lot w x d centred at x,z (flat floor at the highest corner, concrete plinth down the slope)
     function bldPlace(type, x, z, w, d) {
       const hs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2)), lo = Math.min(...hs), y = Math.max(...hs) + 0.05;
-      if (y - lo > 0.12) bbox(x, lo - 0.4, z, w - 0.2, y - lo + 0.4, d - 0.2, FM.concrete);
+      if (y - lo > 0.12) { bbox(x, lo - 0.4, z, w - 0.2, y - lo + 0.4, d - 0.2, bm(0xf1e8d2, 0.95, 0, 'stone')); bfaces(x, z, w - 0.2, d - 0.2).forEach(F => bon(F, 0, y - 0.16, F.L + 0.2, 0.2, 0.12, bm(0xbfb8a8, 0.9, 0, 'concrete'), -0.02)); }   // a stone retaining wall with a coping, not a blank block
       BKIT[type](x, z, w, d, y, gaHash(x, z, 51));
       minimapBuildings.push({ x, z, w: w - 2, d: d - 2 }); aoAdd(x, z, w + 2, d + 2);
     }
@@ -8585,9 +8791,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         });
         if (h > 9 && !opts.tileRoof && !sb && !gab) roofProps.stair.push(M4(x + (rnd() - 0.5) * (w - 5), top + 1.3, z + (rnd() - 0.5) * (d - 5), rnd() < 0.5 ? 0 : Math.PI / 2));
       }
-      if (gab) bldGable(x, top, z, w, d, fm, FM.tile);
+      if (gab) bldGable(x, top, z, w, d, fm, tileMat());
       else if (opts.tileRoof) {
-        const rg = new THREE.ConeGeometry(w / Math.SQRT2, 2.4, 4, 1).rotateY(Math.PI / 4); const rm = new THREE.Mesh(rg, FM.tile);
+        const rg = tileUV(new THREE.ConeGeometry(w / Math.SQRT2, 2.4, 4, 1).rotateY(Math.PI / 4), w * 4, 3); const rm = new THREE.Mesh(rg, tileMat());
         rm.scale.z = d / w; rm.position.set(x, top + 1.2, z); rm.castShadow = true; worldGroup.add(rm); thermalObjects.push({ mesh: rm, origMat: FM.tile, heat: 0.45 });
       } else if (opts.details && !gab) {
         const ty = sb ? topLow : top, pp = (m) => { const px = x + (rnd() - 0.5) * (w - m), pz = z + (rnd() - 0.5) * (d - m); return sb && Math.abs(px - x - sbx) < sw / 2 + 1.2 && Math.abs(pz - z - sbz) < sd / 2 + 1.2 ? null : [px, pz]; };   // rnd() is drawn the same number of times as before
@@ -8603,6 +8809,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       return top;
     }
     function flushRoofProps() {
+      if (BLD.cars.length) placeCars(BLD.cars.splice(0), true);   // BLD4
       const acW = roofProps.acWall;   // split-AC outdoor unit (Poly Haven) on its wall brackets; the built box stands in until the city pack has loaded
       gaPlace('aircon', acW, { heat: 0.85, lo: 'aircon_lo', pre: M4(0, -0.45, 0) }, () => instanced(mergeGeos([{ geo: rbox(0.8, 0.55, 0.3, 0.03), m: M4(0, 0, 0.15) }, { geo: new THREE.BoxGeometry(0.05, 0.04, 0.32), m: M4(-0.3, -0.3, 0.15) }, { geo: new THREE.BoxGeometry(0.05, 0.04, 0.32), m: M4(0.3, -0.3, 0.15) }]), FM.whiteMetal, acW, 0.85));
       { const ch = [], gas = [];   // life on the balconies: a plastic chair on some, a cooking-gas bottle against the wall on others
@@ -8632,10 +8839,10 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       instanced(mergeGeos([{ geo: new THREE.BoxGeometry(1.0, 2.1, 0.06), m: M4(0.6, -0.25, 1.3) }, { geo: new THREE.BoxGeometry(0.7, 0.35, 0.05), m: M4(-0.8, 0.45, 1.3) }]), FM.stairDoor, roofProps.stair, 0.45, false);
       { const glass = [], shut = [], cam = [];   // shop fronts: about a third have the roller shutter down (it replaces the glass there), a few have a CCTV camera over the door
         roofProps.shop.forEach(m => { const e = m.elements, h = gaHash(e[12], e[14], 7); (h < 0.3 ? shut : glass).push(m); if (h > 0.3 && h < 0.38) cam.push(m.clone().multiply(M4(1.05, 2.15, 0.215, 0, 0.3))); });
-        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), FM.darkGlass, glass, 0.5, false);
+        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), shopMat(), glass, 0.5, false);
         gaPlace('shutter_window', shut, { heat: 0.4, lo: 'shutter_window_lo', pre: M4(0, -1.3, 0.21, 0, 0, 0, 1.286, 1.405, 1) }, () => instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), FM.darkGlass, shut, 0.5, false));
         gaPlace('sec_camera', cam, { heat: 0.5 }); }
-      if (roofProps.awning.length) { const cols = roofProps.awning.map(() => new THREE.Color().setHSL(rnd(), 0.45, 0.42)); instanced(new THREE.BoxGeometry(1, 0.12, 1.8).rotateX(0.22), new THREE.MeshStandardMaterial({ roughness: 0.85 }), roofProps.awning, 0.4, true, worldGroup, cols); }
+      if (roofProps.awning.length) { const cols = roofProps.awning.map(() => new THREE.Color().setHSL(rnd(), 0.45, 0.42)); instanced(awningGeo(1, 1.8), awningMat(), roofProps.awning, 0.4, true, worldGroup, cols); }
       for (const k in roofProps) roofProps[k] = [];
     }
     function addMesh(geo, mat, x, y, z, heat, ry = 0) {
@@ -15677,8 +15884,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // PERF: the CAD airframes are made of ~150 meshes, so the projected shadow was ~150 extra draw calls. Every part that is fixed to the airframe is now
     // merged once into ONE position-only mesh (in drone space); only parts that move by themselves (rotors, gimbal) keep their own shadow mesh.
     let dsStatic = null; const dsRot = [];
+    function bldBake() {   // one shared material per texture: the colour moves into the vertices, so mergeStatic joins far more meshes (fewer draw calls)
+      const src = new Map(); for (const k in BLD.m) { const m = BLD.m[k]; if (m && m.userData && m.userData.T && m.map) src.set(m, k); }
+      if (!src.size) return; const th = new Map(); thermalObjects.forEach(o => th.set(o.mesh, o));
+      worldGroup.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || !src.has(o.material)) return;
+        const a = o.material, rg = a.roughness < 0.75 ? 0.55 : 0.92, mt = a.metalness > 0.2 ? 0.35 : 0.04, key = 'vc/' + a.map.uuid + '/' + rg + '/' + mt;
+        let m = BLD.m[key]; if (!m) { m = BLD.m[key] = a.clone(); m.color.set(0xffffff); m.vertexColors = true; m.roughness = rg; m.metalness = mt; m.userData = { vc: 1 }; }
+        const g = o.geometry.clone(), n = g.attributes.position.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { C[i * 3] = a.color.r; C[i * 3 + 1] = a.color.g; C[i * 3 + 2] = a.color.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.userData = {}; o.geometry = g; o.material = m; const t = th.get(o); if (t) t.origMat = m;
+      });
+    }
     function mergeStatic() {   // static world meshes (buildings, fences, poles, pad equipment) → one mesh per material + heat + shadow flags in each 128 m cell
       if (gfx.merge === false) return;
+      bldBake();
       const skip = new Set([pilotGroup, homePadMesh, ...windsocks, ...((typeof ANQ !== 'undefined' && ANQ.camels) || [])].filter(Boolean));
       const th = new Map(); thermalObjects.forEach(o => th.set(o.mesh, o));
       const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere();
@@ -19335,10 +19554,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       const mk = (A, mat) => { if (!A.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; worldGroup.add(m); thermalObjects.push({ mesh: m, origMat: mat, heat: 0.45 }); };
       if (!RM.glass) { RM.glass = FM.glass.clone(); RM.glass.metalness = 0.35; RM.glass.roughness = 0.22; RM.glass.color = lin(0xb8c8d8); RM.glass.envMapIntensity = 0.9; nightMats.push({ mat: RM.glass, on: 0.9 }); RM.parapet = new THREE.MeshStandardMaterial({ color: lin(0xd9d4c7), roughness: 0.9 }); }
-      if (!FM.hallWall) { FM.hallWall = new THREE.MeshStandardMaterial({ color: lin(0xd8d3c6), roughness: 0.6, metalness: 0.15 }); FM.hallRoof = new THREE.MeshStandardMaterial({ color: lin(0x9aa3a8), roughness: 0.5, metalness: 0.35 }); }
+      if (!FM.hallWall) { FM.hallWall = bm(0xf3efe4, 0.7, 0.1, 'metal'); FM.hallRoof = bm(0xc9d0d4, 0.65, 0.25, 'metal'); }
       mk(W.hall, FM.hallWall); mk(W.stone, FM.stone); mk(W.white, FM.white); mk(W.glass, RM.glass); mk(R, FM.roof); mk(P, RM.parapet);
-      if (!RM.tile) RM.tile = new THREE.MeshStandardMaterial({ color: lin(0xb4583c), roughness: 0.75 }); mk(TR, RM.tile);
-      if (!RM.mroof) RM.mroof = new THREE.MeshStandardMaterial({ color: lin(0xaeb4b8), roughness: 0.5, metalness: 0.45 }); mk(MR, RM.mroof);
+      if (!RM.tile) RM.tile = bm(0xfff2e4, 0.75, 0, 'tile'); mk(TR, RM.tile);
+      if (!RM.mroof) RM.mroof = bm(0xaeb4b8, 0.55, 0.45, 'metal'); mk(MR, RM.mroof);
       flushRoofProps();
     }
     // BLD2: gable roof over the oriented bounding rectangle (ridge along the long side), eaves 0.35 m out; A gets the two slopes
