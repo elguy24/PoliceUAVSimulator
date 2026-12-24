@@ -11356,10 +11356,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const g = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).find(q => q && q.connected) : null; return g ? 'pad' : 'none';
     }
     function rcpModel() {   // the picture: the person's own choice for this kind of connection, else the reported model
-      const k = rcpSrc(); if (k === 'none') return RCP.prev || 'kbd'; const p = RCP.pref[k]; if (p && RCP_FOR[k].includes(p)) return p;
-      if (k === 'net') { const m = String(state.netRc.model || ''); return /plus\s*2/i.test(m) ? 'plus2' : /plus/i.test(m) ? 'plus' : 'pro'; }
-      return k === 'usb' ? 'n' : 'xbox';
+      const k = rcpSrc(); if (k === 'none') return RCP.prev || 'kbd';
+      const m = k === 'net' ? String(state.netRc.model || '') : '', rep = k === 'net' ? (/plus\s*2/i.test(m) ? 'plus2' : /plus/i.test(m) ? 'plus' : 'pro') : k === 'usb' ? 'n' : 'xbox';
+      const can = RCP.evK === k && RCP.ok ? RCP.ok : RCP_FOR[k]; return [RCP.pref[k], rep].find(q => can.includes(q)) || can[0];   // what the controls prove beats the choice, the choice beats the report
     }
+    // RCDET1: tell the model from the controls that move, by what DJI's manuals list for each controller: C3 and a scroll wheel exist only on the RC Plus / Plus 2,
+    // C4 only on the RC Plus 2, and a right dial on every smart controller but not on the RC-N. Stick reports longer than the RC-N's 38 bytes also mean a smart controller.
+    function rcpSense() {
+      const k = rcpSrc(); if (k !== RCP.evK) { RCP.evK = k; RCP.ok = null; RCP.why = ''; RCP.d2 = null; }
+      let ok = null, why = '';
+      if (k === 'net') { const R = state.netRc, w = R.raw || [0, 0]; if (w[0] & 128) { ok = ['plus2']; why = 'C4'; } else if (w[0] & 64) { ok = ['plus', 'plus2']; why = 'C3'; } else if (R.via === 'app' && Math.abs(R.a[6] || 0) > 0.2) { ok = ['plus', 'plus2']; why = 'הגלגלת'; } }
+      else if (k === 'usb') { const R = state.djiRc, v = R.dial2 || 0, d = RCP.d2 || (RCP.d2 = [v, v]); d[0] = Math.min(d[0], v); d[1] = Math.max(d[1], v);
+        if (d[1] - d[0] > 0.5) { ok = ['pro', 'plus', 'plus2']; why = 'החוגה הימנית'; } else if (R.len && R.len !== 38) { ok = ['pro', 'plus', 'plus2']; why = 'נתוני הסטיקים'; } }
+      if (!ok) return; const cur = RCP.ok || RCP_FOR[k], nw = cur.filter(q => ok.includes(q)); if (!nw.length || nw.length === cur.length) return;
+      const was = rcpModel(); RCP.ok = nw; RCP.why = why; RCP.m = ''; const m = rcpModel();
+      if (m !== was) { RCP.pref[k] = m; try { localStorage.setItem('dji_rc_pic', JSON.stringify(RCP.pref)); } catch (e) {} showToast('🎮 זוהה שלט ' + RCP_M[m] + ' לפי ' + why); }
+    }
+    setInterval(rcpSense, 60);
     function rcpKind() { const k = rcpSrc(); if (k !== 'none') return k; const m = rcpModel(); return m === 'xbox' ? 'pad' : /^p/.test(m) ? 'net' : 'usb'; }
     function rcpDraw(m) {
       const dark = m !== 'n', G = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -11419,9 +11432,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function rcpSync(gp) {   // redraw only when the controller, the connection or the choice changed
       const k = rcpSrc(), m = rcpModel(), sig = k + m; if (sig === RCP.m) return; RCP.m = sig;
       const box = document.getElementById('rcp-svg'); box.innerHTML = rcpDraw(m); box.classList.toggle('off', k === 'none' && m !== 'kbd'); RCP.bt = '';
-      const nm = k === 'net' && !RCP.pref.net ? state.netRc.model : RCP_M[m]; document.getElementById('rcp-name').textContent = '· ' + nm; document.getElementById('rcv-src').classList.toggle('on', k !== 'none');
+      const nm = k === 'net' && !RCP.pref.net && !RCP.ok ? state.netRc.model : RCP_M[m]; document.getElementById('rcp-name').textContent = '· ' + nm; document.getElementById('rcv-src').classList.toggle('on', k !== 'none');
       const s1 = document.getElementById('rcp-s1'); if (s1) { s1.textContent = 'DJI ' + nm; document.getElementById('rcp-s2').textContent = k === 'none' ? 'לא מחובר' : k === 'usb' ? 'מחובר בכבל USB' : k === 'net' ? (state.netRc.via === 'app' ? 'מחובר דרך אפליקציית השלט' : 'מחובר דרך Wi-Fi') : 'מחובר'; }
-      document.getElementById('rcp-pick').innerHTML = RCP_FOR[k].map(q => `<button data-rcp="${q}" class="${q === m ? 'on' : ''}">${RCP_M[q]}</button>`).join('');
+      const can = RCP.evK === k && RCP.ok || RCP_FOR[k], tip = RCP.ok ? 'זוהה לפי ' + RCP.why : k === 'net' ? 'לזיהוי הדגם: לחץ C3 או C4, אם יש בשלט' : k === 'usb' ? 'לזיהוי הדגם: סובב את החוגה הימנית, אם יש בשלט' : '';
+      document.getElementById('rcp-pick').innerHTML = can.map(q => `<button data-rcp="${q}" class="${q === m ? 'on' : ''}">${RCP_M[q]}</button>`).join('') + (tip ? `<span class="rcp-tip${RCP.ok ? ' ok' : ''}">${tip}</span>` : '');
       rcbRender();
     }
     function rcpLive(gp, pressed, V) {   // light what is pressed now; returns the pressed buttons as text

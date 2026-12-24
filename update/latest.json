@@ -1,16 +1,16 @@
 {
- "version": "1.9.368",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.368.html",
- "sha256": "923d9e8b72c73670a5f177ef45fc6804708d9aa32e163962aaf9355141c754c2",
- "size": 127744307,
- "notes": "תפריט ההגדרות: הסמלים של Avata 2 כמו ב-Goggles 3, ומתגי גדר גאוגרפית, RTK ומד טווח ברשימת הצד של הדיה, כמו ב-Voyager.",
+ "version": "1.9.369",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.369.html",
+ "sha256": "8c682b91f83e037e77866280afe17bc3cd4e5111ad96ecdc0a299ab2c5c079fe",
+ "size": 127746508,
+ "notes": "תפריט השלט מזהה את דגם השלט לפי הכפתורים והחוגות שמפעילים: C3 או הגלגלת = RC Plus, ‏C4 = RC Plus 2, חוגה ימנית בכבל = שלט חכם.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0abf3ba701df24782052f3bcaaee70f7adb2141306dfa3d8fe967854a127b0b2",
-    "size": 355284
+    "sha256": "82d527e0337222c8e3aa2da4848fb1bb6aa6c8f28e01d1e9a03a398dcf5dfb43",
+    "size": 355369
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.355752f933.js",
-    "sha256": "355752f933dc8b3218cdd02fbea12a9180c542a9adba7a55491a397d7526a161",
-    "size": 4277168
+    "p": "f/app.d555224a6d.js",
+    "sha256": "d555224a6d820c3905717508ea2f98107fbe66ba7a621c28b0f33a2d70d9b787",
+    "size": 4279284
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

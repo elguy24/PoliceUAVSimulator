@@ -88,6 +88,11 @@ async function suiteLoad(b) {
       let src = ''; for (let i = 0; i < 60 && !/App/.test(src); i++) { window.__androidRc({ c: 'rcax', a: [0.4, -0.5, 0, 0.2], b: 3, nb: 17, id: 'DJI RC Pro', model: 'RC Pro' }); await new Promise(r => setTimeout(r, 100)); src = (document.getElementById('rcv-src') || {}).textContent || ''; }
       if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } return { src }; });
     check('load: RC Pro app input reaches the controller check', /RC Pro \(App\)/.test(r.src), JSON.stringify(r));
+    const d = await p.evaluate(async () => { // the app always reports "RC Pro": C3 proves an RC Plus, C4 an RC Plus 2
+      const m = document.getElementById('modal-rc'), out = []; m.classList.remove('hidden'); m.classList.add('flex');
+      for (const b of [0, 64, 0, 128, 0]) { for (let i = 0; i < 6; i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, 0, 0, 0], b, nb: 17, id: 'DJI RC Pro Enterprise', model: 'RC Pro', raw: [b, 0, 0, 0, 0, 0] }); await new Promise(r => setTimeout(r, 90)); } out.push(document.getElementById('rcp-name').textContent.replace('· ', '')); }
+      m.classList.add('hidden'); m.classList.remove('flex'); return out; });
+    check('load: the controller model is recognised by its buttons', d.join() === 'RC Pro,RC Plus,RC Plus,RC Plus 2,RC Plus 2', d.join());
   }
   { // desktop app with no DJI port (smart controllers show only as a file-transfer device): another COM port is never opened
     const r = await p.evaluate(async () => {
