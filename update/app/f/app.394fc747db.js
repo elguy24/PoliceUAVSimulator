@@ -21095,7 +21095,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       stepWeatherFx(dt); stepFx(dt); stepWash(dt); stepSfx(dt); updateContactShadow();
       updateVisuals(dt);
       renderer.info.reset();
-      if (!state.inHub || HUBF.n % (WEAK_GPU ? 3 : 2) === 0) renderFrame();
+      if (!state.inHub || (HUBF.n % (WEAK_GPU ? 3 : 2) === 0 && !document.getElementById('boot'))) renderFrame();   // LOADFAST1: nothing is drawn behind the loading screen (on weak GPUs those frames delayed the menu by many seconds)
       { const ri = renderer.info.render; if (ri.calls) { FPM.calls = ri.calls; FPM.tris = ri.triangles; } const fm = now - (FPM.t || now); FPM.t = now; if (fm > FPM.max) FPM.max = fm; }   // PERF: the world behind the menu is blurred; integrated GPUs draw it every 3rd frame
       if (window.__phoneFrame) window.__phoneFrame();
       if (state.snap) { state.snap = false; shoot(); }
