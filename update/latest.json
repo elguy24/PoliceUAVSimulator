@@ -1,15 +1,15 @@
 {
- "version": "1.9.350",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.350.html",
- "sha256": "3a0ec9689f94f9dad11ac6b85e9d1181741fcc899dbb5b80abb88e6864424699",
- "size": 119794423,
- "notes": "הדיונות: הכביש הצפוני מתחבר לכביש הראשי בצומת ישר ומעוגל במקום עיקול חד, והוסר שביל כפול למוצב (ROADS3)",
+ "version": "1.9.351",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.351.html",
+ "sha256": "81208f78705e4e9c7ea2a5513063455f6a45c28887b8b0b7cb19809667c54d7d",
+ "size": 119797231,
+ "notes": "בתי העיר העתיקה סביב רחבת הכותל: גבהים מדורגים, תבליט בחזיתות, מרפסות, כיפות, חדרי גג וציוד על הגגות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e56c80e368a8abfbd7c3b57dc90a192aa1be270f69fed5ece491e3a1997263cf",
+    "sha256": "01689fe6004d30dd1d10179949e1b38abb94d3c8a6930c67825864ffdcfec767",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e55c81f15c.js",
-    "sha256": "e55c81f15cd5c5ed2c2d0de84961e519fa88a7baa9186516500ef248107ddcff",
-    "size": 4135267
+    "p": "f/app.d86b916edb.js",
+    "sha256": "d86b916edb6a714b3f897cd53a96173abc5b714d60aba6e835b2f176618ebd1c",
+    "size": 4138075
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
