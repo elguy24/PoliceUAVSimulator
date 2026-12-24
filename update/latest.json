@@ -1,16 +1,16 @@
 {
- "version": "1.9.360",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.360.html",
- "sha256": "a22b003f612a234ca820fa555e1ef02838b94e78be307bc0cc1f967663787f96",
- "size": 127600168,
- "notes": "מסך הטעינה: הכותרת בלבן ותכלת עם חתך ופס אור, ומטריס 30 חזר לעמוד ליד הכיתוב",
+ "version": "1.9.361",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.361.html",
+ "sha256": "3c3acc730eb8a75382df448caf7018c1d69ef9a8887f370824c9a3649d1a0d19",
+ "size": 127601397,
+ "notes": "מצב אזרחי: כיתוב DRONE MASTER גדול במסך הטעינה ובאותיות גדולות בכל התפריטים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "13cefb1f3dc31b8c507e98b8278f60a7e2ef965e42806fbc80ae84ad19687d21",
-    "size": 350914
+    "sha256": "aeb18d2f2c6785e21810200c9bc2fdd86c424a9387ffb9b25b4728899bd1c3cd",
+    "size": 352143
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -63,8 +63,8 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.c07d100c73.js",
-    "sha256": "c07d100c735ed52f8bb5f1d68ccda316c60565f5bbeed6fe2bcb48a9acc2a3d4",
+    "p": "f/hubart.76c41c3578.js",
+    "sha256": "76c41c35788d3fc0963c80ae939b30cc71b9f9408135318efd2f2b31ab3e19dd",
     "size": 3413676
    },
    {

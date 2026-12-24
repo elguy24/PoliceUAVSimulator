@@ -21,7 +21,7 @@ ax.innerHTML='<div class="ax-bg"></div><div class="ax-top"><div class="ax-logo">
 // SETTINGS
 '<div class="axs" id="ax-s"><div class="h2">OPTIONS<span>הגדרות</span></div><button class="back" data-a="hub"><span>◀ חזרה</span></button><div class="set"></div><div class="pv"><img alt=""><i>תצוגה מקדימה של הרחפן שנבחר</i></div></div>';
 ov.insertBefore(ax,inner);
-if(window.CIVIL)ax.querySelector('.ax-logo').innerHTML='<b>drone master</b> · סימולטור להטסת רחפנים';
+if(window.CIVIL)ax.querySelector('.ax-logo').innerHTML='<b>DRONE MASTER</b> · סימולטור להטסת רחפנים';
 const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top').appendChild(tools);
 // the original mission panel moves into the mission screen (all its logic and ids stay)
 // conditional parts of the original panel (Israel location, scenario picker) live in the briefing panel
@@ -91,7 +91,7 @@ function vals(){
 function themeBtns(){const cur=window.uiTheme();return '<div class="thm">'+window.UI_THEMES.map(t=>'<button type="button" data-th-pick="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'"><i style="background:linear-gradient(135deg,'+t[2]+' 50%,'+t[3]+' 50%)"></i>'+t[1]+'</button>').join('')+'</div>'}
 function buildSettings(){
   const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
-  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['theme','ערכת נושא',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · drone master',null,window.CIVIL?'פעיל':'כבוי']];
+  const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['theme','ערכת נושא',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · DRONE MASTER',null,window.CIVIL?'פעיל':'כבוי']];
   if(window.CIVIL)rows.splice(rows.findIndex(r=>r[0]==='admin'),1);
   set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':r[0]==='theme'?themeBtns():'<b>'+r[3]+'</b>')+'</div>').join('');
   const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
