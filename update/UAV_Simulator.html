@@ -8394,7 +8394,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     // BLD3: twelve more building types (villa, school, offices, mall, parking garage, filling station, building site with a crane, hospital, church, synagogue, fire station, farm)
     const BLD = { n: 0, m: {}, cars: [], types: ['villa', 'school', 'offices', 'mall', 'gas', 'church', 'site', 'synagogue', 'parking', 'fire', 'hospital', 'farm'] };
     // BLD4: every surface gets a photo texture (CC0, tex/) with matching bump, tinted by the material colour; tile size in metres is kept in userData.T
-    const BT = { plaster: [['plaster_w.jpg', 'plaster.jpg'], 3, 0.05], concrete: [['concrete.jpg'], 3, 0.06], metal: [[], 2, 0.5], asphalt: [['asphalt_a.jpg', 'asphalt.jpg'], 4, 0.25], pavers: [['pavers_i.jpg', 'pavers.jpg'], 2, 0.5], earth: [['sand.jpg'], 5, 0.4], wood: [['planks.jpg'], 2, 0.8], stone: [['jstone.jpg'], 2.2, 0.12], roofing: [['roof_b.jpg', 'roof.jpg'], 4, 0.4], tile: [[], 3, 0.5] };
+    const BT = { plaster: [['plaster_w.jpg', 'plaster.jpg'], 3, 0.05], concrete: [['concrete.jpg'], 3, 0.06], metal: [[], 2, 0.25], asphalt: [['asphalt_a.jpg', 'asphalt.jpg'], 4, 0.25], pavers: [['pavers_i.jpg', 'pavers.jpg'], 2, 0.5], earth: [['sand.jpg'], 5, 0.4], wood: [['planks.jpg'], 2, 0.8], stone: [['jstone.jpg'], 2.2, 0.12], roofing: [['roof_b.jpg', 'roof.jpg'], 4, 0.4], tile: [[], 3, 0.5] };
     function tileRows(x, S, neutral) {   // 10 courses of rounded clay tiles with shadow under each course and weathered single tiles
       const h = (i, j) => { const v = Math.sin(i * 91.7 + j * 47.3) * 43758.5453; return v - Math.floor(v); }, rows = 10, cols = 12, rh = S / rows, cw = S / cols;
       for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
@@ -8424,6 +8424,30 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       return FM.tile;
     }
     const tileUV = (g, along, up) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * along / 3, u.getY(i) * up / 3); return g; };
+    function shopMat() {   // a shop front: glazing with sky reflection, a lit interior with shelves and goods behind it, door and aluminium frame
+      if (BLD.m.shopfront) return BLD.m.shopfront;
+      const h = (i, j) => { const v = Math.sin(i * 57.3 + j * 23.9) * 43758.5453; return v - Math.floor(v); };
+      const draw = lit => cnv(512, 512, (x, W, H) => {
+        const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, lit ? '#f2c988' : '#8c8478'); g.addColorStop(1, lit ? '#b98a52' : '#4d473f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = lit ? '#fff1d0' : '#d8d2c4'; for (let i = 0; i < 4; i++) x.fillRect(30 + i * 126, 26, 80, 12);
+        for (let r = 0; r < 4; r++) { const y = 150 + r * 80; x.fillStyle = lit ? '#7a5a36' : '#2e2a25'; x.fillRect(14, y + 52, 318, 9); for (let i = 0; i < 17; i++) { const c = ['#c0392b', '#2e86c1', '#f1c40f', '#27ae60', '#ecf0f1', '#d35400'][Math.floor(h(i, r) * 6)], ph = 22 + h(r, i) * 28; x.globalAlpha = lit ? 0.95 : 0.7; x.fillStyle = c; x.fillRect(20 + i * 18, y + 52 - ph, 14, ph); x.globalAlpha = 1; } }
+        if (!lit) { const s = x.createLinearGradient(0, 0, W, H); s.addColorStop(0, 'rgba(180,210,235,0.55)'); s.addColorStop(0.4, 'rgba(150,180,205,0.18)'); s.addColorStop(0.55, 'rgba(210,230,245,0.34)'); s.addColorStop(1, 'rgba(60,80,100,0.22)'); x.fillStyle = s; x.fillRect(0, 0, W, H); }
+        x.fillStyle = lit ? '#000' : '#c9cfd3'; [0, 168, 340, 502].forEach(px => x.fillRect(px, 0, 10, H)); x.fillRect(0, 0, W, 10); x.fillRect(0, 92, W, 8); x.fillRect(0, H - 34, W, 34);
+        x.fillRect(420, 100, 6, H - 134); x.fillStyle = lit ? '#000' : '#3a4046'; x.fillRect(404, 290, 8, 56);
+      });
+      const t = toTex(draw(false)), e = toTex(draw(true)); [t, e].forEach(q => (q.userData || (q.userData = {})).keep = true);
+      const m = BLD.m.shopfront = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0, roughness: 0.2, metalness: 0.1 });
+      nightMats.push({ mat: m, on: 0.9 }); m.emissiveIntensity = 0.9 * (FM.lamp.emissiveIntensity / 3.2); return m;
+    }
+    function awningMat() {   // striped canvas awning; the instance / material colour tints the stripes
+      if (BLD.m.awning) return BLD.m.awning;
+      const t = toTex(cnv(256, 128, (x, W, H) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f4f1e8' : '#8f8c86'; x.fillRect(i * W / 8, 0, W / 8, H); } const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.25)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(70,55,35,0.22)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }));
+      (t.userData || (t.userData = {})).keep = true; return BLD.m.awning = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    }
+    function awningGeo(w, depth) {   // sloping canvas with a hanging valance, stripes about 40 cm wide
+      const top = new THREE.BoxGeometry(w, 0.08, depth).rotateX(0.22), lip = new THREE.BoxGeometry(w, 0.28, 0.05).translate(0, -0.11 * depth - 0.12, depth * 0.49);
+      return mergeGeos([{ geo: top }, { geo: lip }]);
+    }
     function btex(kind) {   // one shared canvas per kind: grain (and ribs for metal) at once, the photo when it arrives; grime streaks on top
       const k = 'tex/' + kind; if (BLD.m[k]) return BLD.m[k];
       const [files, , ] = BT[kind], S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
@@ -8431,9 +8455,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const over = () => {
         for (let i = 0; i < 2600; i++) { x.fillStyle = h(i, 1) < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)'; x.fillRect(h(i, 2) * S, h(i, 3) * S, 1 + h(i, 4) * 3, 1 + h(i, 5) * 3); }
         for (let i = 0; i < 46; i++) { const px = h(i, 6) * S, py = h(i, 7) * S, L = 40 + h(i, 8) * 160, g = x.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, 'rgba(60,50,38,' + (0.05 + h(i, 9) * 0.09) + ')'); g.addColorStop(1, 'rgba(60,50,38,0)'); x.fillStyle = g; x.fillRect(px, py, 2 + h(i, 10) * 6, L); }
-        if (kind === 'metal') for (let px = 0; px < S; px += 64) { const g = x.createLinearGradient(px, 0, px + 64, 0); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(0.18, 'rgba(255,255,255,0.25)'); g.addColorStop(0.45, 'rgba(255,255,255,0.02)'); g.addColorStop(0.85, 'rgba(0,0,0,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0.18)'); x.fillStyle = g; x.fillRect(px, 0, 64, S);
+        if (kind === 'metal') for (let px = 0; px < S; px += 64) { const g = x.createLinearGradient(px, 0, px + 64, 0); g.addColorStop(0, 'rgba(0,0,0,0.08)'); g.addColorStop(0.18, 'rgba(255,255,255,0.14)'); g.addColorStop(0.45, 'rgba(255,255,255,0.02)'); g.addColorStop(0.85, 'rgba(0,0,0,0.04)'); g.addColorStop(1, 'rgba(0,0,0,0.08)'); x.fillStyle = g; x.fillRect(px, 0, 64, S);
           for (let py = 20; py < S; py += 160) { x.fillStyle = 'rgba(40,40,40,0.5)'; x.fillRect(px + 14, py, 4, 4); } }
-        if (kind === 'metal') { x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, 0, S, 3); }
+        if (kind === 'metal') { x.fillStyle = 'rgba(0,0,0,0.14)'; x.fillRect(0, 0, S, 3); }
       };
       x.fillStyle = '#e4e2de'; x.fillRect(0, 0, S, S); if (kind === 'tile') tileRows(x, S, true); over();
       const t = toTex(c, true); (t.userData || (t.userData = {})).keep = true; BLD.m[k] = t;
@@ -8529,7 +8553,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         bbox(wx, y, wz, sw, 6.2, wl, FM.peach); bcol(wx, wz, sw, wl, y + 6.2); bparapet(wx, y + 6.2, wz, sw, wl); broof(wx, wz, sw, wl, y + 6.2, 2);
         [3.1, 6.2, 9.1].forEach(f => bbox(x, y + f - 0.15, mz, w - 0.86, 0.22, sh + 0.14, con));
         const F = { x, z: mz, f: 0, o: sh / 2 }; [-1.6, 1.6].forEach(u => bdoor(F, u + 1.5, y, 1.5, 2.6, bm(0x2f5f8a, 0.5, 0.3), null)); bon(F, 1.5, y + 3, 7.5, 0.2, 2.4, trim); [-3.4, 0, 3.4].forEach(u => bon(F, u + 1.5, y, 0.14, 3, 0.14, FM.pole, 2.1));
-        for (let i = 0; i < 6; i++) { const u = -w / 2 + 2 + i * (w - 4) / 5; bpipe(F, u + 0.9, y, 9); bac(F, u - 0.7, y + 5.4); }
+        bpipe(F, -(w - 1) / 2 + 0.25, y, 9); bpipe(F, (w - 1) / 2 - 0.25, y, 9); for (let i = 0; i < 6; i++) { const u = -w / 2 + 2 + i * (w - 4) / 5; bac(F, u - 0.7, y + 5.4); }
         bsign('בית ספר', x, y + 8.55, mz + sh / 2 + 0.14, Math.min(9, w - 4), 1.3, '#1f5f99');
         const cw = Math.min(11, w - sw - 3), cl = Math.min(14, d - sh - 5), cx = x + sw / 2, cz = z - d / 2 + sh + 3 + cl / 2, white = bm(0xf4f4f4, 0.95);
         bflat(cx, y + 0.02, cz, cw, cl, bm(0xb8603a, 0.95, 0, 'asphalt')); [-1, 1].forEach(s => { bflat(cx, y + 0.05, cz + s * cl / 2, cw, 0.12, white); bflat(cx + s * cw / 2, y + 0.05, cz, 0.12, cl, white); bbox(cx, y, cz + s * (cl / 2 - 0.2), 0.14, 3.1, 0.14, FM.pole, 0.2); bbox(cx, y + 2.6, cz + s * (cl / 2 - 0.35), 1.6, 0.95, 0.08, white); bbox(cx, y + 2.55, cz + s * (cl / 2 - 0.62), 0.45, 0.05, 0.45, bm(0xe05a1e, 0.5, 0.4)); bflat(cx, y + 0.05, cz + s * (cl / 2 - 2.6), 3.6, 0.1, white); });
@@ -8559,8 +8583,8 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         const F = { x, z: bz, f: 0, o: bd / 2 }, names = ['סופר', 'פלאפל', 'בית מרקחת', 'אופנה', 'קפה'], cols = ['#1d5f3a', '#9a3412', '#14655a', '#3b3f8f', '#5a3a22'];
         const nb = Math.max(3, Math.floor(bw / 5)), bay = bw / nb;
         for (let i = 0; i < nb; i++) { const u = -bw / 2 + (i + 0.5) * bay, k = (i + Math.floor(hv * 5)) % 5;
-          bon(F, u, y + 0.15, bay - 0.7, 2.8, 0.05, i % 3 === 1 ? blit() : FM.darkGlass); for (let q = -(bay - 0.7) / 2; q <= (bay - 0.7) / 2 + 0.01; q += (bay - 0.7) / 3) bon(F, u + q, y + 0.15, 0.07, 2.8, 0.08, FM.whiteMetal);
-          bon(F, u, y + 2.95, bay - 0.6, 0.09, 0.14, FM.whiteMetal); bon(F, u - bay / 2 + 0.17, y, 0.34, 3.9, 0.22, stone); if (bfine()) { bsign(names[k], x + u, y + 3.45, bz + bd / 2 + 0.16, bay - 1, 0.65, cols[k]); if (i % 2 === 0) bon(F, u, y + 2.75, bay - 0.9, 0.08, 1, bm(k % 2 ? 0x9a3412 : 0x1d4ed8, 0.8), 0.1); } }
+          bon(F, u, y + 0.15, bay - 0.7, 2.8, 0.05, shopMat()); for (let q = -(bay - 0.7) / 2; q <= (bay - 0.7) / 2 + 0.01; q += (bay - 0.7) / 3) bon(F, u + q, y + 0.15, 0.07, 2.8, 0.08, FM.whiteMetal);
+          bon(F, u, y + 2.95, bay - 0.6, 0.09, 0.14, FM.whiteMetal); bon(F, u - bay / 2 + 0.17, y, 0.34, 3.9, 0.22, stone); if (bfine()) { bsign(names[k], x + u, y + 3.45, bz + bd / 2 + 0.16, bay - 1, 0.65, cols[k]); if (i % 2 === 0) { if (!BLD.m['aw' + (k % 2)]) { const a = BLD.m['aw' + (k % 2)] = awningMat().clone(); a.color.set(lin(k % 2 ? 0xc2410c : 0x2563eb)); } addMesh(awningGeo(bay - 0.9, 1), BLD.m['aw' + (k % 2)], x + u, y + 2.78, bz + bd / 2 + 0.55, 0.4); } } }
         bon(F, 0, y + 4.55, bw - 0.4, 1.7, 0.18, bm(ac, 0.7, 0.1, 'metal')); bsign('מרכז מסחרי', x, y + 5.4, bz + bd / 2 + 0.2, Math.min(11, bw - 2), 1.45, hv < 0.5 ? '#a8362c' : '#1f6355');
         brow({ x, z: bz, f: 0, o: bd / 2, L: bw }, y + 6.45, Math.floor(bw / 2.8), 1.4, 0.9, { shutter: false });
         bfaces(x, bz, bw, bd).slice(1).forEach(G => { brow(G, y + 5, Math.floor(G.L / 3.4), 1.4, 1.3); brow(G, y + 1.5, Math.floor(G.L / 4.6), 1.2, 1, { bars: true }, (u, i) => i % 3 === 1); for (let i = 0; i < 4; i++) bac(G, -G.L / 2 + 2.5 + i * (G.L - 5) / 3, y + 3.1); bpipe(G, -G.L / 2 + 0.5, y, 8); bpipe(G, G.L / 2 - 0.5, y, 8); });
@@ -8596,7 +8620,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           [-0.9, 0.9].forEach(o => { bbox(ix, y + 0.2, cz + o, 0.62, 1.45, 0.45, white, 0.5); bbox(ix, y + 1.65, cz + o, 0.68, 0.22, 0.5, red); [-1, 1].forEach(k => { bbox(ix + k * 0.32, y + 1.1, cz + o, 0.04, 0.4, 0.34, FM.darkGlass); bbox(ix + k * 0.34, y + 0.5, cz + o - 0.12, 0.06, 0.55, 0.06, FM.pole, 0.2); bbox(ix + k * 0.34, y + 0.5, cz + o + 0.12, 0.09, 0.2, 0.09, bm(k > 0 ? 0x1f7a3a : 0x222428, 0.6)); }); }); });
         const sz = z - d / 2 + 3.2, sw = Math.min(10, w - 3), F = { x, z: sz, f: 0, o: 2.5 };
         bbox(x, y, sz, sw, 3.6, 5, bm(0xe2d9c6, 0.85)); bbox(x, y + 3.6, sz + 0.3, sw + 0.4, 0.3, 5.8, red); bflat(x, y + 3.9, sz, sw - 0.2, 4.6, roof); bbox(x - sw / 4, y + 3.96, sz - 0.5, 1.6, 0.7, 1.2, bm(0xc7ccd0, 0.5, 0.35));
-        bon(F, -sw * 0.18, y + 0.15, sw * 0.52, 2.5, 0.05, blit()); for (let q = -sw * 0.44; q <= sw * 0.09; q += sw * 0.13) bon(F, q, y + 0.15, 0.07, 2.5, 0.09, FM.whiteMetal); bdoor(F, sw * 0.3, y, 1.3, 2.4, FM.darkGlass, null); bon(F, 0, y + 2.75, sw - 0.3, 0.55, 0.1, red); bsign('חנות נוחות', x, y + 3.02, sz + 2.66, 3.6, 0.45, '#9f2a22');
+        bon(F, -sw * 0.18, y + 0.15, sw * 0.52, 2.5, 0.05, shopMat()); for (let q = -sw * 0.44; q <= sw * 0.09; q += sw * 0.13) bon(F, q, y + 0.15, 0.07, 2.5, 0.09, FM.whiteMetal); bdoor(F, sw * 0.3, y, 1.3, 2.4, FM.darkGlass, null); bon(F, 0, y + 2.75, sw - 0.3, 0.55, 0.1, red); bsign('חנות נוחות', x, y + 3.02, sz + 2.66, 3.6, 0.45, '#9f2a22');
         bfaces(x, sz, sw, 5).slice(1).forEach(G => { brow(G, y + 1.3, 2, 1.1, 1, { bars: true }); bac(G, G.L / 2 - 1, y + 2.7); }); bon(F, -sw / 2 + 0.8, y, 0.9, 1.3, 0.55, bm(0x2563eb, 0.6, 0.2), 0.05); bcol(x, sz, sw, 5, y + 3.9);
         const px = x - w / 2 + 1.2, pz = z + d / 2 - 1.2; bbox(px - 0.55, y, pz, 0.18, 7, 0.18, FM.pole, 0.2); bbox(px + 0.55, y, pz, 0.18, 7, 0.18, FM.pole, 0.2); bbox(px, y + 4.2, pz, 1.7, 3.2, 0.28, white); bbox(px, y + 6.7, pz, 1.74, 0.72, 0.3, red);
         [['95  7.12', 6], ['סולר 8.06', 5.25], ['98  8.40', 4.5]].forEach(([t, h]) => bsign(t, px, y + h, pz + 0.16, 1.55, 0.55, '#14161a', '#ffd34d'));
@@ -8815,10 +8839,10 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       instanced(mergeGeos([{ geo: new THREE.BoxGeometry(1.0, 2.1, 0.06), m: M4(0.6, -0.25, 1.3) }, { geo: new THREE.BoxGeometry(0.7, 0.35, 0.05), m: M4(-0.8, 0.45, 1.3) }]), FM.stairDoor, roofProps.stair, 0.45, false);
       { const glass = [], shut = [], cam = [];   // shop fronts: about a third have the roller shutter down (it replaces the glass there), a few have a CCTV camera over the door
         roofProps.shop.forEach(m => { const e = m.elements, h = gaHash(e[12], e[14], 7); (h < 0.3 ? shut : glass).push(m); if (h > 0.3 && h < 0.38) cam.push(m.clone().multiply(M4(1.05, 2.15, 0.215, 0, 0.3))); });
-        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), FM.darkGlass, glass, 0.5, false);
+        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), shopMat(), glass, 0.5, false);
         gaPlace('shutter_window', shut, { heat: 0.4, lo: 'shutter_window_lo', pre: M4(0, -1.3, 0.21, 0, 0, 0, 1.286, 1.405, 1) }, () => instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), FM.darkGlass, shut, 0.5, false));
         gaPlace('sec_camera', cam, { heat: 0.5 }); }
-      if (roofProps.awning.length) { const cols = roofProps.awning.map(() => new THREE.Color().setHSL(rnd(), 0.45, 0.42)); instanced(new THREE.BoxGeometry(1, 0.12, 1.8).rotateX(0.22), new THREE.MeshStandardMaterial({ roughness: 0.85 }), roofProps.awning, 0.4, true, worldGroup, cols); }
+      if (roofProps.awning.length) { const cols = roofProps.awning.map(() => new THREE.Color().setHSL(rnd(), 0.45, 0.42)); instanced(awningGeo(1, 1.8), awningMat(), roofProps.awning, 0.4, true, worldGroup, cols); }
       for (const k in roofProps) roofProps[k] = [];
     }
     function addMesh(geo, mat, x, y, z, heat, ry = 0) {
