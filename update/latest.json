@@ -1,16 +1,16 @@
 {
- "version": "1.9.331",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.331.html",
- "sha256": "1b548091d5dcf836d91246f3a420998a1253745296b85f9c223ed41b1dddc5ca",
- "size": 119688245,
- "notes": "ערכות נושא: בהגדרות אפשר לבחור כהה, כחול בהיר, חול או ירוק לילה",
+ "version": "1.9.332",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.332.html",
+ "sha256": "be69746bd5e51388186f81993332a8b924341e966cb947f77dcbec00d4f45b62",
+ "size": 119688406,
+ "notes": "גודל הממשק: נוספו 50%, 60%, 70%, 75%, 80%",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9a71d67c7f333ed33993f877db8b8bc2304909bdfe5b0b79b3f9a76ac5423152",
-    "size": 336724
+    "sha256": "bf840239ad467833fffe5dbc5d15649508761b789b00a57b5db9626bb781b1d3",
+    "size": 336885
    },
    {
     "p": "f/animals.68338b64b4.js",
