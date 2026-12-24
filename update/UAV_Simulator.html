@@ -5006,24 +5006,92 @@ else
     #trk-panel span { color: #2fd27a; font-weight: 700; padding: 0 6px; white-space: nowrap; }
     #trk-panel button { background: #ffffff14; color: #fff; border: 1px solid #ffffff26; border-radius: 8px; padding: 5px 10px; font-weight: 600; white-space: nowrap; }
     #trk-panel button.on { border-color: #2fd27a; color: #2fd27a; background: #2fd27a22; }
-    #djim { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: rgba(24, 26, 29, 0.97); color: #e5e7eb; z-index: 60; display: flex; flex-direction: column; box-shadow: -10px 0 30px #0009; font-size: 14px; }
+    /* RCMENU2: the drone settings look like the settings screen of each maker's own app (body class dj-p2 / fc / au / vy / gg / g3) */
+    #djim { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); color: #fff; z-index: 60; display: flex; flex-direction: column; font-size: 15px; --ac: #1fa3f6; --on: #3fc14d; --dv: #b4b4b434; --mut: #ffffff99; --row: 50px; }
     #djim.hidden { display: none; }
-    .djim-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ffffff1a; font-size: 15px; }
-    .djim-head button { width: 32px; height: 32px; border-radius: 8px; background: #ffffff14; color: #fff; border: 0; cursor: pointer; }
-    .djim-body { flex: 1; display: flex; min-height: 0; }
-    #djim-tabs { width: 80px; flex: none; display: flex; flex-direction: column; border-left: 1px solid #ffffff14; overflow-y: auto; background: #0005; }
-    #djim-tabs button { padding: 12px 2px; font-size: 20px; color: #8b9098; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; border-right: 3px solid transparent; background: none; cursor: pointer; }
-    #djim-tabs button small { font-size: 10px; } #djim-tabs button.on { color: #fff; background: #ffffff12; border-right-color: #2fd27a; }
-    #djim-content { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
-    .djr { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #ffffff12; min-height: 48px; }
-    .djr-top { display: flex; justify-content: space-between; align-items: center; }
-    .djr.col { flex-direction: column; align-items: stretch; gap: 6px; } .djr input[type=range] { width: 100%; accent-color: #2fd27a; }
-    .djr select { max-width: 60%; }
-    .djh { color: #2fd27a; font-weight: 700; font-size: 12px; padding: 16px 0 4px; }
-    .djv { color: #cbd5e1; font-size: 13px; text-align: left; }
-    .djb { width: 100%; padding: 9px; border-radius: 8px; background: #ffffff12; color: #fff; font-weight: 600; border: 0; cursor: pointer; } .djb:hover { background: #ffffff22; }
-    .djsw { width: 44px; height: 24px; border-radius: 12px; background: #4b5563; position: relative; flex: none; border: 0; cursor: pointer; transition: background .15s; }
-    .djsw i { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: right .15s; } .djsw.on { background: #2fd27a; } .djsw.on i { right: 23px; }
+    .djim-body { flex: 1; display: flex; min-height: 0; direction: ltr; }
+    .djim-page { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+    .djim-head { display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 58px; padding: 0 12px; }
+    .djim-head b { flex: 1; text-align: center; font-weight: 600; font-size: 17px; }
+    .djim-head button { width: 38px; height: 38px; border-radius: 50%; background: none; color: inherit; border: 0; cursor: pointer; font-size: 18px; display: grid; place-items: center; flex: none; }
+    .djim-head button:hover { background: #ffffff1a; } .djim-head svg { width: 20px; height: 20px; } #djim-back.off { visibility: hidden; }
+    #djim-tabs { flex: none; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+    #djim-tabs button { border: 0; background: none; color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
+    #djim-tabs small { font-size: 11px; line-height: 1.2; }
+    #djim-content { flex: 1; overflow-y: auto; padding: 0 20px 24px; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+    .djc { border-bottom: 1px solid var(--dv); }
+    .djr { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: var(--row); padding: 6px 0; }
+    .djr > span:first-child, .djr-top > span:first-child { flex: 1 1 auto; min-width: 0; }
+    .djr-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .djr.col { flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+    .djr .rg { color: var(--mut); font-size: 13px; white-space: nowrap; }
+    .djd { color: var(--mut); font-size: 13px; line-height: 1.5; padding: 0 0 10px; }
+    .djh { color: var(--mut); font-size: 13px; padding: 14px 0 4px; }
+    .djv { color: var(--mut); font-size: 14px; text-align: end; } .djv.ok { color: #3fc14d; } .djv.bad { color: #ff4d4f; } .djv.warn { color: #ff9d00; }
+    .djr.nav { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; } .djr.nav:hover { background: #ffffff0d; }
+    .djr.nav::after { content: ''; width: 8px; height: 8px; border-top: 1.6px solid currentColor; border-right: 1.6px solid currentColor; transform: rotate(45deg); opacity: .75; flex: none; margin: 0 3px; } .he .djr.nav::after { transform: rotate(-135deg); }
+    .djb { width: 100%; min-height: 44px; background: none; border: 0; color: var(--ac); font: 500 15px 'Heebo'; cursor: pointer; } .djb:hover { background: #ffffff0d; }
+    .djsw { width: 40px; height: 22px; border-radius: 11px; background: #6b6b6b; position: relative; flex: none; border: 0; cursor: pointer; transition: background .15s; direction: ltr; }
+    .djsw i { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; } .djsw.on { background: var(--on); } .djsw.on i { left: 20px; }
+    .djn { width: 96px; height: 32px; text-align: center; direction: ltr; background: transparent; border: 1px solid #fff; border-radius: 5px; color: var(--ac); font: 500 16px 'Heebo'; flex: none; } .djn:focus { outline: none; box-shadow: 0 0 0 2px var(--ac); }
+    .djseg { display: flex; border: 1px solid #fff; border-radius: 4px; overflow: hidden; flex: none; } .djseg button { min-width: 54px; height: 30px; padding: 0 10px; background: none; border: 0; border-inline-start: 1px solid #fff; color: #fff; font: 500 13px 'Heebo'; cursor: pointer; } .djseg button:first-child { border-inline-start: 0; } .djseg button.on { background: #fff; color: #000; }
+    #djim select { appearance: none; -webkit-appearance: none; max-width: 62%; min-height: 34px; color: inherit; font: 14px 'Heebo'; border: 1px solid #ffffff66; border-radius: 4px; padding: 4px 12px; padding-inline-end: 30px; cursor: pointer; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23999' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+    #djim.he select { background-position: left 11px center; } #djim select option { background: #1f1f1f; color: #fff; }
+    .djsl { display: flex; align-items: center; gap: 10px; direction: ltr; } .djsl small { font-size: 12px; color: var(--mut); min-width: 18px; text-align: center; }
+    #djim input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; width: 100%; height: 22px; margin: 0; background: linear-gradient(90deg, var(--ac) var(--p, 0%), #6d6d6d var(--p, 0%)) center / 100% 3px no-repeat; cursor: pointer; }
+    #djim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px #0008; }
+    #djim input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 0; }
+    .djdu { padding: 14px 0 12px; } .djdu p { margin: 0; font-size: 13px; color: var(--mut); display: flex; gap: 10px; align-items: baseline; } .djdu p b { font-size: 16px; font-weight: 500; }
+    .djdu .tr { position: relative; height: 26px; direction: ltr; margin: 6px 0; } .djdu .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 3px; background: linear-gradient(90deg, #e70102 var(--a), #ff7a00 var(--a) var(--b), #3fc14d var(--b)); }
+    #djim .djdu input[type=range] { position: absolute; left: 0; top: 2px; width: 100%; background: none; pointer-events: none; } #djim .djdu input[type=range]::-webkit-slider-thumb { pointer-events: auto; } #djim .djdu input[type=range]::-moz-range-thumb { pointer-events: auto; }
+    .djbt { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; font-size: 14px; border-bottom: 1px solid var(--dv); } .djbt b { font-size: 17px; font-weight: 600; } .djbt b.g { color: #3fc14d; } .djbt b.w { color: #ff9d00; } .djbt b.r { color: #ff4d4f; }
+    .djbg { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; padding: 12px 0; }
+    .djbx > div:first-child { display: flex; justify-content: space-between; font-size: 14px; } .djbx em { font-style: normal; color: #00ee8b; } .djbx em.bad { color: #ff4d4f; }
+    .djst { display: grid; grid-template-columns: repeat(4, 1fr); } .djst span { display: flex; flex-direction: column; text-align: center; font-size: 12px; color: var(--mut); } .djst b { font-size: 15px; font-weight: 600; color: #fff; direction: ltr; }
+    .djce { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; direction: ltr; } .djce i { font-style: normal; font-size: 10px; text-align: center; width: 27px; } .djce i::before { content: ''; display: block; height: 34px; margin: 0 2px 4px; border: 1px solid #9b9b9b; border-radius: 2px; background: linear-gradient(0deg, #3fc14d var(--h), transparent var(--h)) content-box; padding: 2px; }
+    .djca { height: 4px; background: #ffffff26; border-radius: 2px; overflow: hidden; margin: 0 0 12px; direction: ltr; } .djca i { display: block; height: 100%; width: 0; background: var(--ac); }
+    .djtb { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0; } .djtb td { border: 1px solid #ffffff26; padding: 9px 12px; } .djtb td + td { direction: ltr; text-align: center; } .djtb tr:first-child td { color: var(--mut); }
+    #djim .palg { margin: 0 0 10px; width: 100%; }
+
+    /* DJI Pilot 2 (sizes, colours and icons from DJI's own open source, MSDK V5 UX SDK "setting" panel, MIT) */
+    #djim.dj-p2 { background: #141414f8; }
+    .dj-p2 #djim-tabs, .dj-fc #djim-tabs { width: 54px; border-right: 1px solid var(--dv); justify-content: space-evenly; } .dj-p2 #djim-tabs button, .dj-fc #djim-tabs button { min-height: 44px; flex: 0 1 70px; opacity: .5; } .dj-p2 #djim-tabs button.on, .dj-fc #djim-tabs button.on { opacity: 1; } .dj-p2 #djim-tabs small, .dj-fc #djim-tabs small { display: none; } .dj-p2 #djim-tabs svg, .dj-fc #djim-tabs svg { width: 27px; height: 27px; }
+    .dj-p2 .djbx, .dj-fc .djbx { border: 1px solid #ffffff4d; background: #ffffff0c; border-radius: 2px; padding: 10px; } .dj-p2 .djbx > div:first-child, .dj-fc .djbx > div:first-child { border-bottom: 1px solid #ffffff30; padding-bottom: 9px; margin-bottom: 12px; }
+    .dj-p2 .djst, .dj-fc .djst { grid-template-columns: 1fr 1fr; gap: 12px 8px; margin-top: 12px; } .dj-p2 .djst span, .dj-fc .djst span { text-align: start; color: #9b9b9b; } .dj-p2 .djst b, .dj-fc .djst b { font-size: 18px; font-weight: 400; order: 2; text-align: inherit; unicode-bidi: isolate; }
+
+    /* DJI Delivery (FlyCart 100): tab order and names from the manual, colours from the Operation View */
+    #djim.dj-fc { background: #47494b; --ac: #35d07f; --on: #35d07f; --dv: #ffffff26; --mut: #ffffffb3; } .dj-fc .djim-head { background: #6b6d6f; min-height: 54px; } .dj-fc .djim-body { flex-direction: row; } .dj-fc #djim-tabs { background: #37393b; } .dj-fc .djseg { border: 0; background: #ffffff26; border-radius: 6px; padding: 2px; } .dj-fc .djseg button { border: 0; border-radius: 5px; } .dj-fc .djb { background: #fff; color: #111; border-radius: 6px; margin: 8px 0; } .dj-fc .djn { background: #fff; color: #111; border: 0; border-radius: 6px; }
+
+    /* Autel Enterprise (EVO Max 4N, Alpha): Alpha manual V1.0, figures 6-4 to 6-11 */
+    #djim.dj-au { background: #000; border-radius: 12px 0 0 12px; --ac: #f5d327; --on: #4cd964; --dv: #ffffff24; --mut: #ffffff9e; --row: 52px; }
+    .dj-au .djim-body { flex-direction: row-reverse; } .dj-au .djim-head { min-height: 52px; padding: 0 14px; } .dj-au .djim-head b { font-weight: 500; } .dj-au .djim-head #djim-x { visibility: hidden; }
+    .dj-au #djim-tabs { width: 74px; padding: 0 0 10px; } .dj-au #djim-tabs button { padding: 9px 2px; gap: 5px; } .dj-au #djim-tabs button.on { color: var(--ac); } .dj-au #djim-tabs svg { width: 29px; height: 29px; } .dj-au #djim-tabs .cx { height: 52px; padding: 0; } .dj-au #djim-tabs .cx svg { width: 22px; height: 22px; }
+    .dj-au #djim-content { padding: 0 0 20px 14px; } .dj-au .djc { background: #1c1c1e; border: 0; border-radius: 8px; padding: 0 14px; margin-bottom: 9px; } .dj-au .djc > * + .djr, .dj-au .djc > * + .djdu { border-top: 1px solid var(--dv); } .dj-au .djh { padding-top: 12px; }
+    .dj-au .djn { background: #0c0c0d; border: 1px solid #ffffff40; border-radius: 4px; width: 76px; } .dj-au .djr.sel { flex-direction: column; align-items: stretch; padding: 12px 0; gap: 9px; } .dj-au .djr.sel select { max-width: none; width: 100%; border-color: #ffffff59; }
+    .dj-au .djbx { padding: 14px 0 4px; } .dj-au .djbg { display: block; padding: 0 0 12px; } .dj-au .djbx + .djbx { border-top: 1px solid var(--dv); margin-top: 12px; } .dj-au .djbx em { color: var(--on); font-size: 13px; } .dj-au .djbx em.bad { color: #ff4d4f; } .dj-au .djst { margin-top: 12px; }
+    .dj-au .djr.act { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; } .dj-au .djr.act b { color: var(--ac); font-weight: 400; } .dj-au .djc > .djr.act + .djr.act { border-top: 1px solid var(--dv); } .dj-au #djim-tabs small { max-width: 72px; overflow-wrap: anywhere; }
+
+    /* Autel Voyager (Dragonfish): Dragonfish Standard flight manual V2.1, figures 3-28 and 3-29 (a full light page) */
+    #djim.dj-vy { width: 100vw; background: #efeff4; color: #111; --ac: #1277d3; --on: #34c759; --dv: #0000001f; --mut: #6d6d72; --row: 48px; }
+    .dj-vy .djim-top { display: flex; align-items: center; background: #fff; height: 48px; padding: 0 16px; flex: none; direction: ltr; position: relative; } .dj-vy .djim-top button { border: 0; background: none; color: #1277d3; font: 500 16px 'Heebo'; cursor: pointer; display: flex; gap: 6px; align-items: center; } .dj-vy .djim-top b { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 17px; pointer-events: none; } .djim-top { display: none; }
+    .dj-vy #djim-tabs { width: min(34vw, 400px); border-right: 1px solid #00000026; padding: 26px 14px; } .dj-vy #djim-tabs button { flex-direction: row; justify-content: flex-start; gap: 12px; background: #fff; height: 46px; padding: 0 13px; border-bottom: 1px solid #0000001f; } .dj-vy #djim-tabs button.g0 { border-radius: 6px 6px 0 0; } .dj-vy #djim-tabs button.g1 { border-radius: 0 0 6px 6px; border-bottom: 0; margin-bottom: 15px; } .dj-vy #djim-tabs button.g0.g1 { border-radius: 6px; } .dj-vy #djim-tabs button.on { background: #b0d6ff; } .dj-vy #djim-tabs small { font-size: 15px; flex: 1; text-align: start; } .dj-vy #djim-tabs u { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; color: #fff; background: var(--c); flex: none; } .dj-vy #djim-tabs svg { width: 18px; height: 18px; } .dj-vy #djim-tabs em { font-style: normal; font-size: 13px; color: #555; }
+    .dj-vy .djim-head { min-height: 42px; } .dj-vy .djim-head #djim-x, .dj-vy .djim-head b { visibility: hidden; } .dj-vy .djim-page.sub .djim-head b { visibility: visible; }
+    .dj-vy #djim-content { padding: 0 28px 28px; scrollbar-color: #0003 transparent; } .dj-vy .djc { border: 0; margin-bottom: 9px; } .dj-vy .djr, .dj-vy .djb, .dj-vy .djdu, .dj-vy .djbt, .dj-vy .djbx { background: #fff; border-radius: 6px; padding: 6px 14px; margin-bottom: 9px; } .dj-vy .djr.nav { background: #fff; } .dj-vy .djr.nav:hover, .dj-vy .djb:hover { background: #f6f9ff; } .dj-vy .djd { padding: 0 14px 12px; margin-top: -2px; } .dj-vy .djdu, .dj-vy .djbt { padding: 12px 14px; border: 0; }
+    .dj-vy .djsw:not(.on) { background: #b1b1b4; } .dj-vy .djn { border-color: #1277d380; background: #fff; height: 28px; } #djim.dj-vy select { border: 0; color: #444; text-align: end; background-color: transparent; } #djim.dj-vy select option { background: #fff; color: #111; } #djim.dj-vy input[type=range]:not([data-du]) { background-image: linear-gradient(90deg, var(--ac) var(--p, 0%), #b5b5ba var(--p, 0%)); } .dj-vy .djseg { border-color: #1277d3; } .dj-vy .djseg button { color: #1277d3; border-color: #1277d3; } .dj-vy .djseg button.on { background: #1277d3; color: #fff; }
+    .dj-vy .djsl .st { display: flex; border: 1px solid #c9c9ce; border-radius: 3px; overflow: hidden; flex: none; } .dj-vy .st button { width: 42px; height: 30px; border: 0; background: #ececef; color: #111; font: 13px 'Heebo'; cursor: pointer; } .dj-vy .st button + button { border-left: 1px solid #c9c9ce; } .dj-vy .djst b { color: #111; } .dj-vy .djst { margin: 10px 0 4px; } .dj-vy .djbg { padding: 0; gap: 0 9px; } .dj-vy .djbx em { color: #1f9d46; } .dj-vy .djtb { background: #fff; } .dj-vy .djtb td { border-color: #0002; } .dj-vy .djca { background: #0002; } .dj-vy .djim-head button:hover { background: #0001; } .dj-vy .palc { background: #0000000d; color: #111; }
+
+    /* DJI Goggles 3 (Avata 2): Goggles 3 manual, page 26 */
+    #djim.dj-gg { right: auto; left: 6vw; top: 10vh; bottom: 10vh; width: min(700px, 90vw); --ac: #ffcc00; --on: #ffcc00; --dv: #ffffff1f; }
+    .dj-gg .djim-body { gap: 9px; } .dj-gg #djim-tabs, .dj-gg .djim-page { background: #171b1cf8; border: 1px solid #ffffff30; border-radius: 5px; } .dj-gg #djim-tabs { width: 118px; justify-content: space-around; } .dj-gg #djim-tabs button { gap: 8px; padding: 12px 2px; } .dj-gg #djim-tabs button.on { color: var(--ac); } .dj-gg #djim-tabs small { font-size: 14px; } .dj-gg #djim-tabs svg { width: 32px; height: 32px; }
+    .dj-gg .djim-head { min-height: 46px; } .dj-gg #djim-content { padding: 0 0 12px; } .dj-gg .djc { border-bottom: 1px solid #ffffff14; } .dj-gg .djr { padding: 6px 18px; border: 2px solid transparent; border-radius: 4px; } .dj-gg .djr:hover, .dj-gg .djr:focus-within { border-color: var(--ac); background: #000; } .dj-gg .djd, .dj-gg .djh { padding-inline: 20px; } .dj-gg .djsw.on i { background: #171b1c; } .dj-gg .djseg button.on { background: var(--ac); } .dj-gg .djseg, .dj-gg .djseg button, .dj-gg .djn { border-color: #ffffff59; } .dj-gg .djdu, .dj-gg .djbt { padding-inline: 20px; } .dj-gg .djbx { padding: 0 20px; } .dj-gg .djst { margin-top: 12px; } .dj-gg .djal { display: flex; gap: 14px; align-items: center; min-height: 54px; padding: 0 18px; border: 2px solid transparent; } .dj-gg .djal:first-child { border-color: var(--ac); background: #000; border-radius: 4px; } .dj-gg .djb { padding: 0 20px; }
+    .djal svg { width: 20px; height: 20px; color: #ff9d00; flex: none; } .djal.err svg { color: #ff4d4f; } .djal { direction: ltr; }
+
+    /* Sentinel G3: the maker's ground station is not public, so this is the simulator's own plain screen in the colours of its flight display */
+    #djim.dj-g3 { background: #0b0f0dfa; --ac: #c8d6cc; --on: #7fae8b; --dv: #ffffff1f; border-left: 1px solid #ffffff30; } .dj-g3 #djim-tabs { width: 92px; border-right: 1px solid var(--dv); } .dj-g3 #djim-tabs button { padding: 13px 4px; gap: 5px; color: #9aa79e; } .dj-g3 #djim-tabs button.on { color: #fff; background: #ffffff14; } .dj-g3 .djbx { border: 1px solid var(--dv); padding: 10px; } .dj-g3 .djst { margin-top: 10px; } .dj-g3 .djsw, .dj-g3 .djsw i, .dj-g3 .djn, .dj-g3 .djseg, #djim.dj-g3 select { border-radius: 0; }
+
+    @media (max-width: 900px), (max-height: 520px) { #djim.dj-gg { left: 0; top: 0; bottom: 0; width: 100vw; } .dj-gg #djim-tabs { width: 84px; } .dj-vy #djim-tabs { width: 200px; padding: 10px 8px; } .dj-vy #djim-content { padding: 0 10px 20px; } .dj-vy .djim-head { min-height: 38px; } .dj-vy .st button { width: 32px; } #djim-tabs { justify-content: flex-start !important; } .dj-p2 #djim-tabs button, .dj-fc #djim-tabs button { flex: none; min-height: 46px; } }
+    #djim > .djim-body { max-height: none !important; overflow: hidden !important; touch-action: auto; } #djim > .djim-top { max-height: 48px !important; overflow: visible !important; }
+    /*RCMENU2-END*/
     .p2-grid { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 
     .p2-views { position: absolute; left: 70px; top: 84px; display: flex; flex-direction: column; gap: 4px; background: #0009; border-radius: 10px; padding: 4px; border: 1px solid #ffffff20; }
@@ -5246,7 +5314,6 @@ else
     .palc { display: flex; align-items: center; gap: 8px; background: #ffffff0d; border: 2px solid transparent; border-radius: 8px; padding: 4px; color: #e5e7eb; font: 600 12px 'Roboto Condensed', Arial; cursor: pointer; text-align: left; direction: ltr; }
     .palc img { width: 72px; height: 48px; border-radius: 4px; flex: none; display: block; }
     .palc:hover { background: #ffffff1a; } .palc.on { border-color: #2fd27a; color: #2fd27a; background: #2fd27a14; }
-    #djim .palg { margin: 4px 0 8px; }
     body.ks-on #m4-bar, body.hud-min #m4-bar { display: none !important; }
     @media (max-width: 900px) { #m4-bar { top: 64px; } #m4-bar button { min-width: 34px; padding: 0 3px; font-size: 9px; } }
     .p2-map { position: absolute; left: 10px; bottom: 10px; width: 300px; height: 190px; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff30; background: #111; cursor: pointer; }
@@ -5697,10 +5764,10 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <div class="vlost hidden" id="vlost">⚠ אובדן שידור וידאו</div>
   </div>
 
-  <div id="djim" class="hidden"><div class="djim-head"><b id="djim-title"></b><button id="djim-x">✕</button></div><div class="djim-body"><div id="djim-tabs"></div><div id="djim-content"></div></div></div>
+  <div id="djim" class="hidden"><div class="djim-top"><button id="djim-out">‹ Back</button><b>Aircraft Settings</b></div><div class="djim-body"><div id="djim-tabs"></div><div class="djim-page"><div class="djim-head"><button id="djim-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button><b id="djim-title"></b><button id="djim-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="djim-content"></div></div></div></div>
   <div id="menu" class="menu dji-card hidden" style="border-radius:14px;padding:6px">
     <button data-act="hub">🏠 מסך פתיחה</button>
-    <button data-act="dji">⚙ הגדרות רחפן (DJI Pilot 2)</button>
+    <button data-act="dji">⚙ הגדרות הרחפן (כמו בשלט)</button>
     <button data-act="reset">↺ איפוס ותיקון רחפן [R]</button>
     <button data-act="home">📍 הזזת נקודת ההמראה</button>
     <button data-act="env">🌦 מזג אוויר, זמן ורוח</button>
@@ -5867,53 +5934,87 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     </div>
   </div>
 
+<style id="rc-css">
+/* RCPIC1: the controller window, with a live picture of the connected controller */
+#modal-rc .rcm{max-width:80rem;width:100%;font-size:13px;line-height:1.4;color:#e2e8f0}
+#modal-rc .rcm-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-top:10px;align-items:stretch}
+#modal-rc .rcm-low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;align-items:stretch}
+#modal-rc .rcm-box{--a:#38bdf8;background:#0b1322;border:1px solid #33415580;border-top:3px solid var(--a);border-radius:12px;padding:8px 12px 12px;min-width:0}
+#modal-rc .rcm-box.pay{--a:#c4b5fd}#modal-rc .rcm-box.cam{--a:#34d399}#modal-rc .rcm-box.tools{--a:#fbbf24}
+#modal-rc .rcm-box h4{margin:0;font-size:15px;font-weight:800;color:var(--a)}
+#modal-rc .rcm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#modal-rc .rcm-h h4{flex:1}
+#modal-rc .rcm-pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#1e293b;color:#cbd5e1}
+#modal-rc .rcm-pill.on{background:#065f46;color:#d1fae5}#rcv-cnt{color:#fbbf24;font-weight:800;font-size:12px}
+#modal-rc .rcm-n{margin:6px 0 0;font-size:11.5px;color:#94a3b8}#modal-rc .rcm-n summary{cursor:pointer;color:#cbd5e1}
+#modal-rc .rcm-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#fbbf24}
+#modal-rc .rcm-act button,#rcb-learn{background:#ffb347;color:#1a0d00;font-weight:800;padding:6px 14px;cursor:pointer}
+#rcb-learn{background:#334155;color:#fff;padding:4px 10px;font-size:12px}
+#rcp-pick{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+#rcp-pick button{font-size:12px;font-weight:700;padding:3px 10px;background:#16213a;border:1px solid #2a3a5c;color:#cbd5e1;cursor:pointer}
+#rcp-pick button.on{background:#0c4a6e;border-color:#38bdf8;color:#fff}
+#rcp-svg{margin:8px 0 4px;background:radial-gradient(ellipse at 50% 45%,#24344f,#0b1322 72%)}
+#rcp-svg svg{display:block;width:100%;height:auto;max-height:44vh}
+#rcp-svg.off svg{opacity:.8}
+#rcp-svg .rcp-b{cursor:pointer}#rcp-svg .f{transition:fill .08s}
+#rcp-svg .rcp-b.hov .f{stroke:#fbbf24;stroke-width:3}#rcp-svg .rcp-b.on .f{fill:#22c55e;stroke:#bbf7d0;stroke-width:2}
+#rcp-svg .rcp-ar{fill:#64748b}#rcp-svg .rcp-ar.ok{fill:#22c55e}#rcp-svg .rcp-ar.act{fill:#fbbf24}
+#rcp-svg text{font-family:Heebo,Arial,sans-serif;user-select:none}
+.rcm-leg{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12.5px;color:#cbd5e1}
+.rcm-leg>div{text-align:center}.rcm-leg .rcv-lb b{color:#7dd3fc}
+#rcv-btns i{display:inline-block;margin:2px;padding:2px 8px;border-radius:6px;background:#22c55e;color:#04140a;font:800 12px Heebo,sans-serif}
+.rcv-chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 8px;margin-top:6px;font-size:11.5px;color:#64748b}.rcv-chk .ok{color:#4ade80}
+#rcb-panel{display:flex;flex-direction:column}
+#rcb-rows{display:grid;gap:1px;margin-top:4px}
+#rcb-rows .rcb-hd{margin-top:6px;font-size:11px;font-weight:800;color:#c4b5fd;border-bottom:1px solid #33415566;padding-bottom:2px}
+#rcb-rows .rcb-r{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:6px}
+#rcb-rows .rcb-r.on{background:#065f46}#rcb-rows .rcb-r.hov{background:#1e293b}
+#rcb-rows .rcb-k{flex:0 0 104px;text-align:right}#rcb-rows .fld{flex:1;min-width:0;padding:3px 6px}
+#rcb-rows .rcb-t{flex:1;color:#cbd5e1}
+#rcb-raw{font:10px monospace;color:#64748b;word-break:break-all}
+.rcm-ax{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:3px 0}
+.rcm-ax b{font-size:13px;line-height:1.1}.rcm-ax small{display:block;font-size:10.5px;color:#94a3b8;font-weight:500}.rcm-ax label{font-size:12px;white-space:nowrap}
+.rcm-bar{grid-column:1/-1;height:4px;background:#1e293b;border-radius:3px;overflow:hidden}.rcm-bar i{display:block;height:100%;width:50%}
+.rcm-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-size:12px;color:#94a3b8}.rcm-mode select{width:100%}
+.rcm-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:900px){#modal-rc .rcm-top,#modal-rc .rcm-low{grid-template-columns:minmax(0,1fr)}.rcv-chk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
   <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
-      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">שלט וג׳ויסטיק: סטיקים, צירים וכפתורים</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
-      <div id="rcv" dir="rtl">
-        <div class="rcv-h"><b>🎮 בדיקה חיה של השלט</b><span id="rcv-src">מקלדת</span><span id="rcv-cnt">0/8</span></div>
-        <div class="rcv-body" dir="ltr"><div class="rcv-st"><div class="rcv-well"><i id="rcv-l"></i></div><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div></div>
-        <div class="rcv-mid" dir="rtl"><div class="rcv-mt">כפתורים</div><div id="rcv-btns">—</div></div>
-        <div class="rcv-st"><div class="rcv-well"><i id="rcv-r"></i></div><div class="rcv-lb" id="rcv-lbl-r" dir="rtl"></div></div></div>
-        <div class="rcv-chk" id="rcv-chk"></div>
-        <div class="rcv-n">הזז כל סטיק עד הסוף לכל כיוון: כל כיוון שהשלט מדווח מסומן ✓. כיוון שלא מסתמן, או נקודה שזזה הפוך, מתקנים בבחירת הציר או ב"הפוך ציר" למטה.</div>
+    <div class="dji-card rounded-2xl w-full p-5 text-xs rcm">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">שלט ושליטה <span id="rcp-name" class="text-sky-300"></span></h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="rcm-top">
+        <section id="rcv" class="rcm-box" dir="rtl">
+          <div class="rcm-h"><h4>בדיקה חיה</h4><span id="rcv-src" class="rcm-pill">מקלדת</span><span id="rcv-cnt">0/8</span></div>
+          <div id="rcp-pick"></div>
+          <div id="rcp-svg" dir="ltr"></div>
+          <div class="rcm-leg" dir="ltr"><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div><div id="rcv-btns" dir="rtl">—</div><div class="rcv-lb" id="rcv-lbl-r" dir="rtl"></div></div>
+          <div class="rcv-chk" id="rcv-chk"></div>
+          <p class="rcm-n">הזז כל סטיק עד הסוף לכל כיוון. חץ שנבדק נצבע בירוק. כיוון שלא מסתמן או שזז הפוך מתקנים בכיול הצירים למטה.</p>
+        </section>
+        <section id="rcb-panel" class="rcm-box pay">
+          <div class="rcm-h"><h4>כפתורים וחוגות</h4><button id="rcb-learn">+ למד כפתור</button></div>
+          <p class="rcm-n" id="rcb-note">בחר פעולה לכל כפתור. לחיצה על כפתור בשלט מדליקה אותו בתמונה וברשימה.</p>
+          <div id="rcb-rows"></div>
+          <details class="rcm-n"><summary>נתונים גולמיים</summary><div id="rc-live-btn">כפתורים לחוצים: ---</div><div id="rcb-raw" dir="ltr"></div></details>
+        </section>
       </div>
-      <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">חבר שלט: RC Pro / RC Plus דרך אפליקציית השלט (USB אוטומטי או Wi-Fi), שלט DJI בכבל USB, או ג׳ויסטיק / גיימפאד, והזז סטיק לזיהוי.</div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-slate-400 block mb-1">מצערת (Throttle)</label><select id="ax-thr" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-thr"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">סבסוב (Yaw)</label><select id="ax-yaw" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-yaw"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">עלרוד (Pitch)</label><select id="ax-pit" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-pit"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">גלגול (Roll)</label><select id="ax-rol" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-rol"> הפוך ציר</label></div>
+      <div class="rcm-low">
+        <section class="rcm-box cam"><h4>חיבור בכבל USB</h4>
+          <p class="rcm-n">RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus: חבר למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק את השלט וסגור את DJI Assistant. ג׳ויסטיק או גיימפאד: חבר והזז סטיק לזיהוי.</p>
+          <div class="rcm-act"><button id="btn-rc-dji">חבר שלט DJI ב-USB</button><span id="rc-dji-status">לא מחובר</span></div>
+          <p class="rcm-n" id="rc-status">עוד לא זוהה ג׳ויסטיק או גיימפאד.</p>
+          <details class="rcm-n"><summary>החיבור הישיר לא עובד?</summary>חיבור ישיר מהדפדפן עובד ב-Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן. אפשר גם להריץ את הסקריפט <b>dji_rc_bridge.py</b>, שהופך את השלט לשלט Xbox וירטואלי, ואז ללחוץ "פריסט שלט Xbox".</details>
+        </section>
+        <section class="rcm-box cam"><h4>שלט חכם: RC Pro / RC Plus / RC Plus 2</h4>
+          <p class="rcm-n"><b>USB:</b> חבר את השלט בכבל. אפליקציית הסימולטור במחשב מתחברת לאפליקציה בשלט לבד, בלי קוד. בפעם הראשונה השלט שואל "Allow USB debugging?" ויש לאשר.<br><b>Wi-Fi:</b> לחץ "פתח חיבור", ובאפליקציה בשלט בחר "חיבור למחשב" והקלד את הכתובת והקוד.</p>
+          <div class="rcm-act"><button id="btn-rc-wifi">פתח חיבור לשלט חכם</button><span id="rc-wifi-status">לא מחובר</span></div>
+          <details class="rcm-n"><summary>חיבור בלי האפליקציה</summary>השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</details>
+        </section>
+        <section class="rcm-box tools"><h4>כיול צירים</h4>
+          <div class="rcm-ax"><b>גובה<small>Throttle</small></b><select id="ax-thr" class="fld"></select><label><input type="checkbox" id="inv-thr"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-thr" style="background:#fbbf24"></i></span></div><div class="rcm-ax"><b>סבסוב<small>Yaw</small></b><select id="ax-yaw" class="fld"></select><label><input type="checkbox" id="inv-yaw"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-yaw" style="background:#38bdf8"></i></span></div><div class="rcm-ax"><b>קדימה / אחורה<small>Pitch</small></b><select id="ax-pit" class="fld"></select><label><input type="checkbox" id="inv-pit"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-pit" style="background:#34d399"></i></span></div><div class="rcm-ax"><b>הצידה<small>Roll</small></b><select id="ax-rol" class="fld"></select><label><input type="checkbox" id="inv-rol"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-rol" style="background:#e879f9"></i></span></div>
+          <div class="rcm-mode"><label>בורר מצבים (כפתור)<select id="btn-mode-sw" class="fld"></select></label><label>או ציר בורר 3 מצבים<select id="ax-mode-sw" class="fld"></select></label></div>
+        </section>
       </div>
-      <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">THR</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-thr" class="h-full bg-amber-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">YAW</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-yaw" class="h-full bg-sky-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">PIT</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-pit" class="h-full bg-emerald-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">ROL</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-rol" class="h-full bg-fuchsia-400 w-1/2"></div></div></div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-700/60">
-        <div><label class="text-slate-400 block mb-1">בורר מצבים (כפתור)</label><select id="btn-mode-sw" class="fld w-full"></select></div>
-        <div><label class="text-slate-400 block mb-1">או ציר בורר 3 מצבים</label><select id="ax-mode-sw" class="fld w-full"></select></div>
-      </div>
-      <div id="rc-live-btn" class="text-[11px] font-mono text-emerald-300">כפתורים לחוצים: ---</div>
-      <div id="rcb-panel" style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;color:#fcd34d">🕹 כפתורים וחוגות של השלט</div><button id="rcb-learn" style="background:#334155;color:#fff;font-weight:700;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">+ למד כפתור</button></div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">בחר פעולה לכל כפתור. השורה נדלקת כשהכפתור לחוץ, כך מזהים איזה כפתור פיזי הוא איזה. בשלט RC Pro / RC Plus הכפתורים הידועים (C1, C2, צילום, הקלטה, RTH, Pause, ג׳ויסטיק 5D) מופיעים לבד כשהשלט מתחבר. כפתור שלא מופיע: לחץ "למד כפתור" ואז לחץ עליו בשלט.</div>
-        <div id="rcb-rows" style="display:grid;gap:4px"></div>
-        <div id="rcb-raw" dir="ltr" style="font:10px monospace;color:#64748b;margin-top:6px;word-break:break-all"></div>
-      </div>
-      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">🎮 שלט DJI בחיבור USB (RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus / RC Plus 2)</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.5">חבר את השלט למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק אותו וסגור את DJI Assistant. אפשרות 1 — חיבור ישיר מכאן (Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן). אפשרות 2 — הסקריפט <b>dji_rc_bridge.py</b> שהופך את השלט לשלט Xbox וירטואלי, ואז לחץ "פריסט שלט Xbox".</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
-      </div>
-      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">📲 שלט חכם RC Pro / RC Plus / RC Plus 2 (אפליקציית השלט)</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:6px"><b>USB:</b> חבר את השלט למחשב בכבל. אפליקציית הסימולטור למחשב מתחברת לאפליקציה בשלט לבד, בלי קוד (בפעם הראשונה השלט שואל "Allow USB debugging?" ויש לאשר). <b>Wi-Fi:</b> לחץ "פתח חיבור" כאן, ובאפליקציה בשלט בחר "חיבור למחשב" והקלד את הכתובת והקוד.</div>
-        <div style="font-size:12px;color:#94a3b8;line-height:1.6">בלי האפליקציה: השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-wifi" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">פתח חיבור לשלט חכם</button><span id="rc-wifi-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
-      </div>
-      <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל שלט DJI</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
+      <div class="rcm-foot"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-700 font-semibold">ברירת מחדל שלט DJI</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
     </div>
   </div>
 
@@ -5925,10 +6026,40 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div class="flex justify-between"><button id="emg-clear" class="adm-btn">בטל את כל החירומים</button><button data-close="modal-emg" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
     </div>
   </div>
+<style id="help-css">
+/* HELPKEYS1: the keyboard legend, keys drawn as real keycaps */
+#modal-help{padding:2vh 16px}
+#modal-help .dji-card{max-width:66rem;width:100%;max-height:96vh;display:flex;flex-direction:column}
+#modal-help .dji-card.hk-4{max-width:86rem}
+#modal-help .dji-card>*{flex:none}
+#modal-help #help-grid{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;align-items:start;color:#f1f5f9;font-size:13px;line-height:1.3}
+#help-grid .hk-box{--a:#38bdf8;background:#0b1322;border:1px solid #33415580;border-top:3px solid var(--a);border-radius:12px;padding:8px 10px 10px}
+#help-grid .hk-box.cam{--a:#34d399}#help-grid .hk-box.pay{--a:#c4b5fd}#help-grid .hk-box.tools{--a:#fbbf24}
+#help-grid h4{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--a)}
+#help-grid .hk-sub{margin:8px 0 2px;font-size:11px;font-weight:800;color:var(--a);border-bottom:1px solid #33415566;padding-bottom:2px}
+#help-grid .hk-row{display:flex;align-items:center;gap:10px;padding:3px 0}
+#help-grid .hk-keys{flex:none;width:96px;display:flex;justify-content:flex-end;align-items:center;gap:3px}
+#help-grid .hk-keys i{font-style:normal;font-size:11px;color:#64748b}
+#help-grid .hk-txt{flex:1;min-width:0}
+#help-grid .hk-txt small{display:block;font-size:11px;color:#94a3b8}
+:is(#help-grid,#rcb-rows) kbd.hk{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;padding:0 6px;border-radius:6px;background:linear-gradient(#fff,#dbe4ee);color:#0b1322;border:1px solid #94a3b8;box-shadow:0 2px 0 #64748b;font:800 13px/1 Arial,Helvetica,sans-serif;white-space:nowrap}
+:is(#help-grid,#rcb-rows) kbd.hk.wide{font-size:11px}
+#help-grid .hk-sticks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+#help-grid .hk-stick{background:#111c31;border-radius:10px;padding:6px;text-align:center}
+#help-grid .hk-stick>b{display:block;font-size:11px;color:#94a3b8;margin-bottom:4px}
+#help-grid .hk-pad{display:grid;grid-template-columns:repeat(3,30px);grid-template-areas:". u ." "l d r";gap:4px;justify-content:center}
+#help-grid .hk-pad kbd.hk{width:30px;height:28px}
+#help-grid .hk-pad .u{grid-area:u}#help-grid .hk-pad .l{grid-area:l}#help-grid .hk-pad .d{grid-area:d}#help-grid .hk-pad .r{grid-area:r}
+#help-grid .hk-stick ul{list-style:none;margin:7px 0 0;padding:0;font-size:12px;text-align:right}
+#help-grid .hk-stick li{display:flex;gap:6px;align-items:baseline}
+#help-grid .hk-stick em{font:800 11px Arial,Helvetica,sans-serif;font-style:normal;color:var(--a);min-width:13px;text-align:center}
+#help-grid .hk-note{margin:8px 0 0;font-size:11px;color:#94a3b8}
+#help-grid .hk-note.warn{color:#fda4af}
+</style>
   <div id="modal-help" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="dji-card rounded-2xl max-w-2xl w-full p-5 space-y-3 text-xs">
       <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">מקרא מקשים ושליטה <span id="help-drone" class="text-sky-300"></span></h3><button data-close="modal-help" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
-      <div id="help-grid" class="grid grid-cols-3 gap-2.5 text-slate-200 leading-relaxed"></div>
+      <div id="help-grid"></div>
       <div class="flex justify-end"><button data-close="modal-help" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">סגור</button></div>
     </div>
   </div>
@@ -6939,7 +7070,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       let dmin = 99;
       if (!state.inHub && state.armed && state.phase === 'air' && spec.hasOA && state.oaOn && !state.emg.vision) { for (let i = 0; i < 12; i++) dmin = Math.min(dmin, oaSectors[i]); dmin = Math.min(dmin, state.oaUp); }
       SFX.oaT -= dt;
-      { const wB = state.oaBrake || 3, wW = state.oaWarn || 10; if (state.limits && state.limits.oa === false) dmin = 99; if (dmin <= wW && SFX.oaT <= 0) { const iv = dmin <= wB ? 0.11 : dmin <= (wB + wW) / 2 ? 0.25 : 0.55; SFX.oaT = iv; rcBeep(dmin <= wB ? 2400 : 2000, Math.min(0.08, iv * 0.6), 0.05); } }
+      { const wB = state.oaBrake || 3, wW = state.oaWarn || 10; if (state.limits && state.limits.oa === false || state.oaBeep === false) dmin = 99; if (dmin <= wW && SFX.oaT <= 0) { const iv = dmin <= wB ? 0.11 : dmin <= (wB + wW) / 2 ? 0.25 : 0.55; SFX.oaT = iv; rcBeep(dmin <= wB ? 2400 : 2000, Math.min(0.08, iv * 0.6), 0.05); } }
       // traffic bed: nearest moving vehicles
       let tr = 0, sp = 0;
       for (const mv of movers) { if (mv.foot || !mv.g.visible) continue; const d = mv.g.position.distanceTo(L); if (d < 120) { const k = mv.cur / 10 / (1 + d * d / 300); tr += k; sp = Math.max(sp, mv.cur * (1 - d / 120)); } }
@@ -13963,177 +14094,217 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       set('trk-lbl', `${tr.t.name} · ${P.distanceTo(gimbalCam.position).toFixed(0)} m · ${sp.toFixed(0)} ${UNITS.spd[state.units.spd][0]}`);
     }
 
-    // ==================== DJI PILOT 2 SETTINGS MENU ====================
+    // ==================== DRONE SETTINGS: STATE AND PREFERENCES ====================
     const MAPSZ = { s: [240, 152, 'קטנה'], m: [300, 190, 'בינונית'], l: [420, 266, 'גדולה'], xl: [560, 354, 'גדולה מאוד'] };
     function applyMapSize() { const m = document.getElementById('p2-map'), z = MAPSZ[state.mapSize || 'm']; if (!m) return; state.minimapExpanded = false; m.style.width = z[0] + 'px'; m.style.height = z[1] + 'px'; m.style.bottom = ''; if (!state.inHub) drawMiniMap(); }
     const UNITS = { spd: { kmh: ['km/h', 3.6], ms: ['m/s', 1], mph: ['mph', 2.23694] }, wind: { kn: ['kn', 1.943844], ms: ['m/s', 1], kmh: ['km/h', 3.6] } };
-    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'm5tSkin', 'dfCam', 'selfHeat', 'band', 'chan', 'vq'];
-    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', m5tSkin: 'grey', dfCam: 'l20t', stickMode: 2, selfHeat: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
+    const PREF_KEYS = ['zoomSens', 'yawPct', 'payload', 'mapSize', 'units', 'stickMode', 'grid', 'centerPt', 'radar', 'oaBrake', 'oaWarn', 'oaUB', 'oaUW', 'oaDB', 'oaDW', 'landProt', 'gimbalSpeed', 'gimbalMode', 'armLeds', 'ledStyle', 'm300Body', 'm300BodyPicked', 'm400Body', 'm400BodyPicked', 'm30Body', 'm30BodyPicked', 'g3Skin', 'g3SkinPicked', 'm5tSkin', 'dfCam', 'selfHeat', 'band', 'chan', 'vq', 'menuLang', 'oaBeep'];
+    Object.assign(state, { zoomSens: true, yawPct: 100, losZoom: 'auto', djiRc: null, payload: 'rescue', mapSize: 'm', gimbalYaw: 0, landProt: true, oaBrake: 3, oaWarn: 10, oaUB: 3, oaUW: 6, oaDB: 1, oaDW: 3, radar: true, armLeds: true, ledStyle: 'dot', m300Body: 'f', m400Body: 'f', m30Body: 'c', g3Skin: 'grey', m5tSkin: 'grey', dfCam: 'l20t', stickMode: 2, selfHeat: true, menuLang: 'he', oaBeep: true, gimbalMode: 'follow', gimbalSpeed: 60, grid: 'none', centerPt: true, band: 'dual', chan: 'auto', vq: '1080', units: { spd: 'kmh', wind: 'kn' }, track: null, trackArm: false });
     try { const p = JSON.parse(localStorage.getItem('dji_sim_prefs') || '{}'); PREF_KEYS.forEach(k => { if (p[k] !== undefined) state[k] = p[k]; }); const t = JSON.parse(localStorage.getItem('dji_sim_th') || '{}'); ['pal', 'gain', 'measure', 'iso', 'isoLo', 'isoHi', 'ffcAuto'].forEach(k => { if (t[k] !== undefined) TH[k] = t[k]; }); } catch (e) {}
     if (!state.m300BodyPicked) state.m300Body = 'f';   // instructor's choice: M300 body F
     if (!state.m400BodyPicked) state.m400Body = 'f';   // instructor's choice: M400 body F (long low box)
     if (!state.m30BodyPicked) state.m30Body = 'c';   // instructor's choice: M30T body C   // instructor's choice: M400 body A, G3 white
     if (!state.g3SkinPicked) state.g3Skin = 'grey';   // the instructor chose body A as the standard M300 look
     function savePrefs() { try { const p = {}; PREF_KEYS.forEach(k => { p[k] = state[k]; }); localStorage.setItem('dji_sim_prefs', JSON.stringify(p)); const t = {}; ['pal', 'gain', 'measure', 'iso', 'isoLo', 'isoHi', 'ffcAuto'].forEach(k => { t[k] = TH[k]; }); localStorage.setItem('dji_sim_th', JSON.stringify(t)); } catch (e) {} }
-    const CELLS = { TB100: 13, TB60: 12, TB30: 6, 'Mavic 3E': 4, 'Avata 2': 4 };
+    // ==================== RCMENU2: DRONE SETTINGS, ONE DESIGN PER MAKER'S APP ====================
+    // Sources: DJI Pilot 2 = DJI's open source MSDK V5 UX SDK "setting" panel (MIT) + Matrice manuals; Autel Enterprise = Autel Alpha user manual V1.0 ch. 6 (settings figures);
+    // Autel Voyager = Dragonfish Standard flight manual V2.1 (Aircraft Settings figures); DJI Goggles 3 = Goggles 3 manual p. 26; DJI Delivery = FlyCart 100 manual (tab order only, no picture published);
+    // Sentinel G3 = the maker published nothing, own plain design. Every row here works in the simulator; rows of the real apps that have nothing behind them in the simulator are left out.
+    // cells in series, voltage at 100 % (DJI specification pages, Autel Alpha manual; g3 / dfish / fc100 full voltage: estimate from the cell type)
+    const PACK = { m300: [12, 52.8], m400: [13, 54.6], m30: [6, 26.1], mavic3t: [4, 17.6], m4t: [4, 17], m5t: [6, 25.8], alpha: [6, 26.7], evo4n: [4, 17], avata2: [4, 17], g3: [6, 25.2], dfish: [12, 52.8], fc100: [14, 58.8] };
+    const packOf = spec => PACK[spec.id] || [Math.max(1, Math.round(spec.volt / 3.85)), spec.volt * 1.12];
+    function packV(spec, b) {   // pack voltage against charge: steep below 10 %, flat in the middle, steep again at the top (an Alpha shows 24.7 V at 88 %)
+      const [n, full] = packOf(spec), top = full / n, k = [[0, 3.3], [10, 3.65], [90, top - 0.32], [100, top]]; let i = 1; while (i < 3 && b > k[i][0]) i++;
+      return n * (k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (Math.max(0, b) - k[i - 1][0]) / (k[i][0] - k[i - 1][0]));
+    }
     const djiSvg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const DJIC = {
-      fc: djiSvg('<circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>'),
-      sense: djiSvg('<path d="M12 20l-7-12a14 14 0 0 1 14 0z"/><path d="M12 20l-4-7a8 8 0 0 1 8 0z"/>'),
-      rc: djiSvg('<rect x="3" y="8" width="18" height="10" rx="3"/><circle cx="8" cy="13" r="1.8"/><circle cx="16" cy="13" r="1.8"/><path d="M8 8V4M16 8V5"/>'),
-      hd: djiSvg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 9v6M7 12h3M10 9v6M13.5 9v6h1.5a3 3 0 0 0 0-6z"/>'),
-      batt: djiSvg('<rect x="4" y="7" width="15" height="10" rx="2"/><path d="M21 10.5v3"/><path d="M7 10v4M10 10v4M13 10v4"/>'),
-      gimbal: djiSvg('<path d="M12 3v4"/><path d="M6 7h12"/><rect x="7" y="10" width="10" height="8" rx="2"/><circle cx="12" cy="14" r="2.2"/><path d="M6 7v6M18 7v6"/>'),
-      rtk: djiSvg('<path d="M4 20h16"/><path d="M12 20V9"/><circle cx="12" cy="7" r="2"/><path d="M7.5 3.5a6.5 6.5 0 0 0 0 7M16.5 3.5a6.5 6.5 0 0 1 0 7"/>'),
-      ir: djiSvg('<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 10v6"/>'),
-      gen: djiSvg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')
+      fc: djiSvg('<circle cx="5" cy="5" r="2.6"/><circle cx="19" cy="5" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/><path d="M7 7l2.6 2.6M17 7l-2.6 2.6M7 17l2.6-2.6M17 17l-2.6-2.6"/><path d="M9.6 9.6h4.8v4.8H9.6z"/>'),
+      sense: djiSvg('<path d="M8 13.5L12 8l4 5.5-4 6z"/><path d="M5.5 9a9 9 0 0 1 13 0M3 5.8a13 13 0 0 1 18 0"/>'),
+      rc: djiSvg('<rect x="2.5" y="8" width="19" height="11" rx="3"/><circle cx="6.8" cy="13.5" r="1.7"/><circle cx="17.2" cy="13.5" r="1.7"/><rect x="10" y="11" width="4" height="5"/><path d="M6.5 8V4M17.5 8V4"/>'),
+      link: djiSvg('<path d="M4 20V9M9 20V5M4 5.5h.01M15 5v10M20 5v10"/><path d="M12.8 16.5L15 19l2.2-2.5"/>'),
+      batt: djiSvg('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21.5 10.5v3"/><path d="M11.8 8.8L9 12.4h4l-2.6 3"/>'),
+      gimbal: djiSvg('<path d="M12 2.5v3"/><path d="M4.5 13V8a2.5 2.5 0 0 1 2.5-2.5h10A2.5 2.5 0 0 1 19.5 8v5"/><rect x="7.5" y="9" width="9" height="11" rx="2"/><circle cx="12" cy="14.5" r="2.6"/>'),
+      rtk: djiSvg('<path d="M5 21h14M12 21V10M8.5 21l3.5-8 3.5 8"/><circle cx="12" cy="8" r="1.8"/><path d="M7.6 3.6a6.3 6.3 0 0 0 0 8.8M16.4 3.6a6.3 6.3 0 0 1 0 8.8"/>'),
+      gen: djiSvg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
+      gear: djiSvg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l2 2.6 3.2-.6.9 3.1 3 1.2-1.2 3 1.2 2.8-3 1.2-.9 3.1-3.2-.6-2 2.6-2-2.6-3.2.6-.9-3.1-3-1.2 1.2-2.8-1.2-3 3-1.2.9-3.1 3.2.6z"/>'),
+      status: djiSvg('<path d="M4.5 20v-7M9.5 20V9M14.5 20V5M19.5 20v-9" stroke-width="2.6"/>'), album: djiSvg('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'),
+      hex: djiSvg('<path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.200z"/><circle cx="12" cy="12" r="3.4"/>'), geo: djiSvg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'),
+      led: djiSvg('<path d="M12 3a6 6 0 0 1 3.5 10.900V17h-7v-3.100A6 6 0 0 1 12 3zM9.500 20.500h5"/>'), air: djiSvg('<path d="M3.500 17a9 9 0 1 1 17 0M12 14l4-5"/><circle cx="12" cy="14.500" r="1.300"/>'), wing: djiSvg('<path d="M12 3c1 0 1.300 2 1.300 6L22 13v2l-8.700-1.500L13 19l2.500 1.500v1L12 20.500l-3.500 1v-1L11 19l-.300-5.500L2 15v-2l8.700-4C10.700 5 11 3 12 3z"/>'),
+      safe: djiSvg('<path d="M12 2.800l7.500 3v5.700c0 4.700-3 8.200-7.500 9.700-4.500-1.500-7.500-5-7.500-9.700V5.800z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>'), laser: djiSvg('<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>'), info: djiSvg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.010"/>'),
+      x: djiSvg('<path d="M5 5l14 14M19 5L5 19"/>'), back: djiSvg('<path d="M15 4l-8 8 8 8"/>'), warn: djiSvg('<circle cx="12" cy="12" r="9.500" fill="currentColor" stroke="none"/><path d="M12 6.500v7M12 17v.010" stroke="#171b1c" stroke-width="2.200"/>')
     };
-    function djiMenuTabs() {
-      const spec = DRONE_SPECS[state.droneId], L = state.limits, sv = (k, v) => { L[k] = v; try { localStorage.setItem('dji_sim_limits', JSON.stringify(L)); } catch (e) {} };
-      const dist = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z), maxZ = spec.zoomLevels[spec.zoomLevels.length - 1];
-      return [
-        ['fc', DJIC.fc, 'בקר טיסה', [
-          { t: 'sel', l: 'מצב טיסה', o: spec.modes.map(m => [m, { N: 'N — מצב GPS (מיקום)', S: 'S — מצב ספורט', ATTI: 'ATTI — ללא לוויינים', M: 'M — ידני (Acro)' }[m]]), g: () => state.flightMode, s: v => setFlightMode(v) },
-          { t: 'rng', l: `מהירות סבסוב מרבית (⁦${Math.round((spec.yawRate[state.flightMode] || spec.yawRate.N) * (state.yawPct || 100) / 100)}°/s⁩ · יצרן ⁦${spec.yawRate.S || spec.yawRate.N}°/s⁩)`, min: 20, max: 100, step: 5, u: '%', g: () => state.yawPct || 100, s: v => { state.yawPct = v; } },
-          { t: 'rng', l: 'גובה RTH', min: 20, max: 500, step: 5, u: 'm', g: () => L.rthAlt, s: v => sv('rthAlt', v) },
-          { t: 'rng', l: 'גובה טיסה מרבי', min: 20, max: 1500, step: 10, u: 'm', g: () => L.maxAlt, s: v => sv('maxAlt', v) },
-          { t: 'rng', l: 'מרחק טיסה מרבי', min: 15, max: 8000, step: 5, u: 'm', g: () => L.fence, s: v => sv('fence', v) },
-          { t: 'sel', l: 'פעולה באובדן אות', o: [['rth', 'חזרה הביתה (RTH)'], ['land', 'נחיתה'], ['hover', 'ריחוף']], g: () => L.fs, s: v => sv('fs', v) },
-          { t: 'tog', l: 'הגנת נחיתה', g: () => state.landProt, s: v => { state.landProt = v; } },
-          { t: 'inf', l: 'תקרת שירות', v: () => `${spec.ceiling} m ASL` },
-          { t: 'inf', l: 'עמידות לרוח', v: () => `בטיסה ${(spec.windRes * KN).toFixed(0)} kn · בהמראה ונחיתה ${(spec.windTO * KN).toFixed(0)} kn` },
-          { t: 'inf', l: 'מהירות מרבית', v: () => `N ${(spec.maxSpeed.N * 3.6).toFixed(0)} · S ${(spec.maxSpeed.S * 3.6).toFixed(0)} km/h` },
-          { t: 'btn', l: 'חזרה הביתה (RTH)', a: toggleRth }
-        ]],
-        ['sense', DJIC.sense, 'חישת מכשולים', [
-          { t: 'tog', l: 'Stealth Mode — כיבוי כל הנורות', g: () => !!state.stealth, s: v => { if (v !== !!state.stealth) toggleStealth(v); } },
-          { t: 'tog', l: 'מניעת התנגשות (OA)', g: () => state.oaOn, s: v => { if (v !== state.oaOn) toggleOA(); } },
-          { t: 'hdr', l: 'אופקי — מרחקי בלימה והתראה (מרחק ההתראה תמיד גדול ממרחק הבלימה)' },
-          { t: 'rng', l: 'מרחק בלימה אופקי', min: 1, max: 10, step: 0.5, u: 'm', g: () => state.oaBrake, s: v => { state.oaBrake = v; if (state.oaWarn < v + 1) state.oaWarn = v + 1; } },
-          { t: 'rng', l: 'מרחק התראה אופקי', min: 2, max: 30, step: 0.5, u: 'm', g: () => state.oaWarn, s: v => { state.oaWarn = Math.max(v, state.oaBrake + 1); } },
-          { t: 'hdr', l: 'מעלה' },
-          { t: 'rng', l: 'מרחק בלימה כלפי מעלה', min: 1, max: 10, step: 0.5, u: 'm', g: () => state.oaUB, s: v => { state.oaUB = v; if (state.oaUW < v + 1) state.oaUW = v + 1; } },
-          { t: 'rng', l: 'מרחק התראה כלפי מעלה', min: 2, max: 20, step: 0.5, u: 'm', g: () => state.oaUW, s: v => { state.oaUW = Math.max(v, state.oaUB + 1); } },
-          { t: 'hdr', l: 'מטה' },
-          { t: 'rng', l: 'מרחק בלימה כלפי מטה', min: 0.5, max: 3, step: 0.1, u: 'm', g: () => state.oaDB, s: v => { state.oaDB = v; if (state.oaDW < v + 0.5) state.oaDW = v + 0.5; } },
-          { t: 'rng', l: 'מרחק התראה כלפי מטה', min: 1, max: 10, step: 0.5, u: 'm', g: () => state.oaDW, s: v => { state.oaDW = Math.max(v, state.oaDB + 0.5); } },
-          { t: 'tog', l: 'הצג מפת מכ״ם במצפן', g: () => state.radar, s: v => { state.radar = v; } },
-          { t: 'inf', l: 'כיסוי חיישנים', v: () => spec.sensing === 'none' ? 'אין חיישני מכשולים' : spec.sensing === 'down' ? 'מטה בלבד (מצלמות ראייה + ToF תחתונים, ללא בלימה אופקית)' : spec.sensing === 'back' ? 'מטה ואחורה (0.5–20 מ׳)' : spec.sensing === 'fwd' ? 'מכ״ם בחרטום (30°, עד 275 מ׳ במשימות) וחיישן גובה תחתון' : `כל הכיוונים (עד ${spec.oaRange} מ׳)` },
-          { t: 'sel', l: 'אורות עזר תחתונים', o: [['auto', 'אוטומטי'], ['on', 'דולקים'], ['off', 'כבויים']], g: () => state.auxMode, s: v => { state.auxMode = v; } },
-          ...(spec.hasBeacon ? [{ t: 'tog', l: 'נורת אזהרה (Beacon)', g: () => state.beacon, s: v => { state.beacon = v; } }] : []),
-          { t: 'tog', l: 'נורות זרועות קדמיות', g: () => state.armLeds, s: v => { state.armLeds = v; } },
-          ...(spec.id === 'm300' ? [{ t: 'sel', l: 'צורת גוף M300 (סימולטור)', o: Object.entries(M300_BODIES).map(([k, v]) => [k, v.n]), g: () => state.m300Body || 'a', s: v => { state.m300Body = v; state.m300BodyPicked = true; buildDroneMesh(); } }] : []),
-          ...(spec.id === 'g3' ? [{ t: 'sel', l: 'צבע Sentinel G3', o: Object.entries(G3_SKINS).map(([k, v]) => [k, v.n]), g: () => state.g3Skin || 'white', s: v => { state.g3Skin = v; state.g3SkinPicked = true; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
-          ...(spec.id === 'dfish' ? [{ t: 'sel', l: 'מצלמת הדיה (על הקרקע, מנועים כבויים)', o: Object.entries(DF_CAMS).map(([k, v]) => [k, v.n]), g: () => dfCamNow(), s: v => { dfCamSet(v); } }] : []),
-          ...(spec.id === 'm5t' ? [{ t: 'sel', l: 'צבע Matrice 5T', o: Object.entries(M5T_SKINS).map(([k, v]) => [k, v.n]), g: () => m5tSkinNow(), s: v => { state.m5tSkin = v; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
-          { t: 'sel', l: 'מראה נורות ניווט (סימולטור)', o: Object.entries(LED_STYLES).map(([k, v]) => [k, v.n]), g: () => state.ledStyle, s: v => { state.ledStyle = v; } }
-        ]],
-        ['rc', DJIC.rc, 'שלט', [
-          { t: 'sel', l: 'מצב סטיקים', o: [['1', 'Mode 1'], ['2', 'Mode 2 (ברירת מחדל)'], ['3', 'Mode 3']], g: () => String(state.stickMode), s: v => { state.stickMode = +v; } },
-          { t: 'inf', l: 'בקר מחובר', v: () => { const n = state.netRc, d = state.djiRc, now = performance.now(); if (n && now - n.t <= 2500) return 'DJI ' + (n.model || 'RC') + (n.via === 'app' ? ' · אפליקציית השלט' : ' · Wi-Fi'); if (d && now - d.t <= 2500) return 'שלט DJI בכבל USB'; return gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : 'מקלדת'; } },   /* RCMENU1 */
-          { t: 'tog', l: 'קריאת שלט / גיימפד', g: () => state.usePad, s: v => { state.usePad = v; try { localStorage.setItem('dji_sim_pad', v ? '1' : '0'); } catch (e) {} } },
-          { t: 'btn', l: 'כיול סטיקים וצירים…', a: () => openModal('modal-rc') },
-          { t: 'btn', l: 'כפתורים וחוגות של השלט (לימוד כפתור)…', a: () => { openModal('modal-rc'); setTimeout(() => { const p = document.getElementById('rcb-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); } },
-          { t: 'btn', l: 'מקרא מקשים…', a: () => openModal('modal-help') }
-        ]],
-        ['link', DJIC.hd, 'שידור תמונה', [
-          { t: 'inf', l: 'מערכת שידור', v: () => spec.id === 'avata2' ? 'DJI O4' : spec.id === 'm4t' ? 'DJI O4 Enterprise' : spec.id === 'm5t' ? 'DJI O4 Enterprise Enhanced' : spec.id === 'dfish' ? 'Autel SkyLink (תחנת בסיס, עד 30 ק״מ)' : spec.id === 'evo4n' ? 'Autel SkyLink 3.0 · AES-256' : spec.id === 'alpha' ? 'Autel SkyLink 2.0 (900 MHz / 2.4 / 5.2 / 5.8 GHz) · עד 15 ק״מ' : spec.id === 'm300' ? 'OcuSync Enterprise' : spec.id === 'g3' ? 'Sentinel GCS · AES-256 · 10 ק״מ' : 'DJI O3 Enterprise' },
-          { t: 'inf', l: 'עוצמת אות', v: () => state.emg.rc ? 'אין קשר' : `${Math.round(-55 - dist / 40)} dBm · ${dist > 2000 ? '▮▮▯' : '▮▮▮'}` },
-          { t: 'sel', l: 'תדר', o: [['dual', '2.4 / 5.8 GHz אוטומטי'], ['2.4', '2.4 GHz'], ['5.8', '5.8 GHz']], g: () => state.band, s: v => { state.band = v; } },
-          { t: 'sel', l: 'ערוץ', o: [['auto', 'אוטומטי'], ['manual', 'ידני']], g: () => state.chan, s: v => { state.chan = v; } },
-          { t: 'sel', l: 'איכות שידור', o: [['1080', '1080p'], ['720', '720p']], g: () => state.vq, s: v => { state.vq = v; } }
-        ]],
-        ['batt', DJIC.batt, 'סוללת רחפן', [].concat(...state.batt.slice(0, spec.batteries).map((b, i) => {
-          const cells = CELLS[spec.batName] || 4, v = state.volt || spec.volt, tC = state.temp + (state.armed ? 12 : 4) + (state.selfHeat && spec.hotSwap && state.temp < 15 ? 15 - state.temp : 0);
-          return [{ t: 'hdr', l: `${spec.batName}${spec.batteries > 1 ? ' #' + (i + 1) : ''} · ${spec.mah} mAh` }, { t: 'inf', l: 'רמת טעינה', v: () => `${(spec.batteries > 1 ? b : state.battery).toFixed(0)}%` }, { t: 'inf', l: 'מתח', v: () => `${v.toFixed(2)} V (${cells}S · ${(v / cells).toFixed(2)} V/תא)` }, { t: 'inf', l: 'טמפרטורה', v: () => `⁦${tC.toFixed(0)}°C⁩` }, { t: 'inf', l: 'מחזורי טעינה', v: () => String(37 + i * 4 + state.swaps) }];
-        }), [
-          { t: 'rng', l: 'אזהרת סוללה נמוכה', min: 15, max: 50, step: 1, u: '%', g: () => L.lowB, s: v => sv('lowB', v) },
-          { t: 'rng', l: 'אזהרת סוללה קריטית', min: 10, max: 30, step: 1, u: '%', g: () => L.critB ?? 15, s: v => sv('critB', v) },
-          { t: 'rng', l: 'סף מינימום ל-RTH בסוללה נמוכה (בנוסף לחישוב החכם)', min: 5, max: 30, step: 1, u: '%', g: () => L.rthB, s: v => sv('rthB', v) }
-        ], spec.hotSwap ? [{ t: 'tog', l: 'חימום עצמי של הסוללה', g: () => state.selfHeat, s: v => { state.selfHeat = v; } }] : [])],
-        ...(spec.id !== 'avata2' && spec.id !== 'g3' ? [['rtk', DJIC.rtk, 'RTK', [
-          { t: 'tog', l: 'מיקום RTK', g: () => state.rtkOn !== false, s: v => { state.rtkOn = v; } },
-          { t: 'sel', l: 'סוג שירות RTK', o: [['drtk2', 'D-RTK 2 תחנת בסיס'], ['net', 'Network RTK'], ['ntrip', 'Custom Network RTK (NTRIP)']], g: () => state.rtkSvc || 'net', s: v => { state.rtkSvc = v; } },
-          { t: 'inf', l: 'מצב', v: () => state.rtkOn === false ? 'כבוי' : state.gpsLost || state.emg.gps ? 'אין פתרון' : 'FIX' },
-          { t: 'inf', l: 'מיקום / כיוון', v: () => state.rtkOn === false ? '—' : 'FIX / FIX' },
-          { t: 'inf', l: 'לוויינים (GPS · BeiDou · GLONASS · Galileo)', v: () => '14 · 12 · 8 · 9' },
-          { t: 'inf', l: 'דיוק', v: () => state.rtkOn === false ? 'GNSS · ~1.5 m' : 'H: 1 cm + 1 ppm · V: 1.5 cm + 1 ppm' }
-        ]]] : []),
-        ['gimbal', DJIC.gimbal, 'גימבל ומצלמה', [
-          { t: 'sel', l: 'מצב גימבל', o: [['follow', 'Follow (מיוצב)'], ['fpv', 'FPV (נע עם הרחפן)']], g: () => state.gimbalMode, s: v => { state.gimbalMode = v; } },
-          { t: 'btn', l: 'מרכוז גימבל', a: () => { state.gimbalPitch = 0; state.gimbalYaw = 0; } },
-          { t: 'btn', l: 'גימבל למטה (⁦−90°⁩)', a: () => { state.gimbalPitch = Math.max(DRONE_SPECS[state.droneId].gimbalRange[0], -90); } },
-          { t: 'tog', l: 'רגישות מותאמת זום (סבסוב וגימבל איטיים יותר בזום)', g: () => state.zoomSens, s: v => { state.zoomSens = v; } },
-          { t: 'rng', l: 'מהירות הטיית גימבל', min: 10, max: 100, step: 5, u: '°/s', g: () => state.gimbalSpeed, s: v => { state.gimbalSpeed = v; } },
-          { t: 'sel', l: 'קווי רשת', o: [['none', 'ללא'], ['grid', 'רשת 3×3'], ['diag', 'רשת ואלכסונים']], g: () => state.grid, s: v => { state.grid = v; } },
-          { t: 'tog', l: 'נקודת מרכז', g: () => state.centerPt, s: v => { state.centerPt = v; } },
-          { t: 'inf', l: 'מטען', v: () => `${spec.gimbal} · Wide ⁦${spec.wideDfov}°⁩${spec.hasZoom ? ` · זום עד ×${maxZ}` : ''}${spec.lrf ? ` · LRF ${spec.lrf[0]}–${spec.lrf[1]} m` : ''}` },
-          { t: 'inf', l: 'טווח גימבל', v: () => `הטיה ⁦${spec.gimbalRange[0]}°⁩~+⁦${spec.gimbalRange[1]}°⁩${spec.gimbalYawRange ? ` · פנייה ±⁦${spec.gimbalYawRange}°⁩` : ''}` }
-        ]],
-        ['ir', DJIC.ir, 'תרמי', spec.hasThermal ? [
-          ...(tzOn() ? [{ t: 'sel', l: 'מצלמה תרמית', o: [['h20t', 'Zenmuse H20T'], ['tz20', 'FLIR Vue TZ20']], g: () => tzUse() ? 'tz20' : 'h20t', s: v => { setLens(v === 'tz20' ? 'tz20' : 'thermal'); } }] : []),
-          { t: 'pal', l: 'פלטת צבעים' },
-          ...(spec.irNoTemp ? [
-            { t: 'sel', l: 'טווח סצנה', o: [['high', 'Normal (−25~⁦135°C⁩)'], ['low', 'Hot (−40~⁦550°C⁩)']], g: () => TH.gain, s: v => { TH.gain = v; } },
-            { t: 'tog', l: 'נעילת AGC (AGC Lock)', g: () => !!TH.agcLock, s: v => { TH.agcLock = v; } },
-            { t: 'sel', l: 'אזור AGC', o: [['1', 'כל התמונה'], ['0.67', '67% תחתונים'], ['0.5', '50% תחתונים']], g: () => String(TH.roi || 1), s: v => { TH.roi = +v; TH.readT = 0; } },
-            { t: 'tog', l: 'FFC אוטומטי', g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } },
-            { t: 'btn', l: 'בצע FFC עכשיו', a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } },
-            { t: 'inf', l: 'חיישן', v: () => 'שתי מצלמות Boson ‏640×512 · רחבה ⁦95°⁩ · צרה ⁦18°⁩ · זום ×20 · ללא מדידת טמפרטורה' }
-          ] : [
-          ...(spec.uhr ? [{ t: 'tog', l: 'UHR — רזולוציה תרמית גבוהה ⁦' + (spec.id === 'm5t' ? '2560×2048' : '1280×1024') + '⁩ (ללא מדידת טמפרטורה)', g: () => MX4.uhr, s: v => { MX4.uhr = v; } }] : []),
-          ...(spec.m4x ? [{ t: 'tog', l: 'התראת טמפרטורה (Temp Alarm)', g: () => MX4.alarm, s: v => { MX4.alarm = v; } },
-            { t: 'rng', l: 'סף התראת טמפרטורה', min: 30, max: 300, step: 5, u: '°C', g: () => MX4.thr, s: v => { MX4.thr = v; } }] : []),
-          { t: 'sel', l: 'מצב Gain', o: [['high', 'High Gain (−20~⁦150°C⁩)'], ['low', `Low Gain (0~⁦${spec.id === 'm5t' ? 550 : 500}°C⁩)`]], g: () => TH.gain, s: v => { TH.gain = v; } },
-          { t: 'tog', l: 'מדידת טמפרטורה (נקודה · חם · קר)', g: () => TH.measure, s: v => { TH.measure = v; } },
-          { t: 'tog', l: 'איזותרם', g: () => TH.iso, s: v => { TH.iso = v; } },
-          { t: 'rng', l: 'איזותרם — סף תחתון', min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoLo, s: v => { TH.isoLo = Math.min(v, TH.isoHi - 1); } },
-          { t: 'rng', l: 'איזותרם — סף עליון', min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoHi, s: v => { TH.isoHi = Math.max(v, TH.isoLo + 1); } },
-          { t: 'tog', l: 'FFC אוטומטי', g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } },
-          { t: 'btn', l: 'בצע FFC עכשיו', a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } },
-          { t: 'inf', l: 'חיישן', v: () => `VOx ${spec.thermH ? spec.thermW + '×' + spec.thermH : (spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · DFOV ⁦${spec.irDfov}°⁩ · זום דיגיטלי ×${spec.irZoom[spec.irZoom.length - 1]}` }
-          ])
-        ] : [{ t: 'inf', l: 'מצלמה תרמית', v: () => 'לא קיימת ברחפן זה' }]],
-        ['gen', DJIC.gen, 'כללי', [
-          { t: 'sel', l: 'יחידות מהירות', o: [['kmh', 'קמ״ש (km/h)'], ['ms', 'מ׳/ש (m/s)'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } },
-          { t: 'sel', l: 'יחידות רוח', o: [['kn', 'קשר (kn)'], ['ms', 'מ׳/ש (m/s)'], ['kmh', 'קמ״ש (km/h)']], g: () => state.units.wind, s: v => { state.units.wind = v; } },
-          ...(spec.dropper && kitOn(state.droneId) && (KIT_TYPES[state.droneId] || []).length > 1 ? [{ t: 'sel', l: 'מתקן הטלה', o: KIT_TYPES[state.droneId].map(k => [k, KIT_NAME[k]]), g: () => kitType(state.droneId), s: v => kitSwap(v) }] : []),
-          ...(spec.dropper ? [{ t: 'sel', l: 'מטען מתקן ההטלה', o: [['rescue', 'קפסולות חילוץ (כתום)'], ['smoke', 'רימוני עשן אדום לסימון'], ['chalk', 'רימוני אימון עם אבקת גבס (ללא חומר נפץ)']], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : []),
-        ]]
-      ];
+    const auS = (d, x = '') => `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${d}<g fill="none" stroke-width="1.7">${x}</g></svg>`;
+    const AUIC = {   // Autel Enterprise: solid white icons, as in the Alpha manual's figures
+      fc: auS('<rect x="9" y="5.500" width="6" height="13" rx="2.600"/>', '<path d="M9 9L5 6M15 9l4-3M9 15l-4 3M15 15l4 3M2.500 7.500l4-4M21.500 7.500l-4-4M2.500 16.500l4 4M21.500 16.500l-4 4"/>'),
+      sense: auS('<circle cx="12" cy="12" r="2.700"/>', '<path d="M7.900 7.900a5.800 5.800 0 0 1 8.200 0M7.900 16.100a5.800 5.800 0 0 0 8.200 0M6.500 3.800a10 10 0 0 1 11 0M6.500 20.200a10 10 0 0 0 11 0M3.400 7.500a10 10 0 0 0 0 9M20.600 7.500a10 10 0 0 1 0 9"/>'),
+      rc: auS('<path fill-rule="evenodd" d="M5.500 9.500h13A2.500 2.500 0 0 1 21 12v7a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 19v-7a2.500 2.500 0 0 1 2.500-2.500zM8.300 13a2.500 2.500 0 1 0 .010 0zM15.700 13a2.500 2.500 0 1 0 .010 0z"/>', '<path d="M7.500 7V3M16.500 7V3"/>'),
+      link: auS('<circle cx="12" cy="10.500" r="2"/>', '<path d="M12 12v9M8.300 14a5 5 0 0 1 0-7M15.700 14a5 5 0 0 0 0-7M5.500 17a9.300 9.300 0 0 1 0-13M18.500 17a9.300 9.300 0 0 0 0-13"/>'),
+      batt: auS('<path d="M9.500 14.500h11v2.200l-2 1.800h-7l-2-1.800zM12.800 19h4.400a2.200 2.200 0 0 1-4.400 0z"/><rect x="6" y="7" width="6.500" height="4.200"/>', '<path d="M8 20.500H3.500v-16H15v7M7 4V2.500h4.500V4M7.500 12.800h4M18.500 12.800h4M9.500 13v2M20.500 13v2"/>'),
+      gimbal: auS('<path fill-rule="evenodd" d="M5.500 6.500h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zM12 8.500a5 5 0 1 0 .010 0zM18 8a1 1 0 1 0 .010 0z"/><circle cx="12" cy="13.500" r="2.800"/><rect x="7.500" y="3.300" width="9" height="1.900" rx=".8"/><rect x="1.800" y="10.500" width="1.200" height="6"/><rect x="21" y="10.500" width="1.200" height="6"/>'),
+      rtk: auS('<text x="12" y="16.200" font-size="11" font-weight="600" font-family="Roboto Condensed,Arial" text-anchor="middle" textLength="20">RTK</text>', '<path d="M4 5h16M4 19.500h16"/>'),
+      gen: auS('<circle cx="7.500" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="16.500" cy="12" r="1.500"/>', '<circle cx="12" cy="12" r="10"/>')
+    };
+    const P2IC = {"fc": "<path fill-rule=\"evenodd\" d=\"M17.0399,13.68C18.8955,13.68 20.3999,15.1843 20.3999,17.04C20.3999,18.8957 18.8955,20.4 17.0399,20.4C15.1842,20.4 13.6799,18.8957 13.6799,17.04C13.6799,16.9042 13.6879,16.7702 13.7036,16.6386L15.0236,17.629C15.2782,18.5021 16.0845,19.14 17.0399,19.14C18.1997,19.14 19.1399,18.1998 19.1399,17.04C19.1399,16.0847 18.502,15.2783 17.6289,15.0237L16.6373,13.7038C16.7693,13.6881 16.9036,13.68 17.0399,13.68ZM6.9598,13.68C7.0961,13.68 7.2304,13.6881 7.3624,13.7038L6.3708,15.0237C5.4977,15.2783 4.8598,16.0847 4.8598,17.04C4.8598,18.1998 5.8001,19.14 6.9598,19.14C7.9152,19.14 8.7215,18.5021 8.9761,17.629L10.2961,16.6386C10.3118,16.7702 10.3199,16.9042 10.3199,17.04C10.3199,18.8957 8.8155,20.4 6.9598,20.4C5.1042,20.4 3.5998,18.8957 3.5998,17.04C3.5998,15.1843 5.1042,13.68 6.9598,13.68ZM16.1335,6.7942C16.412,6.5284 16.8442,6.5095 17.1449,6.75C17.1555,6.7585 17.166,6.7674 17.1761,6.7767C17.433,7.0112 17.4511,7.4096 17.2165,7.6665L15.4649,9.585C14.216,10.9528 14.216,13.0472 15.4649,14.415L17.2165,16.3335L17.2432,16.3647C17.4605,16.6363 17.4165,17.0327 17.1449,17.25C16.8406,17.4934 16.4059,17.4852 16.111,17.2305L14.3098,15.675C12.983,14.5291 11.0167,14.5291 9.6898,15.675L7.8887,17.2305C7.5938,17.4852 7.1592,17.4934 6.8548,17.25C6.8442,17.2414 6.8337,17.2325 6.8236,17.2233C6.5668,16.9887 6.5486,16.5904 6.7832,16.3335L8.5349,14.415C9.7837,13.0472 9.7837,10.9528 8.5349,9.585L6.7832,7.6665L6.7565,7.6353C6.5392,7.3636 6.5832,6.9673 6.8548,6.75C7.1555,6.5095 7.5877,6.5284 7.8662,6.7942L9.6898,8.535C10.9826,9.769 13.0171,9.769 14.3099,8.535L16.1335,6.7942ZM6.9598,3.6C8.8155,3.6 10.3199,5.1043 10.3199,6.96C10.3199,7.0962 10.3117,7.2305 10.296,7.3625L8.9761,6.3709C8.7215,5.4979 7.9152,4.86 6.9598,4.86C5.8001,4.86 4.8598,5.8002 4.8598,6.96C4.8598,7.9153 5.4977,8.7216 6.3708,8.9762L7.3612,10.2963C7.2296,10.3119 7.0957,10.32 6.9598,10.32C5.1042,10.32 3.5998,8.8156 3.5998,6.96C3.5998,5.1043 5.1042,3.6 6.9598,3.6ZM17.0399,3.6C18.8955,3.6 20.3999,5.1043 20.3999,6.96C20.3999,8.8156 18.8955,10.32 17.0399,10.32C16.9036,10.32 16.7693,10.3119 16.6373,10.2961L17.6289,8.9762C18.502,8.7216 19.1399,7.9153 19.1399,6.96C19.1399,5.8002 18.1997,4.86 17.0399,4.86C16.0845,4.86 15.2782,5.4979 15.0236,6.3709L13.7036,7.3613C13.6879,7.2297 13.6799,7.0958 13.6799,6.96C13.6799,5.1043 15.1842,3.6 17.0399,3.6Z\"/>", "sense": "<path fill-rule=\"evenodd\" d=\"M17.5667,7.8276C18.4393,8.99 18.9564,10.4346 18.9564,12C18.9564,13.5662 18.4389,15.0114 17.5654,16.1741L19.1552,17.7639C20.4265,16.1877 21.1877,14.1827 21.1877,12C21.1877,9.8181 20.427,7.8138 19.1565,6.2378L17.5667,7.8276Z\"/><path fill-rule=\"evenodd\" d=\"M6.4347,7.826L4.8449,6.2363C3.5736,7.8125 2.8125,9.8174 2.8125,12C2.8125,14.1819 3.5731,16.1862 4.8437,17.7622L6.4335,16.1724C5.5608,15.01 5.0437,13.5654 5.0437,12C5.0437,10.4339 5.5613,8.9887 6.4347,7.826Z\"/><path fill-rule=\"evenodd\" d=\"M16.174,17.5653C15.0113,18.4387 13.5661,18.9562 12,18.9562C10.4346,18.9562 8.99,18.4391 7.8276,17.5665L6.2378,19.1563C7.8138,20.4268 9.8181,21.1875 12,21.1875C14.1827,21.1875 16.1876,20.4264 17.7638,19.1551L16.174,17.5653Z\"/><path fill-rule=\"evenodd\" d=\"M17.7624,4.8436C16.1864,3.5731 14.1821,2.8125 12.0002,2.8125C9.8175,2.8125 7.8125,3.5736 6.2363,4.845L7.8261,6.4348C8.9888,5.5613 10.434,5.0437 12.0002,5.0437C13.5656,5.0437 15.0102,5.5608 16.1725,6.4335L17.7624,4.8436Z\"/><path fill-rule=\"evenodd\" d=\"M12.1791,7.4819C12.1052,7.3347 11.8951,7.3348 11.8214,7.4821L7.7683,15.5883C7.6824,15.7603 7.8647,15.9426 8.0367,15.8567L12,13.875L15.9657,15.8294C16.1377,15.9141 16.3188,15.7317 16.2328,15.5603L12.1791,7.4819Z\"/>", "rc": "<path fill-rule=\"evenodd\" d=\"M12,8.5436C14.837,8.5436 17.0886,8.7215 18.7548,9.0773C19.6559,9.2697 20.3,10.0658 20.3,10.9872V19.5151C20.2999,20.5195 19.5381,21.3601 18.5386,21.4586C16.7061,21.6392 14.5266,21.7295 12,21.7295C9.4733,21.7295 7.2938,21.6392 5.4614,21.4586C4.4618,21.3601 3.6999,20.5195 3.6999,19.5151V10.9872C3.6999,10.0658 4.344,9.2697 5.2451,9.0773C6.9113,8.7215 9.1629,8.5436 12,8.5436ZM7.6058,11.9622C6.2576,11.9622 5.1647,13.0554 5.1647,14.404C5.1647,15.7526 6.2576,16.8459 7.6058,16.8459C8.9541,16.8459 10.047,15.7526 10.047,14.404C10.047,13.0554 8.9541,11.9622 7.6058,11.9622ZM16.3941,11.9622C15.0458,11.9622 13.9529,13.0554 13.9529,14.404C13.9529,15.7526 15.0458,16.8459 16.3941,16.8459C17.7423,16.8459 18.8352,15.7526 18.8352,14.404C18.8352,13.0554 17.7423,11.9622 16.3941,11.9622ZM7.4602,2.8809L7.8138,7.4217L6.3559,7.5806L5.9989,2.9831C5.9679,2.5829 6.2671,2.2333 6.6673,2.2023C6.6691,2.2021 6.671,2.202 6.6728,2.2018C7.0772,2.1736 7.4288,2.4767 7.4602,2.8809ZM17.3458,2.2018C17.3476,2.202 17.3495,2.2021 17.3514,2.2023C17.7515,2.2333 18.0507,2.5829 18.0197,2.9831L17.6627,7.5806L16.2048,7.4217L16.5584,2.8809C16.5898,2.4767 16.9414,2.1736 17.3458,2.2018Z\"/>", "link": "<path fill-rule=\"evenodd\" d=\"M4,6C3.4477,6 3,6.4477 3,7V17C3,17.5523 3.4477,18 4,18H20C20.5523,18 21,17.5523 21,17V7C21,6.4477 20.5523,6 20,6H4ZM10.1547,15.7H11.5854V8.5906H10.1547V11.4666H8.0356V8.5906H6.6V15.7H8.0356V12.658H10.1547V15.7ZM12.7426,8.5906V15.7H14.6078C15.0245,15.7 15.4021,15.6333 15.7406,15.4998C16.0792,15.3664 16.3689,15.1727 16.6098,14.9188C16.8507,14.6616 17.0362,14.3475 17.1664,13.9764C17.2966,13.6053 17.3617,13.1805 17.3617,12.702V11.5984C17.3617,11.1199 17.295,10.6951 17.1615,10.324C17.0313,9.9497 16.8458,9.6356 16.6049,9.3816C16.3673,9.1245 16.0792,8.9292 15.7406,8.7957C15.4053,8.659 15.0326,8.5906 14.6225,8.5906H12.7426ZM14.1781,14.5086V9.7869H14.6225C14.8699,9.7869 15.0766,9.8211 15.2426,9.8895C15.4118,9.9546 15.5469,10.0587 15.6479,10.202C15.7488,10.3452 15.8204,10.5307 15.8627,10.7586C15.905,10.9865 15.9262,11.2632 15.9262,11.5887V12.702C15.9262,13.0242 15.905,13.2993 15.8627,13.5272C15.8204,13.755 15.7488,13.9422 15.6479,14.0887C15.5469,14.2352 15.4118,14.3426 15.2426,14.4109C15.0733,14.4761 14.8617,14.5086 14.6078,14.5086H14.1781Z\"/>", "batt": "<path fill-rule=\"evenodd\" d=\"M5,5.4231C5,4.977 5.3674,4.6154 5.8205,4.6154H7.8717L7.8717,3.8077C7.8717,3.3616 8.2391,3 8.6922,3H11.9742C12.4273,3 12.7946,3.3616 12.7946,3.8077V4.6154H14.8459C15.299,4.6154 15.6664,4.977 15.6664,5.4231L15.6664,9.9998C15.4868,9.9997 15.3045,10.0378 15.1331,10.1184C15.0272,10.1683 14.9305,10.2323 14.8459,10.308L14.8459,5.6231C14.8459,5.5126 14.7563,5.4231 14.6459,5.4231L6.0205,5.4231C5.91,5.4231 5.8205,5.5126 5.8205,5.6231L5.8205,19.9923C5.8205,20.1028 5.91,20.1923 6.0205,20.1923H9.4959L9.3921,20.3869C9.287,20.5839 9.25,20.7961 9.2727,21H5.8205C5.3674,21 5,20.6384 5,20.1923L5,5.4231ZM10.4008,20.9879C10.4191,20.9965 10.4391,21.0005 10.459,21L10.4588,21C10.4644,20.9998 10.47,20.9993 10.4755,20.9985C10.4896,20.9963 10.5033,20.9917 10.5161,20.9849L15.6662,18.2258L20.8177,20.951C20.8765,20.9821 20.951,20.9626 20.9842,20.9075C21.0042,20.8743 21.0053,20.8339 20.987,20.7998L15.7756,11.0632C15.7453,11.0067 15.6719,10.9838 15.6116,11.0122C15.588,11.0233 15.5688,11.0412 15.557,11.0634L10.3461,20.8342C10.3159,20.8908 10.3404,20.9596 10.4008,20.9879ZM6.6533,6.4068C6.6533,6.2964 6.7429,6.2068 6.8533,6.2068L13.8377,6.2068C13.9482,6.2068 14.0377,6.2964 14.0377,6.4068V11.6761L9.9184,19.4H6.8533C6.7429,19.4 6.6533,19.3105 6.6533,19.2V6.4068Z\"/>", "gimbal": "<path fill-rule=\"evenodd\" d=\"M9.2085,7.7647L8.1002,9.8428H4.75C4.1977,9.8428 3.75,10.2906 3.75,10.8428V19.5571C3.75,20.1094 4.1977,20.5571 4.75,20.5571H20.75C21.3023,20.5571 21.75,20.1094 21.75,19.5571V10.8428C21.75,10.2906 21.3023,9.8428 20.75,9.8428H17.443L16.4844,7.7886C16.4022,7.6125 16.2255,7.5 16.0313,7.5H9.6497C9.465,7.5 9.2954,7.6018 9.2085,7.7647ZM20.55,3.3C20.6605,3.3 20.75,3.3895 20.75,3.5V4.7C20.75,4.8104 20.6605,4.9 20.55,4.9H4.95C4.8395,4.9 4.75,4.8104 4.75,4.7V3.5C4.75,3.3895 4.8395,3.3 4.95,3.3H20.55ZM15.15,14.5C15.15,15.8255 14.0755,16.9 12.75,16.9C11.4245,16.9 10.35,15.8255 10.35,14.5C10.35,13.1745 11.4245,12.1 12.75,12.1C14.0755,12.1 15.15,13.1745 15.15,14.5ZM16.75,14.5C16.75,16.7092 14.9591,18.5 12.75,18.5C10.5408,18.5 8.75,16.7092 8.75,14.5C8.75,12.2909 10.5408,10.5 12.75,10.5C14.9591,10.5 16.75,12.2909 16.75,14.5Z\"/>", "rtk": "<path fill-rule=\"evenodd\" d=\"M3.6999,5.8C3.1477,5.8 2.6999,6.2477 2.6999,6.8V17.2C2.6999,17.7523 3.1477,18.2 3.6999,18.2H20.3C20.8522,18.2 21.3,17.7523 21.3,17.2V6.8C21.3,6.2477 20.8522,5.8 20.2999,5.8H3.6999ZM7.5557,12.9399H6.9196V15.9266H5.5933V8.4866H7.6204C8.3537,8.4866 8.8712,8.6628 9.1731,9.015C9.4822,9.3672 9.6368,9.9315 9.6368,10.7079C9.6368,11.2039 9.5685,11.6172 9.4319,11.9479C9.2953,12.2785 9.0725,12.5265 8.7634,12.6919L9.874,15.9266H8.4938L7.5557,12.9399ZM6.9196,11.7538H7.6097C7.8756,11.7538 8.0589,11.6675 8.1596,11.495C8.2602,11.3153 8.3105,11.0529 8.3105,10.7079C8.3105,10.3628 8.2602,10.104 8.1596,9.9315C8.0661,9.759 7.8828,9.6727 7.6097,9.6727H6.9196V11.7538ZM14.0357,9.6835H12.7525V15.9266H11.4371V9.6835H10.1431V8.4866H14.0357V9.6835ZM15.8487,14.2445L16.4525,13.0477L17.5847,15.9266H18.9972L17.2073,11.5489L18.76,8.4866H17.4337L15.8487,11.991V8.4866H14.5332V15.9266H15.8487V14.2445Z\"/>", "gen": "<path fill-rule=\"evenodd\" d=\"M3.8,10C4.7941,10 5.6,10.8059 5.6,11.8C5.6,12.7941 4.7941,13.6 3.8,13.6C2.8059,13.6 2,12.7941 2,11.8C2,10.8059 2.8059,10 3.8,10ZM11,10C11.9941,10 12.8,10.8059 12.8,11.8C12.8,12.7941 11.9941,13.6 11,13.6C10.0059,13.6 9.2,12.7941 9.2,11.8C9.2,10.8059 10.0059,10 11,10ZM18.2,10C19.1941,10 20,10.8059 20,11.8C20,12.7941 19.1941,13.6 18.2,13.6C17.2059,13.6 16.4,12.7941 16.4,11.8C16.4,10.8059 17.2059,10 18.2,10Z\"/>"};   // the setting icons of DJI's UX SDK (MIT licence)
+    const djKind = () => { const s = DRONE_SPECS[state.droneId]; return s.osd === 'gg' ? 'gg' : s.id === 'fc100' ? 'fc' : s.id === 'g3' ? 'g3' : s.autel ? 'au' : s.voy ? 'vy' : 'p2'; };
+    const DJAPP = { p2: 'DJI Pilot 2', fc: 'DJI Delivery', gg: 'DJI Goggles 3', au: 'Autel Enterprise', vy: 'Autel Voyager', g3: 'Sentinel G3' };
+    const dT = (he, en) => state.menuLang === 'en' ? en : he;
+    let djimTab = 'fc', djimSub = '', djimT = 0, djimCal = null, djimKey = '', djimDown = false;
+    function djCal(k, name, bad) {   // compass / IMU / gimbal calibration: only with the motors stopped, about four seconds
+      if (state.armed) { showToast('כיול אפשרי רק על הקרקע, כשהמנועים כבויים'); return; } if (djimCal) return;
+      djimCal = { k, t: performance.now() }; setTimeout(() => { djimCal = null; const f = bad(); showToast(name + (f ? ': הכיול נכשל, יש תקלה בחיישן' : ': הכיול הושלם')); logEvent(name + (f ? ': כיול נכשל' : ': כיול הושלם')); if (!f && k === 'gimbal') { state.gimbalPitch = 0; state.gimbalYaw = 0; } if (!document.getElementById('djim').classList.contains('hidden')) renderDjiMenu(); }, 4000);
     }
-    function djiTabsFit(tabs) {   // per aircraft: only the settings it really has
-      const sp = DRONE_SPECS[state.droneId];
-      return tabs.filter(t => !(t[0] === 'ir' && !sp.hasThermal)).map(t => {
-        let it = t[3];
-        if (t[0] === 'gimbal' && !sp.hasZoom) it = it.filter(x => !/זום/.test(x.l || ''));
-        if (t[0] === 'sense' && sp.sensing === 'down') it = it.filter(x => !/אופקי|מעלה/.test(x.l || ''));
-        if (t[0] === 'sense' && sp.sensing === 'none') it = it.filter(x => !/בלימה|התראה|אופקי|מעלה|^מטה$|מכ״ם|\(OA\)/.test(x.l || ''));
-        return [t[0], t[1], t[2], it];
-      });
+    function djiMenuDef() {
+      const K = djKind(), au = K === 'au', vy = K === 'vy', gg = K === 'gg', spec = DRONE_SPECS[state.droneId], L = state.limits, T = dT, E = state.emg, no = !!(state.gpsLost || E.gps), sv = (k, v) => { L[k] = v; try { localStorage.setItem('dji_sim_limits', JSON.stringify(L)); } catch (e) {} };
+      const dist = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z), maxZ = spec.zoomLevels[spec.zoomLevels.length - 1], sens = spec.sensing, hor = sens !== 'down' && sens !== 'none', any = sens !== 'none', R = (a, b, c) => au ? a : vy ? b : c, m = T('מ׳', 'm');
+      const on = (ok, a, b) => [ok ? a : b, ok ? 'ok' : 'bad'], sbs = {};
+      const nav = (k, l, cards, v, up) => { sbs[k] = { l, cards, up }; return { t: 'nav', l, k, v }; };
+      const lim = (k, off, l, d) => ({ t: 'tog', l, d, g: () => L[k] < off, s: v => { if (v) sv(k, L[k + 'Was'] || (k === 'fence' ? 500 : 120)); else { sv(k + 'Was', L[k]); sv(k, off); } } });
+      // ---- flight ----
+      const altR = R([20, 800], [20, 1500], [20, 1500]), disR = R([20, 5000], [200, 8000], [15, 8000]);
+      const mode = { t: 'sel', l: T('מצב טיסה', 'Flight Mode'), o: spec.modes.map(x => [x, vy ? { N: T('מיקום (GNSS)', 'Position (GNSS)'), ATTI: T('ללא לוויינים (ATTI)', 'Attitude (ATTI)') }[x] || x : au ? { N: 'Standard', S: 'Ludicrous', ATTI: 'ATTI' }[x] || x : gg ? { N: 'Normal', S: 'Sport', M: 'Manual', ATTI: 'ATTI' }[x] || x : { N: 'N', S: 'S', ATTI: 'ATTI', M: 'M' }[x] || x]), g: () => state.flightMode, s: v => setFlightMode(v) };
+      const modeD = { t: 'txt', l: gg ? T('Manual (אקרו): ללא ייצוב וללא בלימת מכשולים.', 'Manual (acro): no attitude hold and no obstacle braking.') : spec.modes.includes('S') ? T((au ? 'Ludicrous' : 'מצב ספורט') + ': מהירות גבוהה יותר, ללא חישת מכשולים. ATTI: ללא אחיזת מיקום, הרחפן נסחף עם הרוח.', (au ? 'Ludicrous' : 'Sport') + ': higher speed, obstacle sensing is off. ATTI: no position hold, the aircraft drifts with the wind.') : T('ATTI: ללא אחיזת מיקום, הרחפן נסחף עם הרוח.', 'ATTI: no position hold, the aircraft drifts with the wind.') };
+      const yr = spec.yawRate, yaw = { t: 'rng', l: T('מהירות סבסוב מרבית', 'Max Yaw Rate') + ` (⁦${Math.round((yr[state.flightMode] || yr.N) * (state.yawPct || 100) / 100)}°/s⁩)`, min: 20, max: 100, step: 5, u: '%', g: () => state.yawPct || 100, s: v => { state.yawPct = v; } };
+      const rthAlt = { t: 'num', l: T('גובה חזרה הביתה (RTH)', 'RTH Altitude'), min: altR[0], max: altR[1], u: m, g: () => L.rthAlt, s: v => sv('rthAlt', v) };
+      const rthD = { t: 'txt', l: T('בחזרה הביתה הרחפן מטפס לפחות לגובה הזה, טס לנקודת הבית ונוחת. יש לבחור גובה מעל המבנים שבסביבה.', 'During RTH the aircraft climbs to at least this altitude, flies to the Home Point and lands. Set it above the buildings around you.') };
+      const maxAlt = { t: 'num', l: vy ? T('הגבלת גובה', 'Height Restriction') : T('גובה טיסה מרבי', 'Max Altitude'), min: altR[0], max: altR[1], u: m, g: () => L.maxAlt, s: v => sv('maxAlt', v) };
+      const altTog = lim('maxAlt', 1500, T('הגבלת גובה', 'Altitude Limit'), T('הרחפן לא יעלה מעל הגובה שנקבע.', 'The aircraft cannot fly above the altitude you set.')), disTog = lim('fence', 8000, T('הגבלת מרחק', 'Distance Limit'), T('הרחפן ייעצר במרחק שנקבע מנקודת הבית.', 'The aircraft stops at this distance from the Home Point.'));
+      const fence = { t: 'num', l: vy ? T('מרחק מרבי', 'Maximum Distance') : T('מרחק טיסה מרבי', 'Max Flight Distance'), min: disR[0], max: disR[1], u: m, g: () => vy ? dfFence() : L.fence, s: v => sv('fence', vy && v === 500 ? 501 : v) };
+      const altC = L.maxAlt < 1500 ? [altTog, maxAlt] : [altTog], disC = L.fence < 8000 ? [disTog, fence] : [disTog];
+      const fs = { t: 'sel', l: vy ? T('פעולה בניתוק קשר', 'Lost Connection Action') : au ? T('פעולה באובדן קשר', 'Lost Action') : T('פעולה באובדן אות', 'Signal Lost Action'), o: [['rth', vy ? 'Go Home' : au ? 'RTH' : 'RTH'], ['hover', T('ריחוף', 'Hover')], ['land', T('נחיתה', 'Land')]], g: () => L.fs, s: v => sv('fs', v) };
+      const landP = { t: 'tog', l: T('הגנת נחיתה', 'Landing Protection'), d: T('הרחפן בודק שהקרקע מתאימה לפני הנגיעה.', 'The aircraft checks that the ground is fit for landing before touchdown.'), g: () => state.landProt, s: v => { state.landProt = v; } };
+      const hll = toLatLon(HOME.x, HOME.z), home = { t: 'inf', l: T('נקודת הבית', 'Home Point'), v: () => `${hll[0].toFixed(5)}, ${hll[1].toFixed(5)}`, x: 1 };
+      const cal = (k, l, bad, okT) => ({ t: 'cal', k, l, v: () => bad() ? [T('תקלה', 'Abnormal'), 'bad'] : [okT || T('תקין', 'Normal'), 'ok'], a: () => djCal(k, l, bad) });
+      const comp = cal('compass', T('כיול מצפן', 'Compass Calibration'), () => !!E.compass), imu = cal('imu', T('כיול IMU', 'IMU Calibration'), () => !!E.imu);
+      const gnss = { t: 'inf', l: T('לוויינים (GNSS)', 'GNSS'), v: () => on(!no, T('תקין · 26', 'Normal · 26'), T('אות חלש', 'Weak signal')) }, vis = { t: 'inf', l: T('מערכת ראייה', 'Vision System'), v: () => on(!E.vision, T('תקין', 'Normal'), T('תקלה', 'Abnormal')) };
+      const rth = { t: 'btn', l: state.auto === 'rth' ? T('ביטול חזרה הביתה', 'Cancel RTH') : vy ? 'Go Home' : T('חזרה הביתה עכשיו (RTH)', 'Return to Home now'), a: toggleRth };
+      // ---- obstacle sensing ----
+      const oaD = T('כשהאפשרות פעילה הרחפן בולם ועומד בריחוף לפני מכשול. כשהיא כבויה הרחפן לא יעצור מעצמו.', 'When on, the aircraft brakes and hovers in front of an obstacle. When off, it does not stop by itself.');
+      const oa = K === 'p2' || K === 'fc' ? { t: 'sel', l: T('מניעת התנגשות', 'Obstacle Avoidance'), o: [['1', T('בלימה', 'Brake')], ['0', T('כבוי', 'Off')]], g: () => state.oaOn ? '1' : '0', s: v => { if ((v === '1') !== !!state.oaOn) toggleOA(); } } : { t: 'tog', l: au ? T('מערכת מניעת התנגשות', 'Obstacle Avoidance System') : T('מניעת התנגשות', 'Obstacle Avoidance'), g: () => state.oaOn, s: v => { if (v !== state.oaOn) toggleOA(); } };
+      const brk = (l, k, kw, a, b, st, gap) => ({ t: 'rng', l, min: a, max: b, step: st, u: m, g: () => state[k], s: v => { state[k] = v; if (state[kw] < v + gap) state[kw] = v + gap; } }), wrn = (l, k, kb, a, b, st, gap) => ({ t: 'rng', l, min: a, max: b, step: st, u: m, g: () => state[k], s: v => { state[k] = Math.max(v, state[kb] + gap); } });
+      const bL = T('מרחק בלימה', au ? 'Obstacle Avoidance Brake Distance' : 'Braking Distance'), wL = T('מרחק התראה', au ? 'Obstacle Avoidance Warning Distance' : 'Warning Distance');
+      const oaH = hor ? [{ t: 'hdr', l: T('אופקי', 'Horizontal') }, brk(bL, 'oaBrake', 'oaWarn', 1, au ? 5 : 10, 0.5, 1), wrn(wL, 'oaWarn', 'oaBrake', au ? 1 : 2, au ? 10 : 30, 0.5, 1)] : [], oaU = hor ? [{ t: 'hdr', l: T('מעלה', 'Upward') }, brk(bL, 'oaUB', 'oaUW', 1, au ? 5 : 10, 0.5, 1), wrn(wL, 'oaUW', 'oaUB', 2, au ? 10 : 20, 0.5, 1)] : [], oaDn = any ? [{ t: 'hdr', l: T('מטה', 'Downward') }, brk(bL, 'oaDB', 'oaDW', 0.5, 3, 0.1, 0.5), wrn(wL, 'oaDW', 'oaDB', 1, 10, 0.5, 0.5)] : [];
+      const radar = { t: 'tog', l: T('תצוגת מכ״ם', au ? 'Radar Display' : 'Display Radar Map'), d: T('מפת המכשולים מסביב למצפן במסך הטיסה.', 'Obstacle map around the compass on the flight screen.'), g: () => state.radar, s: v => { state.radar = v; } }, beep = { t: 'tog', l: T('צליל התראת מכשולים', 'Obstacle Detection Notification Sound'), g: () => state.oaBeep !== false, s: v => { state.oaBeep = v; } };
+      const cov = { t: 'inf', l: T('כיסוי החיישנים', 'Sensor Coverage'), v: () => sens === 'none' ? T('אין חיישני מכשולים', 'No obstacle sensors') : sens === 'down' ? T('מטה בלבד', 'Downward only') : sens === 'back' ? T('מטה ואחורה (0.5–20 מ׳)', 'Downward and backward (0.5–20 m)') : sens === 'fwd' ? T('מכ״ם בחרטום (עד 275 מ׳) וחיישן גובה', 'Nose radar (up to 275 m) and height sensor') : T(`כל הכיוונים (עד ${spec.oaRange} מ׳)`, `All directions (up to ${spec.oaRange} m)`) };
+      // ---- lights ----
+      const stealth = { t: 'tog', l: K === 'p2' || K === 'fc' ? T('מצב הסתרה (כיבוי כל הנורות)', 'Hide Mode') : T('מצב חשאי (כיבוי כל הנורות)', 'Stealth Mode'), g: () => !!state.stealth, s: v => { if (v !== !!state.stealth) toggleStealth(v); } }, beacon = { t: 'tog', l: au ? T('נורת אזהרה מהבהבת', 'Strobe') : T('נורת אזהרה (Beacon)', 'Beacons'), g: () => state.beacon, s: v => { state.beacon = v; } };
+      const arm = { t: 'tog', l: T('נורות הזרועות', K === 'p2' || K === 'fc' ? 'Frame Arm LEDs' : 'Arm Lights'), g: () => state.armLeds, s: v => { state.armLeds = v; } }, aux = { t: 'sel', l: T('אורות עזר תחתונים', K === 'p2' || K === 'fc' ? 'Bottom Auxiliary Light' : 'Auxiliary Light'), o: [['auto', T('אוטומטי', 'Auto')], ['on', T('דולק', 'On')], ['off', T('כבוי', 'Off')]], g: () => state.auxMode, s: v => { state.auxMode = v; } };
+      const lights = [stealth, ...(spec.hasBeacon ? [beacon] : []), arm, aux];
+      // ---- remote controller ----
+      const stick = { t: 'sel', l: T('מצב סטיקים', 'Stick Mode'), o: [['1', 'Mode 1'], ['2', 'Mode 2'], ['3', 'Mode 3']], g: () => String(state.stickMode), s: v => { state.stickMode = +v; } }, ctrl = { t: 'inf', l: T('שלט מחובר', au ? 'Connect to the aircraft' : 'Remote Controller'), v: () => { const n = state.netRc, d = state.djiRc, now = performance.now(); if (n && now - n.t <= 2500) return 'DJI ' + (n.model || 'RC') + (n.via === 'app' ? T(' · אפליקציית השלט', ' · RC app') : ' · Wi-Fi'); if (d && now - d.t <= 2500) return T('שלט DJI בכבל USB', 'DJI RC over USB'); return gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : T('מקלדת', 'Keyboard'); } };   /* RCMENU1 */
+      const pad = { t: 'tog', l: T('קריאת שלט / גיימפד', 'Read RC / Gamepad'), g: () => state.usePad, s: v => { state.usePad = v; try { localStorage.setItem('dji_sim_pad', v ? '1' : '0'); } catch (e) {} } }, rcC = { t: 'go', l: T('כיול השלט', 'Remote Controller Calibration'), a: () => openModal('modal-rc') }, rcB = { t: 'go', l: T('התאמת כפתורי השלט', au ? 'RC Custom Button' : 'Button Customization'), a: () => { openModal('modal-rc'); setTimeout(() => { const p = document.getElementById('rcb-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); } }, keys = { t: 'go', l: T('מקרא מקשים', 'Keyboard Help'), a: () => openModal('modal-help') };
+      // ---- transmission ----
+      const sysN = { avata2: 'DJI O4', m4t: 'DJI O4 Enterprise', m5t: 'DJI O4 Enterprise Enhanced', dfish: 'Autel SkyLink · 30 km', evo4n: 'Autel SkyLink 3.0 · AES-256', alpha: 'Autel SkyLink 2.0 · 15 km', m300: 'OcuSync Enterprise', m400: 'DJI O4 Enterprise Enhanced', g3: 'Sentinel GCS · AES-256 · 10 km', fc100: 'DJI O4' }[spec.id] || 'DJI O3 Enterprise';
+      const sys = { t: 'inf', l: T('מערכת שידור', 'Transmission System'), v: () => sysN }, sig = { t: 'inf', l: T('עוצמת אות', 'Signal Strength'), v: () => E.rc ? [T('אין קשר', 'Disconnected'), 'bad'] : [`${Math.round(-55 - dist / 40)} dBm`, dist > 2000 || E.link || E.plink ? 'warn' : 'ok'] };
+      const band = { t: 'sel', l: au ? T('תחום תדרים', 'Frequency Band') : T('תדר', 'Operating Frequency'), o: [['dual', au ? T('אוטומטי', 'Auto') : 'Dual-Band'], ['2.4', '2.4 GHz'], ['5.8', '5.8 GHz']], g: () => state.band, s: v => { state.band = v; } }, chan = { t: 'sel', l: T('מצב ערוץ', 'Channel Mode'), o: [['auto', T('אוטומטי', 'Auto')], ['manual', T('ידני', 'Manual')]], g: () => state.chan, s: v => { state.chan = v; } }, vq = { t: 'sel', l: T('איכות שידור', au ? 'Image Transmission Mode' : 'Transmission Quality'), o: au ? [['720', T('חלק (720p)', 'Smooth (720P)')], ['1080', 'HD (1080P)']] : [['1080', '1080p'], ['720', '720p']], g: () => state.vq, s: v => { state.vq = v; } };
+      // ---- battery ----
+      const batt = { t: 'batt' }, dual = { t: 'dual', a: R([8, 25], [8, 25], [8, 30]), b: [15, 50], s: (k, v) => sv(k, v) }, rthB = { t: 'num', l: T('חזרה הביתה בסוללה נמוכה', vy ? 'Intelligent Low Battery Return' : 'Low Battery RTH'), min: 5, max: 30, u: '%', g: () => L.rthB, s: v => sv('rthB', v) }, rthBD = { t: 'txt', l: T('סף מינימום, בנוסף לחישוב החכם לפי המרחק מהבית.', 'Minimum level, on top of the smart estimate from the distance to home.') }, heat = spec.hotSwap ? [{ t: 'tog', l: T('חימום עצמי של הסוללה', 'Battery Self-Heating'), g: () => state.selfHeat, s: v => { state.selfHeat = v; } }] : [];
+      // ---- RTK ----
+      const rk = state.rtkOn !== false, fix = rk && !no, P = toLatLon(craft.pos.x, craft.pos.z), H = toLatLon(HOME.x, HOME.z), hd = (THREE.MathUtils.radToDeg(-new THREE.Euler().setFromQuaternion(craft.quat, 'YXZ').y) + 360) % 360;
+      const rtkT = { t: 'tog', l: T('מיקום RTK', 'RTK Positioning'), d: T('מיקום מדויק ברמת סנטימטרים. כשהוא כבוי הרחפן משתמש בלוויינים בלבד (דיוק של כמטר וחצי).', 'Centimetre-level positioning. When off, the aircraft uses GNSS only (about 1.5 m).'), g: () => rk, s: v => { state.rtkOn = v; } }, rtkS = { t: 'sel', l: T('סוג שירות RTK', 'RTK Service Type'), o: au || vy ? [['drtk2', T('תחנת בסיס', 'Base Station')], ['net', 'Network RTK'], ['ntrip', 'NTRIP']] : [['drtk2', 'D-RTK 2 Mobile Station'], ['net', 'Network RTK'], ['ntrip', 'Custom Network RTK']], g: () => state.rtkSvc || 'net', s: v => { state.rtkSvc = v; } }, rtkI = { t: 'inf', l: T('חיבור RTK', 'RTK Connection'), v: () => !rk ? T('כבוי', 'Off') : on(fix, T('מחובר', 'Connected'), T('אין פתרון', 'No solution')) };
+      const cs = no ? ['5', '3', '2', '2'] : ['14', '12', '8', '9'], rtkTb = { t: 'tbl', h: [['', T('רחפן', 'Aircraft'), T('תחנת בסיס', 'Base Station')], [T('כיוון', 'Orientation'), fix ? `FIX · ${hd.toFixed(1)}°` : 'NONE', '—'], [T('מיקום', 'Positioning'), fix ? 'FIX' : no ? 'NONE' : 'SINGLE', '—'], [T('קו רוחב', 'Latitude'), P[0].toFixed(7), H[0].toFixed(7)], [T('קו אורך', 'Longitude'), P[1].toFixed(7), H[1].toFixed(7)], ['GPS', cs[0], '14'], ['BeiDou', cs[1], '13'], ['GLONASS', cs[2], '8'], ['Galileo', cs[3], '9'], [T('סטיית תקן', 'Standard Deviation'), fix ? '0.010 / 0.015 m' : '1.5 / 2.0 m', '—']] };
+      // ---- gimbal, camera, thermal ----
+      const gMode = vy ? { t: 'sel', l: T('מצב גימבל', 'Gimbal Mode'), o: [['follow', T('עוקב אחר הכיוון', 'Course following')], ['lock', T('נעילת כיוון', 'Attitude lock')]], g: () => DF.gmode, s: v => { DF.gmode = DF.set.gm = v; DF.gaz = null; } } : { t: 'sel', l: T('מצב גימבל', 'Gimbal Mode'), o: [['follow', T('מיוצב', 'Follow')], ['fpv', 'FPV']], g: () => state.gimbalMode, s: v => { state.gimbalMode = v; } };
+      const gC = { t: 'btn', l: T('מרכוז הגימבל', 'Recenter Gimbal'), a: () => { state.gimbalPitch = 0; state.gimbalYaw = 0; } }, gD = { t: 'btn', l: T('גימבל למטה', 'Gimbal Down'), a: () => { state.gimbalPitch = Math.max(spec.gimbalRange[0], -90); } }, gS = { t: 'rng', l: au ? T('רגישות הטיית הגימבל', 'Gimbal Pitch Sensitivity') : vy ? T('מהירות הטיה', 'Pitch EXP') : T('מהירות הטיית הגימבל', 'Max Gimbal Pitch Speed'), min: 10, max: 100, step: 5, u: '°/s', g: () => state.gimbalSpeed, s: v => { state.gimbalSpeed = v; } }, gCal = cal('gimbal', T('כיול גימבל', vy ? 'Automatic Calibration' : 'Gimbal Auto Calibration'), () => state.dmg.gimbal < 0.95), gR = { t: 'btn', l: T('איפוס הגדרות הגימבל', 'Gimbal Parameters Reset'), a2: T('איפוס', 'Reset'), a: () => { state.gimbalSpeed = 60; state.gimbalMode = 'follow'; state.zoomSens = true; if (vy) { DF.gmode = DF.set.gm = 'follow'; DF.gaz = null; } showToast('הגדרות הגימבל אופסו'); } };
+      const zs = spec.hasZoom ? [{ t: 'tog', l: T('רגישות לפי הזום', 'Zoom-Adaptive Sensitivity'), d: T('הסבסוב והגימבל איטיים יותר ככל שהזום גדול יותר.', 'Yaw and gimbal move slower at higher zoom.'), g: () => state.zoomSens, s: v => { state.zoomSens = v; } }] : [], grid = { t: 'sel', l: T('קווי רשת', 'Gridlines'), o: [['none', T('ללא', 'None')], ['grid', '3×3'], ['diag', T('3×3 ואלכסונים', '3×3 + diagonals')]], g: () => state.grid, s: v => { state.grid = v; } }, cp = { t: 'tog', l: T('נקודת מרכז', 'Center Point'), g: () => state.centerPt, s: v => { state.centerPt = v; } };
+      const pI = [{ t: 'inf', l: T('מטען', 'Payload'), v: () => spec.gimbal, x: 1 }, { t: 'inf', l: T('עדשות', 'Lenses'), v: () => `Wide ${spec.wideDfov}°${spec.hasZoom ? ` · Zoom ×${maxZ}` : ''}${spec.lrf ? ` · LRF ${spec.lrf[0]}–${spec.lrf[1]} m` : ''}`, x: 1 }, { t: 'inf', l: T('טווח גימבל', 'Gimbal Range'), v: () => `${spec.gimbalRange[0]}° ~ +${spec.gimbalRange[1]}°${spec.gimbalYawRange ? ` · ±${spec.gimbalYawRange}°` : ''}`, x: 1 }];
+      const ffc = [{ t: 'tog', l: T('FFC אוטומטי', 'Auto FFC'), g: () => TH.ffcAuto, s: v => { TH.ffcAuto = v; } }, { t: 'btn', l: T('בצע FFC עכשיו', 'FFC now'), a: () => { TH.freeze = 0.35; playTone(1600, 0.025, 'square', 0.03); } }];
+      const ir = !spec.hasThermal ? [] : [[...(tzOn() ? [{ t: 'sel', l: T('מצלמה תרמית', 'Thermal Camera'), o: [['h20t', 'Zenmuse H20T'], ['tz20', 'FLIR Vue TZ20']], g: () => tzUse() ? 'tz20' : 'h20t', s: v => { setLens(v === 'tz20' ? 'tz20' : 'thermal'); } }] : []), { t: 'pal', l: T('פלטת צבעים', 'Palette') }],
+        ...(spec.irNoTemp ? [[{ t: 'sel', l: T('טווח סצנה', 'Scene Range'), o: [['high', 'Normal (−25~135°C)'], ['low', 'Hot (−40~550°C)']], g: () => TH.gain, s: v => { TH.gain = v; } }, { t: 'tog', l: T('נעילת AGC', 'AGC Lock'), g: () => !!TH.agcLock, s: v => { TH.agcLock = v; } }, { t: 'sel', l: T('אזור AGC', 'AGC Region'), o: [['1', T('כל התמונה', 'Full')], ['0.67', T('67% תחתונים', 'Lower 67%')], ['0.5', T('50% תחתונים', 'Lower 50%')]], g: () => String(TH.roi || 1), s: v => { TH.roi = +v; TH.readT = 0; } }], ffc, [{ t: 'inf', l: T('חיישן', 'Sensor'), v: () => '2 × Boson 640×512 · 95° / 18° · ×20', x: 1 }, { t: 'txt', l: T('למצלמה הזו אין מדידת טמפרטורה.', 'This camera does not measure temperature.') }]]
+          : [[...(spec.uhr ? [{ t: 'tog', l: T('רזולוציה תרמית גבוהה (UHR)', 'UHR Infrared Image'), d: (spec.id === 'm5t' ? '2560×2048' : '1280×1024') + T(', ללא מדידת טמפרטורה', ', without temperature measurement'), g: () => MX4.uhr, s: v => { MX4.uhr = v; } }] : []), ...(spec.m4x ? [{ t: 'tog', l: T('התראת טמפרטורה', 'Temp Alarm'), g: () => MX4.alarm, s: v => { MX4.alarm = v; } }, { t: 'rng', l: T('סף התראת טמפרטורה', 'Temp Alarm Threshold'), min: 30, max: 300, step: 5, u: '°C', g: () => MX4.thr, s: v => { MX4.thr = v; } }] : []), { t: 'sel', l: T('מצב Gain', 'Gain Mode'), o: [['high', 'High (−20~150°C)'], ['low', `Low (0~${spec.id === 'm5t' ? 550 : 500}°C)`]], g: () => TH.gain, s: v => { TH.gain = v; } }, { t: 'tog', l: T('מדידת טמפרטורה', 'Temperature Measurement'), d: T('נקודה, הכי חם והכי קר בתמונה.', 'Spot, hottest and coldest in the picture.'), g: () => TH.measure, s: v => { TH.measure = v; } }],
+            [{ t: 'tog', l: T('איזותרם', 'Isotherm'), g: () => TH.iso, s: v => { TH.iso = v; } }, { t: 'rng', l: T('סף תחתון', 'Lower Limit'), min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoLo, s: v => { TH.isoLo = Math.min(v, TH.isoHi - 1); } }, { t: 'rng', l: T('סף עליון', 'Upper Limit'), min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoHi, s: v => { TH.isoHi = Math.max(v, TH.isoLo + 1); } }], ffc, [{ t: 'inf', l: T('חיישן', 'Sensor'), v: () => `VOx ${spec.thermH ? spec.thermW + '×' + spec.thermH : (spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · ${spec.irDfov}° · ×${spec.irZoom[spec.irZoom.length - 1]}`, x: 1 }]])];
+      const irN = up => spec.hasThermal ? [nav('ir', T('מצלמה תרמית', 'Thermal Camera'), ir, null, up)] : [];
+      // ---- general, simulator, about ----
+      const uS = { t: 'sel', l: T('יחידות מהירות', au ? 'Speed Units' : 'Speed Unit'), o: [['kmh', 'km/h'], ['ms', 'm/s'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } }, uW = { t: 'sel', l: T('יחידות רוח', 'Wind Unit'), o: [['kn', 'kn'], ['ms', 'm/s'], ['kmh', 'km/h']], g: () => state.units.wind, s: v => { state.units.wind = v; } }, lang = { t: 'sel', l: T('שפת התפריט (Language)', 'Language (שפה)'), o: [['he', 'עברית'], ['en', 'English']], g: () => state.menuLang === 'en' ? 'en' : 'he', s: v => { state.menuLang = v; } };
+      const drop = [...(spec.dropper && kitOn(state.droneId) && (KIT_TYPES[state.droneId] || []).length > 1 ? [{ t: 'sel', l: T('מתקן הטלה', 'Drop Kit'), o: KIT_TYPES[state.droneId].map(k => [k, KIT_NAME[k]]), g: () => kitType(state.droneId), s: v => kitSwap(v) }] : []),
+        ...(spec.dropper ? [{ t: 'sel', l: T('מטען מתקן ההטלה', 'Drop Kit Load'), o: [['rescue', T('קפסולות חילוץ (כתום)', 'Rescue capsules')], ['smoke', T('רימוני עשן אדום לסימון', 'Red marking smoke')], ['chalk', T('רימוני אימון עם אבקת גבס (ללא חומר נפץ)', 'Chalk training rounds (inert)')]], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : [])];
+      const look = [...(spec.id === 'm300' ? [{ t: 'sel', l: T('צורת גוף M300', 'M300 body'), o: Object.entries(M300_BODIES).map(([k, v]) => [k, v.n]), g: () => state.m300Body || 'a', s: v => { state.m300Body = v; state.m300BodyPicked = true; buildDroneMesh(); } }] : []), ...(spec.id === 'g3' ? [{ t: 'sel', l: T('צבע Sentinel G3', 'Sentinel G3 colour'), o: Object.entries(G3_SKINS).map(([k, v]) => [k, v.n]), g: () => state.g3Skin || 'white', s: v => { state.g3Skin = v; state.g3SkinPicked = true; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
+        ...(spec.id === 'dfish' ? [{ t: 'sel', l: T('מצלמת הדיה (על הקרקע, מנועים כבויים)', 'Gimbal camera (on the ground)'), o: Object.entries(DF_CAMS).map(([k, v]) => [k, v.n]), g: () => dfCamNow(), s: v => { dfCamSet(v); } }] : []), ...(spec.id === 'm5t' ? [{ t: 'sel', l: T('צבע Matrice 5T', 'Matrice 5T colour'), o: Object.entries(M5T_SKINS).map(([k, v]) => [k, v.n]), g: () => m5tSkinNow(), s: v => { state.m5tSkin = v; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []), { t: 'sel', l: T('מראה נורות הניווט', 'Navigation light style'), o: Object.entries(LED_STYLES).map(([k, v]) => [k, v.n]), g: () => state.ledStyle, s: v => { state.ledStyle = v; } }];
+      const sim = up => nav('sim', T('אפשרויות סימולטור', 'Simulator options'), [look, [{ t: 'txt', l: T('האפשרויות כאן שייכות לסימולטור ולא קיימות באפליקציה של היצרן.', 'These options belong to the simulator and are not part of the maker\'s app.') }]], null, up);
+      const abt = [{ t: 'inf', l: T('דגם', 'Model'), v: () => spec.name || spec.short, x: 1 }, { t: 'inf', l: T('אפליקציה', 'App'), v: () => DJAPP[K], x: 1 }, { t: 'inf', l: T('מהירות מרבית', 'Max Speed'), v: () => spec.vtol ? '30 m/s' : `N ${(spec.maxSpeed.N * 3.6).toFixed(0)}${spec.maxSpeed.S ? ` · S ${(spec.maxSpeed.S * 3.6).toFixed(0)}` : ''} km/h`, x: 1 }, { t: 'inf', l: T('תקרת שירות', 'Service Ceiling'), v: () => `${spec.ceiling} m ASL`, x: 1 }, { t: 'inf', l: T('עמידות לרוח בטיסה', 'Wind Resistance (flight)'), v: () => `${(spec.windRes * KN).toFixed(0)} kn`, x: 1 }, { t: 'inf', l: T('עמידות לרוח בהמראה ובנחיתה', 'Wind Resistance (takeoff / landing)'), v: () => `${(spec.windTO * KN).toFixed(0)} kn`, x: 1 }];
+      const about = up => nav('about', T('אודות', 'About'), [abt], null, up);
+      const oaCards = [[oa, { t: 'txt', l: oaD }], ...[oaH, oaU, oaDn].filter(c => c.length)], rcCards = [[stick], [ctrl, pad], [rcC, rcB, keys]], batCards = [[batt], [dual], [rthB, rthBD], ...(heat.length ? [heat] : [])], rtkC = [[rtkT, rtkI], ...(rk ? [[rtkS]] : []), [rtkTb]];
+      const ic = k => K === 'p2' || K === 'fc' ? `<svg viewBox="0 0 24 24" fill="currentColor">${P2IC[k]}</svg>` : DJIC[k];
+      let tabs;
+      if (gg) {
+        const w = warnings(spec), sf = [nav('safe', T('בטיחות', 'Safety'), [[mode, modeD], [rthAlt, maxAlt, fence, fs], [landP], ...(oaDn.length ? [oaDn] : []), [cov], [comp, imu], [dual, rthB], [rth]]), nav('ctl', T('שליטה', 'Control'), [[stick, yaw], [ctrl, pad], [rcC, rcB, keys], [gMode, gS], [gC, gD, gCal, gR]]), nav('cam', T('מצלמה', 'Camera'), [[grid, cp], pI]), nav('disp', T('תצוגה', 'Display'), [[radar, beep], [uS, uW], lights]), nav('gen', T('כללי', 'General'), [[lang], drop, look].filter(c => c.length)), about()];
+        tabs = [['status', DJIC.status, T('מצב', 'Status'), 'DJI Avata 2', [w.length ? w.map(x => ({ t: 'al', l: x[0], c: x[1] })) : [{ t: 'inf', l: T('מצב הרחפן', 'Aircraft status'), v: () => [T('תקין, מוכן לטיסה', 'Normal, ready to go'), 'ok'] }], [{ t: 'inf', l: T('מצב טיסה', 'Flight Mode'), v: () => (spec.modeLbl && spec.modeLbl[state.flightMode]) || state.flightMode }, gnss, vis], [batt]]], ['album', DJIC.album, T('אלבום', 'Album'), T('אלבום', 'Album'), [[{ t: 'go', l: T('פתיחת התמונות והסרטונים', 'Open photos and videos'), a: () => { toggleDjiMenu(false); toggleGallery(); } }]]], ['link', DJIC.link, T('שידור', 'Transmission'), T('שידור', 'Transmission'), [[sys, sig], [band, chan, vq]]], ['set', DJIC.hex, T('הגדרות', 'Settings'), T('הגדרות', 'Settings'), [sf]]];
+      } else if (vy) {
+        const rad = [{ t: 'tog', l: T('הימנעות מפני קרקע', 'Terrain Avoidance'), g: () => DF.set.terrain, s: v => { DF.set.terrain = v; } }, { t: 'tog', l: T('מכ״ם מכשולים', 'Obstacle Radar'), g: () => DF.set.radar, s: v => { DF.set.radar = v; } }], num = (l, k, a, b, u) => ({ t: 'num', l, min: a, max: b, u, g: () => DF.set[k], s: v => { DF.set[k] = v; } }), wing = DF.w > 0.5;
+        tabs = [['general', DJIC.gear, T('כללי', 'General'), 0, [[lang, uS, uW], ...(drop.length ? [drop] : []), [mode], [comp, imu], [sim()]], '#8e8e93', 0, 1], ['geo', DJIC.geo, T('גדר גאוגרפית', 'Geo-Fence'), 0, [disC], '#34c759', L.fence < 8000 ? T('פעיל', 'On') : T('כבוי', 'Off'), 0, 1],
+          ['base', DJIC.link, T('תחנת בסיס', 'Base Station'), 0, [[{ t: 'inf', l: T('חיבור', 'Connection'), v: () => on(!E.rc, T('מחובר', 'Connected'), T('מנותק', 'Disconnected')) }, sig, { t: 'inf', l: T('מרחק מהתחנה', 'Distance'), v: () => `${Math.round(dist)} m` }, home]], '#ff8a1f', E.rc ? '' : 'WLAN', 1], ['rc', DJIC.rc, T('שלט רחוק', 'Remote Control'), 0, rcCards, '#1fb5a8'], ['rtk', DJIC.rtk, 'RTK', 0, rtkC, '#34c759', rk ? T('פעיל', 'On') : T('כבוי', 'Off')], ['navl', DJIC.led, T('נורות ניווט', 'Navigation Light'), 0, [[{ t: 'sel', l: T('נורות ניווט', 'Navigation Light'), o: [['flash', T('הבהוב', 'Flash')], ['on', T('קבוע', 'Steady')], ['off', T('כבוי', 'Off')]], g: () => DF.set.nav, s: v => { DF.set.nav = v; state.armLeds = v !== 'off'; } }, ...lights.filter(x => x !== arm)]], '#5856d6'],
+          ['air', DJIC.air, T('מד מהירות אוויר', 'Airspeed Meter'), 0, [[{ t: 'inf', l: T('מהירות אוויר', 'Airspeed'), v: () => `${(DF.mode === 'mc' ? Math.hypot(craft.vel.x, craft.vel.z) : DF.V).toFixed(1)} m/s` }, cal('air', T('כיול מד המהירות', 'Airspeed Calibration'), () => false)], [num(T('מהירות שיוט (כנף)', 'Cruise Speed'), 'cruise', 17, 30, 'm/s')]], '#1e88e5'], ['gimbal', DJIC.gimbal, T('גימבל', 'Gimbal'), 0, [[gMode, gS, ...zs], [gC, gD, gCal, gR], [grid, cp, ...irN()], pI], '#1e88e5'], ['link', DJIC.status, T('שידור HD', 'Transmission HD'), 0, [[sys, sig], [band, chan, vq]], '#1e88e5'], ['batt', DJIC.batt, T('סוללת הכטב״ם', 'Aircraft Battery'), 0, batCards, '#5856d6'], ['wings', DJIC.wing, T('כנפיים', 'Wings'), 0, [[{ t: 'inf', l: T('מצב טיסה נוכחי', 'Current Phase'), v: () => wing ? T('טיסת כנף', 'Fixed wing') : T('ריחוף', 'Multirotor') }, num(T('גובה מעבר לטיסת כנף', 'Mode-Switching Height'), 'trH', 40, 120, m)]], '#1e88e5', 0, 0, 1],
+          ['safety', DJIC.safe, T('בטיחות', 'Safety'), 0, [[fs, num(T('גובה בטיחות מעל הקרקע', 'Minimum Operational Altitude'), 'safe', 30, 200, m), num(T('גובה הגעה (Go Home)', 'Arrival Altitude (Go Home)'), 'arrAlt', 50, 500, m), rthAlt], [fence, maxAlt], rad, ...oaCards, [radar, beep, cov], [landP, yaw], [rth]], '#1e88e5', 0, 1], ['laser', DJIC.laser, T('מד טווח לייזר', 'Laser Rangefinder'), 0, [[{ t: 'tog', l: T('מד טווח לייזר', 'Laser Rangefinder'), g: () => !!state.lrfOn, s: v => { if (v !== !!state.lrfOn) toggleLrf(); } }]], '#1e88e5', state.lrfOn ? T('פעיל', 'On') : T('כבוי', 'Off'), 0, 1], ['about', DJIC.info, T('אודות', 'About'), 0, [abt], '#ff3b30', 0, 1, 1]];
+      } else if (au) {
+        tabs = [['fc', AUIC.fc, T('טיסה', 'Flight'), T('הגדרות טיסה', 'Flight Settings'), [[rthAlt, rthD], altC, disC, [mode, modeD], [home, comp, imu], [fs], [yaw], [rth]]], ['sense', AUIC.sense, 'OA', T('הגדרות מניעת התנגשות', 'Obstacle Avoidance Settings'), [...oaCards, [radar], [beep], [landP], [cov]]], ['rc', AUIC.rc, T('שלט', 'RC'), T('הגדרות שלט', 'RC Settings'), rcCards], ['link', AUIC.link, T('שידור', 'Transmission'), T('הגדרות שידור תמונה', 'Image Transmission Settings'), [[vq], [band], [chan], [sys, sig]]], ['batt', AUIC.batt, T('סוללה', 'Battery'), T('הגדרות סוללה', 'Battery Settings'), batCards], ['gimbal', AUIC.gimbal, T('גימבל', 'Gimbal'), T('הגדרות גימבל', 'Gimbal Settings'), [[gS], [gMode], [...zs, cp], [grid], [gCal], [gC, gD, gR], irN(), pI].filter(c => c.length)], ['rtk', AUIC.rtk, 'RTK', T('הגדרות RTK', 'RTK Settings'), rtkC],
+          ['gen', AUIC.gen, T('עוד', 'More'), T('עוד', 'More'), [[nav('units', T('יחידות', 'Units'), [[uS, uW]]), nav('light', T('תאורה', 'Light Settings'), [lights])], ...(drop.length ? [drop] : []), [lang], [sim(), about()]]]];
+      } else {
+        const g = K === 'g3', fcC = [[home, comp, imu, ...(K === 'fc' ? [] : [gnss, vis])], [mode, modeD]], rtC = [[rthAlt, rthD, maxAlt], disC, [fs]];
+        tabs = [['fc', ic('fc'), T('טיסה', 'Flight'), g ? 0 : K === 'fc' ? T('הגדרות המראה וחזרה הביתה', 'Departure & RTH Settings') : T('הגדרות בקר הטיסה', 'Flight Controller Settings'), [...(K === 'fc' ? [...rtC, ...fcC] : [...fcC, ...rtC]), [yaw], [rth]]], ['sense', ic('sense'), T('מכשולים', 'Obstacles'), g ? 0 : T('הגדרות חישת מכשולים', 'Obstacle Sensing Settings'), [...(any ? oaCards : []), any ? [radar, beep, landP] : [landP], [cov]]], ['rc', ic('rc'), T('שלט', 'RC'), g ? 0 : T('הגדרות השלט', 'Remote Controller Settings'), rcCards], ['link', ic('link'), T('שידור', 'Link'), g ? 0 : T('הגדרות שידור תמונה', 'Image Transmission Settings'), [[sys, sig], [band, chan, vq]]], ['batt', ic('batt'), T('סוללה', 'Battery'), g ? 0 : T('סוללת הרחפן', 'Aircraft Battery'), batCards], ['gimbal', ic('gimbal'), T('גימבל', 'Gimbal'), g ? 0 : T('הגדרות גימבל', 'Gimbal Settings'), [[gMode, gS, ...zs], [gCal], [gC, gD, gR], [grid, cp, ...irN()], pI]],
+          ...(g ? [] : [['rtk', ic('rtk'), 'RTK', 'RTK', rtkC]]), ['gen', ic('gen'), T('כללי', 'General'), g ? 0 : T('הגדרות כלליות', 'Common Settings'), [[nav('light', T('תאורה', 'LED Settings'), [lights]), ...(K === 'fc' && FCX.ui ? [{ t: 'go', l: T('הגדרות מטען וכננת', 'Payload Settings'), a: () => { toggleDjiMenu(false); fcxMenu(true); } }] : [])], [uS, uW], ...(drop.length ? [drop] : []), [lang], [sim(), about()]]]];
+      }
+      return { K, spec, tabs, sbs };
     }
-    let djimTab = 'fc', djimT = 0;
+    const djEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    function djBatt(K, spec) {   // battery page of each app
+      const T = dT, b0 = Math.round(state.battery), L = state.limits, c = b0 <= (L.critB ?? 15) ? 'r' : b0 <= L.lowB ? 'w' : 'g', left = mmss(state.battery / 100 * spec.flightMin * 60 * 0.92), n = packOf(spec)[0], tC = state.temp + (state.armed ? 12 : 4) + (state.selfHeat && spec.hotSwap && state.temp < 15 ? 15 - state.temp : 0), two = spec.batteries > 1, p2 = K === 'p2' || K === 'fc';
+      const nm = i => !two ? spec.batName : K === 'au' || K === 'vy' ? [T('סוללה קדמית', 'Front Battery'), T('סוללה אחורית', 'Rear Battery')][i] : [T('סוללה שמאלית', 'Left Battery'), T('סוללה ימנית', 'Right Battery')][i];
+      const top = K === 'gg' ? '' : `<div class="djbt"><span>${T('רמת סוללה', 'Battery level')}: <b class="${c}">${b0}%</b></span><span>${T('זמן טיסה משוער', 'Estimated Flight Time')}: <b>${left}</b></span></div>`;
+      return top + '<div class="djbg">' + state.batt.slice(0, spec.batteries).map((b, i) => {
+        const pct = two ? b : state.battery, bad = !!state.emg.cell && i === 0, v = packV(spec, pct) * (bad ? 0.93 : 1) - (state.armed ? 0.02 * spec.volt * Math.max(0, motorCmd[0] - 0.4) : 0);
+        const st = [[T('רמה', 'Battery Level'), Math.round(pct) + '%'], [T('טמפרטורה', 'Temperature'), tC.toFixed(1) + '°C'], [T('מתח', 'Voltage'), v.toFixed(2) + ' V'], [T('מחזורי טעינה', K === 'au' ? 'Discharge Times' : 'Cycle Count'), 37 + i * 4 + state.swaps]];
+        const okC = v / n, lo = bad ? okC - 0.35 : 0, cells = Array.from({ length: n }, (_, j) => bad && j === 2 ? lo : (v - lo) / (n - (bad ? 1 : 0)));
+        const cel = p2 || K === 'g3' ? `<div class="djce">${cells.map(x => `<i style="--h:${Math.max(4, Math.min(100, (x - 3.2) / (packOf(spec)[1] / n - 3.2) * 100)).toFixed(0)}%">${x.toFixed(2)}V</i>`).join('')}</div>` : '';
+        return `<div class="djbx"><div><span>${djEsc(nm(i))}</span><em class="${bad ? 'bad' : ''}">${bad ? T('תקלת תא', 'Cell abnormal') : T('תקין', 'Normal')}</em></div>${cel}<div class="djst">${st.map(x => `<span><b>${x[1]}</b>${x[0]}</span>`).join('')}</div></div>`;
+      }).join('') + `</div>`;
+    }
     function renderDjiMenu() {
-      const tabs = djiTabsFit(djiMenuTabs()), cur = tabs.find(t => t[0] === djimTab) || tabs[0];
-      document.getElementById('djim-tabs').innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${t[0] === cur[0] ? 'on' : ''}" title="${t[2]}">${t[1]}<small>${t[2]}</small></button>`).join('');
-      document.getElementById('djim-title').textContent = cur[2] + ' · ' + DRONE_SPECS[state.droneId].short;
-      const items = cur[3];
-      document.getElementById('djim-content').innerHTML = items.map((it, i) => {
-        if (it.t === 'hdr') return `<div class="djh">${it.l}</div>`;
+      const D = djiMenuDef(), K = D.K, M = document.getElementById('djim'), C = document.getElementById('djim-content'), en = state.menuLang === 'en', T = dT;
+      if (djimKey !== K) { djimKey = K; djimSub = ''; }
+      if (K === 'gg' && /^(gimbal|ir)$/.test(djimTab)) { djimTab = 'set'; djimSub = 'cam'; }
+      const cur = D.tabs.find(t => t[0] === djimTab) || D.tabs[0], sub = djimSub && D.sbs[djimSub], cards = sub ? sub.cards : cur[4], items = [].concat(...cards), at = K + cur[0] + djimSub, top = C.dataset.at === at ? C.scrollTop : 0;
+      if (cur[0] !== djimTab) djimTab = cur[0]; if (!sub) djimSub = '';
+      M.className = 'dj-' + K + (en ? '' : ' he') + (M.classList.contains('hidden') ? ' hidden' : ''); C.dataset.at = at; C.dir = en ? 'ltr' : 'rtl';
+      document.getElementById('djim-tabs').innerHTML = (K === 'au' ? `<button class="cx" title="${T('סגירה', 'Close')}">${DJIC.x}</button>` : '') + D.tabs.map(t => `<button data-tab="${t[0]}" class="${t === cur ? 'on' : ''}${t[7] ? ' g0' : ''}${t[8] ? ' g1' : ''}" title="${djEsc(t[3] || t[2])}"${t[5] ? ` style="--c:${t[5]}"` : ''}>${K === 'vy' ? `<u>${t[1]}</u>` : t[1]}<small>${t[2]}</small>${t[6] ? `<em>${t[6]}</em>` : ''}</button>`).join('');
+      document.getElementById('djim-out').textContent = '‹ ' + T('חזרה', 'Back'); M.querySelector('.djim-top b').textContent = T('הגדרות כלי הטיס', 'Aircraft Settings'); document.getElementById('djim-title').textContent = sub ? sub.l : cur[3] || cur[2]; document.getElementById('djim-back').className = sub ? '' : 'off'; M.querySelector('.djim-page').classList.toggle('sub', !!sub);
+      const cap = (a, u) => `${a}${u === '%' || u === '°C' || u === '°/s' ? u : ' ' + u}`, pc = (it, v) => Math.max(0, Math.min(100, (v - it.min) / (it.max - it.min) * 100)) + '%', lab = it => `<span>${it.l}${it.d ? `<div class="djd" style="padding:3px 0 0">${it.d}</div>` : ''}</span>`;
+      let i = -1;
+      const row = it => {
+        i++;
+        if (it.t === 'hdr') return `<div class="djh">${it.l}</div>`; if (it.t === 'txt') return `<div class="djd">${it.l}</div>`;
+        if (it.t === 'al') return `<div class="djal ${it.c}">${DJIC.warn}<span>${it.l}</span></div>`;
+        if (it.t === 'batt') return djBatt(K, D.spec);
         if (it.t === 'pal') return `<div class="djr col"><div class="djr-top"><span>${it.l}</span><b class="djv" dir="ltr">${PALETTES[TH.pal][0]}</b></div><div class="palg">${palCards()}</div></div>`;
-        if (it.t === 'inf') return `<div class="djr"><span>${it.l}</span><span class="djv" dir="auto">${it.v()}</span></div>`;
-        if (it.t === 'btn') return `<div class="djr"><button class="djb" data-i="${i}">${it.l}</button></div>`;
-        if (it.t === 'tog') return `<div class="djr"><span>${it.l}</span><button class="djsw ${it.g() ? 'on' : ''}" data-i="${i}"><i></i></button></div>`;
-        if (it.t === 'sel') return `<div class="djr"><span>${it.l}</span><select class="fld" data-i="${i}">${it.o.map(([v, n]) => `<option value="${v}" ${String(it.g()) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
-        return `<div class="djr col"><div class="djr-top"><span>${it.l}</span><b class="djv" dir="ltr">${it.g()} ${it.u}</b></div><input type="range" dir="ltr" min="${it.min}" max="${it.max}" step="${it.step}" value="${it.g()}" data-i="${i}" class="w-full"></div>`;
-      }).join('');
-      const C = document.getElementById('djim-content'), done = () => { savePrefs(); renderDjiMenu(); };
+        if (it.t === 'tbl') return `<table class="djtb">${it.h.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+        if (it.t === 'inf') { const v = it.v(), a = Array.isArray(v) ? v : [v, '']; return `<div class="djr"><span>${it.l}</span><span class="djv ${a[1]}" dir="${it.x ? 'ltr' : 'auto'}">${djEsc(a[0])}</span></div>`; }
+        if (it.t === 'nav' || it.t === 'go') return `<button class="djr nav" data-i="${i}"><span>${it.l}</span></button>`;
+        if (it.t === 'cal') { const v = it.v(), r = djimCal && djimCal.k === it.k; return `<button class="djr nav" data-i="${i}"><span>${it.l}</span><span class="djv ${r ? '' : v[1]}">${r ? T('מכייל…', 'Calibrating…') : v[0]}</span></button>${r ? '<div class="djca"><i></i></div>' : ''}`; }
+        if (it.t === 'btn' && K === 'au') return `<button class="djr act" data-i="${i}"><span>${it.l}</span><b>${it.a2 || T('בצע', 'Go')}</b></button>`; if (it.t === 'btn') return `<button class="djb" data-i="${i}">${it.l}</button>`;
+        if (it.t === 'tog') return `<div class="djr">${lab(it)}<button class="djsw ${it.g() ? 'on' : ''}" role="switch" aria-checked="${!!it.g()}" aria-label="${djEsc(it.l)}" data-i="${i}"><i></i></button></div>`;
+        if (it.t === 'num') return `<div class="djr"><span>${it.l}</span><span class="rg" dir="ltr">(${it.min}~${cap(it.max, it.u)})</span><input class="djn" type="text" inputmode="decimal" aria-label="${djEsc(it.l)}" data-i="${i}" value="${it.g()}"></div>`;
+        if (it.t === 'dual') { const L = state.limits, a = L.critB ?? 15, b = L.lowB; return `<div class="djdu"><p><b class="djv bad" dir="ltr">${a}%</b><span>${T('אזהרת סוללה קריטית', 'Critically Low Battery Warning')}</span></p><div class="tr" style="--a:${(a - 5) / 50 * 100}%;--b:${(b - 5) / 50 * 100}%"><input type="range" min="5" max="55" step="1" value="${a}" data-du="critB" aria-label="${T('אזהרת סוללה קריטית', 'Critically Low Battery Warning')}"><input type="range" min="5" max="55" step="1" value="${b}" data-du="lowB" aria-label="${T('אזהרת סוללה נמוכה', 'Low Battery Warning')}"></div><p><b class="djv warn" dir="ltr">${b}%</b><span>${T('אזהרת סוללה נמוכה', 'Low Battery Warning')}</span></p></div>`; }
+        if (it.t === 'sel') {
+          const seg = K !== 'au' && it.o.length <= 3 && it.o.reduce((n, o) => n + String(o[1]).length, 0) <= (K === 'vy' ? 34 : 30), g = String(it.g());
+          return seg ? `<div class="djr"><span>${it.l}</span><div class="djseg">${it.o.map(([v, n]) => `<button data-i="${i}" data-v="${v}" dir="auto" class="${g === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : `<div class="djr sel"><span>${it.l}</span><select data-i="${i}" aria-label="${djEsc(it.l)}">${it.o.map(([v, n]) => `<option value="${v}" ${g === String(v) ? 'selected' : ''}>\u2068${n}\u2069</option>`).join('')}</select></div>`;
+        }
+        const st = (a, b) => K === 'vy' ? `<div class="st"><button data-i="${i}" data-st="${a}">${a > 0 ? '+' : '−'}${Math.abs(a * it.step)}</button><button data-i="${i}" data-st="${b}">${b > 0 ? '+' : '−'}${Math.abs(b * it.step)}</button></div>` : '';
+        return `<div class="djr col"><div class="djr-top"><span>${it.l}</span>${K === 'vy' ? `<span class="rg" dir="ltr">(${it.min}~${cap(it.max, it.u)})</span>` : ''}<input class="djn" type="text" inputmode="decimal" aria-label="${djEsc(it.l)}" data-i="${i}" value="${it.g()}"></div><div class="djsl">${K === 'vy' ? st(-10, -1) : `<small>${it.min}</small>`}<input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${it.g()}" style="--p:${pc(it, it.g())}" data-i="${i}" aria-label="${djEsc(it.l)}">${K === 'vy' ? st(1, 10) : `<small>${cap(it.max, it.u)}</small>`}</div></div>`;
+      };
+      C.innerHTML = cards.filter(c => c.length).map(c => `<div class="djc">${c.map(row).join('')}</div>`).join(''); C.scrollTop = top;
+      const done = () => { savePrefs(); renderDjiMenu(); }, put = (it, v) => { v = Math.max(it.min, Math.min(it.max, v)); it.s(+(it.step ? Math.round(v / it.step) * it.step : Math.round(v)).toFixed(2)); done(); };
       C.querySelectorAll('.djsw').forEach(b => b.onclick = () => { const it = items[b.dataset.i]; it.s(!it.g()); done(); });
-      C.querySelectorAll('.djb').forEach(b => b.onclick = () => { items[b.dataset.i].a(); done(); });
+      C.querySelectorAll('.djseg button').forEach(b => b.onclick = () => { items[b.dataset.i].s(b.dataset.v); done(); });
+      C.querySelectorAll('.djb,.djr.nav,.djr.act').forEach(b => b.onclick = () => { const it = items[b.dataset.i]; if (it.t === 'nav') djimSub = it.k; else it.a(); if (!M.classList.contains('hidden')) done(); });
+      C.querySelectorAll('.st button').forEach(b => b.onclick = () => { const it = items[b.dataset.i]; put(it, it.g() + b.dataset.st * it.step); });
       C.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { TH.pal = b.dataset.pk; done(); });
       C.querySelectorAll('select').forEach(s => s.onchange = () => { items[s.dataset.i].s(s.value); done(); });
-      C.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => { const it = items[r.dataset.i]; it.s(+r.value); r.parentElement.querySelector('b').textContent = `${it.g()} ${it.u}`; }; r.onchange = () => done(); });
-      document.querySelectorAll('#djim-tabs button').forEach(b => b.onclick = () => { djimTab = b.dataset.tab; renderDjiMenu(); });
+      C.querySelectorAll('.djn').forEach(n => { n.onfocus = () => n.select(); n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') n.blur(); }; n.onchange = () => { const v = parseFloat(n.value.replace(',', '.')); if (isFinite(v)) put(items[n.dataset.i], v); else done(); }; });
+      C.querySelectorAll('input[type=range]').forEach(r => {
+        if (r.dataset.du) { const L = state.limits, it = items.find(x => x.t === 'dual'), lo = r.dataset.du === 'lowB'; r.oninput = () => { const v = lo ? Math.max(it.b[0], Math.min(it.b[1], Math.max(+r.value, (L.critB ?? 15) + 5))) : Math.max(it.a[0], Math.min(it.a[1], Math.min(+r.value, L.lowB - 5))); r.value = v; it.s(r.dataset.du, v); const w = r.closest('.djdu'); w.querySelector('.tr').style.setProperty(lo ? '--b' : '--a', (v - 5) / 50 * 100 + '%'); w.querySelector(lo ? '.djv.warn' : '.djv.bad').textContent = v + '%'; }; }
+        else r.oninput = () => { const it = items[r.dataset.i]; it.s(+r.value); r.style.setProperty('--p', pc(it, +r.value)); r.closest('.djr').querySelector('.djn').value = it.g(); };
+        r.onchange = () => done();
+      });
+      document.querySelectorAll('#djim-tabs button').forEach(b => b.onclick = () => { if (!b.dataset.tab) { toggleDjiMenu(false); return; } djimTab = b.dataset.tab; djimSub = ''; renderDjiMenu(); });
     }
     function toggleStealth(force) {
       state.stealth = force !== undefined ? force : !state.stealth;
@@ -14150,9 +14321,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function toggleDjiMenu(force) {
       const m = document.getElementById('djim'), open = force !== undefined ? force : m.classList.contains('hidden');
-      m.classList.toggle('hidden', !open); if (open) renderDjiMenu();
+      m.classList.toggle('hidden', !open); if (open) { djimSub = ''; renderDjiMenu(); }
     }
-    function tickDjiMenu(dt) { const m = document.getElementById('djim'); if (m.classList.contains('hidden')) return; djimT -= dt; if (djimT <= 0 && (djimTab === 'batt' || djimTab === 'link')) { djimT = 1; if (!m.contains(document.activeElement) || document.activeElement === document.body) renderDjiMenu(); } }
+    function tickDjiMenu(dt) {
+      const m = document.getElementById('djim'); if (m.classList.contains('hidden')) return;
+      if (djimCal) { const b = m.querySelector('.djca i'); if (b) b.style.width = Math.min(100, (performance.now() - djimCal.t) / 40) + '%'; }
+      djimT -= dt; if (djimT > 0 || djimDown || djimSub || !/^(batt|link|status|rtk|base|air|wings)$/.test(djimTab)) return;
+      djimT = 1; if (!m.contains(document.activeElement)) renderDjiMenu();
+    }
 
 
     // ==================== DJI MODELS (matched to reference photos) + LIGHTS + DAMAGE-READY PARTS ====================
@@ -17413,7 +17589,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.auto) { logEvent('עצירה (Pause) ע״י הטייס', 'warn'); state.auto = null; }
       djiBeep([[740, 0.08, 0]]); showToast('⏸ עצירה: הרחפן מרחף במקום');
     }
-    const RCB_NAMES = { b1: 'כפתור 1 (A)', b2: 'כפתור 2 (RT)', b3: 'כפתור 3 (X)', b4: 'כפתור 4 (RB)', dial2: 'חוגה ימנית (מצלמה)' };
+    const RCB_NAMES = { b1: 'צילום', b2: 'Pause / RTH', b3: 'תמונה / וידאו', b4: 'Fn', dial2: 'חוגה ימנית' };
     // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
     // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
     // of a raw byte·bit label.
@@ -17456,7 +17632,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // 3-position flight-mode switch
       if (R.sw !== undefined && R.sw !== rcbPrevSw) { if (rcbPrevSw !== null && RCB.swOn && !state.inHub) { const md = DRONE_SPECS[state.droneId].modes, t = R.sw > 0 ? RCB.swHi : R.sw < 0 ? RCB.swLo : 'N'; if (md.includes(t) && t !== state.flightMode) setFlightMode(t); } rcbPrevSw = R.sw; }
       if (modal) {
-        document.querySelectorAll('#rcb-rows [data-src]').forEach(el => { const on = el.dataset.src === 'sw' ? false : el.dataset.src === 'dial2' ? Math.abs(R.dial2 || 0) > 0.2 : live.includes(el.dataset.src); el.style.background = on ? '#065f46' : '#111827'; });
+        document.querySelectorAll('#rcb-rows [data-src]').forEach(el => { const on = el.dataset.src === 'sw' ? false : el.dataset.src === 'dial2' ? Math.abs(R.dial2 || 0) > 0.2 : live.includes(el.dataset.src); el.classList.toggle('on', on); });
         const sl = document.getElementById('rcb-swst'); if (sl) sl.textContent = R.sw > 0 ? '▲ עליון' : R.sw < 0 ? '▼ תחתון' : '● אמצע';
         const rw = document.getElementById('rcb-raw'); if (rw && R.raw) rw.textContent = 'raw: ' + R.raw.map(x => x.toString(16).padStart(2, '0')).join(' ') + '  · dial L ' + (R.dial || 0).toFixed(2) + ' · dial R ' + (R.dial2 || 0).toFixed(2);
       }
@@ -17464,17 +17640,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function rcbRender() {
       const box = document.getElementById('rcb-rows'); if (!box) return;
       const opt = (sel, list) => list.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
-      const row = (src, name, ctl) => `<div data-src="${src}" style="display:flex;align-items:center;gap:6px;background:#111827;border-radius:8px;padding:4px 6px"><span style="flex:0 0 120px;color:#e2e8f0;font-weight:700">${name}</span>${ctl}</div>`;
+      const row = (src, name, ctl) => `<div data-src="${src}" class="rcb-r"><span class="rcb-k"><kbd class="hk wide">${name}</kbd></span>${ctl}</div>`;
       let h = '';
-      const hdr = t => `<div style="color:#7dd3fc;font-weight:800;font-size:11px;margin-top:4px">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
-      const ks = Object.keys(RCB.map).filter(k => k !== 'dial2').sort((a, b) => grp(a) - grp(b)); let lastG = -1;
+      const hdr = t => `<div class="rcb-hd">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
+      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
       for (const k of ks) {
         if (grp(k) !== lastG) { lastG = grp(k); h += hdr(gT[lastG]); }
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
         h += row(k, nm, `<select data-rcb="${k}" class="fld" style="flex:1">${opt(RCB.map[k], RCB_ACTIONS)}</select>` + (/^r/.test(k) ? `<button data-rcbdel="${k}" style="color:#f87171;background:none;border:0;cursor:pointer;font-weight:800">✕</button>` : ''));
       }
+      if (pad) {   // plain gamepad: fixed functions only
+        box.innerHTML = hdr('גיימפאד') + row('gu', '‎D-pad ▲ ▼‎', '<span class="rcb-t">הטיית גימבל</span>') + row('gs', '‎D-pad ◄ ►‎', '<span class="rcb-t">סיבוב מצלמה (דיה)</span>') + '<p class="rcm-n">החלפת מצב טיסה: בחר כפתור תחת "בורר מצבים" בכיול הצירים. בחירת פעולה לכל כפתור אפשרית בשלטי DJI.</p>'; return;
+      }
       h += hdr('חוגות ובורר מצבים');
-      h += row('dial', 'חוגה שמאלית', '<span style="color:#94a3b8">הטיית גימבל (קבוע)</span>');
+      h += row('dial', 'חוגה שמאלית', '<span class="rcb-t">הטיית גימבל (קבוע)</span>');
       h += row('dial2', RCB_NAMES.dial2, `<select data-rcb="dial2" class="fld" style="flex:1">${opt(RCB.map.dial2, [['zoom', 'זום פנימה / החוצה'], ['none', '— ללא —']])}</select>`);
       const MO = [['S', 'S — ספורט'], ['N', 'N — רגיל'], ['ATTI', 'ATTI'], ['M', 'M — ידני']];
       h += row('sw', 'בורר מצבי טיסה', `<label style="display:flex;align-items:center;gap:4px;color:#cbd5e1"><input type="checkbox" id="rcb-swon"${RCB.swOn ? ' checked' : ''}> פעיל</label><span style="color:#94a3b8">עליון</span><select id="rcb-swhi" class="fld">${opt(RCB.swHi, MO)}</select><span style="color:#94a3b8">תחתון</span><select id="rcb-swlo" class="fld">${opt(RCB.swLo, MO)}</select><span id="rcb-swst" style="color:#fcd34d;font-size:11px"></span>`);
@@ -17486,7 +17665,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       g('rcb-swhi').addEventListener('change', e => { RCB.swHi = e.target.value; rcbSave(); });
       g('rcb-swlo').addEventListener('change', e => { RCB.swLo = e.target.value; rcbSave(); });
     }
-    rcbRender();
+    setTimeout(rcbRender, 0);
     document.getElementById('rcb-learn').addEventListener('click', () => {
       if (!curRC()) { showToast('חבר קודם את שלט ה-DJI'); return; }
       rcbLearn = { base: null }; showToast('לחץ עכשיו על הכפתור בשלט…');
@@ -17538,18 +17717,119 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } else { LV = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0); LH = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); RV = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); RH = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); src = 'מקלדת: W A S D וחיצים'; }
       if (src !== RCV.src) { RCV.src = src; RCV.seen = {}; document.getElementById('rcv-src').textContent = src; }
       const M = gp ? rcvMap() : { LV: 'thr', LH: 'yaw', RV: 'pit', RH: 'rol' }, cl = v => Math.max(-1, Math.min(1, v));
-      document.getElementById('rcv-l').style.transform = `translate(${(cl(LH) * 34).toFixed(1)}px,${(-cl(LV) * 34).toFixed(1)}px)`;
-      document.getElementById('rcv-r').style.transform = `translate(${(cl(RH) * 34).toFixed(1)}px,${(-cl(RV) * 34).toFixed(1)}px)`;
+      rcpSync(gp);
+      const cap = (id, x, y) => { const e = document.getElementById(id); if (e) e.style.transform = `translate(${(cl(x) * RCP.k).toFixed(1)}px,${(-cl(y) * RCP.k).toFixed(1)}px)`; };
+      cap('rcv-l', LH, LV); cap('rcv-r', RH, RV);
       const V = { LV, LH, RV, RH };
       for (const a in V) { if (V[a] > 0.8) RCV.seen[a + '+'] = 1; if (V[a] < -0.8) RCV.seen[a + '-'] = 1; }
-      const lbl = (v, h) => `↕ ${RCV_F[M[v]][0]}<br>↔ ${RCV_F[M[h]][0]}`;
+      const bt = rcpLive(gp, pressed, V);
+      const lbl = (v, h) => `<b>↕</b> ${RCV_F[M[v]][0]}<br><b>↔</b> ${RCV_F[M[h]][0]}`;
       const L1 = lbl('LV', 'LH'), R1 = lbl('RV', 'RH'), el1 = document.getElementById('rcv-lbl-l'), el2 = document.getElementById('rcv-lbl-r');
       if (el1._h !== L1) { el1._h = L1; el1.innerHTML = L1; } if (el2._h !== R1) { el2._h = R1; el2.innerHTML = R1; }
       const items = [['LV+', 'שמאלי ↑'], ['LV-', 'שמאלי ↓'], ['LH-', 'שמאלי ←'], ['LH+', 'שמאלי →'], ['RV+', 'ימני ↑'], ['RV-', 'ימני ↓'], ['RH-', 'ימני ←'], ['RH+', 'ימני →']];
       const ch = items.map(([k, n]) => { const f = RCV_F[M[k.slice(0, 2)]], d = k[2] === '+' ? f[1] : f[2]; return `<span class="${RCV.seen[k] ? 'ok' : ''}">${RCV.seen[k] ? '✓' : '○'} ${n} ${d}</span>`; }).join('');
       const ce = document.getElementById('rcv-chk'); if (ce._h !== ch) { ce._h = ch; ce.innerHTML = ch; }
       const n = Object.keys(RCV.seen).length; document.getElementById('rcv-cnt').textContent = n === 8 ? '✓ כל הכיוונים תקינים' : n + '/8 כיוונים';
-      const bt = pressed.length ? pressed.map(i => `<i>${i}</i>`).join('') : '—', be = document.getElementById('rcv-btns'); if (be._h !== bt) { be._h = bt; be.innerHTML = bt; }
+      const be = document.getElementById('rcv-btns'); if (be._h !== bt) { be._h = bt; be.innerHTML = bt; }
+    }
+    // ---------- RCPIC1: picture of the connected controller, drawn after the front / rear views in DJI's user manuals; sticks, buttons, dials and the mode switch move live ----------
+    const RCP = { m: '', k: 20, kind: '', prev: null, pref: {} };
+    try { RCP.pref = JSON.parse(localStorage.getItem('dji_rc_pic') || '{}') || {}; } catch (e) {}
+    const RCP_M = { n: 'RC-N1 / N2 / N3', pro: 'RC Pro', plus: 'RC Plus', plus2: 'RC Plus 2', xbox: 'גיימפאד', kbd: 'מקלדת' };
+    const RCP_FOR = { usb: ['n', 'pro', 'plus', 'plus2'], net: ['pro', 'plus', 'plus2'], pad: ['xbox', 'n'], none: ['kbd', 'n', 'pro', 'plus', 'plus2', 'xbox'] };
+    function rcpSrc() {   // which kind of controller is live now
+      const n = performance.now(); if (state.djiRc && n - state.djiRc.t <= 2500) return 'usb'; if (state.netRc && n - state.netRc.t <= 2500) return 'net';
+      const g = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).find(q => q && q.connected) : null; return g ? 'pad' : 'none';
+    }
+    function rcpModel() {   // the picture: the person's own choice for this kind of connection, else the reported model
+      const k = rcpSrc(); if (k === 'none') return RCP.prev || 'kbd'; const p = RCP.pref[k]; if (p && RCP_FOR[k].includes(p)) return p;
+      if (k === 'net') { const m = String(state.netRc.model || ''); return /plus\s*2/i.test(m) ? 'plus2' : /plus/i.test(m) ? 'plus' : 'pro'; }
+      return k === 'usb' ? 'n' : 'xbox';
+    }
+    function rcpKind() { const k = rcpSrc(); if (k !== 'none') return k; const m = rcpModel(); return m === 'xbox' ? 'pad' : /^p/.test(m) ? 'net' : 'usb'; }
+    function rcpDraw(m) {
+      const dark = m !== 'n', G = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+      const C = { n: ['#eceef0', '#b9bec4'], pro: ['#63676d', '#3b3e43'], plus: ['#4a4d52', '#26282b'], plus2: ['#565a5f', '#2d3033'], xbox: ['#3a3d42', '#1b1d20'], kbd: ['#22304a', '#131d30'] }[m];
+      const defs = `<defs>${G('rpB', C[0], C[1])}${G('rpD', '#3c4046', '#17191c')}${G('rpK', dark ? '#7d828a' : '#ffffff', dark ? '#4b4f55' : '#d3d7db')}<radialGradient id="rpW"><stop offset=".55" stop-color="#0d0f12"/><stop offset="1" stop-color="#2a2d32"/></radialGradient><radialGradient id="rpC" cx=".38" cy=".32"><stop offset="0" stop-color="#8b9098"/><stop offset="1" stop-color="#23262a"/></radialGradient><pattern id="rpR" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#26292d"/><rect width="1.6" height="4" fill="#5b6068"/></pattern></defs>`;
+      const T = (x, y, t, sz, fill, o) => `<text x="${x}" y="${y}" font-size="${sz || 11}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${fill || (dark ? '#f1f5f9' : '#30353b')}" pointer-events="none" ${o || ''}>${t}</text>`;
+      const B = (k, shape, inner) => `<g class="rcp-b" data-b="${k}">${shape}${inner || ''}</g>`, F = 'class="f" fill="url(#rpK)" stroke="#0006"';
+      const c = (k, x, y, r, t, sz) => B(k, `<circle cx="${x}" cy="${y}" r="${r}" ${F}/>`, t ? T(x, y + 0.5, t, sz) : '');
+      const q = (k, x, y, w, h, t, sz, r) => B(k, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r === undefined ? 4 : r}" ${F}/>`, t ? T(x + w / 2, y + h / 2 + 0.5, t, sz) : '');
+      const dial = (k, x, y, w, h) => B(k, `<rect class="f" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#rpR)" stroke="#0008"/>`);
+      const inert = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#0003" stroke="#0005"/>${T(x + w / 2, y + h / 2 + 0.5, t, 9)}`;
+      const pow = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#rpK)" stroke="#0006"/><path d="M${x - r * 0.32} ${y - r * 0.28}a${r * 0.45} ${r * 0.45} 0 1 0 ${r * 0.64} 0M${x} ${y - r * 0.55}v${r * 0.5}" fill="none" stroke="${dark ? '#f1f5f9' : '#30353b'}" stroke-width="1.6" stroke-linecap="round"/>`;
+      const logo = (x, y, f) => T(x, y, 'DJI', 15, f, 'font-style="italic" letter-spacing="1"');
+      const stick = (id, S, x, y, R) => { RCP.k = R * 0.42; const e = R - 5, t = 5; return `<g transform="translate(${x} ${y})"><circle r="${R + 3}" fill="#0005"/><circle r="${R}" fill="url(#rpW)" stroke="${dark ? '#0b0c0e' : '#9aa0a7'}" stroke-width="2"/>` +
+        [[S + 'V+', `0,${-e} ${-t},${-e + 7} ${t},${-e + 7}`], [S + 'V-', `0,${e} ${-t},${e - 7} ${t},${e - 7}`], [S + 'H-', `${-e},0 ${-e + 7},${-t} ${-e + 7},${t}`], [S + 'H+', `${e},0 ${e - 7},${-t} ${e - 7},${t}`]].map(([d, p]) => `<polygon class="rcp-ar" data-dir="${d}" points="${p}"/>`).join('') +
+        `<g id="${id}"><circle cy="2" r="${R * 0.42}" fill="#0007"/><circle r="${R * 0.4}" fill="url(#rpC)" stroke="#0a0b0d" stroke-width="1.5"/><circle r="${R * 0.24}" fill="none" stroke="#0008" stroke-width="2" stroke-dasharray="2 2"/><circle r="${R * 0.12}" fill="#0a0b0d"/></g></g>`; };
+      const sticks = (x1, x2, y, R) => stick('rcv-l', 'L', x1, y, R) + stick('rcv-r', 'R', x2, y, R);
+      const sw = (x, y, t) => `<g class="rcp-b" data-b="sw">${t.map((l, i) => T(x - 15 + i * 15, y - 17, l, 9)).join('')}<rect class="f" x="${x - 26}" y="${y - 9}" width="52" height="18" rx="9" fill="#111317" stroke="#0008"/><g id="rcp-sw"><rect x="${x - 10}" y="${y - 7}" width="20" height="14" rx="6" fill="url(#rpR)"/></g></g>`;
+      const five = (x, y, r) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="url(#rpD)" stroke="#0008"/>${B('r1_7', `<circle class="f" cx="${x}" cy="${y}" r="${r * 0.42}" fill="#6b7280"/>`)}${[['r1_3', 0, -1], ['r1_4', 0, 1], ['r1_5', -1, 0], ['r1_6', 1, 0]].map(([k, dx, dy]) => { const w = r * 0.24, px = x + dx * r * 0.88, py = y + dy * r * 0.88, bx = x + dx * r * 0.55, by = y + dy * r * 0.55; return B(k, `<polygon class="f" fill="#9ca3af" points="${px},${py} ${bx + dy * w},${by + dx * w} ${bx - dy * w},${by - dx * w}"/>`); }).join('')}</g>`;
+      const scr = (x, y, w, h) => `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${h + 10}" rx="7" fill="#08090b"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#0c2036"/><path d="M${x} ${y + h}V${y + h * 0.72}l${w * 0.2}-${h * 0.12} ${w * 0.18} ${h * 0.09} ${w * 0.24}-${h * 0.16} ${w * 0.2} ${h * 0.14} ${w * 0.18}-${h * 0.07}V${y + h}z" fill="#12385a"/><text id="rcp-s1" x="${x + w / 2}" y="${y + h * 0.3}" font-size="21" font-weight="800" fill="#fff" text-anchor="middle"></text><text id="rcp-s2" x="${x + w / 2}" y="${y + h * 0.47}" font-size="13" font-weight="600" fill="#93c5fd" text-anchor="middle" direction="rtl"></text><text id="rcp-s3" x="${x + w / 2}" y="${y + h * 0.64}" font-size="14" font-weight="800" fill="#4ade80" text-anchor="middle" direction="rtl"></text>`;
+      const back = (k, x, y, t) => B(k, `<rect class="f" x="${x}" y="${y}" width="30" height="24" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-dasharray="3 2"/>`, T(x + 15, y + 12.5, t, 11, '#e2e8f0')) + T(x + 15, y + 33, 'מאחור', 9, '#94a3b8');
+      let vb, g;
+      if (m === 'n') { vb = '80 0 480 412';
+        g = `<path d="M286 108V52h68v56z" fill="#9fa5ac"/><path d="M298 52h8v56h-8zM334 52h8v56h-8z" fill="#c9cdd2"/><rect x="216" y="8" width="208" height="46" rx="12" fill="url(#rpB)" stroke="#8c9299"/><rect x="228" y="42" width="184" height="10" rx="4" fill="#4b5058"/>` +
+          dial('dial', 138, 96, 52, 18) + q('b1', 452, 92, 52, 22, '', 9, 7) +
+          `<path d="M150 106H490Q528 106 534 146L548 340Q550 400 492 402H148Q90 400 92 340L106 146Q112 106 150 106Z" fill="url(#rpB)" stroke="#8c9299" stroke-width="1.5"/><path d="M152 111H488Q522 111 529 146" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>` +
+          T(478, 84, 'צילום', 10, '#cbd5e1') + T(164, 87, 'חוגה', 10, '#cbd5e1') + sticks(196, 444, 186, 48) + c('b4', 131, 137, 11, 'Fn', 10) + B('b3', `<circle cx="509" cy="137" r="11" ${F}/>`, `<path d="M503 134h12v7h-12zM506 134l1.500-2h3l1.500 2" fill="none" stroke="#30353b" stroke-width="1.300" pointer-events="none"/>`) +
+          logo(320, 172, '#7b828a') + B('b2', `<circle cx="244" cy="272" r="17" ${F}/>`, T(244, 272.5, 'H/II', 11)) + sw(320, 274, ['C', 'N', 'S']) + pow(396, 272, 17) +
+          [0, 1, 2, 3].map(i => `<circle cx="${297 + i * 15}" cy="322" r="2.500" fill="#fff" stroke="#8c9299"/>`).join('') + `<rect x="304" y="391" width="32" height="7" rx="3.500" fill="#4b5058"/>`;
+      } else if (m === 'pro') { vb = '30 0 580 424';
+        g = `<path d="M196 76L188 8q0-6 6-6h14q6 0 7 6l8 68zM444 76l8-68q0-6-6-6h-14q-6 0-7 6l-8 68z" fill="#2c2f33" stroke="#111"/>` + dial('dial', 84, 58, 44, 16) + q('r0_3', 136, 56, 42, 18, '●', 11) + dial('dial2', 512, 58, 44, 16) + q('r0_2', 462, 56, 42, 18, '', 9) +
+          T(106, 48, 'חוגה', 10, '#cbd5e1') + T(157, 46, 'הקלטה', 10, '#cbd5e1') + T(534, 48, 'חוגה', 10, '#cbd5e1') + T(483, 46, 'צילום', 10, '#cbd5e1') +
+          `<path d="M112 68H528Q566 68 570 108L580 356Q580 412 530 414H110Q60 412 60 356L70 108Q74 68 112 68Z" fill="url(#rpB)" stroke="#1b1d20" stroke-width="1.500"/><path d="M114 72H526Q560 72 565 106" fill="none" stroke="#fff" stroke-width="1.500" opacity=".25"/>` +
+          sticks(150, 490, 130, 40) + `<circle cx="92" cy="92" r="9" fill="url(#rpK)" stroke="#0006"/>${T(92, 92, '‹', 15)}<circle cx="548" cy="92" r="9" fill="url(#rpK)" stroke="#0006"/><circle cx="548" cy="92" r="3.500" fill="none" stroke="#f1f5f9" stroke-width="1.500"/>` +
+          c('r0_4', 266, 94, 13, 'H', 13) + pow(374, 94, 13) + c('r0_5', 238, 142, 13, 'II', 12) + sw(320, 146, ['F', 'N', 'S']) + five(402, 142, 16) + scr(114, 188, 412, 200) + back('r0_0', 32, 270, 'C1') + back('r0_1', 578, 270, 'C2');
+      } else if (m === 'plus' || m === 'plus2') { vb = '28 32 584 400';
+        const L = (x, y, t) => `<rect x="${x}" y="${y}" width="24" height="15" rx="3.500" fill="url(#rpK)" stroke="#0007"/>${T(x + 12, y + 8, t, 9)}`;
+        g = `<path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#1b1d20" stroke-width="11"/><path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#5b6068" stroke-width="3"/>` +
+          q('r0_6', 72, 88, 36, 20, 'C3', 10) + dial('dial', 72, 114, 46, 14) + q('r0_3', 40, 134, 32, 20, '●', 11) + dial('dial2', 522, 114, 46, 14) + (m === 'plus2' ? B('r0_7', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>', T(550, 98.5, 'C4', 10)) : B('r1_0', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>')) + q('r0_2', 568, 134, 32, 20, '', 9) +
+          T(56, 124, 'הקלטה', 9, '#cbd5e1') + T(585, 124, 'צילום', 9, '#cbd5e1') +
+          `<path d="M150 80H490Q502 80 504 96L508 118L548 130Q584 142 586 196L590 372Q588 416 552 420H88Q52 416 50 372L54 196Q56 142 92 130L132 118L136 96Q138 80 150 80Z" fill="url(#rpB)" stroke="#121315" stroke-width="1.500"/>` +
+          `<path d="M170 420V374q0-12 12-12H458q12 0 12 12v46z" fill="#0003" stroke="#0006"/>` + scr(152, 96, 336, 230) + logo(320, 391, '#9ca3af') + [0, 1, 2, 3, 4].map(i => `<rect x="${292 + i * 12}" y="341" width="4" height="9" rx="2" fill="${i ? '#e2e8f0' : '#22c55e'}"/>`).join('') +
+          [0, 1].map(j => [...Array(9)].map((_, i) => `<circle cx="${200 + j * 172 + i * 8}" cy="376" r="1.500" fill="#0009"/>`).join('')).join('') +
+          sticks(98, 542, 208, 36) + `<circle cx="128" cy="150" r="10" fill="url(#rpK)" stroke="#0006"/>${T(128, 150.500, '✥', 12)}` + c('r0_5', 512, 150, 11, 'II', 10) + ['L1', 'L2', 'L3'].map((t, i) => L(118, 262 + i * 23, t)).join('') + ['R1', 'R2', 'R3'].map((t, i) => L(498, 262 + i * 23, t)).join('') +
+          `<circle cx="86" cy="284" r="13" fill="url(#rpK)" stroke="#0006"/>${T(86, 283, '‹', 18)}` + five(554, 284, 17) + c('r0_4', 118, 358, 15, 'H', 13) + pow(522, 358, 15) + back('r0_0', 30, 330, 'C1') + back('r0_1', 580, 330, 'C2') + sw(64, 66, ['F', 'N', 'S']);
+      } else if (m === 'xbox') { vb = '80 30 480 340';
+        g = q('g6', 160, 46, 70, 26, 'LT', 11, 9) + q('g7', 410, 46, 70, 26, 'RT', 11, 9) + q('g4', 146, 74, 100, 22, 'LB', 11, 9) + q('g5', 394, 74, 100, 22, 'RB', 11, 9) +
+          `<path d="M176 88H464Q502 90 516 134L548 288Q556 352 518 356Q490 358 462 314Q444 288 416 286H224Q196 288 178 314Q150 358 122 356Q84 352 92 288L124 134Q138 90 176 88Z" fill="url(#rpB)" stroke="#0a0b0d" stroke-width="1.500"/>` +
+          stick('rcv-l', 'L', 202, 160, 36) + stick('rcv-r', 'R', 380, 232, 36) + [['g0', 446, 190, 'A', '#4ade80'], ['g1', 476, 160, 'B', '#f87171'], ['g2', 416, 160, 'X', '#60a5fa'], ['g3', 446, 130, 'Y', '#facc15']].map(([k, x, y, t, col]) => B(k, `<circle class="f" cx="${x}" cy="${y}" r="14" fill="#15171a" stroke="#0008"/>`, T(x, y + 1, t, 14, col))).join('') +
+          q('g12', 251, 201, 18, 20, '▲', 9, 3) + q('g13', 251, 243, 18, 20, '▼', 9, 3) + q('g14', 229, 223, 20, 18, '◄', 9, 3) + q('g15', 271, 223, 20, 18, '►', 9, 3) + c('g8', 290, 160, 8, '') + c('g9', 350, 160, 8, '') + B('g16', '<circle class="f" cx="320" cy="122" r="14" fill="#e5e7eb"/>');
+      } else { vb = '60 20 520 290';
+        const key = (d, x, y, t) => `<g class="rcp-b" data-b="${d}"><rect x="${x}" y="${y + 3}" width="44" height="42" rx="7" fill="#64748b"/><rect class="f" x="${x}" y="${y}" width="44" height="41" rx="7" fill="#f1f5f9"/>${T(x + 22, y + 21, t, 18, '#0b1322')}</g>`;
+        g = `<rect x="70" y="30" width="500" height="270" rx="16" fill="url(#rpB)" stroke="#33415580"/>` + sticks(190, 450, 100, 52) + [['L', 146, ['W', 'A', 'S', 'D']], ['R', 406, ['▲', '◄', '▼', '►']]].map(([S, x, t]) => key('k' + S + 'V+', x + 22, 176, t[0]) + key('k' + S + 'H-', x - 28, 226, t[1]) + key('k' + S + 'V-', x + 22, 226, t[2]) + key('k' + S + 'H+', x + 72, 226, t[3])).join('');
+      }
+      return `<svg viewBox="${vb}" role="img" aria-label="${RCP_M[m]}">${defs}${g}</svg>`;
+    }
+    function rcpSync(gp) {   // redraw only when the controller, the connection or the choice changed
+      const k = rcpSrc(), m = rcpModel(), sig = k + m; if (sig === RCP.m) return; RCP.m = sig;
+      const box = document.getElementById('rcp-svg'); box.innerHTML = rcpDraw(m); box.classList.toggle('off', k === 'none' && m !== 'kbd'); RCP.bt = '';
+      const nm = k === 'net' && !RCP.pref.net ? state.netRc.model : RCP_M[m]; document.getElementById('rcp-name').textContent = '· ' + nm; document.getElementById('rcv-src').classList.toggle('on', k !== 'none');
+      const s1 = document.getElementById('rcp-s1'); if (s1) { s1.textContent = 'DJI ' + nm; document.getElementById('rcp-s2').textContent = k === 'none' ? 'לא מחובר' : k === 'usb' ? 'מחובר בכבל USB' : k === 'net' ? (state.netRc.via === 'app' ? 'מחובר דרך אפליקציית השלט' : 'מחובר דרך Wi-Fi') : 'מחובר'; }
+      document.getElementById('rcp-pick').innerHTML = RCP_FOR[k].map(q => `<button data-rcp="${q}" class="${q === m ? 'on' : ''}">${RCP_M[q]}</button>`).join('');
+      rcbRender();
+    }
+    function rcpLive(gp, pressed, V) {   // light what is pressed now; returns the pressed buttons as text
+      const on = {}, R = curRC(), k = rcpSrc();
+      if (k === 'none') for (const a in V) { if (V[a] > 0.5) on['k' + a + '+'] = 1; if (V[a] < -0.5) on['k' + a + '-'] = 1; }
+      else if (R && (k === 'usb' || R.raw)) { if (k === 'usb') [0, 1, 2, 3].forEach(i => { if (R.btn && R.btn[i]) on['b' + (i + 1)] = 1; }); else for (const q in RCB_RAW_HINT) if ((R.raw[+q[1]] >> +q[3]) & 1) on[q] = 1; }
+      else pressed.forEach(i => { on['g' + i] = 1; });
+      if (R) { if (Math.abs(R.dial || 0) > 0.15) on.dial = 1; if (Math.abs(R.dial2 || 0) > 0.15) on.dial2 = 1; }
+      const box = document.getElementById('rcp-svg'); box.querySelectorAll('.rcp-b').forEach(e => e.classList.toggle('on', !!on[e.dataset.b]));
+      box.querySelectorAll('.rcp-ar').forEach(e => { const d = e.dataset.dir, v = V[d.slice(0, 2)] * (d[2] === '+' ? 1 : -1); e.classList.toggle('act', v > 0.15); e.classList.toggle('ok', !!RCV.seen[d]); });
+      const s = document.getElementById('rcp-sw'); if (s) s.style.transform = `translate(${R && R.sw ? (R.sw > 0 ? 14 : -14) : 0}px,0)`;
+      const nm = q => RCB_NAMES[q] || RCB_RAW_HINT[q] || (q === 'dial' ? 'חוגה שמאלית' : q[0] === 'g' ? 'כפתור ' + q.slice(1) : ''), ls = Object.keys(on).filter(q => q[0] !== 'k');
+      const s3 = document.getElementById('rcp-s3'); if (s3) { const q = ls[0], a = q && RCB_ACTIONS.find(x => x[0] === RCB.map[q]), t = q ? nm(q) + (a && a[2] ? ': ' + a[1].replace(/ \(.{1,5}\)$/, '') : '') : ''; if (s3.textContent !== t) s3.textContent = t; }
+      return ls.length ? ls.map(q => `<i>${nm(q)}</i>`).join('') : '—';
+    }
+    document.getElementById('rcp-pick').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; const k = rcpSrc(); if (k === 'none') RCP.prev = b.dataset.rcp; else { RCP.pref[k] = b.dataset.rcp; LS.set('dji_rc_pic', RCP.pref); } rcvTick(); });
+    { // picture and list point at each other
+      const mark = (q, on) => { document.querySelectorAll('#rcp-svg .rcp-b, #rcb-rows .rcb-r').forEach(e => e.classList.toggle('hov', on && (e.dataset.b || e.dataset.src) === q)); };
+      const svg = document.getElementById('rcp-svg'), rows = document.getElementById('rcb-rows');
+      svg.addEventListener('mouseover', e => { const b = e.target.closest('.rcp-b'); mark(b && b.dataset.b, !!b); }); rows.addEventListener('mouseover', e => { const b = e.target.closest('.rcb-r'); mark(b && b.dataset.src, !!b); });
+      [svg, rows].forEach(q => q.addEventListener('mouseleave', () => mark('', false)));
+      svg.addEventListener('click', e => { const b = e.target.closest('.rcp-b'), r = b && rows.querySelector(`[data-src="${b.dataset.b}"]`); if (r) { r.scrollIntoView({ block: 'nearest' }); const i = r.querySelector('select'); if (i) i.focus(); } });
     }
     setInterval(rcvTick, 50);
     function rcvOffer(id) { if (!id || RCV.offerShown[id]) return; const seen = LS.get('dji_rc_seen', []); if (seen.includes(id)) return; RCV.offerShown[id] = 1; RCV.offerQ.push(id); }
@@ -19506,7 +19786,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       state.battery = spec.batteries > 1 ? (state.batt[0] + state.batt[1]) / 2 : state.batt[0];
       if (state.battery <= 0.05 && state.armed && !state.crashed && state.phase === 'air' && state.agl > 0.3) { state.armed = false; state.critLand = false; startFalling('הסוללה התרוקנה באוויר — המנועים כבו והרחפן נופל'); }
-      state.volt = spec.volt * (0.83 + 0.17 * state.battery / 100) * (state.emg.cell ? 0.93 : 1) - (state.armed ? 0.02 * spec.volt * Math.max(0, motorCmd[0] - 0.4) : 0);
+      state.volt = packV(spec, state.battery) * (state.emg.cell ? 0.93 : 1) - (state.armed ? 0.02 * spec.volt * Math.max(0, motorCmd[0] - 0.4) : 0);
       // LiPo voltage sag: below ~30 % the pack sags under load, so full thrust (∝ V²) and with it the best climb rate fall off; a cold pack sags more. Read by stepPhysics (climb limit)
       { const bSag = Math.min(1, Math.max(0, (30 - state.battery) / 25)); state.battClimbK = 1 - Math.pow(bSag, 1.5) * (state.temp < 10 ? 0.42 : 0.35); }
       const onPad = Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 5.2 && state.agl < 0.3;
@@ -25153,35 +25433,49 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ==================== ACTIONS & UI ====================
     function mmText(c, t, x, y) { c.save(); c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(t, x, y); c.fillStyle = '#000'; c.fillText(t, x, y); c.restore(); }
     function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(t._id); t._id = setTimeout(() => t.classList.add('hidden'), 3200); }
-    function buildHelp() {   // the key legend for the selected drone: only what this aircraft really has
+    function buildHelp() {   // the key legend for the selected drone: only what this aircraft really has (HELPKEYS1: keycaps)
       const s = DRONE_SPECS[state.droneId] || {}, id = state.droneId, fc = id === 'fc100', av = s.osd === 'gg', dr = !!s.dropper, g3 = id === 'g3';
-      const L = (k, t) => `<b>${k}</b> ${t}<br>`, box = (c, h, body) => `<div class="bg-slate-900/80 p-2.5 rounded-xl"><div class="${c} font-bold mb-1">${h}</div>${body}</div>`;
+      const K = (k, c) => `<kbd class="hk${c ? ' ' + c : ''}">${k}</kbd>`;
+      // a row: the keycaps, then what they do. 'A|B' = either key, 'Shift+L' = both together
+      const L = (keys, t, sub) => `<div class="hk-row"><span class="hk-keys" dir="ltr">${keys.split('|').map(g => g.split(/(?<=.)\+(?=.)/).map(x => K(x.trim(), x.length > 2 ? 'wide' : '')).join('<i>+</i>')).join('<i>/</i>')}</span><span class="hk-txt">${t}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+      const H = t => `<div class="hk-sub">${t}</div>`, note = (t, c) => `<p class="hk-note ${c || ''}">${t}</p>`;
+      const box = (cls, h, body) => `<section class="hk-box ${cls}"><h4>${h}</h4>${body}</section>`;
+      const stick = (t, keys, up, down, left, right) => `<div class="hk-stick"><b>${t}</b><div class="hk-pad" dir="ltr">${K(keys[0], 'u')}${K(keys[1], 'l')}${K(keys[2], 'd')}${K(keys[3], 'r')}</div>
+        <ul><li><em>${keys[0]}</em>${up}</li><li><em>${keys[2]}</em>${down}</li><li><em>${keys[1]}</em>${left}</li><li><em>${keys[3]}</em>${right}</li></ul></div>`;
       const modes = (s.modes || ['N', 'S', 'ATTI']).join(' / ');
-      const fly = L('Space / CSC', 'התנעה וכיבוי מנועים') + L('W / S', 'גובה · <b>A / D</b> סבסוב') + L('חיצים', 'קדימה / אחורה / הצידה') + L('M', 'מצב טיסה (' + modes + ')') +
-        L('T', 'המראה / נחיתה אוטומטית') + L('H', 'חזרה הביתה (RTH)') + L('B', s.hotSwap ? 'החלפה חמה של הסוללות על המנחת (Hot-swap)' : 'החלפת סוללה על המנחת') + L('R', 'איפוס ותיקון') +
-        '<span class="text-rose-300">⚠ ירידה אנכית מהירה (' + (s.modes || ['S', 'ATTI']).filter(m => m !== 'N').join(' / ') + ') עלולה לגרום לטבעת מערבולת (VRS) — יציאה בתנועה אופקית.</span>';
-      const lens = ['<b>5</b> Wide'].concat(s.hasZoom ? ['<b>6</b> Zoom'] : [], s.hasThermal ? ['<b>7</b> IR'] : []);
-      let cam = L('1–4', 'תצוגה: מעקב / ' + (av ? 'מצלמה' : 'גימבל') + ' / FPV / עין המטיס') + L('V', 'מעבר בין תצוגות');
-      if (lens.length > 1) cam += 'עדשה: ' + lens.join(' · ') + ' · <b>I</b> מעבר בין עדשות<br>';
-      if (s.hasZoom || s.hasThermal) cam += L('Z / X', 'זום פנימה / החוצה' + (s.optZoom ? ' (אופטי עד ' + s.optZoom + '×)' : ''));
-      cam += L('Q / E', 'הטיית ' + (av ? 'מצלמה' : 'גימבל'));
+      const fly = '<div class="hk-sticks">' + stick('סטיק שמאלי', ['W', 'A', 'S', 'D'], 'טיפוס', 'ירידה', 'סבסוב שמאלה', 'סבסוב ימינה') +
+        stick('סטיק ימני', ['▲', '◄', '▼', '►'], 'קדימה', 'אחורה', 'שמאלה', 'ימינה') + '</div>' +
+        L('Space', 'התנעה וכיבוי מנועים', 'או CSC בשלט') + L('T', 'המראה / נחיתה אוטומטית') + L('H', 'חזרה הביתה (RTH)') + L('M', 'מצב טיסה', modes) +
+        L('B', s.hotSwap ? 'החלפה חמה של הסוללות על המנחת' : 'החלפת סוללה על המנחת') + L('R', 'איפוס ותיקון') +
+        (shipActive() ? L('\\', 'C1: נחיתה אוטומטית על הסימון', 'במשימת הספינה') : '') +
+        note('⚠ ירידה אנכית מהירה (' + (s.modes || ['S', 'ATTI']).filter(m => m !== 'N').join(' / ') + ') עלולה לגרום לטבעת מערבולת (VRS). יוצאים ממנה בתנועה אופקית.', 'warn');
+      const lenses = [['5', 'Wide']].concat(s.hasZoom ? [['6', 'Zoom']] : [], s.hasThermal ? [['7', 'IR']] : []);
+      let cam = H('תצוגה') + L('1', 'מצלמת מעקב') + L('2', av ? 'מבט מצלמה' : 'מבט גימבל') + L('3', 'FPV') + L('4', 'עין המטיס') + L('V', 'מעבר בין התצוגות') + L('+|−', 'זום בעין המטיס', 'בתצוגה 4') +
+        H(av ? 'מצלמה' : 'מצלמה וגימבל') + L('Q|E', 'הטיית ' + (av ? 'המצלמה' : 'הגימבל') + ' מעלה / מטה') + (id === 'dfish' ? L(',|.', 'סיבוב המצלמה שמאלה / ימינה') : '');
+      if (lenses.length > 1) cam += L(lenses.map(l => l[0]).join('|'), 'עדשה: ' + lenses.map(l => l[1]).join(' / ')) + L('I', 'מעבר בין עדשות');
+      if (s.hasZoom || s.hasThermal) cam += L('Z|X', 'זום פנימה / החוצה', s.optZoom > 1 ? 'אופטי עד ' + s.optZoom + '×' : '');
       if (s.hasLRF) cam += L('K', 'מד טווח לייזר (RNG)');
-      if (s.hasThermal) cam += L('J', 'החלפת פלטה תרמית (' + ((s.irPalettes || PAL_KEYS).length) + ' פלטות)');
-      if (!av && !fc) cam += L('Y', 'Smart Track — נעילה על רכב / אדם במרכז הרטיקל (או לחיצה עליו)');
-      cam += L('P', 'צילום · <b>G</b> גלריה') + L('+ / −', 'זום בעין המטיס (תצוגה 4)') + L('F2', 'מצב צילום (מצלמה חופשית)') + L('0', 'הסתרת נתוני הטיסה');
-      if (g3) cam += '<span class="text-slate-400">מצלמת Kfir: כפתורי EO / IR / WH-BH / זום / נעילה במסך הגימבל.</span>';
+      if (s.hasThermal) cam += L('J', 'החלפת פלטה תרמית', (s.irPalettes || PAL_KEYS).length + ' פלטות');
+      if (!av && !fc) cam += L('Y', 'Smart Track: נעילה על מטרה', 'רכב או אדם במרכז הרטיקל (או לחיצה עליו)');
+      cam += H('צילום') + L('P', 'צילום תמונה') + L('G', 'גלריה') + L('F2', 'מצב צילום', 'מצלמה חופשית') + L('0', 'הסתרת נתוני הטיסה');
+      if (g3) cam += note('מצלמת Kfir: כפתורי EO / IR / WH-BH / זום / נעילה במסך הגימבל.');
       let pay = '';
-      if (dr) pay += box('text-violet-300', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה (או <b>P</b> כשמצלמת ההטלה פתוחה)') + L('8', 'טעינת קפסולות (על המנחת, מנועים כבויים)'));
-      if (fc) pay += box('text-violet-300', 'מטען FlyCart', L('] / [', 'כננת: הורדה / הרמה של הכבל') + L('F', 'שחרור הוו') + L('Numpad 2 / 8 / 5', 'מפעיל מטען (מצב שני מפעילים): כבל למטה / למעלה / וו') +
-        L('Numpad *', 'גודל מצלמת הבטן') + L('Numpad + / −', 'זום במצלמת הבטן') + L('Numpad 0', 'כיוון מצלמת הבטן (מטה / קדימה)') + '<span class="text-slate-400">מערכת ההרמה (כבל קבוע) וצוות — בתפריט •••.</span>');
-      let tools = (spotKey() && !spotDef().cam ? L('L', 'זרקור ' + spotDef().n + ' (Shift+L: ' + (spotDef().strobe ? 'סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'מצב קרן' : 'קרן אחת') + ')') : '') + (spotOptions(id).length ? L('9', id === 'm300' ? 'הרכבה / החלפה / הסרה: זרקור או מצלמה תרמית FLIR TZ20 (על המנחת, מנועים כבויים)' : 'הרכבה / החלפה / הסרת זרקור (על המנחת, מנועים כבויים)') : '') + L('U', 'אורות עזר תחתונים (Auto / On / Off)') + L('N', 'Stealth Mode (כיבוי כל הנורות)');
-      if (s.hasOA !== false) tools += L('O', 'חיישני מניעת התנגשות On/Off' + (s.sensing === 'down' ? ' (חיישנים תחתונים בלבד)' : ''));
-      tools += L('` / 🚨', 'מצבי חירום') + L('Shift + `', 'ממשק מינימלי') + L('•••', 'הגדרות הרחפן · <b>☰</b> תפריט הסימולטור') + L('Home', 'מקרא זה · <b>Esc</b> סגירת חלונות / חזרה לתפריט') +
-        '<br><span class="text-slate-400">הגבלות ובקרה — באזור המנהל. מבחן מיון — דורש סיסמת מנהל.</span>';
+      if (dr) pay = box('pay', 'מתקן הטלה' + (kitOn(id) ? '' : ' (כבוי במסך הרחפן)'), L('C', 'מצלמת הטלה') + L('F', 'הטלת קפסולה') + L('P', 'הטלה כשמצלמת ההטלה פתוחה') + L('8', 'טעינת קפסולות', 'על המנחת, מנועים כבויים'));
+      else if (fc) pay = box('pay', 'מטען FlyCart', H('מטיס') + L(']', 'כננת: הורדת הכבל') + L('[', 'כננת: הרמת הכבל') + L('F', 'שחרור הוו') +
+        H('מפעיל מטען (מצב שני מפעילים)') + L('Num 2', 'הורדת הכבל') + L('Num 8', 'הרמת הכבל') + L('Num 5', 'הוו') +
+        H('מצלמת בטן') + L('Num *', 'גודל התמונה') + L('Num +|Num −', 'זום') + L('Num 0', 'כיוון: מטה / קדימה') + note('מערכת ההרמה (כבל קבוע) והצוות נבחרים בתפריט •••.'));
+      const sp = spotKey() && !spotDef().cam;
+      const tools = H('אורות') +
+        (sp ? L('L', 'זרקור ' + spotDef().n) + L('Shift+L', spotDef().strobe ? 'זרקור: סטרוב' : Object.keys(spotDef().beams).length > 1 ? 'זרקור: מצב קרן' : 'זרקור: קרן אחת') : '') +
+        (spotOptions(id).length ? L('9', id === 'm300' ? 'הרכבה / הסרה: זרקור או FLIR TZ20' : 'הרכבה / הסרה של זרקור', 'על המנחת, מנועים כבויים') : '') +
+        L('U', 'אורות עזר תחתונים', 'Auto / On / Off') + L('N', 'Stealth Mode', 'כיבוי כל הנורות') +
+        H('בטיחות') + (s.hasOA !== false ? L('O', 'מניעת התנגשות On / Off', s.sensing === 'down' ? 'חיישנים תחתונים בלבד' : '') : '') + L('`', 'מצבי חירום 🚨') +
+        H('מסך ותפריטים') + L('Shift+`', 'ממשק מינימלי') + L('Home', 'פתיחה וסגירה של המקרא') + L('Esc', 'סגירת חלונות / חזרה לתפריט') +
+        L('•••', 'הגדרות הרחפן', 'כפתור על המסך') + L('☰', 'תפריט הסימולטור', 'כפתור על המסך') + L('גלגלת', 'זום המפה', 'כשהעכבר מעל המפה הקטנה') +
+        note('הגבלות ובקרה נמצאות באזור המנהל. מבחן מיון דורש סיסמת מנהל.');
       document.getElementById('help-drone').textContent = '· ' + (s.short || '');
-      document.getElementById('help-grid').innerHTML = box('text-sky-400', 'טיסה', fly) + box('text-emerald-400', 'מצלמה' + (av ? '' : ' וגימבל'), cam) + (pay || '') + box('text-amber-400', 'אורות וכלים', tools);
-      document.getElementById('help-grid').style.gridTemplateColumns = 'repeat(' + (pay ? 4 : 3) + ', minmax(0, 1fr))';
-      const card = document.querySelector('#modal-help .dji-card'); if (card) card.style.maxWidth = pay ? '64rem' : '';
+      document.getElementById('help-grid').innerHTML = box('fly', 'טיסה', fly) + box('cam', 'מצלמה ותצוגה', cam) + pay + box('tools', 'אורות וכלים', tools);
+      const card = document.querySelector('#modal-help .dji-card'); if (card) card.classList.toggle('hk-4', !!pay);
     }
     function openModal(id) { if (id === 'modal-help') try { buildHelp(); } catch (e) { console.warn('help', e); } const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -25552,7 +25846,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (right) { menu.style.left = 'auto'; menu.style.right = Math.max(6, Math.min(vw - 300, Math.round(vw - r.right))) + 'px'; } else { menu.style.right = 'auto'; menu.style.left = Math.max(6, Math.min(vw - 300, Math.round(r.left))) + 'px'; }
         const mr = menu.getBoundingClientRect(); if (right ? mr.left < vw / 2 - mr.width : mr.right > vw / 2 + mr.width) { if (right) menu.style.right = '6px'; else menu.style.left = '6px'; } } }));
     ['p2-more', 'gg-more'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); menu.classList.add('hidden'); toggleDjiMenu(); }));
-    document.getElementById('djim-x').addEventListener('click', () => toggleDjiMenu(false));
+    ['djim-x', 'djim-out'].forEach(id => document.getElementById(id).addEventListener('click', () => toggleDjiMenu(false))); document.getElementById('djim-back').addEventListener('click', () => { djimSub = ''; renderDjiMenu(); });
+    { const m = document.getElementById('djim'); m.addEventListener('click', e => e.stopPropagation()); m.addEventListener('pointerdown', () => { djimDown = true; }); ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { djimDown = false; }, true)); }   /* a click in the menu redraws it: keep it away from the picture behind */
     document.addEventListener('pointerdown', e => {
       const m = document.getElementById('djim');
       if (m.classList.contains('hidden') || m.contains(e.target) || e.target.closest('#p2-more,#gg-more,#btn-pal,.modal,[id^=modal-]')) return;
@@ -25593,7 +25888,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('btn-zin').addEventListener('click', () => zoomStep(1));
     document.getElementById('btn-zout').addEventListener('click', () => zoomStep(-1));
     document.getElementById('btn-rng').addEventListener('click', toggleLrf);
-    document.getElementById('btn-pal').addEventListener('click', () => { if (!DRONE_SPECS[state.droneId].hasThermal) { djimTab = 'ir'; toggleDjiMenu(true); return; } palPickOpen(); });
+    document.getElementById('btn-pal').addEventListener('click', () => { if (!DRONE_SPECS[state.droneId].hasThermal) { showToast('ברחפן הזה אין מצלמה תרמית'); return; } palPickOpen(); });
     document.getElementById('btn-gal').addEventListener('click', toggleGallery);
     document.getElementById('btn-swap').addEventListener('click', startBatterySwap);
     document.getElementById('btn-pv').addEventListener('click', () => { state.videoMode = !state.videoMode; state.recActive = false; document.getElementById('btn-pv').innerHTML = ico(state.videoMode ? 'video' : 'camera', ''); });
@@ -25919,7 +26214,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const v = id => +document.getElementById(id).value, c = id => document.getElementById(id).checked;
       state.rcCfg = { thr: v('ax-thr'), yaw: v('ax-yaw'), pit: v('ax-pit'), rol: v('ax-rol'), invThr: c('inv-thr'), invYaw: c('inv-yaw'), invPit: c('inv-pit'), invRol: c('inv-rol'), modeSwAxis: v('ax-mode-sw'), modeSwBtn: v('btn-mode-sw') };
       try { localStorage.setItem('dji_web_rc_cfg', JSON.stringify(state.rcCfg)); } catch (e) {}
-      closeModal('modal-rc'); showToast('הגדרות RC-N3 נשמרו');
+      closeModal('modal-rc'); showToast('הגדרות השלט נשמרו');
     });
 
     // ---------- Emergency panel: open to every pilot during a flight (button on screen or the ` key) ----------
@@ -32052,16 +32347,6 @@ const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings()
 .to-t{font:800 16px Heebo,sans-serif;color:#7dd3fc}.to-d{font-size:13px;color:#94a3b8;margin:4px 0 12px;line-height:1.5}.to-b{display:flex;gap:8px}
 .to-b button{flex:1;padding:9px 12px;border-radius:11px;border:0;font:800 14px Heebo,sans-serif;cursor:pointer;background:#1e293b;color:#e2e8f0}.to-b button[data-a="y"]{background:#0ea5e9;color:#04111c}
 .to-x{margin-top:8px;background:none;border:0;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline}
-#rcv{border:1px solid #38bdf855;border-radius:14px;padding:10px 12px;background:#0b1220}
-.rcv-h{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#94a3b8}.rcv-h b{color:#7dd3fc;font-size:13px}#rcv-cnt{color:#fbbf24;font-weight:800}
-.rcv-body{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px}
-.rcv-st{display:flex;flex-direction:column;align-items:center;gap:5px;width:120px}.rcv-lb{font-size:11.5px;color:#cbd5e1;text-align:center;line-height:1.45}
-.rcv-well{position:relative;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#1e293b 0%,#0f172a 70%);border:2px solid #334155}
-.rcv-well:before,.rcv-well:after{content:'';position:absolute;background:#ffffff14}.rcv-well:before{left:50%;top:8px;bottom:8px;width:1px}.rcv-well:after{top:50%;left:8px;right:8px;height:1px}
-.rcv-well i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#38bdf8;box-shadow:0 0 10px #38bdf8aa;transition:transform 40ms linear}
-.rcv-mid{flex:1;text-align:center}.rcv-mt{font-size:11px;color:#64748b;margin-bottom:4px}#rcv-btns i{display:inline-block;min-width:22px;margin:2px;padding:2px 5px;border-radius:6px;background:#fbbf24;color:#111;font:800 12px Roboto,sans-serif;font-style:normal}
-.rcv-chk{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 10px;font-size:11.5px;color:#64748b}.rcv-chk .ok{color:#4ade80}
-.rcv-n{font-size:11px;color:#64748b;margin-top:6px;line-height:1.5}
 #uxtip{position:fixed;z-index:2147480000;display:none;max-width:280px;padding:6px 10px;border-radius:9px;background:#0b1220f5;border:1px solid #38bdf866;color:#f1f5f9;font:600 13px/1.45 Heebo,sans-serif;direction:rtl;text-align:right;pointer-events:none;box-shadow:0 6px 18px #0008}
 body.ui-basic :is(#btn-beacon,#btn-spot,#btn-stealth,#btn-tele,#btn-aux,#btn-rng,#btn-track,#btn-pal){display:none!important}
 body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"],[data-tip^="Brightness"],[title^="Defog"],[data-tip^="Defog"],[title^="Waypoint"],[data-tip^="Waypoint"],[title^="Missions"],[data-tip^="Missions"]){display:none!important}

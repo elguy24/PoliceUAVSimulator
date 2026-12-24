@@ -503,7 +503,15 @@ async function suiteAlpha(b) {   // Autel Alpha: real airframe and gimbal, weigh
 }
 async function suiteHud(b) {   // the flight screens laid out like each aircraft's real app (HX1)
   const seed = { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, z = 'const z = ms => new Promise(r => setTimeout(r, ms)), V = e => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, r.width]; };';
+  // RCMENU2: the ••• settings open in the look of the maker's own app, with the real cell count, and a changed setting is kept
+  const menu = p => p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, C = () => $('#djim-content'), tab = t => $('#djim-tabs [data-tab="' + t + '"]').click(), o = {}, L = JSON.stringify(S.limits);
+      if ($('#djim').classList.contains('hidden')) $('#p2-more').click(); await z(150); o.look = ($('#djim').className.match(/dj-\\w+/) || [''])[0]; o.right = Math.round($('#djim').getBoundingClientRect().right) === innerWidth; tab('batt'); o.cells = C().querySelectorAll('.djce i').length; o.volt = +(/([\\d.]+) V/.exec(C().textContent) || [])[1];
+      const lo = C().querySelector('[data-du="lowB"]'); lo.value = 40; lo.oninput(); lo.onchange(); o.low = S.limits.lowB; const cr = C().querySelector('[data-du="critB"]'); cr.value = 55; cr.oninput(); cr.onchange(); o.gap = S.limits.lowB - S.limits.critB;
+      tab('fc'); const n = [...C().querySelectorAll('.djn')].find(e => /RTH/.test(e.closest('.djr').textContent)); n.value = '99999'; n.onchange(); o.rth = S.limits.rthAlt;
+      tab('sense'); const bp = [...C().querySelectorAll('.djr')].find(e => /צליל/.test(e.textContent)); bp.querySelector('.djsw').click(); o.beep = S.oaBeep; o.saved = JSON.parse(localStorage.getItem('dji_sim_prefs')).oaBeep; S.oaBeep = true;
+      S.menuLang = 'en'; tab('fc'); o.en = /RTH Altitude/.test(C().textContent) && C().dir === 'ltr'; S.menuLang = 'he'; tab('fc'); Object.assign(S.limits, JSON.parse(L)); $('#djim-x').click(); o.shut = $('#djim').classList.contains('hidden'); return o; })()`);
   const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
+    { const m = await menu(p); check('hud Pilot 2: the settings look like DJI Pilot 2, 4 battery cells, changes are kept', m.look === 'dj-p2' && m.right && m.cells === 4 && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 1500 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
       const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3)); o.w0 = V(f[0])[1];
@@ -512,6 +520,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
+    { const m = await menu(p); check('hud EVO Max 4N: the settings look like Autel Enterprise, with its own limits', m.look === 'dj-au' && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 800 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, P = $('#spot-panel'), o = {}, shown = e => { const r = e.getBoundingClientRect(); return r.width > 20 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button') === e; };
       for (let i = 0; i < 40 && $('#btn-spotmount').classList.contains('hidden'); i++) await z(250); o.seen = shown($('#btn-pay')) && !shown($('#btn-spk'));   /* BEACON2: no speaker button before a DU4 is mounted */
       $('#btn-pay').click(); await z(200); const d = $('#spot-pick [data-sp="du4"]'); o.pick = !!d; if (!d) return o; d.click(); for (let i = 0; i < 160 && S.spotJob; i++) await z(500); await z(600); P.classList.add('hidden');

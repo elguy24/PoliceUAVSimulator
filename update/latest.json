@@ -1,16 +1,16 @@
 {
- "version": "1.9.363",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.363.html",
- "sha256": "ef728a371f19a0057cfa3f085175a5ec8c0a215c0184ff7b128b126facfd2da1",
- "size": 127653969,
- "notes": "סירנת הרמקול נשמעת כמו של ניידת משטרה ישראלית: עולה ויורד, ילפ וצליל מהיר. צליל המדחפים של Autel Alpha הותאם למדידות של רחפן בגודל דומה.",
+ "version": "1.9.366",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.366.html",
+ "sha256": "a4d5fab22fa831b81e9343a7d8afde638c0f26ae907f39c2786ecc1622656b2d",
+ "size": 127733779,
+ "notes": "תפריט השלט עוצב מחדש: תמונה של השלט המחובר (RC-N, RC Pro, RC Plus, RC Plus 2, גיימפאד) שבה הסטיקים, הכפתורים והחוגות מגיבים בזמן אמת, וליד כל כפתור הפעולה שלו.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f6561a66db5c253958b28e19109de38eef72900adf12b6fafde7ae6ef8e30493",
-    "size": 352143
+    "sha256": "7f116723d6875ceac163efcd51ae4ccd9d1b587826338be435c375663205d3a5",
+    "size": 355284
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.60e5d15f55.js",
-    "sha256": "60e5d15f5582d31cf9b02666667d3a46c791b2e4a16f39e0e1104ef1ffaefdd5",
-    "size": 4206009
+    "p": "f/app.e59cb86ffc.js",
+    "sha256": "e59cb86ffcc90ea1e4d6ac3d2cefbb2f8fe9e344cd710e49fa8be91c44855518",
+    "size": 4266695
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -93,9 +93,9 @@
     "size": 603445
    },
    {
-    "p": "f/ui.be786d5ded.css",
-    "sha256": "be786d5deddf753b258448e6a1d6a52f04f5fb75dc28570dbdb9a621d006d72d",
-    "size": 86742
+    "p": "f/ui.60a27c1861.css",
+    "sha256": "60a27c1861df1ed75268d54dc2d99317082708ac5c6950830a3e0b6b8622dde6",
+    "size": 102725
    },
    {
     "p": "f/voice.1786d37763.js",
