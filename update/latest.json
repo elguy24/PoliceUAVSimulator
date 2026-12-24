@@ -1,15 +1,15 @@
 {
- "version": "1.9.329",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.329.html",
- "sha256": "a6e423c6984020e00a811cad395ea2733ab36b30c28827579b12c2d9ac16f6a5",
- "size": 119681665,
- "notes": "העיר העתיקה: פסי נתיב ופנסי רחוב בכבישים האמיתיים, גינות בלי הבהוב (OLDCITY6)",
+ "version": "1.9.330",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.330.html",
+ "sha256": "f62e57508b2db4f22b27fa049e72f1138e8eeba6c6beff68dd423e7976c85d6f",
+ "size": 119683688,
+ "notes": "מפת ישראל: צילום אוויר חד (חצי מטר) במחשבים חזקים, 4096 פיקסל לכל האזור (MAPHD1); מחשבים חלשים ללא שינוי",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "79bd22faad44ede0d3fad3022f9525ed2aba2170230f053f0631708ad3735523",
+    "sha256": "adf6b7570dd602cb135c510163fe64c244b6b0eb9ff6266292860c276764c774",
     "size": 332712
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.00487d8cfc.js",
-    "sha256": "00487d8cfcdc2a351e694b0099d878f57595cfdb96f8920ce41ef862c4716035",
-    "size": 4030498
+    "p": "f/app.7fa58c075d.js",
+    "sha256": "7fa58c075d5fa8a712fd461e76f9e448983f3b90b806ebb938280dd725869f22",
+    "size": 4032521
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
