@@ -1,15 +1,15 @@
 {
- "version": "1.9.346",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.346.html",
- "sha256": "ce57f440da08626874d661cdba1f27053699c86844ff532b73935393839cdf24",
- "size": 119711747,
- "notes": "ריחוף במשבים: כיוון הרחפן לא נסחף ולא קופץ יותר (היה עד 14 מעלות), ולכן גם תמונת הגימבל יציבה יותר",
+ "version": "1.9.347",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.347.html",
+ "sha256": "bb5d5881813d8d2c0aa494253666f045644d8c8ba95959fe4fc867ea8f5b1ecd",
+ "size": 119751246,
+ "notes": "שדרוג כל הבניינים: טקסטורות אבן, טיח ורעפים, חלונות עם מסגרות ותריסים, חזיתות חנויות, סוככים, זכוכית במגדל המשרדים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "cd4470b45ddf9122f5a01d81c4856148817fd5ca957b79c7fe7fec5611a02692",
+    "sha256": "4cf48da91e2bed872515c7b71bd9519827ade5b89aec627ea162e3846fe45e80",
     "size": 338588
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.359959a8f4.js",
-    "sha256": "359959a8f4deb4e165ffb4e03c31899649b96313f89e37ccdb17cd39216be122",
-    "size": 4052591
+    "p": "f/app.4b8bcac7c6.js",
+    "sha256": "4b8bcac7c69cd984710be3783553f5178e8d66680e04106f1258bb24ce0bd486",
+    "size": 4092090
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
