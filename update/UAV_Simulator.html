@@ -20951,6 +20951,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       HQ.ao = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.a2 = RT(w + 1 >> 1, h + 1 >> 1, { minFilter: NF, magFilter: NF }); HQ.ld = RT(w, h, { type: THREE.UnsignedByteType });
       HQ.bl = []; let bw = w, bh = h; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); HQ.bl.push(RT(bw, bh)); }
       HQ.eye = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.f = [0, 1].map(() => RT(1, 1, { minFilter: NF, magFilter: NF })); HQ.ei = HQ.fi = 0; HQ.w = w; HQ.h = h; HQ.init = true; HQ.chk = false;
+      // PERF /*NOSTRES1*/: copying the multisampled STENCIL out of the scene buffer is very slow through Direct3D 11. Only the scene pass itself uses it (the drone's ground shadow),
+      // so the buffers are created with a stencil here, and the flag is then cleared: three.js copies just colour + depth at the end of the pass.
+      { const o = renderer.getRenderTarget(); renderer.setRenderTarget(HQ.rt); renderer.setRenderTarget(o); HQ.rt.stencilBuffer = false; }
     }
     function renderHQ(cam) {
       const tm = renderer.toneMapping;
