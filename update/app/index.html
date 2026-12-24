@@ -1322,7 +1322,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
     // HUDSC1: "גודל ה-HUD" is separate from the menu size. On the flight screens laid out like the real apps (body.hx) it scales the whole layout (hxSync, --u); on the old layout it is added to the #hud zoom
     const apply = v => { if (v != null) LS.set('ui_scale', +v || 1); v = +LS.get('ui_scale') || 1; const hs = +LS.get('hud_scale') || 1, hx = document.body.classList.contains('hx');
       // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
-      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) ho.style.zoom = ''; const hz = v * (hx ? 1 : hs);
+      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) { ho.style.zoom = ''; ho.style.setProperty('--hubs', String(v)); } const hz = v * (hx ? 1 : hs);
       [[$('hud'), hz], [hc, v]].forEach(([e, z]) => { if (e) e.style.zoom = z === 1 ? '' : z; }); };
     window.__uiApply = () => apply(null); apply(null); return apply;
   }
@@ -1433,7 +1433,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 </script>
 <style id="ui-trial-a">
 /* ===== TRIAL A "זירה": game-style hub skin. CSS transform/opacity only, no blur / backdrop-filter ===== */
-#hub-overlay{--p:min(.0625vw,.1111vh);--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
+#hub-overlay{--p:calc(min(.0625vw,.1111vh)*var(--hubs,1));--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
 #hub-overlay:not(.hidden){display:block;padding:0;background:#07090e;backdrop-filter:none;-webkit-backdrop-filter:none;scroll-behavior:auto}
 #hub-overlay::before,#hub-more,#hub-overlay .hub-head{display:none!important}
 #hub-overlay>.max-w-6xl{display:none!important}
