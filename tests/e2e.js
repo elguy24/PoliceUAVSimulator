@@ -548,6 +548,47 @@ async function suiteIsrBar(b) {   // ISRAIR2: the start choice sits on the main 
   noErrors('isrbar', errors); await ctx.close();
 }
 
+async function suiteIsrFly(b) {   // ISRAIR3: pick a take-off point from the main-screen row, fly from it (inside the area, outside it, after a restart)
+  const seed = { dji_sim_access: [{ id: 'g1', k: 'map', i: 'israel', s: 'all' }, { id: 'g2', k: 'mis', i: 'free', s: 'all' }] };
+  const { p, ctx, errors } = await page(b, { seed });
+  const tap = async fx => p.evaluate(fx => { const c = document.getElementById('ap-c'), r = c.getBoundingClientRect(), o = { clientX: r.left + r.width * fx, clientY: r.top + r.height * 0.5, pointerId: 1, bubbles: true }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); }, fx);
+  const where = () => p.evaluate(() => { const S = window.__state, c = window.__phys.craft; return { isr: [S.isr.lat, S.isr.lon], x: c.pos.x, z: c.pos.z, agl: S.agl, phase: S.phase, armed: S.armed, hub: S.inHub }; });
+  const takeoff = () => p.evaluate(() => { const X = window.__phys, S = window.__state, c = X.craft; S.armed = true; S.spoolUpTimer = 0; X.keys.KeyW = true; const y0 = c.pos.y; for (let f = 0; f < 240; f++) { X.PHYS.i = 0; X.stepPhysics(1 / 60); } X.keys.KeyW = false; return { dy: c.pos.y - y0, phase: S.phase }; });
+  await p.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); window.isrChoiceChanged(); }); await p.waitForTimeout(500);
+  const before = await p.evaluate(() => [window.__state.isr.lat, window.__state.isr.lon]);
+  // 1. a point inside the loaded area, away from the default pad
+  await p.evaluate(() => document.querySelector('#ax-isr [data-i="pick"]').click()); await p.waitForTimeout(1500);
+  await tap(0.62); const info = await p.evaluate(() => ({ t: document.getElementById('ap-info').textContent, bad: document.getElementById('ap-go').disabled, w: document.getElementById('ap-warn').textContent }));
+  await p.evaluate(() => document.getElementById('ap-go').click()); await p.waitForTimeout(6000);
+  const rowTxt = await p.evaluate(() => (document.getElementById('ax-isr') || {}).textContent);
+  await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForTimeout(12000);
+  const a = await where(), tk = await takeoff();
+  check('isrfly: inside area - stands on the picked point, then takes off', !info.bad && /המראה מהנקודה/.test(rowTxt) && Math.hypot(a.x, a.z - 12) < 3 && a.agl < 1.5 && !a.hub && Math.hypot(a.isr[0] - before[0], a.isr[1] - before[1]) > 1e-5 && tk.dy > 3, JSON.stringify({ info, rowTxt, a, tk, before }));
+  // 3. restart the simulator: the chosen area is kept, the launch still offers the choice
+  await p.reload(); await p.waitForTimeout(15000);
+  await p.evaluate(() => document.querySelector('.map-btn[data-map="israel"]').click()); await p.waitForTimeout(800);
+  const kept = await p.evaluate(() => [window.__state.isr.lat, window.__state.isr.lon]);
+  await p.evaluate(() => document.querySelector('.ax-go').click()); await p.waitForTimeout(1500);
+  const ask = await p.evaluate(() => document.getElementById('modal-apick').style.display);
+  await p.evaluate(() => { const h = document.getElementById('ap-here'); if (h) h.click(); }); await p.waitForTimeout(12000);
+  const r2 = await where();
+  check('isrfly: after a restart the area is kept and flying from it works', Math.abs(kept[0] - a.isr[0]) < 1e-6 && Math.abs(kept[1] - a.isr[1]) < 1e-6 && ask === 'flex' && !r2.hub && r2.agl < 1.5 && Math.hypot(r2.x, r2.z - 12) < 3, JSON.stringify({ kept, a: a.isr, ask, r2 }));
+  // 2. a point outside the loaded area, typed as coordinates: the area moves there
+  const pg = await page(b, { seed });
+  const q = pg.p;
+  await q.evaluate(() => { document.querySelector('.map-btn[data-map="israel"]').click(); window.isrChoiceChanged(); }); await q.waitForTimeout(500);
+  await q.evaluate(() => document.querySelector('#ax-isr [data-i="pick"]').click()); await q.waitForTimeout(1500);
+  await q.evaluate(() => { document.getElementById('ap-lat').value = '32.0853'; document.getElementById('ap-lon').value = '34.7818'; document.getElementById('ap-ll').click(); });
+  const warn = await q.evaluate(() => ({ w: document.getElementById('ap-warn').textContent, mv: !!document.getElementById('ap-move') }));
+  await q.evaluate(() => { const m = document.getElementById('ap-move'); if (m) m.click(); }); await q.waitForTimeout(7000);
+  const far = await q.evaluate(() => ({ isr: [window.__state.isr.lat, window.__state.isr.lon], row: (document.getElementById('ax-isr') || {}).textContent, modal: document.getElementById('modal-apick').style.display }));
+  await q.evaluate(() => document.querySelector('.ax-go').click()); await q.waitForTimeout(12000);
+  const f2 = await q.evaluate(() => { const S = window.__state, c = window.__phys.craft; return { x: c.pos.x, z: c.pos.z, agl: S.agl, hub: S.inHub, mod: document.getElementById('modal-apick').style.display }; });
+  check('isrfly: outside the area - coordinates move the area, then it flies from there without asking', warn.mv && Math.abs(far.isr[0] - 32.0853) < 0.002 && Math.abs(far.isr[1] - 34.7818) < 0.002 && /המראה/.test(far.row) && !f2.hub && f2.mod === 'none' && f2.agl < 1.5, JSON.stringify({ warn, far, f2 }));
+  noErrors('isrfly (outside)', pg.errors); await pg.ctx.close();
+  noErrors('isrfly', errors); await ctx.close();
+}
+
 async function suiteHub(b) {
   const { p, ctx, errors } = await page(b, { seed: hubSeed() });
   await p.evaluate(() => document.querySelector('[data-act="admin"]').click()); await p.waitForTimeout(400);
@@ -651,7 +692,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrbar: suiteIsrBar, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

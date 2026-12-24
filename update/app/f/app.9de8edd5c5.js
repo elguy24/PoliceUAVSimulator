@@ -1278,7 +1278,8 @@
       const o = { airfield: [31.9512, 34.9013], urban: [32.0712, 34.7881], desert: [30.8714, 34.7802], range: [31.2380, 34.7930], judea: [31.7030, 35.0250], eilat: [29.5950, 34.9350] }[state.map];
       return [o[0] - z / 110540, o[1] + x / (111320 * Math.cos(o[0] * Math.PI / 180))];
     }
-    setIsrael(31.7683, 35.2137, 'ירושלים');
+    { let sv = null; try { sv = JSON.parse(localStorage.getItem('dji_isr_last') || 'null'); } catch (e) {}   // ISRAIR3: the area the pilot last chose (picked take-off point) survives a restart
+      if (!(sv && isFinite(sv.lat) && isFinite(sv.lon) && setIsrael(+sv.lat, +sv.lon, sv.name))) setIsrael(31.7683, 35.2137, 'ירושלים'); }
 
     // ---------- Terrain shape per map ----------
     const RW = { x: 40, z: -10, hw: 9, hl: 70 };
@@ -18505,7 +18506,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     styleMapBtns();
     const citySel = document.getElementById('isr-city');
     citySel.innerHTML = '<optgroup label="ערים">' + ISR_CITIES.map((c, i) => `<option value="c${i}">${c[0]}</option>`).join('') + '</optgroup><optgroup label="אתרים">' + ISR_POI.map((c, i) => `<option value="p${i}">${c[0]}</option>`).join('') + '</optgroup>';
-    function loadIsrael(lat, lon, name) { state.isrPre = null; if (!setIsrael(lat, lon, name)) return; document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
+    function loadIsrael(lat, lon, name) { state.isrPre = null; if (!setIsrael(lat, lon, name)) return; try { localStorage.setItem('dji_isr_last', JSON.stringify(state.isr)); } catch (e) {} document.getElementById('isr-lat').value = state.isr.lat.toFixed(5); document.getElementById('isr-lon').value = state.isr.lon.toFixed(5); if (state.map === 'israel') { buildWorld(); buildMission(); resetCraft(); } }
     citySel.addEventListener('change', () => { const v = citySel.value, c = v[0] === 'c' ? ISR_CITIES[+v.slice(1)] : ISR_POI[+v.slice(1)]; loadIsrael(c[1], c[2], c[0]); });
     (() => {
       const on = document.getElementById('rm-on'), src = document.getElementById('rm-src');

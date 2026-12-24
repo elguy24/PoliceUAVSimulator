@@ -1,15 +1,15 @@
 {
- "version": "1.9.335",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.335.html",
- "sha256": "2aa3341a9628563ff7bf0440b7e58a9e77ee1096a840c92d067e1f3e75a7ba4d",
- "size": 119696373,
- "notes": "גימבל: בריחוף ברוח התמונה לא זזה יותר. הגימבל מחזיק את הכיוון ולא עוקב אחרי נדנוד הכיוון של הרחפן (נשאר מעקב בסיבוב במקל, בטיסה ובשינוי כיוון גדול)",
+ "version": "1.9.336",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.336.html",
+ "sha256": "e9f54a9fdf0f2064722bf9bd7786597937e40013ed9f83f4772f8428073f8629",
+ "size": 119696748,
+ "notes": "מפת ישראל: האזור והנקודה שנבחרו נשמרים גם אחרי הפעלה מחדש של הסימולטור (קודם חזר לירושלים)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0bafad31dcfc1983ebee77092ee3daf5c1e12794c4ceadb723d384fa6915bb9f",
+    "sha256": "ef23bd58ef324117295ccab5f4430c22011b11945380fc643e1c1fb587324e87",
     "size": 336885
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2be5343982.js",
-    "sha256": "2be5343982a3821879f83bc6758c881b5dab5e8599ad814a4adc4aefe3b0e2e2",
-    "size": 4038941
+    "p": "f/app.9de8edd5c5.js",
+    "sha256": "9de8edd5c542866b9935ae371c76e93f26e44bdaa2e4df68082c03f96e0c265e",
+    "size": 4039316
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
