@@ -18515,27 +18515,39 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const now = performance.now(), dt = Math.min(0.25, (now - (HX.gt || now)) / 1000); HX.gt = now; const v = state.view === 'fpv' || state.view === 'gimbal', yaw = v ? THREE.MathUtils.clamp(state._yawStick || 0, -1, 1) : 0, dp = dt > 0 && HX.gp !== undefined ? THREE.MathUtils.clamp((state.gimbalPitch - HX.gp) / dt / 40, -1, 1) : 0; HX.gp = state.gimbalPitch;
       const kf = 1 - Math.exp(-9 * dt); HX.gx = (HX.gx || 0) + (-yaw * 300 - (HX.gx || 0)) * kf; HX.gy = (HX.gy || 0) + (-dp * 210 - (HX.gy || 0)) * kf; if (Math.abs(HX.gx) < 0.5) HX.gx = 0; if (Math.abs(HX.gy) < 0.5) HX.gy = 0; document.body.style.setProperty('--gx', (HX.gx * u / (HX.z || 1)).toFixed(1) + 'px'); document.body.style.setProperty('--gy', (HX.gy * u / (HX.z || 1)).toFixed(1) + 'px');
       const y = Y - 90;
+      // HUDED1: every group of figures can be moved / resized / hidden in the HUD editor
+      const HV = window.__hudV || (window.__hudV = {}), HE = window.__hudEd, HL = (HE && HE.layout) || {};
+      const grp = (id, name, bx, by, bw, bh, draw) => { const o = HL['@' + id] || {}, s = o.s || 1, cx = bx + bw / 2, cy = by + bh / 2, dx = (o.x || 0) / u, dy = (o.y || 0) / u;
+        HV[id] = { name, r: new DOMRect((cx + dx - bw * s / 2) * u, (cy + dy - bh * s / 2) * u, bw * s * u, bh * s * u) };
+        if (o.h && !HE.on) return; g.save(); if (o.h) g.globalAlpha = 0.35; g.translate(cx + dx, cy + dy); g.scale(s, s); g.translate(-cx, -cy); draw(); g.restore(); };
       const atti = (state.gpsLost || state.emg.gps) && state.flightMode !== 'M', md = atti ? 'A' : state.flightMode === 'ATTI' ? 'A' : state.flightMode;
+      grp('gg-fly', 'מצב ונתוני טיסה', 110, y - 70, 660, 100, () => {
       g.save(); g.transform(1, 0, -0.14, 1, 140, y - 52); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 74, 68, 8) : g.rect(0, 0, 74, 68); g.fill(); g.restore(); g.font = 'italic 900 52px Rubik, Arial'; g.textAlign = 'center'; g.fillStyle = '#111'; g.fillText(md, 173, y + 1);
       T(`${(hs * GS[1]).toFixed(1)} ${GS[0]}`, 246, y - 34, 28); T('H', 246, y + 12, 34); T(`${(alt * LU[1]).toFixed(0)}${LU[0]}`, 290, y + 12, 34); T(`${(vs * GS[1]).toFixed(1)} ${GS[0]}`, 440, y - 34, 28); T('D', 440, y + 12, 34); T(`${(dist * LU[1]).toFixed(0)}${LU[0]}`, 484, y + 12, 34);
       if (state.agl < 10 && state.phase === 'air') { L(650, y + 14, 692, y + 14, 4); L(671, y - 16, 671, y + 4, 4); L(663, y - 4, 671, y + 6, 4); L(679, y - 4, 671, y + 6, 4); T(state.agl.toFixed(1) + 'm', 706, y + 12, 34, 'left', state.agl < 1.5 ? '#ff5a4d' : '#fff'); }
+      });
       if (state.recActive) { g.fillStyle = '#ff2d2d'; g.beginPath(); g.arc(X / 2 - 60, 90, 9, 0, 7); g.fill(); HX.rec = (HX.rec || 0) + dt; T(mmss(HX.rec), X / 2 - 40, 100, 30); } else HX.rec = 0;
       // right group: battery, time left, link, bit rate, vision, satellites, goggles battery
-      const R = X - 1920, b = state.battery, bc = b <= 12 ? '#ff5a4d' : b <= 25 ? '#ffb020' : '#fff'; g.strokeStyle = bc; g.lineWidth = 4; g.strokeRect(R + 1068, y - 20, 64, 34); g.fillStyle = bc; g.fillRect(R + 1134, y - 10, 6, 14); g.fillRect(R + 1073, y - 15, 54 * Math.max(0.05, b / 100), 24); g.font = 'italic 900 24px Rubik, Arial'; g.textAlign = 'center'; g.fillStyle = b < 45 ? '#fff' : '#111'; g.fillText(Math.round(b), R + 1100, y + 6);
+      const R = X - 1920;
+      grp('gg-stat', 'סוללה, שידור ולוויינים', R + 1055, y - 45, 710, 70, () => {
+      const b = state.battery, bc = b <= 12 ? '#ff5a4d' : b <= 25 ? '#ffb020' : '#fff'; g.strokeStyle = bc; g.lineWidth = 4; g.strokeRect(R + 1068, y - 20, 64, 34); g.fillStyle = bc; g.fillRect(R + 1134, y - 10, 6, 14); g.fillRect(R + 1073, y - 15, 54 * Math.max(0.05, b / 100), 24); g.font = 'italic 900 24px Rubik, Arial'; g.textAlign = 'center'; g.fillStyle = b < 45 ? '#fff' : '#111'; g.fillText(Math.round(b), R + 1100, y + 6);
       const rem = Math.max(0, b / 100 * SP.flightMin * 60); T(`${Math.floor(rem / 60)}'${String(Math.floor(rem % 60)).padStart(2, '0')}"`, R + 1154, y + 12, 36);
       const bars = (x, yy, n) => { for (let i = 0; i < 4; i++) { g.fillStyle = i < n ? '#fff' : 'rgba(255,255,255,.3)'; g.fillRect(x + i * 6.5, yy - 4 - i * 4, 4.5, 4 + i * 4); } }, sg = bad ? 0 : state.emg.link || state.emg.plink ? 1 : 4; T('RC', R + 1296, y - 10, 17); T('HD', R + 1296, y + 12, 17); bars(R + 1326, y - 9, sg); bars(R + 1326, y + 13, sg);
       T(bad ? '0' : (46 + Math.sin(now / 1700) * 1.6).toFixed(0), R + 1400, y - 4, 28, 'center'); T('Mbps', R + 1400, y + 14, 17, 'center');
       const vis = !state.emg.vision, vc = vis ? '#fff' : '#ff5a4d'; g.strokeStyle = vc; g.lineWidth = 4; g.beginPath(); g.arc(R + 1466, y - 4, 15, 0, 7); g.stroke(); g.fillStyle = vc; g.beginPath(); g.arc(R + 1466, y - 4, 4, 0, 7); g.fill(); L(R + 1494, y - 20, R + 1494, y + 12, 3, vc); L(R + 1488, y - 14, R + 1494, y - 21, 3, vc); L(R + 1500, y - 14, R + 1494, y - 21, 3, vc); L(R + 1488, y + 6, R + 1494, y + 13, 3, vc); L(R + 1500, y + 6, R + 1494, y + 13, 3, vc);
       const sn = state.gpsLost || state.emg.gps ? 3 : spoofOn() ? 11 : 22, sx = R + 1548, sy = y - 4, scl = sn < 6 ? '#ff5a4d' : '#fff'; g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4); g.fillStyle = scl; g.fillRect(-20, -5, 11, 10); g.fillRect(-6, -7, 12, 14); g.fillRect(9, -5, 11, 10); g.restore(); g.strokeStyle = scl; g.lineWidth = 3; [13, 20].forEach(r => { g.beginPath(); g.arc(sx - 3, sy + 3, r, Math.PI * 0.55, Math.PI * 0.95); g.stroke(); }); T(String(sn), R + 1576, y - 10, 20, 'left', scl);
       g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(R + 1630, y - 20, 50, 32, 10) : g.rect(R + 1630, y - 20, 50, 32); g.stroke(); g.beginPath(); g.arc(R + 1655, y + 2, 12, Math.PI, 0); g.stroke(); T(Math.max(5, Math.round(83 - state.flightTime / 60 * 0.4)) + '%', R + 1692, y + 12, 34);
+      });
       // home arrow at the side when home is outside the picture
       { const a = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) * 180 / Math.PI - hdg, r = ((a + 540) % 360) - 180; if (v && dist > 3 && Math.abs(r) > 55) { const l = r < 0, x = l ? 62 : X - 62, d = l ? -1 : 1; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + d * 14, Y / 2); g.lineTo(x, Y / 2 - 11); g.lineTo(x, Y / 2 + 11); g.closePath(); g.stroke(); g.fill(); T('H', x - d * 24, Y / 2 + 13, 36, 'center'); } }
       if (!v) return;
       // gimbal tilt scale, storage and digital zoom
-      const x0 = R + 1572, cy = Y / 2 - 50; for (let i = 0; i <= 34; i++) L(x0, cy - 170 + i * 10, x0 + (i % 6 ? 12 : 18), cy - 170 + i * 10, 2, 'rgba(255,255,255,.95)'); L(x0 - 6, cy, x0 + 24, cy, 4); const gy = cy - THREE.MathUtils.clamp(state.gimbalPitch, -90, 90) / 90 * 170; g.fillStyle = '#fff'; g.beginPath(); g.arc(x0 + 8, gy, 11, 0, 7); g.fill(); T(Math.round(state.gimbalPitch) + '°', x0 - 20, gy + 10, 28, 'right');
+      const x0 = R + 1572, cy = Y / 2 - 50;
+      grp('gg-tilt', 'זווית גימבל', R + 1490, cy - 182, 118, 364, () => { for (let i = 0; i <= 34; i++) L(x0, cy - 170 + i * 10, x0 + (i % 6 ? 12 : 18), cy - 170 + i * 10, 2, 'rgba(255,255,255,.95)'); L(x0 - 6, cy, x0 + 24, cy, 4); const gy = cy - THREE.MathUtils.clamp(state.gimbalPitch, -90, 90) / 90 * 170; g.fillStyle = '#fff'; g.beginPath(); g.arc(x0 + 8, gy, 11, 0, 7); g.fill(); T(Math.round(state.gimbalPitch) + '°', x0 - 20, gy + 10, 28, 'right'); });
       const sto = (yy, t, k) => { T(t, R + 1738, yy, 29, 'right'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(R + 1754, yy - 21, 30, 20); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + 1787, yy - 14); g.lineTo(R + 1798, yy - 20); g.lineTo(R + 1798, yy - 1); g.lineTo(R + 1787, yy - 8); g.fill(); g.font = '800 14px Rubik, Arial'; g.textAlign = 'center'; g.fillText(k, R + 1769, yy - 6); };
-      const used = Math.floor((state.shots || []).length / 4); sto(cy - 120, Math.max(1, 72 - used) + 'min', 'SD'); sto(cy - 66, Math.max(1, 38 - used) + 'min', 'IN');
-      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(R + 1748, Y / 2 - 4, 41, 0, 7); g.stroke(); g.beginPath(); g.arc(R + 1748, Y / 2 - 64, 5, 0, 7); g.fillStyle = '#fff'; g.fill(); T('1×', R + 1748, Y / 2 + 6, 28, 'center');
+      const used = Math.floor((state.shots || []).length / 4); grp('gg-sto', 'זמן הקלטה', R + 1650, cy - 148, 155, 94, () => { sto(cy - 120, Math.max(1, 72 - used) + 'min', 'SD'); sto(cy - 66, Math.max(1, 38 - used) + 'min', 'IN'); });
+      grp('gg-zoom', 'זום', R + 1703, Y / 2 - 72, 90, 112, () => {
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(R + 1748, Y / 2 - 4, 41, 0, 7); g.stroke(); g.beginPath(); g.arc(R + 1748, Y / 2 - 64, 5, 0, 7); g.fillStyle = '#fff'; g.fill(); T('1×', R + 1748, Y / 2 + 6, 28, 'center'); });
     }
     // ---------- HX1: flight screens laid out like each aircraft's real app (computer screens only; phones keep their compact layout).
     // DJI Pilot 2 (M300, M400, M30T, Mavic 3T, M4T, M5T) from DJI's manuals; the simulator's own buttons and the four camera views are merged into every screen ----------
@@ -19506,6 +19518,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (b.dataset.act === 'dji') { menu.classList.add('hidden'); toggleDjiMenu(true); return; }
       if (b.dataset.act === 'debrief') { menu.classList.add('hidden'); dbOpen(); return; }
       if (b.dataset.act === 'pfc') { menu.classList.add('hidden'); pfcOn(); return; }
+      if (b.dataset.act === 'hudedit') { menu.classList.add('hidden'); window.__hudEd && window.__hudEd.edit(true); return; }
       if (b.dataset.act === 'photomode') { menu.classList.add('hidden'); phToggle(true); return; }
       menu.classList.add('hidden');
       const a = b.dataset.act;

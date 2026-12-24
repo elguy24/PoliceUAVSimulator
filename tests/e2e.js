@@ -540,7 +540,23 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       $('#au-split [data-sp="1"]').click(); await z(1500); o.two = panes(); o.names = [...document.querySelectorAll('#au-panes b')].slice(0, 2).map(e => e.textContent).join(); $('#au-split [data-sp="2"]').click(); await z(1500); o.three = panes(); $('#au-split [data-sp="2"]').click(); await z(800); o.off = panes() === '' && !document.body.classList.contains('au-sp'); return o; })()`);
     check('hud EVO Max 4N: payload button mounts the DU4 on the pad, the speaker button shows only with it, both open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
     check('hud EVO Max 4N: both split buttons really divide the picture', r.two === '50,50' && /IR/.test(r.names) && r.three === '68,32,32' && r.off, JSON.stringify(r)); noErrors('hud EVO Max 4N', errors); await ctx.close(); };
-  await Promise.all([dji(), evo()]);
+  const edit = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');   // HUDED1: the HUD editor on the computer (mouse), saved per drone
+    await p.evaluate(() => document.querySelector('#menu [data-act="hudedit"]').click()); await p.waitForTimeout(1200);
+    const boxes = await p.evaluate(() => [...document.querySelectorAll('#mhud .mhb')].map(d => { const r = d.getBoundingClientRect(); return { n: d.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }));
+    if (process.env.HUD_SHOT) await p.screenshot({ path: process.env.HUD_SHOT });
+    const t = boxes.find(x => x.n === 'מצפן ומחוונים'); let r = { n: boxes.length };
+    if (t) { await p.mouse.move(t.x, t.y); await p.mouse.down(); await p.mouse.move(t.x + 80, t.y + 60, { steps: 6 }); await p.mouse.up(); await p.mouse.wheel(0, -300); await p.waitForFunction(() => Object.values(window.__hudEd.layout).some(v => v.s > 1), null, { timeout: 20000, polling: 250 }).catch(() => {});
+      r = await p.evaluate(() => { const L = window.__hudEd.layout, k = Object.keys(L)[0], v = L[k] || {}; return { k, x: v.x, y: v.y, s: v.s, saved: !!JSON.parse(localStorage.getItem('hud_layout_by') || '{}').m4t }; }); }
+    await p.evaluate(() => document.querySelector('#mhD').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(300);
+    r.off = await p.evaluate(() => !document.getElementById('mhud')); r.n = boxes.length;
+    check('hud editor on the computer: menu opens it, a drag moves a part, the wheel resizes it, the layout is saved for the drone', boxes.length >= 3 && r.x > 20 && r.y > 20 && r.s > 1 && r.saved && r.off, JSON.stringify(r) + ' ' + boxes.map(x => x.n).join('|')); noErrors('hud editor', errors); await ctx.close(); };
+  const gg = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'avata2');   // the goggles figures are drawn on a canvas: they are editable too
+    await p.evaluate(() => window.__hudEd.edit(true)); await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => { const d = [...document.querySelectorAll('#mhud .mhb')].find(d => d.textContent === 'מצב ונתוני טיסה'); if (!d) return null; const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top }; });
+    let top = 0; if (t) { await p.mouse.move(t.x, t.y); await p.mouse.down(); await p.mouse.move(t.x, t.y - 120, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(800); top = await p.evaluate(() => window.__hudV['gg-fly'].r.top); }
+    if (process.env.HUD_SHOT) await p.screenshot({ path: process.env.HUD_SHOT.replace('.png', '_gg.png') });
+    check('hud editor: the Avata goggles figures move too (canvas groups)', !!t && t.top - top > 90, JSON.stringify({ t, top })); noErrors('hud editor goggles', errors); await ctx.close(); };
+  await Promise.all([dji(), evo(), edit(), gg()]);
 }
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));

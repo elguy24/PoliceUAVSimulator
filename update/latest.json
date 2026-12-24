@@ -1,16 +1,16 @@
 {
- "version": "1.9.372",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.372.html",
- "sha256": "d7a7618ff5ebaa57cdc9a7eb293f838d7949260bf5fbc20e52ebf21b76f8662e",
- "size": 127753227,
- "notes": "חשבונות GHOST: המנהל הראשי יכול לסמן חשבונות משתמשים שרק הוא רואה. תוקן גם כפתור 'רענון מהשרת' במרכז הקורסים והמטיסים.",
+ "version": "1.9.373",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.373.html",
+ "sha256": "f1ce5d2ab256bd40f9aa10897eba2112c2a6e33045cd9706632138ddc564b7b3",
+ "size": 127758477,
+ "notes": "אפשר לערוך את מסך ה-HUD גם במחשב: בתפריט ☰ \"עריכת מסך ה-HUD\", גוררים בעכבר, גלגלת משנה גודל, אפשר להסתיר ולאפס; נשמר לכל כטב\"מ בנפרד.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "21205a661feacd1c8536529848d5ef37004ffca1ac580c9854029e88b50768fa",
-    "size": 356110
+    "sha256": "255d4aede0847f9fa72ff6b1c3bd7611c009e88dc5eb451396de13933a4adfa9",
+    "size": 360113
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.cff34f13c2.js",
-    "sha256": "cff34f13c2d973c1497860b20abb67a4c3908b7b7965f64bb18dd5994ded9334",
-    "size": 4285262
+    "p": "f/app.c361d749d1.js",
+    "sha256": "c361d749d1c6e3f2582e8c3796f259696fdd84b3a6b77d6edbf6491fe9ca75a4",
+    "size": 4286509
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

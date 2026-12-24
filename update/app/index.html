@@ -1,7 +1,166 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8"><script>/* Police UAV Simulator — phone layer (Android APK). Injected into the full simulator page; adds virtual sticks and a phone graphics preset. */
+<meta charset="utf-8"><script id="hud-editor">
+(function () {
+  'use strict';
+  // ===== HUD editor: drag to move, − / + or pinch to resize, hide, reset; saved in LS mob_hud =====
+  // HUDED1: the layout is saved per drone (hud_layout_by); on the phone a drone without its own layout starts from the old single layout (mob_hud)
+  const HK = 'hud_layout_by'; let HL = {}, HLid = null;
+  const hlId = () => { try { return (window.__hudSize && window.__hudSize.id()) || 'x'; } catch (e) { return 'x'; } };
+  const hlAll = () => { try { return JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) { return {}; } };
+  function hlLoad() {
+    const id = hlId(), tag = id + (window.__MOBILE ? '|m' : ''); if (tag === HLid) return; HLid = tag;
+    let v = hlAll()[id];
+    if (!v && window.__MOBILE) { try { v = JSON.parse(localStorage.getItem('mob_hud') || '{}'); } catch (e) {} }
+    HL = v || {}; hudCss();
+  }
+  const hst = document.createElement('style'); hst.id = 'mhud-st'; document.head.appendChild(hst);
+  const esc = v => (window.CSS && CSS.escape) ? CSS.escape(v) : v;
+  function keyOf(el) {
+    if (el.vkey) return el.vkey;
+    if (el.id) return '#' + esc(el.id);
+    const parts = []; let q = el;
+    while (q && !q.id && q !== document.body) {
+      const par = q.parentElement; if (!par) break;
+      const cls = (q.classList[0] && /^[a-z][\w-]*$/i.test(q.classList[0])) ? '.' + esc(q.classList[0]) : '';
+      parts.unshift(q.tagName.toLowerCase() + cls + ':nth-child(' + ([...par.children].indexOf(q) + 1) + ')'); q = par;
+    }
+    return (q && q.id ? '#' + esc(q.id) : 'body') + ' > ' + parts.join(' > ');
+  }
+  function hudCss() {
+    let t = '';
+    for (const k in HL) {
+      const v = HL[k]; if (!v || k[0] === '@') continue;   // '@' = a group drawn on a canvas, it reads the layout itself
+      t += k + '{translate:' + (v.x || 0).toFixed(1) + 'px ' + (v.y || 0).toFixed(1) + 'px!important;scale:' + (v.s || 1).toFixed(3) + '!important}\n';
+      if (v.h) t += 'body:not(.mhud-edit) ' + k + '{visibility:hidden!important}\nbody.mhud-edit ' + k + '{opacity:.35!important}\n';
+    }
+    hst.textContent = t;
+  }
+  function hudSave() { try { const m = hlAll(); if (Object.keys(HL).length) m[hlId()] = HL; else delete m[hlId()]; localStorage.setItem(HK, JSON.stringify(m)); } catch (e) {} hudCss(); }
+  hlLoad(); setInterval(() => { if (!E.on) hlLoad(); }, 700);
+  const FIXED = ['#msL', '#msR', '#mbRow', '#emg-fab', '#fcx-pay', '#fcx-ops'];
+  function candidates() {
+    const out = [], seen = new Set();
+    const ok = el => { if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.width < innerWidth * 0.95 && r.height < innerHeight * 0.95; };
+    const walk = (el, d) => {
+      for (const c of el.children) {
+        if (c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || !c.getClientRects().length) continue;   // the compass of the real-app screens is a canvas inside #hud
+        const cs = getComputedStyle(c);
+        if ((cs.position === 'absolute' || cs.position === 'fixed') && ok(c)) { out.push(c); continue; }
+        if (d < 6) walk(c, d + 1);
+      }
+    };
+    const bar = document.getElementById('au-bar'); if (bar && bar.getClientRects().length) out.push(bar);   // full-width toolbar of the Autel screen; first, so the buttons over it stay selectable
+    const hud = document.getElementById('hud'); if (hud) walk(hud, 0);
+    for (const s of FIXED) { const e = document.querySelector(s); if (ok(e)) out.push(e); }
+    // groups drawn on a canvas (the Avata goggles figures): the drawing code lists their rectangles in window.__hudV
+    const V = window.__hudV; if (V && document.body.classList.contains('hx-gg')) for (const id in V) out.push({ vkey: '@' + id, vname: V[id].name, classList: [], getBoundingClientRect: () => V[id].r, getClientRects: () => [V[id].r], get offsetWidth() { return V[id].r.width / ((HL['@' + id] && HL['@' + id].s) || 1); } });
+    return out.filter(e => { const k = keyOf(e); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  const NAMES = { msL: 'ג׳ויסטיק שמאל', msR: 'ג׳ויסטיק ימין', mbRow: 'שורת כפתורים', 'emg-fab': 'חירום', 'p2-map': 'מפה', 'p2-lenstabs': 'עדשות', 'p2-views': 'תצוגות', 'p2-time': 'זמן טיסה', 'mission-brief': 'תדריך', 'hx-cmp': 'מצפן ומחוונים', 'hx-strip': 'כפתורי תצוגה', 'hx-nat': 'סרגל DJI', 'hx-mapic': 'כפתור מפה', 'p2-pip': 'תמונה בתוך תמונה', 'p2-lenstabs': 'עדשות', 'p2-back': 'חזרה', 'p2-warnnum': 'מספר אזהרות', 'p2-warntxt': 'שורת אזהרה', 'p2-status': 'מצב טיסה', 'p2-rthmk': 'סמן RTH', 'btn-shutter': 'צילום', 'btn-pv': 'תמונה/וידאו', 'btn-gal': 'גלריה', 'fcx-pay': 'סרגל מטען ומצנח', 'fcx-ops': 'כפתורי כננת', 'au-bar': 'סרגל כלים', 'au-lens': 'עדשות', 'au-gc': 'גימבל', 'au-st': 'מצב טיסה', 'au-split': 'פיצול תמונה', 'au-rc': 'צילום והקלטה', 'au-ball': 'מצפן ומחוונים', 'au-bl': 'סוללה וגובה', 'vy-views': 'כפתורי תצוגה', 'vy-left': 'כפתורי צד', 'vy-prev': 'מפה', 'vy-tele': 'מחוונים', 'vy-lh': 'סמן בית', 'vy-lb': 'סמן סוללה', 'vy-lt': 'זמן טיסה', 'hf-fm': 'מצב טיסה', 'hx-fcd': 'מגירת כפתורים', 'gg-cross': 'כוונת כיוון' };
+  function nameOf(el) {
+    if (el.vname) return el.vname;
+    if (el.id && NAMES[el.id]) return NAMES[el.id];
+    const c = el.classList[0] || ''; const m = { bk: 'חזרה', rt: 'סטטוס וסוללה', st: 'הגדרות', nm: 'שם הכטב"מ', it: 'נתון סטטוס', 'hg-md': 'מצב טיסה', 'p2-left': 'עמודה שמאלית', 'p2-rightcol': 'עמודה ימנית', 'p2-right': 'סוללה ושלט', hxx: 'מעקב', 'p2-pfd': 'מחוונים', msgc: 'הודעות' };
+    return m[c] || el.id || c || el.tagName.toLowerCase();
+  }
+  const E = { on: false, layer: null, bar: null, boxes: [], sel: null, raf: 0, t: 0 };
+  function cur(k) { return HL[k] || (HL[k] = { x: 0, y: 0, s: 1, h: 0 }); }
+  function zoomOf(el, k) {   // CSS px in the element's own space per screen px (ancestor zoom/UI scale)
+    const r = el.getBoundingClientRect(), w = el.offsetWidth || r.width; const s = cur(k).s || 1;
+    const z = r.width / (w * s); return (z > 0.2 && z < 5) ? z : 1;
+  }
+  function selBox(b) {
+    E.sel = b; E.boxes.forEach(x => x.d.classList.toggle('on', x === b));
+    E.bar.querySelector('#mhN').textContent = b ? nameOf(b.el) : 'בחר רכיב כדי לערוך אותו (גרור להזזה, גלגלת/צביטה לגודל)';
+    E.bar.querySelectorAll('.mhs').forEach(x => x.style.display = b ? '' : 'none');
+    if (b) E.bar.querySelector('#mhH').textContent = cur(b.k).h ? '👁 הצג' : '🚫 הסתר';
+  }
+  function rebuild() {
+    const els = candidates(); const keep = [];
+    for (const el of els) {
+      const k = keyOf(el); let b = E.boxes.find(x => x.k === k);
+      if (!b) {
+        const d = document.createElement('div'); d.className = 'mhb'; d.innerHTML = '<span></span>'; d.firstChild.textContent = nameOf(el);
+        b = { el, k, d, pts: new Map(), st: null }; wireBox(b); E.layer.appendChild(d);
+      }
+      b.el = el; keep.push(b);
+    }
+    E.boxes.filter(x => !keep.includes(x)).forEach(x => x.d.remove());
+    E.boxes = keep; if (E.sel && !keep.includes(E.sel)) selBox(null);
+  }
+  function place() {
+    for (const b of E.boxes) {
+      const r = b.el.getBoundingClientRect();
+      Object.assign(b.d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    }
+  }
+  function wireBox(b) {
+    const d = b.d;
+    d.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); d.setPointerCapture(e.pointerId); selBox(b);
+      b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) };
+    });
+    d.addEventListener('pointermove', e => {
+      if (!b.pts.has(e.pointerId) || !b.st) return; b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const v = cur(b.k), s0 = b.st, ids = [...b.pts.keys()];
+      if (ids.length >= 2 && s0.pts.size >= 2) {   // pinch
+        const a0 = s0.pts.get(ids[0]), b0 = s0.pts.get(ids[1]), a1 = b.pts.get(ids[0]), b1 = b.pts.get(ids[1]);
+        if (a0 && b0) { const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y); if (d0 > 10) v.s = Math.min(2.5, Math.max(0.35, s0.v.s * d1 / d0)); }
+      } else {
+        const p0 = s0.pts.get(e.pointerId); if (!p0) return;
+        v.x = s0.v.x + (e.clientX - p0.x) / s0.z; v.y = s0.v.y + (e.clientY - p0.y) / s0.z;
+      }
+      hudCss(); place();
+    });
+    const up = e => { if (!b.pts.has(e.pointerId)) return; b.pts.delete(e.pointerId); const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) }; hudSave(); };
+    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+    d.addEventListener('wheel', e => { e.preventDefault(); selBox(b); const v = cur(b.k); v.s = Math.min(2.5, Math.max(0.35, Math.round(v.s * (e.deltaY < 0 ? 1.06 : 1 / 1.06) * 100) / 100)); hudSave(); place(); }, { passive: false });
+  }
+  function hudEdit(on) {
+    if (on === E.on) return; E.on = on;
+    document.body.classList.toggle('mhud-edit', on);
+    if (on) {
+      E.layer = document.createElement('div'); E.layer.id = 'mhud';
+      E.bar = document.createElement('div'); E.bar.id = 'mhbar';
+      E.bar.innerHTML = '<b id="mhN"></b><div class="mbtn mhs" id="mhM">−</div><div class="mbtn mhs" id="mhP">+</div><div class="mbtn mhs" id="mhH"></div><div class="mbtn mhs" id="mhR">↺</div><div class="mbtn" id="mhA">איפוס הכל</div><div class="mbtn" id="mhD" style="background:rgba(21,128,61,.85)">✓ סיום</div>';
+      const bt = (id, f) => E.bar.querySelector(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
+      const sc = m => { if (!E.sel) return; const v = cur(E.sel.k); v.s = Math.min(2.5, Math.max(0.35, Math.round((v.s * m) * 100) / 100)); hudSave(); place(); };
+      bt('#mhM', () => sc(1 / 1.1)); bt('#mhP', () => sc(1.1));
+      bt('#mhH', () => { if (!E.sel) return; const v = cur(E.sel.k); v.h = v.h ? 0 : 1; hudSave(); selBox(E.sel); });
+      bt('#mhR', () => { if (!E.sel) return; delete HL[E.sel.k]; hudSave(); place(); selBox(E.sel); });
+      bt('#mhA', () => { if (!confirm('לאפס את כל המיקומים והגדלים של ה-HUD?')) return; HL = {}; hudSave(); place(); selBox(E.sel); });
+      bt('#mhD', () => hudEdit(false));
+      E.layer.addEventListener('pointerdown', e => { if (e.target === E.layer) selBox(null); });
+      document.body.appendChild(E.layer); document.body.appendChild(E.bar);
+      rebuild(); place(); selBox(null);
+      const loop = t => { if (!E.on) return; if (t - E.t > 1000) { E.t = t; rebuild(); } place(); E.raf = requestAnimationFrame(loop); };
+      E.raf = requestAnimationFrame(loop);
+    } else {
+      cancelAnimationFrame(E.raf); E.layer && E.layer.remove(); E.bar && E.bar.remove(); E.boxes = []; E.sel = null; hudSave();
+    }
+  }
+  window.__mobHud = window.__hudEd = { edit: hudEdit, get on() { return E.on; }, get layout() { return HL; } };
+  addEventListener('keydown', e => { if (E.on && (e.code === 'Escape' || e.key === 'Escape')) { e.stopImmediatePropagation(); e.preventDefault(); hudEdit(false); } }, true);
+  const ecss = document.createElement('style');
+  ecss.textContent = `
+  #mhud{position:fixed;inset:0;z-index:96;background:rgba(2,6,23,.25);touch-action:none}
+  .mhb{position:fixed;border:2px dashed rgba(56,189,248,.9);border-radius:8px;background:rgba(56,189,248,.08);touch-action:none;box-sizing:border-box}
+  .mhb span{position:absolute;left:2px;top:2px;font:700 10px sans-serif;color:#e0f2fe;background:rgba(2,6,23,.7);padding:1px 4px;border-radius:4px;white-space:nowrap;pointer-events:none;direction:rtl}
+  .mhb.on{border:2px solid #facc15;background:rgba(250,204,21,.14)}
+  .mhb.on span{background:#a16207}
+  #mhbar{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(2,6,23,.92);border:1px solid #38bdf8;direction:rtl;touch-action:none;max-width:96vw;flex-wrap:wrap;justify-content:center}
+  #mhbar b{color:#fff;font:700 13px sans-serif;padding:0 6px;white-space:nowrap}
+  #mhbar .mbtn{pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;position:static;height:36px;min-width:40px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 13px sans-serif}
+  #mhbar .mbtn:hover{background:rgba(59,130,246,.75)}
+  `;
+  if (!window.AndroidApk && !window.__MOBILE && !/[?&]phone=1/.test(location.search)) ecss.textContent += '#mhbar{top:30%}';   // on the computer the bar sits in the free part of the picture, over no control
+  document.head.appendChild(ecss);
+})();
+</script>
+<script>/* Police UAV Simulator — phone layer (Android APK). Injected into the full simulator page; adds virtual sticks and a phone graphics preset. */
 (function () {
   'use strict';
   // phone app only: the Android app defines window.AndroidApk before the page runs (?phone=1 forces it for testing on a PC)
@@ -129,145 +288,7 @@
   `;
   document.head.appendChild(scss);
 
-  // ===== HUD editor: drag to move, − / + or pinch to resize, hide, reset; saved in LS mob_hud =====
-  const HK = 'mob_hud'; let HL = {};
-  try { HL = JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) { HL = {}; }
-  const hst = document.createElement('style'); hst.id = 'mhud-st'; document.head.appendChild(hst);
-  const esc = v => (window.CSS && CSS.escape) ? CSS.escape(v) : v;
-  function keyOf(el) {
-    if (el.id) return '#' + esc(el.id);
-    const parts = []; let q = el;
-    while (q && !q.id && q !== document.body) {
-      const par = q.parentElement; if (!par) break;
-      const cls = (q.classList[0] && /^[a-z][\w-]*$/i.test(q.classList[0])) ? '.' + esc(q.classList[0]) : '';
-      parts.unshift(q.tagName.toLowerCase() + cls + ':nth-child(' + ([...par.children].indexOf(q) + 1) + ')'); q = par;
-    }
-    return (q && q.id ? '#' + esc(q.id) : 'body') + ' > ' + parts.join(' > ');
-  }
-  function hudCss() {
-    let t = '';
-    for (const k in HL) {
-      const v = HL[k]; if (!v) continue;
-      t += k + '{translate:' + (v.x || 0).toFixed(1) + 'px ' + (v.y || 0).toFixed(1) + 'px!important;scale:' + (v.s || 1).toFixed(3) + '!important}\n';
-      if (v.h) t += 'body:not(.mhud-edit) ' + k + '{visibility:hidden!important}\nbody.mhud-edit ' + k + '{opacity:.35!important}\n';
-    }
-    hst.textContent = t;
-  }
-  function hudSave() { try { localStorage.setItem(HK, JSON.stringify(HL)); } catch (e) {} hudCss(); }
-  hudCss();
-  const FIXED = ['#msL', '#msR', '#mbRow', '#emg-fab'];
-  function candidates() {
-    const out = [], seen = new Set();
-    const ok = el => { if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.width < innerWidth * 0.95 && r.height < innerHeight * 0.95; };
-    const walk = (el, d) => {
-      for (const c of el.children) {
-        if (c.tagName === 'SCRIPT' || c.tagName === 'CANVAS' || c.tagName === 'STYLE' || !c.getClientRects().length) continue;
-        const cs = getComputedStyle(c);
-        if ((cs.position === 'absolute' || cs.position === 'fixed') && ok(c)) { out.push(c); continue; }
-        if (d < 6) walk(c, d + 1);
-      }
-    };
-    const hud = document.getElementById('hud'); if (hud) walk(hud, 0);
-    for (const s of FIXED) { const e = document.querySelector(s); if (ok(e)) out.push(e); }
-    return out.filter(e => { const k = keyOf(e); if (seen.has(k)) return false; seen.add(k); return true; });
-  }
-  const NAMES = { msL: 'ג׳ויסטיק שמאל', msR: 'ג׳ויסטיק ימין', mbRow: 'שורת כפתורים', 'emg-fab': 'חירום', 'p2-map': 'מפה', 'p2-lenstabs': 'עדשות', 'p2-views': 'תצוגות', 'p2-time': 'זמן טיסה', 'mission-brief': 'תדריך' };
-  function nameOf(el) {
-    if (el.id && NAMES[el.id]) return NAMES[el.id];
-    const c = el.classList[0] || ''; const m = { 'p2-left': 'עמודה שמאלית', 'p2-rightcol': 'עמודה ימנית', 'p2-pfd': 'מחוונים', msgc: 'הודעות' };
-    return m[c] || el.id || c || el.tagName.toLowerCase();
-  }
-  const E = { on: false, layer: null, bar: null, boxes: [], sel: null, raf: 0, t: 0 };
-  function cur(k) { return HL[k] || (HL[k] = { x: 0, y: 0, s: 1, h: 0 }); }
-  function zoomOf(el, k) {   // CSS px in the element's own space per screen px (ancestor zoom/UI scale)
-    const r = el.getBoundingClientRect(), w = el.offsetWidth || r.width; const s = cur(k).s || 1;
-    const z = r.width / (w * s); return (z > 0.2 && z < 5) ? z : 1;
-  }
-  function selBox(b) {
-    E.sel = b; E.boxes.forEach(x => x.d.classList.toggle('on', x === b));
-    E.bar.querySelector('#mhN').textContent = b ? nameOf(b.el) : 'גע ברכיב כדי לבחור אותו';
-    E.bar.querySelectorAll('.mhs').forEach(x => x.style.display = b ? '' : 'none');
-    if (b) E.bar.querySelector('#mhH').textContent = cur(b.k).h ? '👁 הצג' : '🚫 הסתר';
-  }
-  function rebuild() {
-    const els = candidates(); const keep = [];
-    for (const el of els) {
-      const k = keyOf(el); let b = E.boxes.find(x => x.k === k);
-      if (!b) {
-        const d = document.createElement('div'); d.className = 'mhb'; d.innerHTML = '<span></span>'; d.firstChild.textContent = nameOf(el);
-        b = { el, k, d, pts: new Map(), st: null }; wireBox(b); E.layer.appendChild(d);
-      }
-      b.el = el; keep.push(b);
-    }
-    E.boxes.filter(x => !keep.includes(x)).forEach(x => x.d.remove());
-    E.boxes = keep; if (E.sel && !keep.includes(E.sel)) selBox(null);
-  }
-  function place() {
-    for (const b of E.boxes) {
-      const r = b.el.getBoundingClientRect();
-      Object.assign(b.d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    }
-  }
-  function wireBox(b) {
-    const d = b.d;
-    d.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation(); d.setPointerCapture(e.pointerId); selBox(b);
-      b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) };
-    });
-    d.addEventListener('pointermove', e => {
-      if (!b.pts.has(e.pointerId) || !b.st) return; b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const v = cur(b.k), s0 = b.st, ids = [...b.pts.keys()];
-      if (ids.length >= 2 && s0.pts.size >= 2) {   // pinch
-        const a0 = s0.pts.get(ids[0]), b0 = s0.pts.get(ids[1]), a1 = b.pts.get(ids[0]), b1 = b.pts.get(ids[1]);
-        if (a0 && b0) { const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y); if (d0 > 10) v.s = Math.min(2.5, Math.max(0.35, s0.v.s * d1 / d0)); }
-      } else {
-        const p0 = s0.pts.get(e.pointerId); if (!p0) return;
-        v.x = s0.v.x + (e.clientX - p0.x) / s0.z; v.y = s0.v.y + (e.clientY - p0.y) / s0.z;
-      }
-      hudCss(); place();
-    });
-    const up = e => { if (!b.pts.has(e.pointerId)) return; b.pts.delete(e.pointerId); const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) }; hudSave(); };
-    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
-  }
-  function hudEdit(on) {
-    if (on === E.on) return; E.on = on;
-    document.body.classList.toggle('mhud-edit', on);
-    if (on) {
-      E.layer = document.createElement('div'); E.layer.id = 'mhud';
-      E.bar = document.createElement('div'); E.bar.id = 'mhbar';
-      E.bar.innerHTML = '<b id="mhN"></b><div class="mbtn mhs" id="mhM">−</div><div class="mbtn mhs" id="mhP">+</div><div class="mbtn mhs" id="mhH"></div><div class="mbtn mhs" id="mhR">↺</div><div class="mbtn" id="mhA">איפוס הכל</div><div class="mbtn" id="mhD" style="background:rgba(21,128,61,.85)">✓ סיום</div>';
-      const bt = (id, f) => E.bar.querySelector(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
-      const sc = m => { if (!E.sel) return; const v = cur(E.sel.k); v.s = Math.min(2.5, Math.max(0.35, Math.round((v.s * m) * 100) / 100)); hudSave(); place(); };
-      bt('#mhM', () => sc(1 / 1.1)); bt('#mhP', () => sc(1.1));
-      bt('#mhH', () => { if (!E.sel) return; const v = cur(E.sel.k); v.h = v.h ? 0 : 1; hudSave(); selBox(E.sel); });
-      bt('#mhR', () => { if (!E.sel) return; delete HL[E.sel.k]; hudSave(); place(); selBox(E.sel); });
-      bt('#mhA', () => { if (!confirm('לאפס את כל המיקומים והגדלים של ה-HUD?')) return; HL = {}; hudSave(); place(); selBox(E.sel); });
-      bt('#mhD', () => hudEdit(false));
-      E.layer.addEventListener('pointerdown', e => { if (e.target === E.layer) selBox(null); });
-      document.body.appendChild(E.layer); document.body.appendChild(E.bar);
-      rebuild(); place(); selBox(null);
-      const loop = t => { if (!E.on) return; if (t - E.t > 1000) { E.t = t; rebuild(); } place(); E.raf = requestAnimationFrame(loop); };
-      E.raf = requestAnimationFrame(loop);
-    } else {
-      cancelAnimationFrame(E.raf); E.layer && E.layer.remove(); E.bar && E.bar.remove(); E.boxes = []; E.sel = null; hudSave();
-    }
-  }
-  window.__mobHud = { edit: hudEdit, get layout() { return HL; } };
-  addEventListener('keydown', e => { if (E.on && (e.code === 'Escape' || e.key === 'Escape')) { e.stopImmediatePropagation(); e.preventDefault(); hudEdit(false); } }, true);
-  const ecss = document.createElement('style');
-  ecss.textContent = `
-  #mhud{position:fixed;inset:0;z-index:96;background:rgba(2,6,23,.25);touch-action:none}
-  .mhb{position:fixed;border:2px dashed rgba(56,189,248,.9);border-radius:8px;background:rgba(56,189,248,.08);touch-action:none;box-sizing:border-box}
-  .mhb span{position:absolute;left:2px;top:2px;font:700 10px sans-serif;color:#e0f2fe;background:rgba(2,6,23,.7);padding:1px 4px;border-radius:4px;white-space:nowrap;pointer-events:none;direction:rtl}
-  .mhb.on{border:2px solid #facc15;background:rgba(250,204,21,.14)}
-  .mhb.on span{background:#a16207}
-  #mhbar{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(2,6,23,.92);border:1px solid #38bdf8;direction:rtl;touch-action:none;max-width:96vw;flex-wrap:wrap;justify-content:center}
-  #mhbar b{color:#fff;font:700 13px sans-serif;padding:0 6px;white-space:nowrap}
-  #mhbar .mbtn{position:static;height:36px;min-width:40px;font-size:13px}
-  body.mhud-edit #mob{display:block!important}
-  `;
-  document.head.appendChild(ecss);
+  { const m = document.createElement('style'); m.textContent = 'body.mhud-edit #mob{display:block!important}'; document.head.appendChild(m); }
   function build() {
     const root = document.createElement('div'); root.id = 'mob'; root.className = 'hid';
     // Mode 2: left = throttle (up/down) + yaw, right = pitch (up/down) + roll
@@ -275,7 +296,7 @@
     root.appendChild(mkStick('msR', 'קדימה / צד', (x, y) => { V.rx = x; V.ry = y; }));
     const row = document.createElement('div'); row.id = 'mbRow'; root.appendChild(row);
     row.appendChild(mkBtn('mbScan', '📊', () => scan()));
-    row.appendChild(mkBtn('mbHud', '✏️ HUD', () => hudEdit(!E.on)));
+    row.appendChild(mkBtn('mbHud', '✏️ HUD', () => window.__hudEd.edit(!window.__hudEd.on)));
     row.appendChild(mkBtn('mbV', 'VIEW', () => key('KeyV')));
     row.appendChild(mkBtn('mbArm', 'ARM', () => key('Space')));
     row.appendChild(mkBtn('mbR', 'RESET', () => key('KeyR')));
@@ -285,7 +306,7 @@
     setInterval(() => {
       let inHub = true; try { inHub = !window.__MST || !!window.__MST.inHub; } catch (e) {}
       const openM = ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg', 'djim', 'menu', 'admin', 'gallery'].some(i => { const el = document.getElementById(i); return el && !el.classList.contains('hidden') && el.getClientRects().length > 0; });
-      root.classList.toggle('hid', (inHub || openM) && !E.on);
+      root.classList.toggle('hid', (inHub || openM) && !window.__hudEd.on);
       if (V.dial === 0 && V.lx === 0 && V.ly === 0 && V.rx === 0 && V.ry === 0) V.used = V.used; // sticks centred: pad stays on for 1.2 s then keyboard resumes
     }, 250);
   }
@@ -700,6 +721,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     <button data-act="full">⛶ מסך מלא</button>
     <button data-act="help">❔ מקרא מקשים [Home]</button><button data-act="basic">🧩 תצוגה פשוטה: כבויה</button>
     <button data-act="debrief">📊 תחקיר טיסה וצפייה חוזרת</button>
+    <button data-act="hudedit">✏️ עריכת מסך ה-HUD (הזזה וגודל)</button>
     <button data-act="photomode">📷 מצב צילום [F2]</button>
     <button data-act="pfc">📋 צ׳ק־ליסט לפני המראה</button>
     <button data-act="admin" style="color:#fca5a5">🔒 אזור מנהל</button>
@@ -1264,7 +1286,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.cff34f13c2.js" charset="utf-8"></script>
+<script src="f/app.c361d749d1.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
