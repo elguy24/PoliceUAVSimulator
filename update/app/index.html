@@ -851,53 +851,87 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
     </div>
   </div>
 
+<style id="rc-css">
+/* RCPIC1: the controller window, with a live picture of the connected controller */
+#modal-rc .rcm{max-width:80rem;width:100%;font-size:13px;line-height:1.4;color:#e2e8f0}
+#modal-rc .rcm-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-top:10px;align-items:stretch}
+#modal-rc .rcm-low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;align-items:stretch}
+#modal-rc .rcm-box{--a:#38bdf8;background:#0b1322;border:1px solid #33415580;border-top:3px solid var(--a);border-radius:12px;padding:8px 12px 12px;min-width:0}
+#modal-rc .rcm-box.pay{--a:#c4b5fd}#modal-rc .rcm-box.cam{--a:#34d399}#modal-rc .rcm-box.tools{--a:#fbbf24}
+#modal-rc .rcm-box h4{margin:0;font-size:15px;font-weight:800;color:var(--a)}
+#modal-rc .rcm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#modal-rc .rcm-h h4{flex:1}
+#modal-rc .rcm-pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#1e293b;color:#cbd5e1}
+#modal-rc .rcm-pill.on{background:#065f46;color:#d1fae5}#rcv-cnt{color:#fbbf24;font-weight:800;font-size:12px}
+#modal-rc .rcm-n{margin:6px 0 0;font-size:11.5px;color:#94a3b8}#modal-rc .rcm-n summary{cursor:pointer;color:#cbd5e1}
+#modal-rc .rcm-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#fbbf24}
+#modal-rc .rcm-act button,#rcb-learn{background:#ffb347;color:#1a0d00;font-weight:800;padding:6px 14px;cursor:pointer}
+#rcb-learn{background:#334155;color:#fff;padding:4px 10px;font-size:12px}
+#rcp-pick{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+#rcp-pick button{font-size:12px;font-weight:700;padding:3px 10px;background:#16213a;border:1px solid #2a3a5c;color:#cbd5e1;cursor:pointer}
+#rcp-pick button.on{background:#0c4a6e;border-color:#38bdf8;color:#fff}
+#rcp-svg{margin:8px 0 4px;background:radial-gradient(ellipse at 50% 45%,#24344f,#0b1322 72%)}
+#rcp-svg svg{display:block;width:100%;height:auto;max-height:44vh}
+#rcp-svg.off svg{opacity:.8}
+#rcp-svg .rcp-b{cursor:pointer}#rcp-svg .f{transition:fill .08s}
+#rcp-svg .rcp-b.hov .f{stroke:#fbbf24;stroke-width:3}#rcp-svg .rcp-b.on .f{fill:#22c55e;stroke:#bbf7d0;stroke-width:2}
+#rcp-svg .rcp-ar{fill:#64748b}#rcp-svg .rcp-ar.ok{fill:#22c55e}#rcp-svg .rcp-ar.act{fill:#fbbf24}
+#rcp-svg text{font-family:Heebo,Arial,sans-serif;user-select:none}
+.rcm-leg{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12.5px;color:#cbd5e1}
+.rcm-leg>div{text-align:center}.rcm-leg .rcv-lb b{color:#7dd3fc}
+#rcv-btns i{display:inline-block;margin:2px;padding:2px 8px;border-radius:6px;background:#22c55e;color:#04140a;font:800 12px Heebo,sans-serif}
+.rcv-chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 8px;margin-top:6px;font-size:11.5px;color:#64748b}.rcv-chk .ok{color:#4ade80}
+#rcb-panel{display:flex;flex-direction:column}
+#rcb-rows{display:grid;gap:1px;margin-top:4px}
+#rcb-rows .rcb-hd{margin-top:6px;font-size:11px;font-weight:800;color:#c4b5fd;border-bottom:1px solid #33415566;padding-bottom:2px}
+#rcb-rows .rcb-r{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:6px}
+#rcb-rows .rcb-r.on{background:#065f46}#rcb-rows .rcb-r.hov{background:#1e293b}
+#rcb-rows .rcb-k{flex:0 0 104px;text-align:right}#rcb-rows .fld{flex:1;min-width:0;padding:3px 6px}
+#rcb-rows .rcb-t{flex:1;color:#cbd5e1}
+#rcb-raw{font:10px monospace;color:#64748b;word-break:break-all}
+.rcm-ax{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:3px 0}
+.rcm-ax b{font-size:13px;line-height:1.1}.rcm-ax small{display:block;font-size:10.5px;color:#94a3b8;font-weight:500}.rcm-ax label{font-size:12px;white-space:nowrap}
+.rcm-bar{grid-column:1/-1;height:4px;background:#1e293b;border-radius:3px;overflow:hidden}.rcm-bar i{display:block;height:100%;width:50%}
+.rcm-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-size:12px;color:#94a3b8}.rcm-mode select{width:100%}
+.rcm-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:900px){#modal-rc .rcm-top,#modal-rc .rcm-low{grid-template-columns:minmax(0,1fr)}.rcv-chk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
   <div id="modal-rc" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="dji-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
-      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold text-white">שלט וג׳ויסטיק: סטיקים, צירים וכפתורים</h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
-      <div id="rcv" dir="rtl">
-        <div class="rcv-h"><b>🎮 בדיקה חיה של השלט</b><span id="rcv-src">מקלדת</span><span id="rcv-cnt">0/8</span></div>
-        <div class="rcv-body" dir="ltr"><div class="rcv-st"><div class="rcv-well"><i id="rcv-l"></i></div><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div></div>
-        <div class="rcv-mid" dir="rtl"><div class="rcv-mt">כפתורים</div><div id="rcv-btns">—</div></div>
-        <div class="rcv-st"><div class="rcv-well"><i id="rcv-r"></i></div><div class="rcv-lb" id="rcv-lbl-r" dir="rtl"></div></div></div>
-        <div class="rcv-chk" id="rcv-chk"></div>
-        <div class="rcv-n">הזז כל סטיק עד הסוף לכל כיוון: כל כיוון שהשלט מדווח מסומן ✓. כיוון שלא מסתמן, או נקודה שזזה הפוך, מתקנים בבחירת הציר או ב"הפוך ציר" למטה.</div>
+    <div class="dji-card rounded-2xl w-full p-5 text-xs rcm">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2"><h3 class="text-base font-extrabold text-white">שלט ושליטה <span id="rcp-name" class="text-sky-300"></span></h3><button data-close="modal-rc" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button></div>
+      <div class="rcm-top">
+        <section id="rcv" class="rcm-box" dir="rtl">
+          <div class="rcm-h"><h4>בדיקה חיה</h4><span id="rcv-src" class="rcm-pill">מקלדת</span><span id="rcv-cnt">0/8</span></div>
+          <div id="rcp-pick"></div>
+          <div id="rcp-svg" dir="ltr"></div>
+          <div class="rcm-leg" dir="ltr"><div class="rcv-lb" id="rcv-lbl-l" dir="rtl"></div><div id="rcv-btns" dir="rtl">—</div><div class="rcv-lb" id="rcv-lbl-r" dir="rtl"></div></div>
+          <div class="rcv-chk" id="rcv-chk"></div>
+          <p class="rcm-n">הזז כל סטיק עד הסוף לכל כיוון. חץ שנבדק נצבע בירוק. כיוון שלא מסתמן או שזז הפוך מתקנים בכיול הצירים למטה.</p>
+        </section>
+        <section id="rcb-panel" class="rcm-box pay">
+          <div class="rcm-h"><h4>כפתורים וחוגות</h4><button id="rcb-learn">+ למד כפתור</button></div>
+          <p class="rcm-n" id="rcb-note">בחר פעולה לכל כפתור. לחיצה על כפתור בשלט מדליקה אותו בתמונה וברשימה.</p>
+          <div id="rcb-rows"></div>
+          <details class="rcm-n"><summary>נתונים גולמיים</summary><div id="rc-live-btn">כפתורים לחוצים: ---</div><div id="rcb-raw" dir="ltr"></div></details>
+        </section>
       </div>
-      <div id="rc-status" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sky-300">חבר שלט: RC Pro / RC Plus דרך אפליקציית השלט (USB אוטומטי או Wi-Fi), שלט DJI בכבל USB, או ג׳ויסטיק / גיימפאד, והזז סטיק לזיהוי.</div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-slate-400 block mb-1">מצערת (Throttle)</label><select id="ax-thr" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-thr"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">סבסוב (Yaw)</label><select id="ax-yaw" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-yaw"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">עלרוד (Pitch)</label><select id="ax-pit" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-pit"> הפוך ציר</label></div>
-        <div><label class="text-slate-400 block mb-1">גלגול (Roll)</label><select id="ax-rol" class="fld w-full"></select><label class="inline-flex items-center gap-1.5 mt-1"><input type="checkbox" id="inv-rol"> הפוך ציר</label></div>
+      <div class="rcm-low">
+        <section class="rcm-box cam"><h4>חיבור בכבל USB</h4>
+          <p class="rcm-n">RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus: חבר למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק את השלט וסגור את DJI Assistant. ג׳ויסטיק או גיימפאד: חבר והזז סטיק לזיהוי.</p>
+          <div class="rcm-act"><button id="btn-rc-dji">חבר שלט DJI ב-USB</button><span id="rc-dji-status">לא מחובר</span></div>
+          <p class="rcm-n" id="rc-status">עוד לא זוהה ג׳ויסטיק או גיימפאד.</p>
+          <details class="rcm-n"><summary>החיבור הישיר לא עובד?</summary>חיבור ישיר מהדפדפן עובד ב-Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן. אפשר גם להריץ את הסקריפט <b>dji_rc_bridge.py</b>, שהופך את השלט לשלט Xbox וירטואלי, ואז ללחוץ "פריסט שלט Xbox".</details>
+        </section>
+        <section class="rcm-box cam"><h4>שלט חכם: RC Pro / RC Plus / RC Plus 2</h4>
+          <p class="rcm-n"><b>USB:</b> חבר את השלט בכבל. אפליקציית הסימולטור במחשב מתחברת לאפליקציה בשלט לבד, בלי קוד. בפעם הראשונה השלט שואל "Allow USB debugging?" ויש לאשר.<br><b>Wi-Fi:</b> לחץ "פתח חיבור", ובאפליקציה בשלט בחר "חיבור למחשב" והקלד את הכתובת והקוד.</p>
+          <div class="rcm-act"><button id="btn-rc-wifi">פתח חיבור לשלט חכם</button><span id="rc-wifi-status">לא מחובר</span></div>
+          <details class="rcm-n"><summary>חיבור בלי האפליקציה</summary>השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</details>
+        </section>
+        <section class="rcm-box tools"><h4>כיול צירים</h4>
+          <div class="rcm-ax"><b>גובה<small>Throttle</small></b><select id="ax-thr" class="fld"></select><label><input type="checkbox" id="inv-thr"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-thr" style="background:#fbbf24"></i></span></div><div class="rcm-ax"><b>סבסוב<small>Yaw</small></b><select id="ax-yaw" class="fld"></select><label><input type="checkbox" id="inv-yaw"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-yaw" style="background:#38bdf8"></i></span></div><div class="rcm-ax"><b>קדימה / אחורה<small>Pitch</small></b><select id="ax-pit" class="fld"></select><label><input type="checkbox" id="inv-pit"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-pit" style="background:#34d399"></i></span></div><div class="rcm-ax"><b>הצידה<small>Roll</small></b><select id="ax-rol" class="fld"></select><label><input type="checkbox" id="inv-rol"> הפוך</label><span class="rcm-bar" dir="ltr"><i id="bar-rol" style="background:#e879f9"></i></span></div>
+          <div class="rcm-mode"><label>בורר מצבים (כפתור)<select id="btn-mode-sw" class="fld"></select></label><label>או ציר בורר 3 מצבים<select id="ax-mode-sw" class="fld"></select></label></div>
+        </section>
       </div>
-      <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">THR</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-thr" class="h-full bg-amber-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">YAW</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-yaw" class="h-full bg-sky-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">PIT</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-pit" class="h-full bg-emerald-400 w-1/2"></div></div></div>
-        <div class="bg-slate-900 p-2 rounded-lg"><div class="text-[10px] text-slate-400">ROL</div><div class="h-2 bg-slate-800 rounded mt-1 overflow-hidden"><div id="bar-rol" class="h-full bg-fuchsia-400 w-1/2"></div></div></div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-700/60">
-        <div><label class="text-slate-400 block mb-1">בורר מצבים (כפתור)</label><select id="btn-mode-sw" class="fld w-full"></select></div>
-        <div><label class="text-slate-400 block mb-1">או ציר בורר 3 מצבים</label><select id="ax-mode-sw" class="fld w-full"></select></div>
-      </div>
-      <div id="rc-live-btn" class="text-[11px] font-mono text-emerald-300">כפתורים לחוצים: ---</div>
-      <div id="rcb-panel" style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;color:#fcd34d">🕹 כפתורים וחוגות של השלט</div><button id="rcb-learn" style="background:#334155;color:#fff;font-weight:700;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">+ למד כפתור</button></div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">בחר פעולה לכל כפתור. השורה נדלקת כשהכפתור לחוץ, כך מזהים איזה כפתור פיזי הוא איזה. בשלט RC Pro / RC Plus הכפתורים הידועים (C1, C2, צילום, הקלטה, RTH, Pause, ג׳ויסטיק 5D) מופיעים לבד כשהשלט מתחבר. כפתור שלא מופיע: לחץ "למד כפתור" ואז לחץ עליו בשלט.</div>
-        <div id="rcb-rows" style="display:grid;gap:4px"></div>
-        <div id="rcb-raw" dir="ltr" style="font:10px monospace;color:#64748b;margin-top:6px;word-break:break-all"></div>
-      </div>
-      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">🎮 שלט DJI בחיבור USB (RC-N1 / RC-N2 / RC-N3 / RC Pro / RC Plus / RC Plus 2)</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.5">חבר את השלט למחשב בכבל USB-C נתונים (לא דרך המכשיר הנייד), הדלק אותו וסגור את DJI Assistant. אפשרות 1 — חיבור ישיר מכאן (Chrome / Edge, כשהקובץ פתוח ישירות בדפדפן). אפשרות 2 — הסקריפט <b>dji_rc_bridge.py</b> שהופך את השלט לשלט Xbox וירטואלי, ואז לחץ "פריסט שלט Xbox".</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-dji" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">חבר שלט DJI ב-USB</button><span id="rc-dji-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
-      </div>
-      <div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;background:#0b1220">
-        <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px">📲 שלט חכם RC Pro / RC Plus / RC Plus 2 (אפליקציית השלט)</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:6px"><b>USB:</b> חבר את השלט למחשב בכבל. אפליקציית הסימולטור למחשב מתחברת לאפליקציה בשלט לבד, בלי קוד (בפעם הראשונה השלט שואל "Allow USB debugging?" ויש לאשר). <b>Wi-Fi:</b> לחץ "פתח חיבור" כאן, ובאפליקציה בשלט בחר "חיבור למחשב" והקלד את הכתובת והקוד.</div>
-        <div style="font-size:12px;color:#94a3b8;line-height:1.6">בלי האפליקציה: השלט והמחשב באותה רשת Wi-Fi. 1. לחץ "פתח חיבור" כאן: תוצג כתובת וקוד. 2. בשלט פתח את הדפדפן, הקלד את הכתובת ואת הקוד. 3. בדף שנפתח בשלט בחר <b>🎮 מקלות</b> והזז את המקלות. הדף בשלט צריך להישאר פתוח בזמן הטיסה. אם המקלות לא זוהו, הדף בשלט מסביר מה לעשות. זמין באפליקציית הסימולטור למחשב.</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-rc-wifi" style="background:#0ea5e9;color:#04111c;font-weight:800;border:0;border-radius:10px;padding:6px 14px;cursor:pointer">פתח חיבור לשלט חכם</button><span id="rc-wifi-status" style="font-size:12px;color:#fbbf24">לא מחובר</span></div>
-      </div>
-      <div class="flex justify-end gap-2"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">ברירת מחדל שלט DJI</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
+      <div class="rcm-foot"><button id="btn-rc-xbox" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">פריסט שלט Xbox</button><button id="btn-rc-default" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-700 font-semibold">ברירת מחדל שלט DJI</button><button id="btn-rc-save" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">שמור</button></div>
     </div>
   </div>
 
@@ -925,8 +959,8 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 #help-grid .hk-keys i{font-style:normal;font-size:11px;color:#64748b}
 #help-grid .hk-txt{flex:1;min-width:0}
 #help-grid .hk-txt small{display:block;font-size:11px;color:#94a3b8}
-#help-grid kbd.hk{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;padding:0 6px;border-radius:6px;background:linear-gradient(#fff,#dbe4ee);color:#0b1322;border:1px solid #94a3b8;box-shadow:0 2px 0 #64748b;font:800 13px/1 Arial,Helvetica,sans-serif;white-space:nowrap}
-#help-grid kbd.hk.wide{font-size:11px}
+:is(#help-grid,#rcb-rows) kbd.hk{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;padding:0 6px;border-radius:6px;background:linear-gradient(#fff,#dbe4ee);color:#0b1322;border:1px solid #94a3b8;box-shadow:0 2px 0 #64748b;font:800 13px/1 Arial,Helvetica,sans-serif;white-space:nowrap}
+:is(#help-grid,#rcb-rows) kbd.hk.wide{font-size:11px}
 #help-grid .hk-sticks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
 #help-grid .hk-stick{background:#111c31;border-radius:10px;padding:6px;text-align:center}
 #help-grid .hk-stick>b{display:block;font-size:11px;color:#94a3b8;margin-bottom:4px}
@@ -1228,7 +1262,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.94ec131613.js" charset="utf-8"></script>
+<script src="f/app.e59cb86ffc.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -2159,16 +2193,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .to-t{font:800 16px Heebo,sans-serif;color:#7dd3fc}.to-d{font-size:13px;color:#94a3b8;margin:4px 0 12px;line-height:1.5}.to-b{display:flex;gap:8px}
 .to-b button{flex:1;padding:9px 12px;border-radius:11px;border:0;font:800 14px Heebo,sans-serif;cursor:pointer;background:#1e293b;color:#e2e8f0}.to-b button[data-a="y"]{background:#0ea5e9;color:#04111c}
 .to-x{margin-top:8px;background:none;border:0;color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline}
-#rcv{border:1px solid #38bdf855;border-radius:14px;padding:10px 12px;background:#0b1220}
-.rcv-h{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#94a3b8}.rcv-h b{color:#7dd3fc;font-size:13px}#rcv-cnt{color:#fbbf24;font-weight:800}
-.rcv-body{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px}
-.rcv-st{display:flex;flex-direction:column;align-items:center;gap:5px;width:120px}.rcv-lb{font-size:11.5px;color:#cbd5e1;text-align:center;line-height:1.45}
-.rcv-well{position:relative;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#1e293b 0%,#0f172a 70%);border:2px solid #334155}
-.rcv-well:before,.rcv-well:after{content:'';position:absolute;background:#ffffff14}.rcv-well:before{left:50%;top:8px;bottom:8px;width:1px}.rcv-well:after{top:50%;left:8px;right:8px;height:1px}
-.rcv-well i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#38bdf8;box-shadow:0 0 10px #38bdf8aa;transition:transform 40ms linear}
-.rcv-mid{flex:1;text-align:center}.rcv-mt{font-size:11px;color:#64748b;margin-bottom:4px}#rcv-btns i{display:inline-block;min-width:22px;margin:2px;padding:2px 5px;border-radius:6px;background:#fbbf24;color:#111;font:800 12px Roboto,sans-serif;font-style:normal}
-.rcv-chk{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 10px;font-size:11.5px;color:#64748b}.rcv-chk .ok{color:#4ade80}
-.rcv-n{font-size:11px;color:#64748b;margin-top:6px;line-height:1.5}
 #uxtip{position:fixed;z-index:2147480000;display:none;max-width:280px;padding:6px 10px;border-radius:9px;background:#0b1220f5;border:1px solid #38bdf866;color:#f1f5f9;font:600 13px/1.45 Heebo,sans-serif;direction:rtl;text-align:right;pointer-events:none;box-shadow:0 6px 18px #0008}
 body.ui-basic :is(#btn-beacon,#btn-spot,#btn-stealth,#btn-tele,#btn-aux,#btn-rng,#btn-track,#btn-pal){display:none!important}
 body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"],[data-tip^="Brightness"],[title^="Defog"],[data-tip^="Defog"],[title^="Waypoint"],[data-tip^="Waypoint"],[title^="Missions"],[data-tip^="Missions"]){display:none!important}
