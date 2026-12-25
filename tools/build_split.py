@@ -5,7 +5,8 @@ index.html (small) + f/<name>.<hash>.js|css for every large inline <script>/<sty
 Desktop app 1.10+ downloads only the files whose hash changed, so a normal update is a few MB
 instead of ~70 MB. Older desktop apps keep downloading the single file (latest.json "html").
 The split page runs exactly the same code: classic <script src> keeps order and blocks the parser
-just like the inline block did. Usage: tools/build_split.py [html] [outdir] -> prints JSON file list."""
+just like the inline block did. The heavy model blocks (LAZY) are not loaded by index.html: the simulator's own
+loaders fetch them right after the menu is up, under the names in window.LAZY. Usage: tools/build_split.py [html] [outdir] -> prints JSON file list."""
 import hashlib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,6 +16,9 @@ NAMES = [             # first ~200 chars of a block -> readable file name
     ('window.TEXDATA', 'textures'), ('Real airframes', 'models'), ('FlyCart 100 lifting', 'fc100'), ('People for the Police', 'people'),
     ('Animated animals', 'animals'), ('VOICE1: ready', 'voice'), ('gunshot', 'gunsfx'), ('Event site data', 'sites'), ('Asset pack city', 'assets_city'), ('Asset pack nature', 'assets_nature'), ('function hyp(', 'app'), ('const IM=', 'hubart'), ('box-sizing: border-box', 'ui'), ('BOOTFLEET1', 'bootart'),
 ]
+
+# split-file name -> the name the simulator's lazy loader asks for (lazyURL in the app block); build_web.py uses the same table
+LAZY = {'models': 'models.js', 'fc100': 'models2.js', 'people': 'people.js', 'animals': 'animals.js'}
 
 def blocks(s):
     """(tag, attrs, start, body_start, body_end, end) for each <script>/<style>, using the HTML tokenizer's raw-text rule."""
@@ -29,12 +33,12 @@ def blocks(s):
         yield tag, m.group(2), m.start(), m.end(), e, close
         pos = close
 
-def build(src, out):
+def build(src, out, lazy=True):
     s = open(src, encoding='utf-8').read()
     if '/*@src src/' in s:   # source html whose big data blocks live in update/src/ (tools/srcpack.py)
         import srcpack; s = srcpack.assemble_text(s, os.path.dirname(os.path.abspath(src)))
     fdir = os.path.join(out, 'f'); os.makedirs(fdir, exist_ok=True)
-    parts, last, files, used = [], 0, [], set()
+    parts, last, files, used, later = [], 0, [], set(), {}
     for tag, attrs, a, bs, be, z in blocks(s):
         body = s[bs:be]
         if len(body) < MIN or (tag == 'script' and re.search(r'\bsrc\s*=', attrs, re.I)): continue
@@ -48,10 +52,13 @@ def build(src, out):
         a2 = re.sub(r'\s+', ' ', attrs).strip()
         repl = ('<link rel="stylesheet" href="f/%s"%s>' % (fn, (' ' + a2) if a2 else '')) if tag == 'style' else \
                ('<script src="f/%s" charset="utf-8"%s></script>' % (fn, (' ' + a2) if a2 else ''))
+        if lazy and tag == 'script' and name in LAZY: later[LAZY[name]] = 'f/' + fn; repl = ''
         parts.append(s[last:a]); parts.append(repl); last = z
     parts.append(s[last:])
     idx = ''.join(parts)
-    idx, n = re.subn(r'<head>', '<head>\n<meta charset="utf-8">', idx, count=1, flags=re.I)
+    if later: assert 'function lazyURL(' in idx + ''.join(open(os.path.join(fdir, f), encoding='utf-8').read() for f in used if f.startswith('app.')), 'the app block has no lazyURL()'
+    head = '<head>\n<meta charset="utf-8">' + ('\n<script>window.LAZY=%s;</script>' % json.dumps(later, separators=(',', ':')) if later else '')
+    idx, n = re.subn(r'<head>', lambda _: head, idx, count=1, flags=re.I)
     assert n == 1, 'no <head>'
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(idx)
     keep = set(used)

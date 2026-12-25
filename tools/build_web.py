@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MiB = 1 << 20
 FILE_MAX, PAGE_MAX, BATCH_MAX = 32 * MiB, 16 * MiB, 60 * MiB
 # split-file name -> the name the simulator's lazy loader asks for (lazyURL in the app block)
-LAZY = {'models': 'models.js', 'fc100': 'models2.js', 'people': 'people.js', 'animals': 'animals.js', 'gunsfx': 'gunsfx.js',
+LAZY = {**build_split.LAZY, 'gunsfx': 'gunsfx.js',
         'assets_city': 'assets_city.js', 'assets_nature': 'assets_nature.js'}
 # lazy files cut in two here (32 MiB artifact limit): (lazy name, marker where the second file starts, its lazy name, its file prefix).
 # The simulator's cadLoad() asks for the second file only when what it holds is not there yet (window.CAD_GLB.fc100).
@@ -49,7 +49,7 @@ def build(src, out):
     ver, commit = version_info(src)
     tmp = tempfile.mkdtemp(prefix='uav_web_')
     try:
-        build_split.build(src, tmp)
+        build_split.build(src, tmp, lazy=False)
         idx = open(os.path.join(tmp, 'index.html'), encoding='utf-8').read()
         lazy, gone = {}, []
         for m in re.finditer(r'<script src="(f/([a-z0-9_]+)\.[0-9a-f]{10}\.js)" charset="utf-8"></script>\n?', idx):
