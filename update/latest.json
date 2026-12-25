@@ -1,15 +1,15 @@
 {
- "version": "1.9.382",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.382.html",
- "sha256": "ae3a35251892a191d3926ee7918676930debe831439b5e4c0447a5d3ba73f71f",
- "size": 127770516,
- "notes": "מטריס 400: המצלמה (H30T) והזרוע שלה בגוון הכהה של מצלמת המטריס 300, גם בתמונות התפריט",
+ "version": "1.9.383",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.383.html",
+ "sha256": "2d99c80de108af1cb8292ace82c0b76a288fd22c4be9418f640ea97c89f56ccb",
+ "size": 127770932,
+ "notes": "צליל המדחפים של Autel Alpha כוון לפי הקלטה של הרחפן עצמו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "13476dc76508e541ff02f9bf155779ca8d37e6fb69d819fb743eff62059420c7",
+    "sha256": "2a7e54f124faeeada141db9ab2d771824d2fcc66afeba3f0ac6f5818e0bfea43",
     "size": 364193
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.27cdf9444f.js",
-    "sha256": "27cdf9444f5ee542251cf762e2cb95f6bbdb9c6625ef7ec6921ef1323a29d2dc",
-    "size": 4299091
+    "p": "f/app.ef2cce6d38.js",
+    "sha256": "ef2cce6d38dc8b2eedb1e65beac64f83fde7110f7967ca78c4c92ef56c5b67e1",
+    "size": 4299507
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

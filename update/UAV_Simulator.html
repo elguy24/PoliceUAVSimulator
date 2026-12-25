@@ -6527,7 +6527,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         hasThermal: true, hasZoom: true, hasLRF: true, hasOA: true, sensing: 'omni', oaRange: 31, hasBeacon: true, acro: false, gimbal: 'DG-L35T', gimbalRange: [-90, 30],
         zoomLevels: [1, 1.4, 2, 5, 10, 20, 35, 70, 140, 280, 560], wideDfov: 84.1, irDfov: 42, irZoom: [1, 2, 3.5, 7, 14, 28, 56], irDig: [1, 2, 1, 2, 4, 8, 16], lrf: [10, 2000], irPalettes: ['whitehot', 'blackhot', 'ironred', 'hotiron', 'arctic', 'rainbow1', 'medical', 'tint'],
         angResp: 7.4, accelGain: 2.0, brakeGain: 3.3, dragQuad: 0.0155, dragLin: 0.09, scale: 1.1, groundClearance: 0.2, dirSpeed: [1, 20 / 25, 18 / 25],
-        snd: { bpf: 127, blades: 2, tone: 0.34, noise: 0.75, whine: 0.05, hiss: 0.55, spread: 0.03 }, propGuard: 0
+        snd: { bpf: 108, blades: 2, tone: 0.4, noise: 1.8, whine: 0, hiss: 0.15, hissHz: 400, low: -16, pair: 0.05 }, propGuard: 0
       },
       evo4n: {
         // Autel official (EVO Max Series user manual V1.3.0, 2025-08, autelrobotics.com; study: /mnt/project-files/sim/drones/evomax4n/study.md): 1665 g, MTOW 1999 g, 563×650×150 mm, diagonal 465 mm,
@@ -6864,10 +6864,11 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         AU.chopOsc = ctx.createOscillator(); AU.chopOsc.frequency.value = 90; const chopDepth = ctx.createGain(); chopDepth.gain.value = 0.35;
         AU.chopOsc.connect(chopDepth); chopDepth.connect(AU.chop.gain); AU.chopOsc.start();
         ns.connect(AU.washBP); AU.washBP.connect(AU.chop); AU.chop.connect(AU.washG); AU.washG.connect(AU.lp); ns.start();
-        // Broadband blade hiss, 2-8 kHz, chopped by each rotor's own blade passes (SNDREAL1: the main part of a recorded large quadcopter; only for specs with snd.hiss)
+        // Broadband blade noise chopped by each rotor's own blade passes (SNDREAL1; only for specs with snd.hiss: hissHz = where it starts, low = dB of the first harmonic range, pair = front and rear rotors this much faster / slower)
         AU.hissHP = ctx.createBiquadFilter(); AU.hissHP.type = 'highpass'; AU.hissHP.Q.value = 0.5; AU.hissHP.frequency.value = 1900;
         AU.hissCh = ctx.createGain(); AU.hissCh.gain.value = 1; AU.hissG = ctx.createGain(); AU.hissG.gain.value = 0;
-        AU.motors.forEach(m => { const d = ctx.createGain(); d.gain.value = 0.2; m.oscs[0].o.connect(d); d.connect(AU.hissCh.gain); });
+        AU.motors.forEach(m => { m.sh = ctx.createBiquadFilter(); m.sh.type = 'lowshelf'; m.sh.frequency.value = 170; m.sh.gain.value = 0; m.g.disconnect(); m.g.connect(m.sh); m.sh.connect(AU.lp);
+          const d = ctx.createGain(); d.gain.value = 0.2; m.oscs[0].o.connect(d); d.connect(AU.hissCh.gain); });
         ns.connect(AU.hissHP); AU.hissHP.connect(AU.hissCh); AU.hissCh.connect(AU.hissG); AU.hissG.connect(AU.lp);
         // ESC / motor whine (high, small drones)
         AU.whine = ctx.createOscillator(); AU.whine.type = 'triangle'; AU.whineG = ctx.createGain(); AU.whineG.gain.value = 0;
@@ -6934,13 +6935,14 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       let avg = 0;
       AU.motors.forEach((m, i) => {
         const c = thr[i] ?? thr[0]; avg += c / 4;
-        const f = S.bpf * (0.55 + 0.75 * c) * dop * (1 + (i - 1.5) * (S.spread || 0.004)) * (1 + AU.vib * 0.02 * Math.sin(t * 40 + i)) * (1 + (fbm2(t * 0.9, i * 7.3, 2) - 0.5) * 0.018);
+        const f = S.bpf * (0.55 + 0.75 * c) * dop * (1 + (i - 1.5) * 0.004 + (S.pair || 0) * (i < 2 ? 1 : -1)) * (1 + AU.vib * 0.02 * Math.sin(t * 40 + i)) * (1 + (fbm2(t * 0.9, i * 7.3, 2) - 0.5) * 0.018);
         m.oscs.forEach(o => o.o.frequency.setTargetAtTime(f * o.h, t, 0.05));
         m.g.gain.setTargetAtTime(S.tone * (0.12 + 0.2 * c), t, 0.06);
       });
       AU.chopOsc.frequency.setTargetAtTime(S.bpf * (0.55 + 0.75 * avg) * dop, t, 0.05);
       AU.washBP.frequency.setTargetAtTime((S.bpf * 5 + 300) * (0.7 + avg * 0.6) * dop, t, 0.08);
       AU.washG.gain.setTargetAtTime(S.noise * (0.05 + 0.28 * avg) * (1 + AU.vib * 0.8), t, 0.06);
+      AU.hissHP.frequency.setTargetAtTime(S.hissHz || 1900, t, 0.1); AU.motors.forEach(m => m.sh.gain.setTargetAtTime(S.low || 0, t, 0.1));
       AU.hissG.gain.setTargetAtTime((S.hiss || 0) * (0.05 + 0.28 * avg) * (1 + AU.vib * 0.8), t, 0.06);
       AU.whine.frequency.setTargetAtTime(S.bpf * 14 * (0.6 + avg * 0.6) * dop, t, 0.05);
       AU.whineG.gain.setTargetAtTime(S.whine * 0.06 * avg, t, 0.06);
