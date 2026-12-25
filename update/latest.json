@@ -1,15 +1,15 @@
 {
- "version": "1.9.386",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.386.html",
- "sha256": "fae22ab56223f6ea4ba0fce497a8e7ba17e427ba50f96846e37ea148899da988",
- "size": 128129828,
- "notes": "מטריס 400: מצלמת ה-H30T והזרוע שלה נבנו מחדש לפי תמונות אמיתיות: זרוע, מסגרת, מחבר, פתחי אוורור, ברגים וסימונים. גם תמונות התפריט עודכנו",
+ "version": "1.9.387",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.387.html",
+ "sha256": "6e7500b7e9474b04f2e828866b0f063720590dc7077767e1f98ebf40d766111f",
+ "size": 128131727,
+ "notes": "שלט RC Plus / RC Plus 2: גלגלת הזום שמאחור עושה זום פנימה והחוצה, מופיעה בתמונת השלט וברשימה, ואפשר להפוך את הכיוון שלה.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0afe398a383b04817c488353bad0f655b3a656bc3a5241148cf31a38512fe595",
+    "sha256": "6b826f2eb4a94cfca634ece54693b8a9813b6503421e3a451cefe03de2cfbcdd",
     "size": 364406
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a4a2f80a30.js",
-    "sha256": "a4a2f80a30682a87f81515759563aa7eb98609f3fb6cc7e47afa90294bea1825",
-    "size": 4300046
+    "p": "f/app.2f830b465e.js",
+    "sha256": "2f830b465e64411a06b5afc8c6594ca0f6d6c6282f1713fde269246755335351",
+    "size": 4301945
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

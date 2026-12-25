@@ -186,6 +186,15 @@ async function suiteFlight(b) {
     check('flight: controller window has the live stick check', await p.evaluate(() => !!document.querySelector('#modal-rc #rcv .rcv-st, #modal-rc #rcv')));
     await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
     await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
+    const wh = await p.evaluate(async () => { // RC Plus zoom wheel (axis 6 = SDK amount / 660): an amount that returns to 0, then a running position; a resting value must not keep zooming
+      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = []; let v = 0;
+      const iv = setInterval(() => window.__androidRc({ a: [0, 0, 0, 0, 0, 0, v / 660, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }), 33);
+      const rec = () => out.push(S.lens === 'wide' ? 0 : S.zoomIdx);
+      const pulse = async d => { v = d; await z(100); v = 0; await z(300); };
+      await z(900); rec(); await pulse(1); await pulse(1); await z(900); rec(); await pulse(-1); await z(900); rec();
+      v = 40; await z(1500); const rest = S.zoomIdx; await z(1200); out.push(S.zoomIdx === rest ? 'still' : 'runs'); S.zoomIdx = 2; v = 41; await z(700); rec(); v = 40; await z(1200); rec();
+      clearInterval(iv); return out; });
+    check('flight: the RC Plus scroll wheel zooms in and out', wh.join() === '0,2,1,still,3,2', wh.join());
     const card = await p.evaluate(async () => { const S = window.__state, R = window.__REC; if (!window.__fin) return { err: 'no hook' };
       S.mission = 'rings'; S.missionTimer = 60; for (let i = 0; i < 20; i++) R.s.push([i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); window.__fin();
       await new Promise(r => setTimeout(r, 1500)); const el = document.getElementById('score-card'), u = el && el.querySelector('.scu');

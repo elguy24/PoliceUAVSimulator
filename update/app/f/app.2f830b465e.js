@@ -11277,7 +11277,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.auto) { logEvent('עצירה (Pause) ע״י הטייס', 'warn'); state.auto = null; }
       djiBeep([[740, 0.08, 0]]); showToast('⏸ עצירה: הרחפן מרחף במקום');
     }
-    const RCB_NAMES = { b1: 'צילום', b2: 'Pause / RTH', b3: 'תמונה / וידאו', b4: 'Fn', dial2: 'חוגה ימנית' };
+    const RCB_NAMES = { b1: 'צילום', b2: 'Pause / RTH', b3: 'תמונה / וידאו', b4: 'Fn', dial2: 'חוגה ימנית', wheel: 'גלגלת זום' };
     // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
     // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
     // of a raw byte·bit label.
@@ -11297,6 +11297,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Whichever DJI source is actually live right now: the raw USB-serial bridge (state.djiRc) or the RC Pro app /
     // Wi-Fi relay (state.netRc, see netRcIn) - button-learning and mapping work the same either way.
     function curRC() { const now = performance.now(), d = state.djiRc, n = state.netRc; if (d && now - d.t <= 600) return d; if (n && now - n.t <= 600) return n; return null; }
+    // RCWHEEL1: zoom scroll wheel. DJI documents only "the rolling amount", so both possible reports are read: an amount that goes back to 0 when the wheel stops
+    // (its sign is the direction) and a running position (its change is the direction). A value that rests above or below 0 marks a position.
+    // Called for every packet, so a short turn between two frames is not lost; the steps wait in RCW.q for rcbStep.
+    const RCW = { v: 0, t: 0, seen: -1e9, pos: false, on: -1e9, step: -1e9, q: 0 };
+    function rcbWheel(R) {
+      const n = performance.now(), v = R.wheel || 0; let d = 0;
+      if (n - RCW.seen > 2500) { RCW.v = v; RCW.t = n; RCW.pos = v !== 0; }
+      else if (v !== RCW.v) { d = Math.sign(RCW.pos ? v - RCW.v : v); RCW.v = v; RCW.t = n; }
+      else if (n - RCW.t < 600) d = RCW.pos ? 0 : Math.sign(v);
+      else RCW.pos = v !== 0;
+      RCW.seen = n; if (!d) return;
+      RCW.on = n; if (n - RCW.step < 160) return; RCW.step = n; RCW.q += d;
+    }
     function rcbStep() {
       const R = curRC(); if (!R) return;
       if (R === state.netRc && R.raw && rcbSeedSdk()) { rcbRender(); showToast('🕹 כפתורי השלט החכם נוספו לרשימה — אפשר לשנות פעולה לכל כפתור בחלון השלט'); }
@@ -11317,12 +11330,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       // right (camera) dial: zoom steps while turned
       if (Math.abs(R.dial2 || 0) > 0.45 && RCB.map.dial2 === 'zoom' && !state.inHub) { const now = performance.now(); if (now - rcbDialT > 380) { rcbDialT = now; zoomStep(R.dial2 > 0 ? 1 : -1); } }
+      { const q = RCW.q; RCW.q = 0; if (!state.inHub && RCB.map.wheel !== 'none') for (let i = 0; i < Math.min(6, Math.abs(q)); i++) zoomStep((RCB.map.wheel === 'zoomr' ? -1 : 1) * Math.sign(q)); }
       // 3-position flight-mode switch
       if (R.sw !== undefined && R.sw !== rcbPrevSw) { if (rcbPrevSw !== null && RCB.swOn && !state.inHub) { const md = DRONE_SPECS[state.droneId].modes, t = R.sw > 0 ? RCB.swHi : R.sw < 0 ? RCB.swLo : 'N'; if (md.includes(t) && t !== state.flightMode) setFlightMode(t); } rcbPrevSw = R.sw; }
       if (modal) {
-        document.querySelectorAll('#rcb-rows [data-src]').forEach(el => { const on = el.dataset.src === 'sw' ? false : el.dataset.src === 'dial2' ? Math.abs(R.dial2 || 0) > 0.2 : live.includes(el.dataset.src); el.classList.toggle('on', on); });
+        document.querySelectorAll('#rcb-rows [data-src]').forEach(el => { const on = el.dataset.src === 'sw' ? false : el.dataset.src === 'dial2' ? Math.abs(R.dial2 || 0) > 0.2 : el.dataset.src === 'wheel' ? performance.now() - RCW.on < 250 : live.includes(el.dataset.src); el.classList.toggle('on', on); });
         const sl = document.getElementById('rcb-swst'); if (sl) sl.textContent = R.sw > 0 ? '▲ עליון' : R.sw < 0 ? '▼ תחתון' : '● אמצע';
-        const rw = document.getElementById('rcb-raw'); if (rw && R.raw) rw.textContent = 'raw: ' + R.raw.map(x => x.toString(16).padStart(2, '0')).join(' ') + '  · dial L ' + (R.dial || 0).toFixed(2) + ' · dial R ' + (R.dial2 || 0).toFixed(2);
+        const rw = document.getElementById('rcb-raw'); if (rw && R.raw) rw.textContent = 'raw: ' + R.raw.map(x => x.toString(16).padStart(2, '0')).join(' ') + '  · dial L ' + (R.dial || 0).toFixed(2) + ' · dial R ' + (R.dial2 || 0).toFixed(2) + ' · wheel ' + (R.wheel || 0);
       }
     }
     function rcbRender() {
@@ -11331,7 +11345,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const row = (src, name, ctl) => `<div data-src="${src}" class="rcb-r"><span class="rcb-k"><kbd class="hk wide">${name}</kbd></span>${ctl}</div>`;
       let h = '';
       const hdr = t => `<div class="rcb-hd">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
-      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
+      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && k !== 'wheel' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
       for (const k of ks) {
         if (grp(k) !== lastG) { lastG = grp(k); h += hdr(gT[lastG]); }
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
@@ -11343,6 +11357,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       h += hdr('חוגות ובורר מצבים');
       h += row('dial', 'חוגה שמאלית', '<span class="rcb-t">הטיית גימבל (קבוע)</span>');
       h += row('dial2', RCB_NAMES.dial2, `<select data-rcb="dial2" class="fld" style="flex:1">${opt(RCB.map.dial2, [['zoom', 'זום פנימה / החוצה'], ['none', '— ללא —']])}</select>`);
+      if (kd === 'net' && /^plus/.test(rcpModel())) h += row('wheel', RCB_NAMES.wheel, `<select data-rcb="wheel" class="fld" style="flex:1">${opt(RCB.map.wheel || 'zoom', [['zoom', 'זום פנימה / החוצה'], ['zoomr', 'זום בכיוון הפוך'], ['none', '— ללא —']])}</select>`);
       const MO = [['S', 'S — ספורט'], ['N', 'N — רגיל'], ['ATTI', 'ATTI'], ['M', 'M — ידני']];
       h += row('sw', 'בורר מצבי טיסה', `<label style="display:flex;align-items:center;gap:4px;color:#cbd5e1"><input type="checkbox" id="rcb-swon"${RCB.swOn ? ' checked' : ''}> פעיל</label><span style="color:#94a3b8">עליון</span><select id="rcb-swhi" class="fld">${opt(RCB.swHi, MO)}</select><span style="color:#94a3b8">תחתון</span><select id="rcb-swlo" class="fld">${opt(RCB.swLo, MO)}</select><span id="rcb-swst" style="color:#fcd34d;font-size:11px"></span>`);
       box.innerHTML = h;
@@ -11367,8 +11382,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!Array.isArray(m.a)) return; const a = m.a.slice(0, 8).map(v => Math.max(-1, Math.min(1, +v || 0)));
       const W = state.netRc, fresh = !W || performance.now() - W.t > 2000;
       state.netRc = { a, bits: (+m.b) >>> 0, nb: Math.min(32, +m.nb || 17), t: performance.now(), id: String(m.id || '').slice(0, 80), model: m.model ? String(m.model).slice(0, 20) : rcModel(m.id), via: m.via === 'app' ? 'app' : 'wifi',
-        raw: Array.isArray(m.raw) ? m.raw.slice(0, 8).map(x => (+x || 0) & 0xff) : null, dial: +a[4] || 0, dial2: +a[5] || 0,
+        raw: Array.isArray(m.raw) ? m.raw.slice(0, 8).map(x => (+x || 0) & 0xff) : null, dial: +a[4] || 0, dial2: +a[5] || 0, wheel: m.via === 'app' ? Math.round((+a[6] || 0) * 660) : 0,   // wheel: the zoom scroll wheel of the RC Plus / Plus 2, back in the SDK's own units (the app divides by 660)
         sw: a[7] > 0.5 ? 1 : a[7] < -0.5 ? -1 : 0 };   // flight-mode switch (a[7], see DjiRc.axes[7]) - without this the 3-position switch is never read over the app/Wi-Fi relay
+      rcbWheel(state.netRc);
       if (fresh) { showToast('🎮 שלט חכם מחובר ' + (state.netRc.via === 'app' ? '(הסימולטור רץ בשלט)' : 'דרך Wi-Fi') + ': ' + state.netRc.model + '. אם הכיוונים לא נכונים, כוון אותם בחלון כיול השלט'); try { rcvOffer(state.netRc.via + ':' + state.netRc.id); } catch (e) {} }
       const st = document.getElementById('rc-wifi-status'); if (st) { st.textContent = `מחובר ✓ ${state.netRc.model} · ${a.length} צירים`; st.style.color = '#4ade80'; }
     }
@@ -11446,7 +11462,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const k = rcpSrc(); if (k !== RCP.evK) { RCP.evK = k; RCP.ok = null; RCP.why = ''; RCP.d2 = null; RCP.name = ''; }
       let ok = null, why = '';
       const nmd = k === 'net' ? RCP.dev || rcpUaModel(navigator.userAgent) : ''; if (nmd && nmd !== RCP.name) { RCP.name = nmd; RCP.ok = null; ok = [nmd]; why = 'שם הדגם ששלח'; } else
-      if (k === 'net') { const R = state.netRc, w = R.raw || [0, 0]; if (w[0] & 128) { ok = ['plus2']; why = 'C4'; } else if (w[0] & 64) { ok = ['plus', 'plus2']; why = 'C3'; } else if (R.via === 'app' && Math.abs(R.a[6] || 0) > 0.2) { ok = ['plus', 'plus2']; why = 'הגלגלת'; } }
+      if (k === 'net') { const R = state.netRc, w = R.raw || [0, 0]; if (w[0] & 128) { ok = ['plus2']; why = 'C4'; } else if (w[0] & 64) { ok = ['plus', 'plus2']; why = 'C3'; } else if (R.wheel) { ok = ['plus', 'plus2']; why = 'הגלגלת'; } }
       else if (k === 'usb') { const R = state.djiRc, v = R.dial2 || 0, d = RCP.d2 || (RCP.d2 = [v, v]); d[0] = Math.min(d[0], v); d[1] = Math.max(d[1], v);
         if (d[1] - d[0] > 0.5) { ok = ['pro', 'plus', 'plus2']; why = 'החוגה הימנית'; } else if (R.len && R.len !== 38) { ok = ['pro', 'plus', 'plus2']; why = 'נתוני הסטיקים'; } }
       if (!ok) return; const cur = RCP.ok || RCP_FOR[k]; let nw = cur.filter(q => ok.includes(q)); if (!nw.length && RCP.name) nw = ok;   // a button that exists only on another model beats the name
@@ -11493,7 +11509,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } else if (m === 'plus' || m === 'plus2') { vb = '28 32 584 400';
         const L = (x, y, t) => `<rect x="${x}" y="${y}" width="24" height="15" rx="3.500" fill="url(#rpK)" stroke="#0007"/>${T(x + 12, y + 8, t, 9)}`;
         g = `<path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#1b1d20" stroke-width="11"/><path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#5b6068" stroke-width="3"/>` +
-          q('r0_6', 72, 88, 36, 20, 'C3', 10) + dial('dial', 72, 114, 46, 14) + q('r0_3', 40, 134, 32, 20, '●', 11) + dial('dial2', 522, 114, 46, 14) + (m === 'plus2' ? B('r0_7', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>', T(550, 98.5, 'C4', 10)) : B('r1_0', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>')) + q('r0_2', 568, 134, 32, 20, '', 9) +
+          q('r0_6', 72, 88, 36, 20, 'C3', 10) + dial('dial', 72, 114, 46, 14) + q('r0_3', 40, 134, 32, 20, '●', 11) + dial('dial2', 522, 114, 46, 14) + B('wheel', (m === 'plus2' ? B('r0_7', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>', T(550, 98.5, 'C4', 10)) : B('r1_0', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>'))) + T(550, 80, 'זום', 9, '#cbd5e1') + q('r0_2', 568, 134, 32, 20, '', 9) +
           T(56, 124, 'הקלטה', 9, '#cbd5e1') + T(585, 124, 'צילום', 9, '#cbd5e1') +
           `<path d="M150 80H490Q502 80 504 96L508 118L548 130Q584 142 586 196L590 372Q588 416 552 420H88Q52 416 50 372L54 196Q56 142 92 130L132 118L136 96Q138 80 150 80Z" fill="url(#rpB)" stroke="#121315" stroke-width="1.500"/>` +
           `<path d="M170 420V374q0-12 12-12H458q12 0 12 12v46z" fill="#0003" stroke="#0006"/>` + scr(152, 96, 336, 230) + logo(320, 391, '#9ca3af') + [0, 1, 2, 3, 4].map(i => `<rect x="${292 + i * 12}" y="341" width="4" height="9" rx="2" fill="${i ? '#e2e8f0' : '#22c55e'}"/>`).join('') +
@@ -11525,7 +11541,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (k === 'none') for (const a in V) { if (V[a] > 0.5) on['k' + a + '+'] = 1; if (V[a] < -0.5) on['k' + a + '-'] = 1; }
       else if (R && (k === 'usb' || R.raw)) { if (k === 'usb') [0, 1, 2, 3].forEach(i => { if (R.btn && R.btn[i]) on['b' + (i + 1)] = 1; }); else for (const q in RCB_RAW_HINT) if ((R.raw[+q[1]] >> +q[3]) & 1) on[q] = 1; }
       else pressed.forEach(i => { on['g' + i] = 1; });
-      if (R) { if (Math.abs(R.dial || 0) > 0.15) on.dial = 1; if (Math.abs(R.dial2 || 0) > 0.15) on.dial2 = 1; }
+      if (R) { if (Math.abs(R.dial || 0) > 0.15) on.dial = 1; if (Math.abs(R.dial2 || 0) > 0.15) on.dial2 = 1; if (k === 'net' && performance.now() - RCW.on < 250) on.wheel = 1; }
       const box = document.getElementById('rcp-svg'); box.querySelectorAll('.rcp-b').forEach(e => e.classList.toggle('on', !!on[e.dataset.b]));
       box.querySelectorAll('.rcp-ar').forEach(e => { const d = e.dataset.dir, v = V[d.slice(0, 2)] * (d[2] === '+' ? 1 : -1); e.classList.toggle('act', v > 0.15); e.classList.toggle('ok', !!RCV.seen[d]); });
       const s = document.getElementById('rcp-sw'); if (s) s.style.transform = `translate(${R && R.sw ? (R.sw > 0 ? 14 : -14) : 0}px,0)`;
