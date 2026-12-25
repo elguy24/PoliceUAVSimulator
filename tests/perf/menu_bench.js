@@ -1,7 +1,7 @@
 // How fast does the main menu come up, and how often does the page freeze in the seconds after it? Needs only Node 22+ and Chrome.
 //   node menu_bench.js <chrome> <out dir> <ref|app dir> [<ref|app dir> ...]      a git ref (branch, commit) is downloaded from GitHub (update/app), once
 // Every version is loaded RUNS times (default 3) in turn, each time with a fresh profile. "menu" = the loading screen starts to close; freezes = main-thread tasks over 50 ms after that;
-// "select" = click on the drone screen until the live drone shows; "fly" = click until the second flight frame. env: W, H, RUNS, SEC (seconds watched after the menu), GFX (preset name)
+// "select" = click on the drone screen until the live drone shows; "fly" = click until the second flight frame. env: W, H, RUNS, SEC (seconds watched after the menu), GFX (saved graphics settings, JSON)
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const [, , CHROME, OUT0, ...REFS] = process.argv, OUT = path.resolve(OUT0), W = +(process.env.W || 2560), H = +(process.env.H || 1440), RUNS = +(process.env.RUNS || 3), SEC = +(process.env.SEC || 12);
 const RAW = r => `https://raw.githubusercontent.com/elguy24/policeuavsimulator/${r}/update/app/`, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,7 +17,7 @@ const cdp = url => new Promise((ok, no) => { const ws = new WebSocket(url), wait
   ws.onopen = () => ok({ send: (method, params = {}) => new Promise((a, b) => { wait.set(++id, [a, b]); ws.send(JSON.stringify({ id, method, params })); }) }); });
 const INIT = `(() => { const M = window.__M = { long: [] }; new PerformanceObserver(l => l.getEntries().forEach(e => M.long.push([e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true });
   let h; Object.defineProperty(window, 'hideBoot', { configurable: true, get: () => h, set: f => { h = function () { M.menu = M.menu || performance.now(); return f.apply(this, arguments); }; } });
-  for (const [k, v] of Object.entries({ dji_sim_users: [{ id: 'u1', name: 'T', num: '1234567' }], dji_net_off: true, dji_sim_access: [{ k: 'drone', i: 'm400', s: 'all' }] })) if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); })()`;
+  for (const [k, v] of Object.entries({ dji_sim_users: [{ id: 'u1', name: 'T', num: '1234567' }], dji_net_off: true, dji_sim_access: [{ k: 'drone', i: 'm400', s: 'all' }], ...${process.env.GFX ? `{ dji_sim_gfx: ${process.env.GFX} }` : '{}'} })) if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); })()`;
 async function run(dir, prof) {
   const srv = http.createServer((q, s) => { const p = path.join(dir, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/$/, '/index.html')); if (!p.startsWith(dir) || !fs.existsSync(p)) { s.writeHead(404); return s.end(); }
     s.writeHead(200, { 'content-type': { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(s); });

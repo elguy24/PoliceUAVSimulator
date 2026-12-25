@@ -10126,7 +10126,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb347, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
         g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.55, depthWrite: false })));
         g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTex, color: 0x2a2016, transparent: true, opacity: 0.55, depthWrite: false })));
-        g.children.forEach(o => HW.q.push(() => warmObj(renderer, scene, camera, o)));
+        g.children.forEach(o => warmVars().forEach(v => HW.q.push(() => warmKick(renderer, scene, camera, o, o.material, v))));
       } catch (e) { console.warn('prewarm', e); }
     }
     function startWreckFire(p, hot) {
@@ -21154,22 +21154,51 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ==================== menu background work (MENUFAST1) ====================
     // The menu covers the whole window, so the 3D world behind it is not drawn or moved any more. What those hidden frames were good for - compiling the shaders and
     // uploading the pictures, so a flight starts without freezes - is done here in small pieces, only while the pilot is not touching the mouse, the screen or the keyboard.
-    const HW = { q: [], seen: new WeakMap(), tex: new WeakSet(), scan: 0, settle: 0, inp: 0, due: false, was: false, idle: () => performance.now() - HW.inp > 250 };
+    const HW = { q: [], seen: new WeakMap(), tex: new WeakSet(), scan: 0, settle: 0, inp: 0, due: false, was: false, fly: [], mode: '', rt: null, idle: () => performance.now() - HW.inp > 250 };
     ['pointerdown', 'pointermove', 'wheel', 'keydown'].forEach(e => window.addEventListener(e, () => { HW.inp = performance.now(); }, { capture: true, passive: true }));
-    function warmObj(R, sc, cam, o) { sc.traverse = f => f(o); try { R.compile(sc, cam); } catch (e) {} finally { delete sc.traverse; } }   // compile() for one object instead of the whole scene
-    function warmTree(R, sc, cam, root, seen = new WeakMap(), tseen = new WeakSet()) {
+    // Which shaders a flight needs depends on where it draws: with post-processing on, the world goes to an off-screen picture (other colour output than the screen), the PiP straight to the screen.
+    function warmVars() {
+      if (!HW.rt) HW.rt = new THREE.WebGLRenderTarget(320, 180);
+      const scr = { rt: null, tm: renderer.toneMapping }, off = hqOn() ? { rt: HW.rt, tm: THREE.NoToneMapping } : gfx.post && POSTFX.ok && !POSTFX.failed ? { rt: HW.rt, tm: renderer.toneMapping } : null;
+      return off ? gfx.pip ? [off, scr] : [off] : [scr];
+    }
+    // Start one material's shader without waiting: the graphics driver compiles it on its own threads (KHR_parallel_shader_compile). three.js would stop the page at its first question about
+    // the new program, so that question is cut short here and the material is finished later, once the driver reports that the program is ready.
+    function warmKick(R, sc, cam, o, m, v) {
+      const gl = R.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), ob = Object.create(o, { material: { value: m } });
+      const run = () => { const rt = R.getRenderTarget(), tm = R.toneMapping; if (v) { R.setRenderTarget(v.rt); R.toneMapping = v.tm; } sc.traverse = f => f(ob); try { R.compile(sc, cam); } catch (e) {} finally { delete sc.traverse; if (v) { R.setRenderTarget(rt); R.toneMapping = tm; } } };
+      if (!ext) { run(); return; }
+      const P = R.info.programs, n = P ? P.length : 0, ck = R.debug.checkShaderErrors; R.debug.checkShaderErrors = false; gl.getProgramParameter = () => { throw HW; };
+      try { run(); } finally { delete gl.getProgramParameter; R.debug.checkShaderErrors = ck; }
+      const pr = R.info.programs.length > n ? R.info.programs[R.info.programs.length - 1].program : null, t = performance.now();   // null: an earlier material already started this shader
+      HW.fly.push({ run, ready: () => !pr || performance.now() - t > 8000 || !gl.isProgram(pr) || gl.getProgramParameter(pr, ext.COMPLETION_STATUS_KHR) });
+    }
+    function warmTree(R, sc, cam, root, seen = new WeakMap(), tseen = new WeakSet(), vars = [null]) {
       const texs = []; root.traverse(o => { if (!o.material || !(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
-        let fresh = false; for (const m of [].concat(o.material)) { if (!m) continue; const kind = (o.isInstancedMesh ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0) + (o.receiveShadow ? 4 : 0) + (o.instanceColor ? 8 : 0) + ((m.envMap || sc.environment || {}).uuid || '') , had = seen.get(m);   // the same material on another kind of object, or under another sky, is another shader
-          if (had && had.has(kind)) continue; fresh = true; if (had) { had.add(kind); continue; } seen.set(m, new Set([kind])); for (const k in m) { const t = m[k]; if (t && t.isTexture && !tseen.has(t) && !t.isRenderTargetTexture && !t.isCubeTexture && !t.isVideoTexture && t.image && (t.image.complete !== false) && t.version > 0) { tseen.add(t); texs.push(t); } } }
-        if (fresh) HW.q.push(() => warmObj(R, sc, cam, o)); });
+        for (const m of [].concat(o.material)) { if (!m) continue; const kind = (o.isInstancedMesh ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0) + (o.receiveShadow ? 4 : 0) + (o.instanceColor ? 8 : 0) + ((m.envMap || sc.environment || {}).uuid || ''), had = seen.get(m);   // the same material on another kind of object, or under another sky, is another shader
+          if (had && had.has(kind)) continue; vars.forEach(v => HW.q.push(() => warmKick(R, sc, cam, o, m, v))); if (had) { had.add(kind); continue; } seen.set(m, new Set([kind]));
+          for (const k in m) { const t = m[k]; if (t && t.isTexture && !tseen.has(t) && !t.isRenderTargetTexture && !t.isCubeTexture && !t.isVideoTexture && t.image && (t.image.complete !== false) && t.version > 0) { tseen.add(t); texs.push(t); } } } });
       texs.forEach(t => HW.q.push(() => { try { R.initTexture(t); } catch (e) {} }));
     }
-    function hubQuiet(now) {   // one step in the menu; true = draw one real frame of the world now
+    function hubScan(now) {   // what is new in the world since the last look
+      HW.scan = now; const vars = warmVars(), mode = [hqOn(), !!vars[0].rt, vars.length, scene.fog ? 1 : 0].join();
+      droneEnv(); try { hqMats(); } catch (e) {}
+      if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap();
+        if (vars[0].rt) (hqOn() ? [hqAO, hqBlur, pxFoc, hqEye, hqBright, pxDn, pxUp, hqComp, hqOut] : [pxAO, pxFoc, pxDn, pxUp, pxComp]).forEach((m, i, a) => HW.q.push(() => warmKick(renderer, pxScene, pxCam, pxQuad, m, { rt: i === a.length - 1 ? null : HW.rt, tm: renderer.toneMapping }))); }
+      warmTree(renderer, scene, camera, scene, HW.seen, HW.tex, vars); if (HW.q.length) HW.due = true;
+    }
+    function hubQuiet(now) {   // one step in the menu; true = everything is compiled, draw one frame of the world now
       if (document.hidden || document.getElementById('boot') || !HW.idle() || document.querySelector('#ax-d.on')) return false;   // the select screen has its own live drone to draw
-      if (!HW.q.length && now - HW.scan > 700) { HW.scan = now; droneEnv(); warmTree(renderer, scene, camera, scene, HW.seen, HW.tex); if (HW.q.length) HW.due = true; }
-      if (HW.q.length) { const t = performance.now(); do HW.q.shift()(); while (HW.q.length && performance.now() - t < 5); return false; }
-      if (HW.due && now - HW.inp > 800) { HW.due = false; return true; }   // everything is compiled: one frame uploads the shapes in view
+      if (!HW.q.length && !HW.fly.length && now - HW.scan > 700) hubScan(now);
+      if (HW.q.length || HW.fly.length) { const t = performance.now(), full = () => performance.now() - t > 5;
+        while (HW.fly.length && !full() && HW.fly[0].ready()) HW.fly.shift().run();
+        while (HW.q.length && HW.fly.length < 12 && !full()) HW.q.shift()(); return false; }
+      if (HW.due && now - HW.inp > 800) { HW.due = false; return true; }
       return false;
+    }
+    function hubWarmFrame() {   // never seen: uploads the shapes in view and compiles the shadow shaders, in a small off-screen picture
+      const v = warmVars()[0], tm = renderer.toneMapping; lodStep(); renderer.shadowMap.autoUpdate = true;
+      try { renderer.setRenderTarget(HW.rt); renderer.toneMapping = v.tm; if (!v.rt) HW.rt.texture.encoding = renderer.outputEncoding; renderer.render(scene, camera); } finally { HW.rt.texture.encoding = THREE.LinearEncoding; renderer.toneMapping = tm; renderer.setRenderTarget(null); }
     }
     const HUBF = { n: 0, dt: 0 };
     // ==================== flight debrief: recording + 2D route / graphs + 3D replay (Guy, Dec 17) ====================
@@ -21583,7 +21612,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       stepWeatherFx(dt); stepFx(dt); stepWash(dt); stepSfx(dt); if (!state.inHub) updateContactShadow();
       updateVisuals(dt);
       renderer.info.reset();
-      if (hubDraw) renderFrame();
+      if (!state.inHub) renderFrame(); else if (hubDraw) hubWarmFrame();
       { const ri = renderer.info.render; if (ri.calls) { FPM.calls = ri.calls; FPM.tris = ri.triangles; } const fm = now - (FPM.t || now); FPM.t = now; if (fm > FPM.max) FPM.max = fm; }
       if (window.__phoneFrame) window.__phoneFrame();
       if (state.snap) { state.snap = false; shoot(); }
