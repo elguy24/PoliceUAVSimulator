@@ -586,7 +586,19 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     let top = 0; if (t) { await p.mouse.move(t.x, t.y); await p.mouse.down(); await p.mouse.move(t.x, t.y - 120, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(800); top = await p.evaluate(() => window.__hudV['gg-fly'].r.top); }
     if (process.env.HUD_SHOT) await p.screenshot({ path: process.env.HUD_SHOT.replace('.png', '_gg.png') });
     check('hud editor: the Avata goggles figures move too (canvas groups)', !!t && t.top - top > 90, JSON.stringify({ t, top })); noErrors('hud editor goggles', errors); await ctx.close(); };
-  await Promise.all([dji(), evo()]); await Promise.all([edit(), gg()]);   // two pages at a time: four in parallel made the Pilot 2 timing checks flaky on GitHub
+  // GCS3: the Sentinel G3 screen follows the maker's ground station: every button works, the parts do not cover each other
+  const g3 = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'g3');
+    await p.evaluate(() => document.querySelector('#hx-strip [data-view="gimbal"]').click()); await p.waitForTimeout(1200);
+    const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), S = window.__state, o = {}, B = document.body.classList, hit = a => $('#hx-g3 [data-hx="' + a + '"]').click(), T = id => $('#' + id).textContent;
+      o.shown = $('#hx-g3').getClientRects().length > 0; o.volt = parseFloat(T('hg-vt')); o.ln = T('hg-ln'); o.gp = +T('hg-gp'); o.hf = +T('hg-hf'); o.ck = /^\\d\\d:\\d\\d:\\d\\d$/.test(T('hg-ck')); o.mode = T('hg-md') + T('hg-ds');
+      const L = ['hg-l', 'hg-bat', 'hg-gim', 'hg-sts', 'hg-logo', 'hg-t', 'hg-kb', 'hg-b', 'hg-sc', 'hg-pfd', 'p2-map', 'p2-pip', 'hx-strip'].map(i => document.getElementById(i)).filter(e => e && e.getClientRects().length), over = [];
+      L.forEach((e, i) => L.slice(i + 1).forEach(f => { const a = e.getBoundingClientRect(), c = f.getBoundingClientRect(); if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 3 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 3) over.push(e.id + '/' + f.id); })); o.parts = L.length; o.over = over.join();
+      hit('hgmode'); await z(200); const sp = [...document.querySelectorAll('.p2-left .hgm')].filter(e => e.getClientRects().length).find(e => /sport/i.test(e.textContent)); o.list = !!sp; hit('hgmode'); await z(200); o.shut = !B.contains('hg-mode');
+      hit('hgcam'); await z(300); o.cam = $('#ks-ctl').getClientRects().length > 0; hit('hgcam'); hit('hgswap'); await z(700); o.swap = B.contains('hg-swap') && $('#p2-map').getBoundingClientRect().width > innerWidth * 0.95; hit('hgswap'); await z(500); o.back = !B.contains('hg-swap');
+      hit('hgmap'); await z(200); o.nomap = B.contains('hg-nomap'); hit('hgmap'); const g0 = T('hg-gs'); for (let i = 0; i < 3; i++) hit('hgzout'); await z(500); o.cell = g0 !== T('hg-gs'); return o; })()`);
+    check('hud Sentinel G3: ground station screen, live values, no part covers another', r.shown && r.volt > 20 && /%/.test(r.ln) && r.gp > 5 && r.hf > 0 && r.ck && r.mode.length > 2 && r.parts >= 12 && !r.over, JSON.stringify(r));
+    check('hud Sentinel G3: Mode, CAM, MAP, map swap and map zoom buttons work', r.list && r.shut && r.cam && r.swap && r.back && r.nomap && r.cell, JSON.stringify(r)); noErrors('hud Sentinel G3', errors); await ctx.close(); };
+  await Promise.all([dji(), evo()]); await Promise.all([edit(), gg()]); await g3();   // two pages at a time: four in parallel made the Pilot 2 timing checks flaky on GitHub
 }
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
