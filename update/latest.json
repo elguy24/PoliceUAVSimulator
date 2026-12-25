@@ -1,16 +1,16 @@
 {
- "version": "1.9.379",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.379.html",
- "sha256": "9942a05ec2fb1722595580bb4c50017af5b0d6bca883291e0c6b9cb03fd3d7d7",
- "size": 127769224,
- "notes": "כשהשרת לא עונה בכלל, הכניסה כבר לא נתקעת: אחרי 15 שניות מופיעה הודעה וכפתור להמשך במצב מקומי.",
+ "version": "1.9.380",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.380.html",
+ "sha256": "13c488b3faa54c0139b0d40d4870f31072cfbb07689eabde74d96db8921f2f71",
+ "size": 127769583,
+ "notes": "השרת עבר ל-Cloudflare (תוכנית חינמית, בלי קרדיטים). צריך להירשם מחדש. הסימולטור שולח פחות בקשות לשרת.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "cde77ded27310f933d7acb7b601f211c8abaacea874e348a1429eb25250a3280",
-    "size": 364171
+    "sha256": "7a5cb0d91e550f5c5189d170b4a8910a03c9b625186a7dd6da6c06d6ff27ed5f",
+    "size": 364193
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.276065e0d0.js",
-    "sha256": "276065e0d0aef3c2cefacf7220630a2840d4fe366853c72b552b423bf82901be",
-    "size": 4290373
+    "p": "f/app.89168f8e0c.js",
+    "sha256": "89168f8e0c17c9ca183d23d65b357048a1b9b69f979d50b85be7211511872558",
+    "size": 4290710
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

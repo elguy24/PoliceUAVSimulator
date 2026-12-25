@@ -20290,7 +20290,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Active when the simulator runs inside the desktop app (window.desktopApp) or is opened with ?server=https://…
     const NET = (() => {
       const app = window.desktopApp || null, qs = new URLSearchParams(location.search).get('server');
-      let base = (LS.get('dji_net_url', '').replace(/hebrew-sky-pilot\.lovable\.app/, 'police-uav-sim.lovable.app') || qs || (app && app.serverUrl) || 'https://police-uav-sim.lovable.app').replace(/\/+$/, '');
+      // SRVCF1: the server moved from Lovable to Cloudflare (free plan); addresses saved for the old hosts move with it.
+      const SRV = 'https://police-uav-sim.police-uav-sim-server.workers.dev';
+      let base = (LS.get('dji_net_url', '') || qs || (app && app.serverUrl) || SRV).replace(/^https:\/\/(hebrew-sky-pilot|police-uav-sim)\.lovable\.app/, SRV).replace(/\/+$/, '');
       // central registration is the default everywhere (Guy, 2026-12-14); opt out with config.json "networkOff": true, ?offline=1 or LS dji_net_off.
       // If the server can't be reached at all (no internet, blocked host), the simulator falls back to local mode instead of locking the pilot out.
       let enabled = !((app && app.networkOff) || LS.get('dji_net_off', false) || window.CIVIL || new URLSearchParams(location.search).get('offline') === '1');
@@ -20374,11 +20376,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!user) return queue(item);
         api('/api/flights', item).catch(e => { if (e.net || !e.status || e.status >= 500) queue(item); });
       }
-      // ---- flight path (1 Hz) for the instructor's replay + live telemetry (every 2 s) ----
+      // ---- flight path (1 Hz) for the instructor's replay + live telemetry (every 5 s) ----
       function step(dt, flying) {
         if (!enabled || !user) return;
         if (flying) { trackT += dt; if (trackT >= 1 || !track.length) { trackT = 0; if (track.length < 5400) track.push([track.length ? +(track[track.length - 1][0] + 1).toFixed(0) : 0, +craft.pos.x.toFixed(1), +craft.pos.z.toFixed(1), +(state.agl || 0).toFixed(1), +craft.vel.length().toFixed(1)]); } }
-        liveT += dt; if (liveT < 2) return; liveT = 0;
+        liveT += dt; if (liveT < 5) return; liveT = 0;   // the free plan counts requests: every 5 s (the server's online window is 15 s)
         const hp = homePos();
         api('/api/live', { drone: DRONE_SPECS[state.droneId].name, mission: state.inHub ? 'תפריט ראשי' : state.mission, map: state.map, phase: state.phase, view: state.view, alt: state.agl || 0, spd: craft.vel.length(), bat: state.battery,
           x: craft.pos.x, z: craft.pos.z, hdg: 0, dist: Math.hypot(craft.pos.x - hp.x, craft.pos.z - hp.z), emg: Object.keys(state.emg || {}).map(emgName), armed: !!state.armed && !state.inHub, crashed: !!state.crashed, share: !!window.RTC_SHARE }).catch(() => {});
@@ -24374,7 +24376,7 @@ var qrcode = function() {
         try {
           if (NET.user) { const j = await api('/api/rtc/poll?after=' + R.last); for (const m of j.msgs || []) { R.last = Math.max(R.last, m.id); if (j.now && j.now - m.ts > 60e3) continue; await onMsg(m); } }
         } catch (e) {}
-        schedule(fast ? 400 : R.pc ? 2000 : 1200);
+        schedule(fast ? 400 : R.pc ? 2000 : 10000);   // idle: an instructor's call is picked up within 10 s (free plan request quota)
       }
       const sendTo = (kind, data, to) => api('/api/rtc/send', { to: to || R.peer, kind, data }).catch(() => {});
       async function onMsg(m) {
