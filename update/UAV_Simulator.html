@@ -12931,7 +12931,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const tr = state.track, spec = DRONE_SPECS[state.droneId];
       if (spec.vtol) return dfGimbal(dt);
       if (!tr && m4Aim(dt)) return;
-      if (!tr) { if (!KS.geo) state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
+      if (tr) state.panHold = false;
+      else if (state.panIn && spec.gimbalYawRange && state.dmg.gimbal > 0.05) { KS.geo = null; state.panHold = true; state.gimbalYaw = THREE.MathUtils.clamp(state.gimbalYaw - 60 * zoomSens() * state.panIn * dt, -spec.gimbalYawRange, spec.gimbalYawRange); }   // RCPAN1: the camera stays where the dial left it
+      if (!tr) { if (!KS.geo && !state.panHold) state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
       const P = tr.t.pos(), cp = gimbalCam.position, d = P.distanceTo(cp);
       if (d > 600 || state.emg.video || state.dmg.gimbal <= 0.05 || state.crashed || state.phase === 'falling') { stopTrack('Smart Track: המטרה אבדה'); logEvent('Smart Track: המטרה אבדה', 'warn'); return; }
       const dx = P.x - cp.x, dy = P.y - cp.y, dz = P.z - cp.z, hd = Math.hypot(dx, dz);
@@ -17751,16 +17753,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // RCWHEEL1: zoom scroll wheel. DJI documents only "the rolling amount", so both possible reports are read: an amount that goes back to 0 when the wheel stops
     // (its sign is the direction) and a running position (its change is the direction). A value that rests above or below 0 marks a position.
     // Called for every packet, so a short turn between two frames is not lost; the steps wait in RCW.q for rcbStep.
-    const RCW = { v: 0, t: 0, seen: -1e9, pos: false, on: -1e9, step: -1e9, q: 0 };
+    // Time is counted by packets (the app sends one every 33 ms), not by the clock: after a stutter they arrive in one burst, which must not swallow a turn or look like a wheel at rest.
+    const RCW = { v: 0, c: 0, t: 0, seen: -1e9, pos: false, on: -1e9, step: -1e9, q: 0 };
     function rcbWheel(R) {
       const n = performance.now(), v = R.wheel || 0; let d = 0;
-      if (n - RCW.seen > 2500) { RCW.v = v; RCW.t = n; RCW.pos = v !== 0; }
-      else if (v !== RCW.v) { d = Math.sign(RCW.pos ? v - RCW.v : v); RCW.v = v; RCW.t = n; }
-      else if (n - RCW.t < 600) d = RCW.pos ? 0 : Math.sign(v);
+      const c = RCW.c += Math.max(33, Math.min(100, n - RCW.seen));
+      if (n - RCW.seen > 2500) { RCW.v = v; RCW.t = c; RCW.pos = v !== 0; }
+      else if (v !== RCW.v) { d = Math.sign(RCW.pos ? v - RCW.v : v); RCW.v = v; RCW.t = c; }
+      else if (c - RCW.t < 600) d = RCW.pos ? 0 : Math.sign(v);
       else RCW.pos = v !== 0;
       RCW.seen = n; if (!d) return;
-      RCW.on = n; if (n - RCW.step < 160) return; RCW.step = n; RCW.q += d;
+      RCW.on = n; if (c - RCW.step < 160) return; RCW.step = c; RCW.q += d;
     }
+    // RCPAN1: what the right dial does. DJI: on the RC Plus / Plus 2 it pans the gimbal (the scroll wheel behind it zooms), so there it pans by default; other controllers keep zoom.
+    // The camera of a drone whose gimbal has no pan cannot turn, so there the dial zooms.
+    const rcbDialKey = () => /^plus/.test(rcpModel()) ? 'dial2p' : 'dial2';
+    function rcbDial2() { const k = rcbDialKey(), a = RCB.map[k] || (k === 'dial2p' ? 'pan' : 'zoom'); return /^pan/.test(a) && !DRONE_SPECS[state.droneId].gimbalYawRange ? 'zoom' : a; }
+    function rcbPan() { const R = curRC(), v = R ? R.dial2 || 0 : 0; if (Math.abs(v) < 0.08) return 0; const a = rcbDial2(); return a === 'pan' ? v : a === 'panr' ? -v : 0; }   // right = positive
     function rcbStep() {
       const R = curRC(); if (!R) return;
       if (R === state.netRc && R.raw && rcbSeedSdk()) { rcbRender(); showToast('🕹 כפתורי השלט החכם נוספו לרשימה — אפשר לשנות פעולה לכל כפתור בחלון השלט'); }
@@ -17780,7 +17789,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         rcbPrev[k] = v;
       }
       // right (camera) dial: zoom steps while turned
-      if (Math.abs(R.dial2 || 0) > 0.45 && RCB.map.dial2 === 'zoom' && !state.inHub) { const now = performance.now(); if (now - rcbDialT > 380) { rcbDialT = now; zoomStep(R.dial2 > 0 ? 1 : -1); } }
+      if (Math.abs(R.dial2 || 0) > 0.45 && !state.inHub && rcbDial2() === 'zoom') { const now = performance.now(); if (now - rcbDialT > 380) { rcbDialT = now; zoomStep(R.dial2 > 0 ? 1 : -1); } }
       { const q = RCW.q; RCW.q = 0; if (!state.inHub && RCB.map.wheel !== 'none') for (let i = 0; i < Math.min(6, Math.abs(q)); i++) zoomStep((RCB.map.wheel === 'zoomr' ? -1 : 1) * Math.sign(q)); }
       // 3-position flight-mode switch
       if (R.sw !== undefined && R.sw !== rcbPrevSw) { if (rcbPrevSw !== null && RCB.swOn && !state.inHub) { const md = DRONE_SPECS[state.droneId].modes, t = R.sw > 0 ? RCB.swHi : R.sw < 0 ? RCB.swLo : 'N'; if (md.includes(t) && t !== state.flightMode) setFlightMode(t); } rcbPrevSw = R.sw; }
@@ -17796,7 +17805,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const row = (src, name, ctl) => `<div data-src="${src}" class="rcb-r"><span class="rcb-k"><kbd class="hk wide">${name}</kbd></span>${ctl}</div>`;
       let h = '';
       const hdr = t => `<div class="rcb-hd">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
-      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && k !== 'wheel' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
+      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && k !== 'dial2p' && k !== 'wheel' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
       for (const k of ks) {
         if (grp(k) !== lastG) { lastG = grp(k); h += hdr(gT[lastG]); }
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
@@ -17807,7 +17816,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       h += hdr('חוגות ובורר מצבים');
       h += row('dial', 'חוגה שמאלית', '<span class="rcb-t">הטיית גימבל (קבוע)</span>');
-      h += row('dial2', RCB_NAMES.dial2, `<select data-rcb="dial2" class="fld" style="flex:1">${opt(RCB.map.dial2, [['zoom', 'זום פנימה / החוצה'], ['none', '— ללא —']])}</select>`);
+      h += row('dial2', RCB_NAMES.dial2, `<select data-rcb="${rcbDialKey()}" class="fld" style="flex:1" title="סיבוב מצלמה פועל ברחפנים שהגימבל שלהם מסתובב לצדדים. בשאר הרחפנים החוגה עושה זום">${opt(RCB.map[rcbDialKey()] || 'pan', [['pan', 'סיבוב מצלמה ימינה / שמאלה'], ['panr', 'סיבוב מצלמה בכיוון הפוך'], ['zoom', 'זום פנימה / החוצה'], ['none', '— ללא —']])}</select>`);
       if (kd === 'net' && /^plus/.test(rcpModel())) h += row('wheel', RCB_NAMES.wheel, `<select data-rcb="wheel" class="fld" style="flex:1">${opt(RCB.map.wheel || 'zoom', [['zoom', 'זום פנימה / החוצה'], ['zoomr', 'זום בכיוון הפוך'], ['none', '— ללא —']])}</select>`);
       const MO = [['S', 'S — ספורט'], ['N', 'N — רגיל'], ['ATTI', 'ATTI'], ['M', 'M — ידני']];
       h += row('sw', 'בורר מצבי טיסה', `<label style="display:flex;align-items:center;gap:4px;color:#cbd5e1"><input type="checkbox" id="rcb-swon"${RCB.swOn ? ' checked' : ''}> פעיל</label><span style="color:#94a3b8">עליון</span><select id="rcb-swhi" class="fld">${opt(RCB.swHi, MO)}</select><span style="color:#94a3b8">תחתון</span><select id="rcb-swlo" class="fld">${opt(RCB.swLo, MO)}</select><span id="rcb-swst" style="color:#fcd34d;font-size:11px"></span>`);
@@ -18053,7 +18062,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (target !== state.flightMode) setFlightMode(target);
         }
       }
-      if (state.emg.rc || state.linkDrop) { thr = yaw = pit = rol = gimb = 0; }
+      state.panIn = rcbPan();
+      if (state.emg.rc || state.linkDrop) { thr = yaw = pit = rol = gimb = 0; state.panIn = 0; }
+      DF.pan += state.panIn;
       if (state.emg.plink && state.plk && state.phase === 'air' && !state.crashed) {   // PLINK_V1 (right = negative roll)
         const k = state.plk.k; pit = 0; thr = -0.2; rol = THREE.MathUtils.clamp(-(0.3 + 0.25 * k) + rol * (0.6 - 0.2 * k), -1, 1);
       }

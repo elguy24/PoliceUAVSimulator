@@ -1,15 +1,15 @@
 {
- "version": "1.9.392",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.392.html",
- "sha256": "459dc80db53e5bfc151faf5fc12d890460c060ac1f133f172a2ea3bcabe97958",
- "size": 129091631,
- "notes": "סנטינל G3: מסך הטיסה נבנה מחדש לפי תחנת הבקרה האמיתית של AeroSentinel: סוללות, מצלמה ומצב טיסה למעלה, מד אופק, מפה טופוגרפית שאפשר להחליף עם הווידאו, סרגל מדידה, נעצים וכפתורי Mode, AUX, CAM, REC ו-MAP. נתוני המצלמה על התמונה נפתחים ב-CAM ואז DATA",
+ "version": "1.9.393",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.393.html",
+ "sha256": "cf5dd9a66326fa3d4b9c58c852aa9bd5460610b52a7207d65d4c2c1fc7798584",
+ "size": 129093380,
+ "notes": "שלט RC Plus / RC Plus 2: החוגה הימנית מסובבת את המצלמה ימינה ושמאלה (ברחפנים שהגימבל שלהם מסתובב לצדדים), והמצלמה נשארת בזווית שנבחרה. קריאה יציבה יותר של גלגלת הזום.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "159c23051408aad50643b205581a1c8e77fd314b965a5844f331a16642ea4993",
+    "sha256": "03d6118a1bc162572df146295bd93b84efc2e8102f16fedd78858ffb663663e8",
     "size": 312592
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.63803db3a1.js",
-    "sha256": "63803db3a1bbaa718b786160f501c033c53ff8ee6ce8f1a6efaf69423128c3cc",
-    "size": 4323072
+    "p": "f/app.f93cf5863a.js",
+    "sha256": "f93cf5863ad77b0be28878f10290bf446154682589a25daea1c516721e6d65b2",
+    "size": 4324821
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

@@ -234,14 +234,21 @@ async function suiteFlight(b) {
     await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
     await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
     const wh = await p.evaluate(async () => { // RC Plus zoom wheel (axis 6 = SDK amount / 660): an amount that returns to 0, then a running position; a resting value must not keep zooming
-      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = []; let v = 0;
-      const iv = setInterval(() => window.__androidRc({ a: [0, 0, 0, 0, 0, 0, v / 660, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }), 33);
-      const rec = () => out.push(S.lens === 'wide' ? 0 : S.zoomIdx);
-      const pulse = async d => { v = d; await z(100); v = 0; await z(300); };
-      await z(900); rec(); await pulse(1); await pulse(1); await z(900); rec(); await pulse(-1); await z(900); rec();
-      v = 40; await z(1500); const rest = S.zoomIdx; await z(1200); out.push(S.zoomIdx === rest ? 'still' : 'runs'); S.zoomIdx = 2; v = 41; await z(700); rec(); v = 40; await z(1200); rec();
-      clearInterval(iv); return out; });
+      // Packets are sent in bursts, as they arrive after a stutter, so the result does not depend on the speed of the machine
+      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [], now = () => S.lens === 'wide' ? 0 : S.zoomIdx; let v = 0;
+      const send = (w, n) => { v = w; for (let i = 0; i < n; i++) window.__androidRc({ a: [0, 0, 0, 0, 0, 0, v / 660, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }); };
+      const rec = async want => { for (let i = 0; i < 160 && now() !== want; i++) { send(v, 1); await z(50); } for (let i = 0; i < 12; i++) { send(v, 1); await z(50); } out.push(now()); };   // wait for the frame that takes the steps, then see that nothing follows
+      send(0, 30); await rec(0); send(1, 3); send(0, 6); send(1, 3); send(0, 30); await rec(2); send(-1, 3); send(0, 30); await rec(1);
+      send(40, 30); await z(1500); await rec(now()); const rest = now(); for (let i = 0; i < 20; i++) { send(40, 1); await z(50); } out[3] = now() === rest ? 'still' : 'runs';
+      S.zoomIdx = 2; send(41, 30); await rec(3); send(40, 30); await rec(2); return out; });
     check('flight: the RC Plus scroll wheel zooms in and out', wh.join() === '0,2,1,still,3,2', wh.join());
+    const pn = await p.evaluate(async () => { // RC Plus right dial: turns the camera (M300 gimbal), which stays there when the dial is let go; the gimbal of the Mavic 3T cannot pan, so there it zooms
+      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [];
+      const hold = async (v, until) => { for (let i = 0; i < 200 && !until(i); i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, v, 0, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }); await z(40); } };
+      S.gimbalYaw = 0; await hold(1, () => S.gimbalYaw < -12); out.push(S.gimbalYaw < -12 ? 'right' : S.gimbalYaw); await hold(0, i => i > 10); const y = S.gimbalYaw; await hold(0, i => i > 40); out.push(Math.abs(S.gimbalYaw - y) < 0.01 ? 'stays' : 'moves');
+      await hold(-1, () => S.gimbalYaw > 5); out.push(S.gimbalYaw > 5 ? 'left' : S.gimbalYaw); S.gimbalYaw = 0;
+      const id = S.droneId; S.droneId = 'mavic3t'; S.lens = 'wide'; S.zoomIdx = 0; await hold(1, () => S.zoomIdx > 0); out.push(S.zoomIdx > 0 && Math.abs(S.gimbalYaw) < 0.01 ? 'zoom' : 'none'); S.droneId = id; S.lens = 'wide'; S.zoomIdx = 0; return out; });
+    check('flight: the RC Plus right dial turns the camera', pn.join() === 'right,stays,left,zoom', pn.join());
     const card = await p.evaluate(async () => { const S = window.__state, R = window.__REC; if (!window.__fin) return { err: 'no hook' };
       S.mission = 'rings'; S.missionTimer = 60; for (let i = 0; i < 20; i++) R.s.push([i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); window.__fin();
       await new Promise(r => setTimeout(r, 1500)); const el = document.getElementById('score-card'), u = el && el.querySelector('.scu');
