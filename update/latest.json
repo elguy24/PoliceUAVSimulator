@@ -1,16 +1,16 @@
 {
- "version": "1.9.389",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.389.html",
- "sha256": "a5d4d7faaf96b2a01a096c3ea945a2ccd180b952c1ed33872eabeb1b665e87a9",
- "size": 129052822,
- "notes": "ערכות נושא חדשות: שמיים, דיונות, מפת שטח, ראיית לילה, מכ״ם ומשטרתי, לכל אחת רקע מצויר משלה. בוחרים אותן לפי תמונה במסך ההגדרות. הערכה מלכותי הוסרה",
+ "version": "1.9.390",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.390.html",
+ "sha256": "80d7996f90dbda1b1693907359a67aafe7b2d5250be6e7d9c344184747fc51e4",
+ "size": 129049271,
+ "notes": "התפריט הראשי עולה בערך פי שניים מהר יותר ובלי קפיאות: העולם התלת-ממדי כבר לא מצויר מאחוריו, הדגמים והאפקטים נטענים ברקע, ומסך בחירת הרחפן ולחיצה על טוס מגיבים מהר יותר",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "a90ed414d320d4c4407f92db497369e46901b2727b51cd5d5cb9b9ee39e0db70",
-    "size": 339750
+    "sha256": "05fde3f9fc3bebaa5dd4be771afff544f644bcb7cba3fe4e9899d7afeaad00b3",
+    "size": 339684
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.ae435fa1c6.js",
-    "sha256": "ae435fa1c6afba24d4c0b9c5166360e1b245c1013c698ed5d17e9b027b2f9b10",
-    "size": 4301877
+    "p": "f/app.e7b3c19339.js",
+    "sha256": "e7b3c193394041d04951c5a48620009825d0ee3fb4dfffcec7851bed62fa8b58",
+    "size": 4297905
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.d3ecaae851.js",
-    "sha256": "d3ecaae851370d5dcfa2d0ca3a4fd3f7aa20b1b0bd96f6f55ce8141afc4d9d6b",
-    "size": 3424437
+    "p": "f/hubart.30843fceac.js",
+    "sha256": "30843fceac5a010d6f0fbe53d7dcbc9e56dcf65c3bdfa20a88e53f473b3e1677",
+    "size": 3424858
    },
    {
     "p": "f/models.bbb2669e98.js",

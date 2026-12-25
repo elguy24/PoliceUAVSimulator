@@ -133,7 +133,7 @@ const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,s
   function size(){ const r=hero.getBoundingClientRect(), pr=Math.min(window.devicePixelRatio||1,2); let w=Math.round(r.width*pr*ss), h=Math.round(w*555/900); if(w<50)return; const m=Math.min(1,3000/w); w=Math.round(w*m); h=Math.round(h*m); if(cv.width!==w||cv.height!==h){R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()} }
   function pace(dt){ if(ss<=1)return; slow=dt>50?slow+1:Math.max(0,slow-1); if(slow>45){ss=ss>1.5?1.5:1; slow=0} }
   function load(){ const H=HL(), L=H&&H.HUBLIVE[cur]; if(!L)return false; if(L.obj===src&&sid===cur)return true;
-    piv.clear(); const d=L.obj.clone(true); d.position.sub(L.c); piv.add(d);
+    piv.clear(); const d=L.obj; d.position.set(0,0,0).sub(L.c); piv.add(d);
     const mats=new Set(); try{const F=cur==='fc100'&&H.fcS&&H.fcS(); if(F)[F.crate,F.cable].forEach(o=>o&&o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>mats.add(x))}))}catch(e){}
     d.traverse(o=>{ if(o.isSprite||o.isLight){o.visible=false;return} if(o.isMesh&&([].concat(o.material).some(x=>mats.has(x)||x.transparent||x.isMeshBasicMaterial)||(o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===0.009)))o.visible=false; else if(!o.isMesh)o.visible=true }); pk='';
     sc.environment=H.env||null; R.toneMapping=H.tm; R.toneMappingExposure=H.exp*(cur==='m5t'?(/^(grey|light|neutral)$/.test(window.m5tSkinNow?window.m5tSkinNow():'')?0.5:0.75):1);   /* M5TSKIN1: this view's lights wash the Matrice 5T grey out to white */
@@ -148,6 +148,9 @@ const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,s
   function start(){ if(!raf&&on()){last=performance.now(); raf=requestAnimationFrame(tick)} }
   new MutationObserver(start).observe(D,{attributes:true,attributeFilter:['class']}); new MutationObserver(start).observe(ov,{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',start);
+  // MENUFAST1: get this view ready while the pilot reads the main menu, in small pieces, so the select screen opens without a freeze
+  (function ready(){ const H=HL(); if(R||on())return; if(!H||!H.idle||document.getElementById('boot')||!H.idle()||ov.classList.contains('hidden')||!H.HUBLIVE[cur]){setTimeout(ready,700);return}
+    H.quiet(()=>{if(R===null)setup()}); H.quiet(()=>{if(R&&load())H.warm(R,sc,cam,sc)}) })();
   return {pick(){ src=null; t0=performance.now(); const live=R!==false&&!!window.THREE&&!!HL(); if(cv)cv.style.opacity=0; hero.style.opacity=live?0:1; shown=false; start() }};   // no big static picture flashing before the live turn: the static art shows only if the live view can't start (1.5 s)
 })();
 

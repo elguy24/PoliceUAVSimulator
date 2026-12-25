@@ -31,6 +31,8 @@ if 'index.html' in listed:
     idx = open(os.path.join(U, 'app', 'index.html'), encoding='utf-8').read()
     for ref in re.findall(r'(?:src|href)="(f/[^"]+)"', idx):
         if ref not in listed: err.append('index.html loads unlisted ' + ref)
+    for ref in re.findall(r'"(f/[^"]+)"', (re.search(r'window\.LAZY=(\{[^}]*\})', idx) or [''])[0]):
+        if ref not in listed: err.append('index.html loads later the unlisted ' + ref)
     extra = set(os.listdir(os.path.join(U, 'app', 'f'))) - {p[2:] for p in listed if p.startswith('f/')}
     if extra: err.append('stale files in update/app/f: ' + ', '.join(sorted(extra)))
 try:
