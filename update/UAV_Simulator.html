@@ -6910,7 +6910,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function updateRotorSound(thr, listener, dt) {
       if (!AU.ready) return;
       const ctx = audioCtx, t = ctx.currentTime, spec = DRONE_SPECS[state.droneId], S = spec.snd;
-      const running = state.armed && !state.crashed && thr;
+      const running = state.armed && !state.crashed && thr, nw = performance.now(); if (running && AU.wasRun && !state.muted && !state.inHub && nw - (AU.lastT || 0) < 33) return; AU.lastT = nw;   // PERF: ~20 automation events per call, 2 ms a frame in Chrome
       const amb = state.weather === 'rain' || state.weather === 'storm' ? (state.weather === 'storm' ? 0.055 : 0.03) : 0;   // rain hiss sits well under the rotor sound (Guy: it was louder than the drone)
       AU.rainG.gain.setTargetAtTime(state.muted ? 0 : amb, t, 0.3);
       const ws = envWind ? envWind.length() : 0;
@@ -11644,6 +11644,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     // the human picks its clip from how fast it really moves and from the actor's pose, and a carried rifle is laid between its hands every frame
     // HOUSESOLD1: military look for a real figure: camo shirt + trousers, olive belt/pouches, dark boots, helmet. Materials are cloned once per source material (shared by all soldiers).
     function soldierize(H) {
+      if (H.lite) H.lite.noFar();   // the far body carries the original clothes
       const SM = soldierize.m || (soldierize.m = {});
       if (!soldierize.tex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4e5a32'; x.fillRect(0, 0, 128, 128);
         const cols = ['#3b4426', '#6b6a43', '#2f331f', '#7a6a47']; for (let i = 0; i < 70; i++) { x.fillStyle = cols[i % 4]; x.beginPath(); const px = Math.random() * 128, py = Math.random() * 128, rx = 6 + Math.random() * 14, ry = 4 + Math.random() * 9; x.ellipse(px, py, rx, ry, Math.random() * 3, 0, 6.3); x.fill(); }
@@ -11797,9 +11798,17 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     }
     // PERF /*CROWD1*/: a skinned figure's own bounding sphere is its bind pose, so culling was off and every person on the map (~8 draw calls each) was drawn in every pass, in view or not.
     // Figures are now culled by a sphere around the animated hips (camera, PiP and shadow map each with their own frustum). While the PiP inset is drawn (CULL.k > 0) things under one of ITS pixels are skipped too.
-    const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere() };
+    // PERF /*CROWD2*/: which version of a figure a pass draws is chosen per pass and per person (fig: 1 = the full parts, 2 = the one-draw far body, 3 = the one-draw shadow body), by the person's height on screen (zoom included).
+    const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere(), fk: 0, fp: new THREE.Vector3(), far: 40 };
+    { const rr = renderer.render; renderer.render = function (sc, cam) {
+      if (sc !== scene || !cam.isPerspectiveCamera || thermalOn) { const k0 = CULL.fk; CULL.fk = 0; try { return rr.call(this, sc, cam); } finally { CULL.fk = k0; } }   // the heat view keeps the full parts (skin and clothes differ there)
+      if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2; try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
     THREE.Frustum.prototype.intersectsObject = function (o) {
       const S = CULL.S;
+      if (o.fig) {
+        if ((this === sun.shadow._frustum) !== (o.fig === 3)) return false;
+        if (o.fig !== 3) { const e = o.cullHip.matrixWorld.elements, d = Math.hypot(e[12] - CULL.fp.x, e[13] - CULL.fp.y, e[14] - CULL.fp.z); if ((CULL.fk > 0 && 1.8 * CULL.fk < CULL.far * d) !== (o.fig === 2)) return false; }
+      }
       if (o.cullHip) { const e = o.cullHip.matrixWorld.elements; S.center.set(e[12], e[13], e[14]); S.radius = 1.9; }
       else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
       if (!this.intersectsSphere(S)) return false;
@@ -11807,16 +11816,63 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const d = S.center.distanceTo(CULL.p), r = o.cullHip ? 0.9 : o.isInstancedMesh ? (o.cullSz || 1e9) : S.radius;   // instanced cells: the size of ONE item, seen from the nearest edge of the cell
       return r * CULL.k > 0.5 * Math.max(0.01, o.isInstancedMesh ? d - S.radius : d);
     };
+    // The parts of a character (skin, shoes, shirt, badge...: 6 to 23) as single bodies: 'sh' = every triangle, for the sun-shadow pass; 'far' = the visible parts with their texture colours baked into the vertices.
+    function humMerged(C, root) {
+      if (C.userData.mrg !== undefined) return C.userData.mrg;
+      const L = []; root.traverse(o => { if (o.isSkinnedMesh) L.push(o); }); let out = null;
+      try {
+        const cols = m => {   // colour lookup of a part, in linear light
+          const im = m.map && m.map.image; if (!im) return () => [m.color.r, m.color.g, m.color.b, 1];
+          const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, N, N); const D = x.getImageData(0, 0, N, N).data, q = new THREE.Color(), T = m.map; T.updateMatrix();
+          return (u, v) => { const p = new THREE.Vector2(u, v).applyMatrix3(T.matrix), px = Math.min(N - 1, Math.floor((p.x - Math.floor(p.x)) * N)), y0 = p.y - Math.floor(p.y), py = Math.min(N - 1, Math.floor((T.flipY ? 1 - y0 : y0) * N)), i = (py * N + px) * 4;
+            q.setRGB(D[i] / 255, D[i + 1] / 255, D[i + 2] / 255); if (T.encoding === THREE.sRGBEncoding) q.convertSRGBToLinear(); return [q.r * m.color.r, q.g * m.color.g, q.b * m.color.b, D[i + 3] / 255]; }; };
+        const build = (parts, colour) => {
+          let nv = 0, ni = 0; parts.forEach(o => { nv += o.geometry.attributes.position.count; ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; });
+          const P = new Float32Array(nv * 3), J = new Uint16Array(nv * 4), W = new Float32Array(nv * 4), N = colour && new Float32Array(nv * 3), K = colour && new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let vo = 0, io = 0;
+          for (const o of parts) {
+            const g = o.geometry, n = g.attributes.position.count, m = o.material, a = {}; for (const k in g.attributes) a[k] = gaDeq(g.attributes[k]).array;
+            const jt = g.attributes.skinIndex, ja = jt.isInterleavedBufferAttribute ? null : jt.array, rd = ['getX', 'getY', 'getZ', 'getW'], f = colour && cols(m), al = new Float32Array(n).fill(1); nm.getNormalMatrix(o.bindMatrix);
+            for (let i = 0; i < n; i++) {
+              v.set(a.position[i * 3], a.position[i * 3 + 1], a.position[i * 3 + 2]).applyMatrix4(o.bindMatrix).toArray(P, (vo + i) * 3);
+              let sum = 0; for (let c = 0; c < 4; c++) { J[(vo + i) * 4 + c] = ja && !jt.normalized ? ja[i * 4 + c] : jt[rd[c]](i); sum += a.skinWeight[i * 4 + c]; } for (let c = 0; c < 4; c++) W[(vo + i) * 4 + c] = a.skinWeight[i * 4 + c] / (sum || 1);
+              if (colour) { v.set(a.normal[i * 3], a.normal[i * 3 + 1], a.normal[i * 3 + 2]).applyMatrix3(nm).normalize().toArray(N, (vo + i) * 3); const q = f(a.uv ? a.uv[i * 2] : 0, a.uv ? a.uv[i * 2 + 1] : 0); K[(vo + i) * 3] = q[0]; K[(vo + i) * 3 + 1] = q[1]; K[(vo + i) * 3 + 2] = q[2]; al[i] = q[3]; }
+            }
+            const ix = g.index, m3 = ix ? ix.count : n;
+            if (colour) for (let r = 0; r < 3; r++) {   // patterned cloth: a vertex takes the mean of its neighbours, as the texture's small mip levels do from afar (one texel per vertex sparkled)
+              const Q = new Float32Array(n * 4); for (let j = 0; j < m3; j++) { const t = j - j % 3, i = ix ? ix.getX(j) : j; for (let e = 0; e < 3; e++) { const b = (vo + (ix ? ix.getX(t + e) : t + e)) * 3; Q[i * 4] += K[b]; Q[i * 4 + 1] += K[b + 1]; Q[i * 4 + 2] += K[b + 2]; Q[i * 4 + 3]++; } }
+              for (let i = 0; i < n; i++) if (Q[i * 4 + 3]) for (let c = 0; c < 3; c++) K[(vo + i) * 3 + c] = Q[i * 4 + c] / Q[i * 4 + 3];
+            }
+            for (let j = 0; j < m3; j += 3) { const A = ix ? ix.getX(j) : j, B = ix ? ix.getX(j + 1) : j + 1, D = ix ? ix.getX(j + 2) : j + 2; if (colour && m.alphaTest > 0 && al[A] + al[B] + al[D] < 3 * m.alphaTest) continue; I[io++] = vo + A; I[io++] = vo + B; I[io++] = vo + D; }
+            vo += n;
+          }
+          const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
+          if (colour) { G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(K, 3)); } G.setIndex(new THREE.BufferAttribute(I.slice(0, io), 1)); G.computeBoundingSphere(); G.userData.keep = true; return G;
+        };
+        const keep = m => { m.userData.keep = true; return m; };
+        out = { sh: [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map(sd => { const q = L.filter(o => o.material.side === sd && o.castShadow); return q.length ? [build(q, false), keep(new THREE.MeshBasicMaterial({ skinning: true, side: sd }))] : null; }).filter(Boolean),
+          far: [build(L.filter(o => !o.material.transparent), true), keep(new THREE.MeshStandardMaterial({ skinning: true, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }))] };
+      } catch (e) { console.warn('figure merge', C.userData.nm, e); out = null; }
+      return (C.userData.mrg = out);
+    }
+    function humLight(C, root, hip) {   // after cloning: one skeleton for all the parts (the clone gave every part its own copy of all 69 bones), one shadow body, one far body
+      const L = []; root.traverse(o => { if (o.isSkinnedMesh) L.push(o); }); if (!L.length || !hip) return null;
+      const S0 = L[0].skeleton; for (const o of L) { const k = o.skeleton; if (k !== S0 && k.bones.length === S0.bones.length && k.bones.every((b, i) => b === S0.bones[i]) && k.boneInverses.every((b, i) => b.equals(S0.boneInverses[i]))) o.skeleton = S0; }
+      const um = root.updateMatrixWorld; root.updateMatrixWorld = function (f) { if (S0._mx && S0._dirty === false) return; um.call(this, true); };   // between two animation steps the skin stays where the last step put it, so the ~75 nodes need no new matrices either
+      const M = L.every(o => o.skeleton === S0) && humMerged(C, root); if (!M) return null;
+      const add = ([g, m], fig) => { const o = new THREE.SkinnedMesh(g, m); o.name = fig === 3 ? 'figShadow' : 'figFar'; o.castShadow = fig === 3; o.receiveShadow = false; o.raycast = () => {}; o.fig = fig; o.cullHip = hip; root.add(o); o.bind(S0, new THREE.Matrix4()); thermalObjects.push({ mesh: o, origMat: m, heat: 1, person: true, cloth: true }); return o; };
+      L.forEach(o => { o.castShadow = false; o.fig = 1; }); M.sh.forEach(q => add(q, 3)); const far = add(M.far, 2);
+      return { noFar() { L.forEach(o => { o.fig = 0; }); far.visible = false; } };
+    }
     function humanInstance(which) {
       const pool = HUM.chars.filter(c => c.userData.nm !== 'pilot_light'), C = which !== undefined ? HUM.chars[which % HUM.chars.length] : pool[Math.floor(Math.random() * pool.length)];
       const root = THREE.SkeletonUtils.clone(C), wrap = new THREE.Group(), turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(root); wrap.add(turn);   // the characters face +Z, a mover's front is its local -Z (the clips drive the root's own rotation, so the turn sits on a parent)
       const sc = 0.94 + Math.random() * 0.1; turn.scale.setScalar(sc); wrap.userData.nm = C.userData.nm;
       const hip = root.getObjectByName('Hips');
       root.traverse(o => { if (o.isMesh) { if (o.isSkinnedMesh) { if (hip) o.cullHip = hip; o.frustumCulled = !!hip; } else o.frustumCulled = false; thermalObjects.push({ mesh: o, origMat: o.material, heat: 1, person: true, cloth: !/^Skin|Eyes/.test(o.material.name) }); } });
-      const mixer = new THREE.AnimationMixer(root), A = {}, clips = humClips(C);
+      const lite = humLight(C, root, hip), mixer = new THREE.AnimationMixer(root), A = {}, clips = humClips(C);
       for (const q in clips) A[q] = mixer.clipAction(clips[q]);
       ['walk', 'run', 'idle'].forEach(q => { if (A[q]) { A[q].play(); A[q].setEffectiveWeight(q === 'idle' ? 1 : 0); A[q].time = Math.random() * clips[q].duration; } });
-      return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), lh: root.getObjectByName('LeftHand'), rh: root.getObjectByName('RightHand'), gest: null, gw: 0, acc: 0 };
+      return { wrap, root, mixer, A, head: root.getObjectByName('Head'), neck: root.getObjectByName('Neck'), lh: root.getObjectByName('LeftHand'), rh: root.getObjectByName('RightHand'), gest: null, gw: 0, acc: 0, lite };
     }
     // animated animals (Quaternius, CC0): dog, cow and horse replace the built ones once animals.js is in; sheep and goats stay built (no walk clip in the free packs)
     const ANQ = { st: 0, src: {}, S: { dog: [0.129, 0.007], cow: [0.267, 0.01], horse: [0.287, 0.012], goat: [0.638, 0.03], sheep: [0.597, 0.0], chicken: [0.035, 0], rooster: [0.05, 0], camel: [1.2, 0] }, yaw: { goat: Math.PI, sheep: Math.PI, chicken: Math.PI, rooster: Math.PI, cow: Math.PI, horse: Math.PI, dog: Math.PI / 2 }, camels: [], stride: { cow: 1.6, horse: 1.8, dog: 1.1, goat: 0.8, sheep: 0.8 } };
@@ -15653,7 +15709,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const M4L = { tex: {} };
     function m4LensTex(kind) {
       if (M4L.tex[kind]) return M4L.tex[kind];
-      const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2;
+      const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2;
       const circ = (r, f) => { g.beginPath(); g.arc(h, h, r * h, 0, Math.PI * 2); g.fillStyle = f; g.fill(); };
       if (kind === 'nir') { circ(1, '#3a3c3f'); const gr = g.createRadialGradient(h * 0.85, h * 0.8, 4, h, h, h * 0.9); gr.addColorStop(0, '#fbfaf2'); gr.addColorStop(1, '#cfccc0'); circ(0.9, gr); }
       else {
@@ -27556,7 +27612,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function pipScene(pc, h, draw) {
       const k = h / 2 / Math.tan(pc.fov * Math.PI / 360) * (pc.zoom || 1); pc.updateMatrixWorld(); CULL.p.setFromMatrixPosition(pc.matrixWorld); PIPL.length = 0;
       for (const e of lodCells) { if (!e.im.visible || e.im.geometry !== e.hi) continue; const d = Math.hypot(e.c.x - CULL.p.x, e.c.y - CULL.p.y, e.c.z - CULL.p.z) - e.R; if (d * 16 > k) { e.im.geometry = e.lo; PIPL.push(e); } }   // 16 px per metre: finer than the main view's own switch
-      CULL.k = k; try { draw(); } finally { CULL.k = 0; for (const e of PIPL) e.im.geometry = e.hi; }
+      const au = scene.autoUpdate; if (CULL.fresh) scene.autoUpdate = false; CULL.fresh = false; CULL.k = k; try { draw(); } finally { CULL.k = 0; scene.autoUpdate = au; for (const e of PIPL) e.im.geometry = e.hi; }
     }
     function pipDims(r) { const pr = renderer.getPixelRatio(); return [Math.max(2, Math.round(r.width * pr)), Math.max(2, Math.round(r.height * pr)), pr]; }
     function pipReuse(r, H) {

@@ -1,15 +1,15 @@
 {
- "version": "1.9.380",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.380.html",
- "sha256": "13c488b3faa54c0139b0d40d4870f31072cfbb07689eabde74d96db8921f2f71",
- "size": 127769583,
- "notes": "השרת עבר ל-Cloudflare (תוכנית חינמית, בלי קרדיטים). צריך להירשם מחדש. הסימולטור שולח פחות בקשות לשרת.",
+ "version": "1.9.381",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.381.html",
+ "sha256": "5de7436a8a9ec12cc7f549a461549a2818bc2e0a8ee7c6afea1aff7042a3af5b",
+ "size": 127777964,
+ "notes": "יותר FPS במקומות עם קהל (למשל קבר הרשב\"י): כל אדם מחושב פעם אחת במקום עד 23 פעמים, בלי שינוי בתמונה מקרוב",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7a5cb0d91e550f5c5189d170b4a8910a03c9b625186a7dd6da6c06d6ff27ed5f",
+    "sha256": "213960c543fe11406f07d91be6429b64a6e6697efdb3c538bfb10406a9f8e100",
     "size": 364193
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.89168f8e0c.js",
-    "sha256": "89168f8e0c17c9ca183d23d65b357048a1b9b69f979d50b85be7211511872558",
-    "size": 4290710
+    "p": "f/app.27cdf9444f.js",
+    "sha256": "27cdf9444f5ee542251cf762e2cb95f6bbdb9c6625ef7ec6921ef1323a29d2dc",
+    "size": 4299091
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
