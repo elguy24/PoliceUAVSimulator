@@ -1,15 +1,15 @@
 {
- "version": "1.9.393",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.393.html",
- "sha256": "cf5dd9a66326fa3d4b9c58c852aa9bd5460610b52a7207d65d4c2c1fc7798584",
- "size": 129093380,
- "notes": "שלט RC Plus / RC Plus 2: החוגה הימנית מסובבת את המצלמה ימינה ושמאלה (ברחפנים שהגימבל שלהם מסתובב לצדדים), והמצלמה נשארת בזווית שנבחרה. קריאה יציבה יותר של גלגלת הזום.",
+ "version": "1.9.394",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.394.html",
+ "sha256": "ec24f1cc136572b34ed53240e6fbf4e92fb0500117bfa4adacfa684ee9237b84",
+ "size": 129093631,
+ "notes": "תיקון: הרכבת רמקול DU4 על ה-EVO Max 4N או פנס AL2 על המטריס 5T מיד אחרי ההפעלה כבר לא גורמת לשגיאה, והדגם מופיע ברגע שהוא נטען",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "03d6118a1bc162572df146295bd93b84efc2e8102f16fedd78858ffb663663e8",
+    "sha256": "82998cd5054475e751030480a670f8fb2592887d96204e64f87d40fad9644e03",
     "size": 312592
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.f93cf5863a.js",
-    "sha256": "f93cf5863ad77b0be28878f10290bf446154682589a25daea1c516721e6d65b2",
-    "size": 4324821
+    "p": "f/app.20363e3ccf.js",
+    "sha256": "20363e3ccffb623b8e2bec5fdf580a2a12c0e93f719d916b56bbd0ae5b6823b5",
+    "size": 4325072
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

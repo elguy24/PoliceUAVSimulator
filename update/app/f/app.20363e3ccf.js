@@ -8359,7 +8359,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function spotBuild(key) {
       if (typeof CADM !== 'undefined' && CADM['sp_' + key]) return spotBuildGlb(key, CADM['sp_' + key]);
-      if (SPOTS[key].cam) { const e = new THREE.Group(), h = new THREE.Group(); e.add(h); e.userData.head = h; e.userData.glow = [{}, {}, {}]; return e; }   // no stand-in shape while the model is loading
+      if (SPOTS[key].cam || !/^(s1|gl60p|gl60m|lp12|gl10|al1)$/.test(key)) { const e = new THREE.Group(), h = new THREE.Group(); e.add(h); e.userData.head = h; e.userData.glow = [{}, {}, {}]; return e; }   // no stand-in shape while the model is loading
       const def = SPOTS[key], M = spotMats(key), root = new THREE.Group(), head = new THREE.Group(); root.add(head); root.userData.head = head;
       const bx = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || root).add(o); return o; };
       // soft-edged box: rounded rectangle section (radius r) extruded with a bevel, so no hard "cube" edges
@@ -9314,6 +9314,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         try { gconSplit(g.scene, f); } catch (e) { console.warn('gcon ' + f, e); }
         try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
         CADM[f] = g.scene; ok();
+        if (spotRoot && f === 'sp_' + spotRoot.userData.k) try { spotPlace(); } catch (e) { console.warn('spot ' + f, e); }   // mounted while its model was still loading: put the real one in place now
       }).catch(no); })))).then(() => { window.CAD_GLB = null;
         cadState = 2;
         makeDroneThumbs(); buildDroneMesh();   // the menu's live drone view takes the new airframes the next time it asks
