@@ -784,7 +784,20 @@ async function suiteHub(b) {
   noErrors('hub', errors); await ctx.close();
 }
 
+async function serverDown(b) {   // SRVDOWN1: health answers but the database is down: the pilot is not stuck at the sign-in screen
+  const mock = (r, u) => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    return u.pathname === '/api/health' ? J(r, { ok: true }) : J(r, { error: 'שגיאת שרת' }, 500); };
+  for (const [name, seed] of [['remembered pilot', { dji_net_tok: 'x'.repeat(43) }], ['sign-in', {}]]) {
+    const { p, ctx, errors } = await page(b, { mock, seed });
+    if (name === 'sign-in') { await p.fill('#ng-id', '12345'); await p.fill('#ng-pw', 'abcd1234'); await p.click('#ng-ok'); await p.waitForTimeout(800); }
+    check(`server down (${name}): local mode is offered`, await p.evaluate(() => !document.getElementById('net-gate').classList.contains('hidden') && !document.getElementById('ng-local').classList.contains('hidden')));
+    await p.click('#ng-local'); await p.waitForTimeout(400);
+    check(`server down (${name}): the pilot gets into the simulator`, await p.evaluate(() => document.getElementById('net-gate').classList.contains('hidden')));
+    noErrors(`server down (${name})`, errors); await ctx.close();
+  }
+}
 async function suiteServer(b) {   // instructor logged in to the section server: shared courses
+  await serverDown(b);   // instructor logged in to the section server: shared courses
   const SRV = { courses: new Map([['cS1', { id: 'cS1', data: { name: 'קורס שרת', req: ['buoy'], members: [2], created: 1 }, updated: 1000, deleted: 0 }], ['cDEL', { id: 'cDEL', data: { name: 'נמחק', members: [] }, updated: NOW, deleted: 1 }]]), posts: [], dels: [] };
   const mock = (r, u) => { const P = u.pathname, M = r.request().method();
     if (M === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });

@@ -1,16 +1,16 @@
 {
- "version": "1.9.376",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.376.html",
- "sha256": "3e38f557712840452af2eea78c6ed5b205a1f560acf2dcddb95d46b26f2f42f0",
- "size": 127767828,
- "notes": "יותר FPS באתרים עמוסים (קבר הרשב\"י): חלון ה-PiP נשאר דלוק ומצויר בזול יותר, ואנשים שמחוץ לתמונה כבר לא מצוירים",
+ "version": "1.9.377",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.377.html",
+ "sha256": "d7a2111072ede57a02d48e0ef8daf350f2b99d618291796d3befe7e4f80b4109",
+ "size": 127768578,
+ "notes": "כשהשרת עונה בשגיאה (למשל מסד הנתונים מושהה), מסך הכניסה מציע להמשיך במצב מקומי במקום להשאיר את החניך תקוע.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "00322788dc4f217885a89b48e35c30d78dfd67c70fd6c08e784baa700da7a75e",
-    "size": 364045
+    "sha256": "9173895c44d97eedc97695b172d51be1c67ec0d223830f4caaa9e075c736c827",
+    "size": 364171
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.efb0057eab.js",
-    "sha256": "efb0057eab2b2fc65265e2f68e25147e18d35c9f0e6ed7b2622c003180870a6b",
-    "size": 4289412
+    "p": "f/app.deebd750dd.js",
+    "sha256": "deebd750dd8ac447d59e70869e0e0b2eeadef39a749dddb94213853e2bb971e5",
+    "size": 4290036
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

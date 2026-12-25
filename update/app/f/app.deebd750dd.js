@@ -20328,8 +20328,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         $('ng-in').classList.toggle('hidden', m !== 'in'); $('ng-reg').classList.toggle('hidden', m !== 'reg'); $('ng-rst').classList.toggle('hidden', m !== 'rst'); $('ng-forgot').classList.toggle('hidden', m === 'rst');
         $('ng-ok').textContent = m === 'in' ? 'כניסה' : m === 'rst' ? 'קביעת סיסמה חדשה' : 'שליחת בקשת הרשמה'; msg('');
       }
+      // SRVDOWN1: /api/health answers even when the database behind the server is down (paused for lack of credits), so a 5xx on sign-in offers local mode instead of leaving the pilot stuck at the gate
+      function offerLocal(e) { if (!e || !(e.status >= 500)) return; whyMsg = e.message; msg('השרת לא זמין כרגע. אפשר לנסות שוב מאוחר יותר, או להמשיך בלי השרת. מה שתטוס במצב הזה לא יישמר בשרת.'); $('ng-local').classList.remove('hidden'); }
       async function submit() {
-        const v = id => $(id).value.trim(), btn = $('ng-ok'); btn.disabled = true;
+        const v = id => $(id).value.trim(), btn = $('ng-ok'); btn.disabled = true; $('ng-local').classList.add('hidden');
         try {
           if (mode === 'rst') {
             if ($('ng-rpw1').value !== $('ng-rpw2').value) throw new Error('אימות הסיסמה אינו תואם');
@@ -20343,13 +20345,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             const j = await api('/api/register', { name: v('ng-name'), unit: v('ng-unit'), num: v('ng-num'), email: v('ng-email'), phone: v('ng-phone'), password: $('ng-pw1').value });
             ['ng-pw1', 'ng-pw2'].forEach(i => { $(i).value = ''; }); $('ng-id').value = v('ng-num'); tab('in'); msg(j.message || 'ההרשמה התקבלה — ממתין לאישור המדריך.', true);
           }
-        } catch (e) { msg(e.message); }
+        } catch (e) { msg(e.message); offerLocal(e); }
         btn.disabled = false;
       }
       async function check() {
         if (!tok) return lock();
         try { const j = await api('/api/me'); if (!user) unlock(j.user); else { user = j.user; ghostNote('n' + j.user.id, !!j.user.private); } }
-        catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) { if (e.net) { whyMsg = e.message; goLocal(); } else lock(e.message); } }
+        catch (e) { if (e.status === 401 || e.status === 403) { setTok(''); lock('החיבור פג או שהחשבון אינו פעיל עוד — היכנס מחדש.'); } else if (!user) { if (e.net) { whyMsg = e.message; goLocal(); } else { lock(e.message); offerLocal(e); } } }
       }
       let why = '', whyMsg = '';
       function goLocal() { enabled = false; why = /claudeusercontent|claude\.ai|claude\.site/.test(location.hostname + document.referrer) ? 'artifact' : 'net'; const g = $('net-gate'); g.classList.add('hidden'); g.classList.remove('flex'); showToast('אין חיבור לשרת המדור — הסימולטור פועל במצב מקומי (הרשמות נשמרות רק במחשב זה)'); }
@@ -20384,7 +20386,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const takeTrack = () => { const t = track; track = []; trackT = 0; return t.length > 1 ? t : null; };
       function init() {
         if (!enabled) return;
-        $('ng-forgot').onclick = () => { tab('rst'); $('ng-rid').value = $('ng-id').value; setTimeout(() => $($('ng-rid').value ? 'ng-rcode' : 'ng-rid').focus(), 30); }; $('ng-tab-in').onclick = () => tab('in'); $('ng-tab-reg').onclick = () => tab('reg'); $('ng-ok').onclick = submit;
+        $('ng-forgot').onclick = () => { tab('rst'); $('ng-rid').value = $('ng-id').value; setTimeout(() => $($('ng-rid').value ? 'ng-rcode' : 'ng-rid').focus(), 30); }; $('ng-tab-in').onclick = () => tab('in'); $('ng-tab-reg').onclick = () => tab('reg'); $('ng-ok').onclick = submit; $('ng-local').onclick = goLocal;
         ['ng-pw', 'ng-pw2'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
         $('ng-url').value = base;
         $('ng-url-save').onclick = async () => {
