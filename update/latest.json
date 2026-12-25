@@ -1,15 +1,15 @@
 {
- "version": "1.9.390",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.390.html",
- "sha256": "80d7996f90dbda1b1693907359a67aafe7b2d5250be6e7d9c344184747fc51e4",
- "size": 129049271,
- "notes": "התפריט הראשי עולה בערך פי שניים מהר יותר ובלי קפיאות: העולם התלת-ממדי כבר לא מצויר מאחוריו, הדגמים והאפקטים נטענים ברקע, ומסך בחירת הרחפן ולחיצה על טוס מגיבים מהר יותר",
+ "version": "1.9.391",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.391.html",
+ "sha256": "c377b2cc72dace8f37670fcfd1fa4ece7648463d0f0b80d58d620b8cef175b8a",
+ "size": 129050411,
+ "notes": "דרגונפיש (דיה): נעילת הגימבל נשארת בדיוק על המטרה גם כשהכטב״ם פונה, בכל זום, ולחיצה על בניין נועלת על הבניין ולא על חיה או רכב שעומדים לידו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "05fde3f9fc3bebaa5dd4be771afff544f644bcb7cba3fe4e9899d7afeaad00b3",
+    "sha256": "181961f319c7f0969ca9a713e4c3595980750e286a5650b369752c1bb56c83db",
     "size": 339684
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e7b3c19339.js",
-    "sha256": "e7b3c193394041d04951c5a48620009825d0ee3fb4dfffcec7851bed62fa8b58",
-    "size": 4297905
+    "p": "f/app.912479f785.js",
+    "sha256": "912479f7856e6ae1242e69531ad4d6840300b1588cbae0b5faeb2c9a53fdd437",
+    "size": 4299045
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

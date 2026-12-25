@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha voice hiend world pin hud hub school server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha dfish voice hiend world pin hud hub school server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const ALL = ['load', 'flight', 'alpha', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'alpha', 'dfish', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 // E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
 const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
 const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
@@ -20,7 +20,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX, siteTest: () => { const w = state.realMap; state.map = \'israel\'; state.realMap = false; setIsrael(32.981148, 35.439765, \'Meron\'); buildWorld(); const h = RM.d ? RM.d.h0 : 0, S = (x, z) => surfaceHeight(x + SITE.ox, z + SITE.oz, 900) + h; state.realMap = w; return { on: SITE.on, rm: RM.on, bad: isrSiteProblem(), bld: RM.d.bld.length, court: S(11.18, -8.43), dome: S(0, 0), pad: Math.abs(terrainHeight(0, 12)) }; } };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__df = { DF, VY, dfStart, vyLock, vyUnlock, dfRay, pickTarget, trackCandidates, startTrack, stopTrack, updateTrack, updateCams, updateMovers, gimbalCam, colliders, mx4Ray, terrainHeight }; window.__state = state; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX, siteTest: () => { const w = state.realMap; state.map = \'israel\'; state.realMap = false; setIsrael(32.981148, 35.439765, \'Meron\'); buildWorld(); const h = RM.d ? RM.d.h0 : 0, S = (x, z) => surfaceHeight(x + SITE.ox, z + SITE.oz, 900) + h; state.realMap = w; return { on: SITE.on, rm: RM.on, bad: isrSiteProblem(), bld: RM.d.bld.length, court: S(11.18, -8.43), dome: S(0, 0), pad: Math.abs(terrainHeight(0, 12)) }; } };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -60,6 +60,46 @@ async function page(browser, { seed = {}, mock = null, touch = null, onPage = nu
   return { p, ctx, errors };
 }
 const noErrors = (name, errors) => check(name + ': no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+
+// DFLOCK1: the Dragonfish gimbal lock holds the chosen point or target in the picture centre while the aircraft turns, and takes what the pilot tapped
+async function suiteDfish(b) {
+  const { p, ctx, errors } = await page(b);
+  await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(2000);
+  await p.evaluate(() => document.querySelector('[data-launch="dfish"]').click());
+  for (let i = 0; i < 60 && await p.evaluate(() => window.__state.inHub); i++) await p.waitForTimeout(1000); await p.waitForTimeout(6000);
+  const r = await p.evaluate(() => { const X = window.__phys, S = window.__state, F = window.__df, c = X.craft, W = innerWidth, H = innerHeight, o = {}, V3 = c.pos.constructor;
+    if (window.__envRemote) window.__envRemote({ wk: 10, wg: 4 });
+    const go = (sec, f) => { for (let i = 0; i < sec * 60; i++) { for (X.PHYS.i = 0; X.PHYS.i < 2; X.PHYS.i++) X.stepPhysics(1 / 120); X.PHYS.i = 0; F.updateMovers(1 / 60); F.updateTrack(1 / 60); F.updateCams(1 / 60); F.gimbalCam.updateMatrixWorld(); if (f) f(i / 60); } };
+    const px = P => { const q = P.clone().project(F.gimbalCam); return q.z > 1 ? 9999 : Math.hypot(q.x * W / 2, q.y * H / 2); };
+    const hold = (P, sec) => { let m = 0, gy = S.gimbalYaw, w = 0; go(5); go(sec, () => { if (Math.abs(S.gimbalYaw - gy) > 0.8) { w = 90; o.unw = (o.unw || 0) + 1; } gy = S.gimbalYaw; if (w > 0) w--; else m = Math.max(m, px(P())); }); return Math.round(m); };   // the 1.5 s after the gimbal unwinds at its mechanical end stop do not count
+    X.setView('gimbal'); S.armed = true; S.spoolUpTimer = 0; S.phase = 'air'; c.vel.set(0, 0, 0); c.pos.y += 120;
+    go(0.2); S.gimbalPitch = -25; o.start = F.dfStart({ k: 'quick', x: c.pos.x + 60, z: c.pos.z - 150, r: 150, alt: 120, dir: 1 }); go(60);
+    o.wing = +F.DF.w.toFixed(2); o.phase = S.phase;
+    const pt = F.dfRay(W * 0.75, H * 0.6); o.pt = !!pt; if (!pt) return o;
+    F.vyLock(W * 0.75, H * 0.6); if (S.track) { F.stopTrack(); F.DF.geo = pt; }
+    o.wide = hold(() => F.DF.geo, 40);
+    S.lens = 'zoom'; S.zoomIdx = 7; o.zoom = hold(() => F.DF.geo, 40); o.fov = +F.gimbalCam.fov.toFixed(2); S.lens = 'wide'; S.zoomIdx = 0; F.vyUnlock();
+    const t = F.trackCandidates().find(q => q.pos().distanceTo(c.pos) < 900); o.t = t && t.name; if (t) { F.startTrack(t); S.track.autoZoom = false; o.track = hold(() => t.pos(), 40); }
+    // after the release the picture stays where it was: no jump
+    { const a = F.gimbalCam.quaternion.clone(); F.vyUnlock(); F.DF.gtc = null; go(0.2); o.rel = +(F.gimbalCam.quaternion.angleTo(a) * 57.3).toFixed(1); }
+    // a tap on a building takes the building, not the ground behind it and not an animal standing nearby
+    { let best = null; F.gimbalCam.updateMatrixWorld();
+      const bl = F.colliders.filter(q => q.type === 'box' && !q.mission && q.hx > 4 && q.hz > 4 && q.topY - F.terrainHeight(q.x, q.z) > 6 && Math.hypot(q.x - c.pos.x, q.z - c.pos.z) < 700).sort((m, n) => Math.hypot(m.x - c.pos.x, m.z - c.pos.z) - Math.hypot(n.x - c.pos.x, n.z - c.pos.z)); o.nb = bl.length;
+      const q = bl[Math.min(2, bl.length - 1)]; if (q) { const roof = new V3(q.x, q.topY, q.z); F.DF.geo = roof; go(5); F.DF.geo = null; F.gimbalCam.updateMatrixWorld(); const s = roof.clone().project(F.gimbalCam), sx = (s.x + 1) / 2 * W, sy = (1 - s.y) / 2 * H;
+        const cow = F.trackCandidates().find(m => m.ref.g); const keep = cow.ref.g.position.clone(); const sd = new V3(1, 0, 0).applyQuaternion(F.gimbalCam.quaternion), k = roof.distanceTo(c.pos) * Math.tan(F.gimbalCam.fov * Math.PI / 360) / (H / 2) * 85; cow.ref.g.position.copy(roof).addScaledVector(sd, k);
+        F.vyLock(sx, sy); o.roofTrack = !!S.track; o.roof = F.DF.geo ? +F.DF.geo.distanceTo(roof).toFixed(1) : -1; F.vyUnlock();
+        const e = cow.pos().project(F.gimbalCam); F.vyLock((e.x + 1) / 2 * W + 12, (1 - e.y) / 2 * H); o.near = !!S.track && S.track.t.ref === cow.ref; F.vyUnlock(); cow.ref.g.position.copy(keep); } }
+    return o; });
+  check('dfish: flies a circle on the wing', r.wing > 0.9 && r.phase === 'air', JSON.stringify(r));
+  check('dfish: a locked ground point stays in the picture centre while turning (wide)', r.wide < 12, r.wide + ' px');
+  check('dfish: a locked ground point stays in the picture centre while turning (zoom)', r.zoom < 25, r.zoom + ' px, fov ' + r.fov);
+  check('dfish: a locked target stays in the picture centre while turning', r.track < 15, r.t + ' ' + r.track + ' px');
+  check('dfish: releasing the lock does not jump the picture', r.rel < 6, r.rel + ' deg');
+  check('dfish: a tap on a building locks on the building, not on an animal nearby', !r.roofTrack && r.roof >= 0 && r.roof < 4, JSON.stringify(r));
+  check('dfish: a tap on a target locks on it', r.near === true);
+  if (process.env.E2E_SHOT) { await p.evaluate(() => { const F = window.__df, S = window.__state; F.updateCams(1 / 60); F.vyLock(innerWidth * 0.7, innerHeight * 0.55); }); await p.waitForTimeout(9000); await p.screenshot({ path: process.env.E2E_SHOT }); }
+  noErrors('dfish', errors); await ctx.close();
+}
 
 async function suiteLoad(b) {
   const { p, ctx, errors } = await page(b);
@@ -878,7 +918,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, server: suiteServer, mobile: suiteMobile };
+  const S = { load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, server: suiteServer, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

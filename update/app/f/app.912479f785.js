@@ -6458,13 +6458,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.mission === 'search') missionTargets.forEach(t => arr.push({ ref: t, pos: () => new THREE.Vector3(t.x, t.y, t.z), size: 1.8, name: 'אדם', vel: () => new THREE.Vector3() }));
       return arr;
     }
-    function pickTarget(sx, sy) {
-      const W = window.innerWidth, H = window.innerHeight; let best = null, bd = 1e9;
+    function pickTarget(sx, sy, near) {   // near (DFLOCK1): only a visible target right under the tap
+      const W = window.innerWidth, H = window.innerHeight, kp = H / 2 / Math.tan(gimbalCam.fov * Math.PI / 360); let best = null, bd = 1e9;
       trackCandidates().forEach(c => {
         const P = c.pos(), dist = P.distanceTo(gimbalCam.position), p = P.clone().project(gimbalCam);
         if (p.z > 1 || dist > (DRONE_SPECS[state.droneId].trkMax || 600)) return;
         const d = Math.hypot((p.x + 1) / 2 * W - sx, (1 - p.y) / 2 * H - sy);
-        if (d < bd && d < Math.max(80, H * 0.14)) { bd = d; best = c; }
+        if (d < bd && d < (near ? Math.max(28, H * 0.03) + (c.size || 1) * 0.5 * kp / dist : Math.max(80, H * 0.14)) && (!near || mx4Los(gimbalCam.position, P))) { bd = d; best = c; }
       });
       return best;
     }
@@ -6983,13 +6983,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---- gimbal: lock on a target or point, observation, heading follow / attitude lock, dial speeds that drop with the zoom ----
     function dfGimbal(dt) {
       const tr = state.track, spec = DRONE_SPECS[state.droneId], C = THREE.MathUtils.clamp; euler.setFromQuaternion(craft.quat, 'YXZ');
+      { DF.aim = Math.max(14, (DF.aim || 14) - 400 * dt); const lk = !!(tr || DF.geo || DF.gtc || DF.gmode === 'lock'); if (lk && !DF.lk && SMG.yi !== undefined) state.gimbalYaw += THREE.MathUtils.radToDeg(dfWrap(SMG.yi - euler.y)); DF.lk = lk; }   // DFLOCK1: a lock aims in world angles, so updateCams takes the true heading without its slow follow filter; the lag it had so far moves into the gimbal angle (no jump)
       let P = tr ? tr.t.pos() : DF.geo || DF.gtc; const cp = gimbalCam.position;
       if (tr && (P.distanceTo(cp) > spec.trkMax || state.emg.video || state.dmg.gimbal <= 0.05 || state.crashed || state.phase === 'falling')) { stopTrack('המטרה אבדה'); logEvent('דיה: המטרה אבדה', 'warn'); P = null; }
       if (P) {
-        const dx = P.x - cp.x, dy = P.y - cp.y, dz = P.z - cp.z, yW = Math.atan2(-dx, -dz), rate = 100 * dt; let rel = THREE.MathUtils.radToDeg(dfWrap(yW - euler.y));
+        const v = craft.vel, dx = P.x - cp.x - v.x * dt, dy = P.y - cp.y - v.y * dt, dz = P.z - cp.z - v.z * dt, yW = Math.atan2(-dx, -dz), rate = 100 * dt; let rel = THREE.MathUtils.radToDeg(dfWrap(yW - euler.y));
         while (rel - state.gimbalYaw > 180) rel -= 360; while (rel - state.gimbalYaw < -180) rel += 360; if (Math.abs(rel) > 270) rel -= Math.sign(rel) * 360;   // mechanical range +-320, user range +-270
         const pt = C(THREE.MathUtils.radToDeg(Math.atan2(dy, Math.hypot(dx, dz))), -100, 20), ey = rel - state.gimbalYaw, ep = pt - state.gimbalPitch;
         state.gimbalYaw += C(ey, -rate, rate); state.gimbalPitch += C(ep, -rate, rate); DF.gaz = dfWrap(euler.y + THREE.MathUtils.degToRad(state.gimbalYaw));
+        if (Math.abs(ey) <= rate && Math.abs(ep) <= rate) DF.aim = Math.min(400, DF.aim + 800 * dt);   // on target: the picture filter lets go within half a second, so the point stays in the centre at full zoom too
         if (DF.gtc && !DF.geo && !tr && Math.abs(ey) < 0.3 && Math.abs(ep) < 0.3) DF.gtc = null;
         if (tr && tr.autoZoom && !tr.dfz) tr.autoZoom = false;
         return;
@@ -7087,9 +7089,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function vyDir(x, z) { euler.setFromQuaternion(craft.quat, 'YXZ'); const dx = x - craft.pos.x, dz = z - craft.pos.z; return dx * Math.cos(euler.y) - dz * Math.sin(euler.y) >= 0 ? 1 : -1; }
     // ---- gimbal lock: on a recognised person / vehicle, else on the ground point ----
     function vyLock(sx, sy) {
-      const t = pickTarget(sx, sy); DF.gtc = null;
+      const t = pickTarget(sx, sy, true); DF.gtc = null;
       if (t) { DF.geo = null; startTrack(t); state.track.autoZoom = false; vyHint('Target was identified and locked successfully.'); return true; }
-      const p = dfRay(sx, sy); if (!p) { showToast('אין נקודת קרקע בכיוון הזה'); return false; } stopTrack(); DF.geo = p; djiBeep([[988, 0.06, 0]]); vyHint('Gimbal locked on the point.'); return true;
+      const p = mx4Ray(sx, sy) || dfRay(sx, sy); if (!p) { showToast('אין נקודת קרקע בכיוון הזה'); return false; } stopTrack();   // the building, tree or ground under the tap
+      DF.geo = p; djiBeep([[988, 0.06, 0]]); vyHint('Gimbal locked on the point.'); return true;
     }
     function vyUnlock() { stopTrack(); DF.geo = null; if (DF.mis && DF.mis.k === 'track') dfStop('Dynamic Track הופסק'); }
     function vyHint(t) { const e = vyE('vy-hint'); if (!e) return; e.firstChild.textContent = t; e.classList.remove('hidden'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add('hidden'), 2600); }
@@ -7201,7 +7204,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let gd = null; const free = e => VY.on && !VY.map && state.view === 'gimbal' && !state.inHub && !e.target.closest('button,select,input,#voy .pe,#djim,#menu,.modal,[id^=modal-],#admin,#gallery,#emg-fab,.vy-pan,.vy-dlg,.vy-menu,.vy-al,#pal-pick,#score-card');
       addEventListener('pointerdown', e => { if (e.button === 0 && free(e)) gd = { x: e.clientX, y: e.clientY, mv: false }; }); addEventListener('pointermove', e => { if (!gd) return; const dx = e.clientX - gd.x, dy = e.clientY - gd.y; if (!gd.mv && Math.hypot(dx, dy) < 6) return; gd.mv = true; gd.x = e.clientX; gd.y = e.clientY; if (state.track || DF.geo) return; DF.gtc = null; const k = gimbalCam.fov / innerHeight, sp = DRONE_SPECS[state.droneId]; state.gimbalPitch = THREE.MathUtils.clamp(state.gimbalPitch + dy * k, sp.gimbalRange[0], sp.gimbalRange[1]); if (DF.gmode === 'lock' && DF.gaz != null) DF.gaz += dx * k * Math.PI / 180; else state.gimbalYaw = THREE.MathUtils.clamp(state.gimbalYaw + dx * k, -270, 270); });
       addEventListener('pointerup', e => { const g = gd; gd = null; if (!g || g.mv || !free(e)) return; if (VY.pop) { vyClose(); return; } if (VY.tap === 'lock') { if (vyLock(e.clientX, e.clientY)) VY.tap = null; } else if (VY.tap === 'point') { const p = dfRay(e.clientX, e.clientY); if (p) { VY.tap = null; const a = Math.max(60, dfAlt()); dfStart({ k: 'quick', nm: 'Dynamic Track', x: p.x, z: p.z, r: 100, alt: Math.min(a, vyMaxA()), dir: vyDir(p.x, p.z) }); vyHint('Pointing flight'); } } });
-      addEventListener('dblclick', e => { if (!free(e) || state.track || DF.geo) return; const p = dfRay(e.clientX, e.clientY); if (p) DF.gtc = p; });
+      addEventListener('dblclick', e => { if (!free(e) || state.track || DF.geo) return; const p = mx4Ray(e.clientX, e.clientY) || dfRay(e.clientX, e.clientY); if (p) DF.gtc = p; });
     }
     // ---- map: base layer with contour lines, like the app's vector map ----
     function vyBg() {
@@ -13713,7 +13716,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const jit = 0;   // GIMBALSTEADY1: no random motor-vibration noise reaches the gimbal picture in any mode   // MTNRAND2: gimbal view completely steady   // 3-axis gimbal: ~98% of motor vibration removed (Guy)
       // gimbal yaw in follow mode tracks the aircraft heading through its own slow filter: buffeting / weathervane wobble of the airframe never reaches the picture, a deliberate yaw still turns the camera
       let gYaw = yaw;
-      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 ? 20 : (state._moveStick || 0) > 0.05 || state.auto ? (Math.abs(dY) > 0.01 ? 6 : 0.4) : Math.abs(dY) > 0.6 ? 3 : 0.002;   /* GIMBALSTEADY2: hovering in wind, the aircraft's weathervane swing of its heading does not turn the picture (it holds its heading); a stick turn, flight along a path or a big heading change still bring it along */   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
+      if (state.gimbalMode !== 'fpv' && spec.id !== 'avata2') { if (SMG.yi === undefined || state.inHub || (spec.vtol && DF.lk)) SMG.yi = yaw; const dY = Math.atan2(Math.sin(yaw - SMG.yi), Math.cos(yaw - SMG.yi)), kY = Math.abs(state._yawStick || 0) > 0.05 ? 20 : (state._moveStick || 0) > 0.05 || state.auto || (spec.vtol && (DF.mis || DF.w > 0.5)) ? (Math.abs(dY) > 0.01 ? 6 : 0.4) : Math.abs(dY) > 0.6 ? 3 : 0.002;   /* GIMBALSTEADY2: hovering in wind, the aircraft's weathervane swing of its heading does not turn the picture (it holds its heading); a stick turn, flight along a path or a big heading change still bring it along */   /* YAWDRIFT1: catch up fast, no slow crawl after the turn */ SMG.yi += dY * (1 - Math.exp(-kY * dt)); gYaw = SMG.yi; }
       else SMG.yi = yaw;
       if (spec.id === 'avata2') avataLook(gimbalCam);
       else gimbalCam.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(state.gimbalPitch) + jit + (state.gimbalMode === 'fpv' ? euler.x * 0.6 : 0), gYaw + THREE.MathUtils.degToRad(state.gimbalYaw), gRoll + jit + (state.gimbalMode === 'fpv' ? euler.z : 0), 'YXZ'));
@@ -13725,7 +13728,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         // stabilised gimbal (Guy: ~98% steady): two cascaded low-pass stages cut buffeting / yaw wobble by ~99% at a few Hz, while stick commands still follow smoothly
         const two = spec.id !== 'avata2';   // GIMBALSTEADY1: the cascaded low-pass also in the 'moves with the aircraft' mode, so the picture follows the tilt smoothly without shaking
         if (!SMG.init || SMG.g1.angleTo(gimbalCam.quaternion) > 0.9) { SMG.g1.copy(gimbalCam.quaternion); SMG.g.copy(gimbalCam.quaternion); }
-        else if (two) { SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-14 * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-14 * dt)); }
+        else if (two) { const ka = spec.vtol && DF.lk && DF.aim || 14; SMG.g1.slerp(gimbalCam.quaternion, 1 - Math.exp(-ka * dt)); SMG.g.slerp(SMG.g1, 1 - Math.exp(-ka * dt)); }
         else SMG.g.slerp(gimbalCam.quaternion, 1 - Math.exp(-kg * dt));
         if (two) {   // the camera's position: velocity-predicted follow, so turbulence bobbing is removed without lagging behind the drone
           if (!SMG.pi || SMG.p.distanceTo(gimbalCam.position) > 2) { SMG.p.copy(gimbalCam.position); SMG.pi = true; }
