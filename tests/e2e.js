@@ -242,21 +242,21 @@ async function suiteFlight(b) {
       send(40, 30); await z(1500); await rec(now()); const rest = now(); for (let i = 0; i < 20; i++) { send(40, 1); await z(50); } out[3] = now() === rest ? 'still' : 'runs';
       S.zoomIdx = 2; send(41, 30); await rec(3); send(40, 30); await rec(2); return out; });
     check('flight: the RC Plus scroll wheel zooms in and out', wh.join() === '0,2,1,still,3,2', wh.join());
-    const pn = await p.evaluate(async () => { // RC Plus right dial: turns the camera (M300 gimbal), which stays there when the dial is let go; the gimbal of the Mavic 3T cannot pan, so there it zooms
+    const pn = await p.evaluate(async () => { // RC Plus right dial: turns the camera (M300 gimbal), which stays there when the dial is let go; the gimbal of the Avata 2 cannot pan, so there it zooms
       const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [];
       const hold = async (v, until) => { for (let i = 0; i < 200 && !until(i); i++) { window.__androidRc({ a: [0, 0, 0, 0, 0, v, 0, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }); await z(40); } };
       S.gimbalYaw = 0; await hold(1, () => S.gimbalYaw < -12); out.push(S.gimbalYaw < -12 ? 'right' : S.gimbalYaw); await hold(0, i => i > 10); const y = S.gimbalYaw; await hold(0, i => i > 40); out.push(Math.abs(S.gimbalYaw - y) < 0.01 ? 'stays' : 'moves');
       await hold(-1, () => S.gimbalYaw > 5); out.push(S.gimbalYaw > 5 ? 'left' : S.gimbalYaw); S.gimbalYaw = 0;
-      const id = S.droneId; S.droneId = 'mavic3t'; S.lens = 'wide'; S.zoomIdx = 0; await hold(1, () => S.zoomIdx > 0); out.push(S.zoomIdx > 0 && Math.abs(S.gimbalYaw) < 0.01 ? 'zoom' : 'none'); S.droneId = id; S.lens = 'wide'; S.zoomIdx = 0; return out; });
-    check('flight: the RC Plus right dial turns the camera', pn.join() === 'right,stays,left,zoom', pn.join());
+      const id = S.droneId; S.droneId = 'avata2'; S.lens = 'wide'; S.zoomIdx = 0; await hold(1, i => i > 25); out.push(Math.abs(S.gimbalYaw) < 0.01 ? 'fixed' : 'pans'); S.droneId = id; S.lens = 'wide'; S.zoomIdx = 0; return out; });
+    check('flight: the RC Plus right dial turns the camera', pn.join() === 'right,stays,left,fixed', pn.join());
     const lr = await p.evaluate(async () => { // RC Plus: the dial also turns the gimbals without a pan control of their own (only on that controller), within their limits; L1-L3 / R1-R3 arrive as raw byte 6
       const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [], id = S.droneId;
       const pk = (v, b6, model) => window.__androidRc({ a: [0, 0, 0, 0, 0, v, 0, 0], b: 0, nb: 17, id: 'DJI ' + model, model, raw: [0, 0, 0, 0, 0, 0, b6] });
       const hold = async (v, b6, until, model = 'RC Plus') => { for (let i = 0; i < 200 && !until(i); i++) { pk(v, b6, model); await z(40); } };
-      for (const d of ['m5t', 'm4t', 'evo4n', 'alpha']) { S.droneId = d; S.gimbalYaw = d === 'alpha' ? -88 : -40; await hold(1, 0, i => i > 25); out.push(d + Math.round(S.gimbalYaw)); }
+      for (const d of ['m5t', 'm4t', 'evo4n', 'mavic3t', 'alpha']) { S.droneId = d; S.gimbalYaw = d === 'alpha' ? -88 : d === 'mavic3t' ? -20 : -40; await hold(1, 0, i => i > 25); out.push(d + Math.round(S.gimbalYaw)); }
       S.droneId = id; S.gimbalYaw = 0; S.lens = 'wide'; S.zoomIdx = 0; await hold(0, 0, i => i > 5);
       await hold(0, 2, () => S.view === 'los'); out.push('L2:' + S.view); await hold(0, 0, i => i > 5); await hold(0, 1, () => S.view === 'gimbal'); out.push('L1:' + S.view); await hold(0, 0, i => i > 5); return out; });
-    check('flight: the RC Plus dial turns the M5T, M4T, EVO and Alpha gimbals; L1 and L2 work', lr.join() === 'm5t-60,m4t-60,evo4n-45,alpha-90,L2:los,L1:gimbal', lr.join());
+    check('flight: the RC Plus dial turns the M5T, M4T, EVO and Alpha gimbals; L1 and L2 work', lr.join() === 'm5t-60,m4t-60,evo4n-45,mavic3t-27,alpha-90,L2:los,L1:gimbal', lr.join());
     const card = await p.evaluate(async () => { const S = window.__state, R = window.__REC; if (!window.__fin) return { err: 'no hook' };
       S.mission = 'rings'; S.missionTimer = 60; for (let i = 0; i < 20; i++) R.s.push([i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); window.__fin();
       await new Promise(r => setTimeout(r, 1500)); const el = document.getElementById('score-card'), u = el && el.querySelector('.scu');
@@ -621,6 +621,9 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       S.menuLang = 'en'; tab('fc'); o.en = /RTH Altitude/.test(C().textContent) && C().dir === 'ltr'; S.menuLang = 'he'; tab('fc'); Object.assign(S.limits, JSON.parse(L)); $('#djim-x').click(); o.shut = $('#djim').classList.contains('hidden'); return o; })()`);
   const dji = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');
     { const m = await menu(p); check('hud Pilot 2: the settings look like DJI Pilot 2, 4 battery cells, changes are kept', m.look === 'dj-p2' && m.right && m.cells === 4 && m.volt > 13 && m.volt <= 17 && m.low === 40 && m.gap >= 5 && m.rth === 1500 && m.beep === false && m.saved === false && m.en && m.shut, JSON.stringify(m)); }
+    { const j = await p.evaluate(async () => { const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), f = n => { let q = null; window.__phys.scene.traverse(o => { if (o.name === n && !q) for (let u = o; u; u = u.parent) if (u === window.__phys.scene) q = o; }); return q; }; let y = null; for (let i = 0; i < 60 && !(y = f('rig_yaw')); i++) await z(500); if (!y) return { err: 'no joints' };
+        const x = f('rig_box'); let n = 0; for (let i = 0; i < 100; i++) { S.panHold = true; S.gimbalYaw = 30; S.gimbalPitch = -50; if (Math.abs(y.rotation.y - 0.5236) < 0.02 && Math.abs(x.rotation.x + 0.8727) < 0.02) { n = 1; break; } await z(50); } x.traverse(o => { if (o.isMesh) n++; }); S.panHold = false; S.gimbalYaw = 0; S.gimbalPitch = 0; return { ok: n > 5, n }; });
+      check('hud M4T: the camera of the model pans and tilts on its own joints', j.ok === true, JSON.stringify(j)); }
     const r = await p.evaluate(`(async () => { ${z} const $ = q => document.querySelector(q), o = {};
       $('#hx-strip [data-view="gimbal"]').click(); await z(900); o.pip = !$('#p2-pip').classList.contains('hidden'); $('#p2-lenstabs [data-lens="thermal"]').click(); await z(900); $('[data-m4="sbs"]').click(); await z(1500);
       const f = [...document.querySelectorAll('.p2-reticle')]; o.x = f.map(e => +V(e)[0].toFixed(3)); o.cross = f.map(e => +V(e.querySelector('.x'))[0].toFixed(3));

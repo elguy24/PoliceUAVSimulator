@@ -1,15 +1,15 @@
 {
- "version": "1.9.395",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.395.html",
- "sha256": "0adc0c2f7d1f955dedf48e0cefd4d21e4fd95231ba0f2ea66b8f44456c148aa6",
- "size": 129096797,
- "notes": "שלט RC Plus / RC Plus 2: הכפתורים L1-L3 ו-R1-R3 נתמכים (צריך אפליקציית שלט 1.2), והחוגה הימנית מסובבת את הגימבל גם ב-Matrice 5, Matrice 4, EVO Max ו-Autel Alpha. ב-Matrice 4 המצלמה מסתובבת גם בדגם עצמו",
+ "version": "1.9.396",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.396.html",
+ "sha256": "838ff4fd2a56e3b301e1ef406f839791db69ab7556e245df67af239a93958fd0",
+ "size": 129101989,
+ "notes": "המצלמה מסתובבת על צירי הגימבל האמיתיים בכל הרחפנים: רואים מבחוץ את הצידוד ואת ההטיה (Avata 2 ו-FlyCart 100: הטיה בלבד, כמו במציאות). החוגה הימנית מצדדת גם את מצלמת ה-Mavic 3T",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "51cacfa87e189d2bc3afea58cade4546bf9b4d740c826979b3dc402276b0a3c8",
+    "sha256": "c71a0c09a64fea82b1a4f742b75ef8aa20d48d463387e892b19f046d9143de16",
     "size": 312592
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c7d5f23e81.js",
-    "sha256": "c7d5f23e81e81e852871d708078b87838c1e4e710361aad436bb59759aca87cf",
-    "size": 4328238
+    "p": "f/app.95b8e98db3.js",
+    "sha256": "95b8e98db39102c841a91c56df31be5382ff55ce51c0c2aff0b64d5368def95a",
+    "size": 4333430
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

@@ -9750,6 +9750,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (lm) { const em = lm.material.clone(); em.emissive = new THREE.Color(0); em.emissiveIntensity = 4; lm.material = em; const g = top.glow.clone(); g.material = top.glow.material.clone(); g.userData = { base: top.glow.userData.base }; g.visible = false;
             const at = droneGroup.worldToLocal(new THREE.Box3().setFromObject(lm).getCenter(new THREE.Vector3())); g.position.copy(at).y -= 0.03 * k; droneGroup.add(g); beaconParts.push({ mat: new THREE.MeshBasicMaterial(), glow: g, em }); } }
       }
+      try { gimRig(body, state.droneId === 'fc100' ? 'fc100' : C.f); } catch (e) { console.warn('gimbal rig', e); }
       droneHot.length = 0; body.traverse(o => { if (o.isMesh) droneHot.push(o); });
       const SKc = C.skin ? (G3_SKINS[state.g3Skin] || G3_SKINS.white) : null;
       if (SKc) body.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (/^body2?$/.test(n)) { o.material = o.material.clone(); o.material.color.copy(new THREE.Color(lin(n === 'body' ? SKc.body : SKc.body2))); } else if (n === 'seam') { o.material = o.material.clone(); o.material.color.copy(new THREE.Color(lin(SKc.body))).multiplyScalar(0.45); } });   // G3 v6: the lid seam follows the paint; the stencil number stays black on every skin (Guy)
@@ -9779,7 +9780,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         }
       }
       gimbalPivot.children.slice().forEach(c => gimbalPivot.remove(c)); gimbalPivot.userData.box = null;
-      gimbalPivot.userData.cam30 = null; { const y30 = body.getObjectByName('m30_yaw') || body.getObjectByName('g3_yaw'), b30 = body.getObjectByName('m30_box') || body.getObjectByName('g3_pitch'); if (y30 && b30) gimbalPivot.userData.cam30 = { yaw: y30, box: b30, lim: b30.name === 'g3_pitch' ? [-1.745, 0.349] : null }; }   /* M30T: the CAD camera is split into the pan arm + the camera box (cad m30cam), driven below */
+      gimbalPivot.userData.cam30 = null; { const y30 = body.getObjectByName('rig_yaw') || body.getObjectByName('m30_yaw') || body.getObjectByName('g3_yaw'), b30 = body.getObjectByName('rig_box') || body.getObjectByName('m30_box') || body.getObjectByName('g3_pitch'); if (y30 && b30) gimbalPivot.userData.cam30 = { yaw: y30, box: b30, lim: b30.name === 'g3_pitch' ? [-1.745, 0.349] : null, rest: b30.userData.rest || 0, fix: !!y30.userData.fix }; }   /* M30T: the CAD camera is split into the pan arm + the camera box (cad m30cam), driven below */
       const gK = C.h30t ? 'h30t' : C.h20t ? 'h20t' : C.evg && CADM[C.gimF || C.f + '_gim'] ? C.gimF || C.f + '_gim' : null;
       if (gK) {
         // Zenmuse H20T at its official size (167 x 135 x 161 mm), lens forward (-z), hung from its connector on the DGC 2.0 mount
@@ -9791,19 +9792,46 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         gimbalPivot.add(h); h.traverse(o => { if (o.isMesh) droneHot.push(o); });
         gimbalPivot.userData.box = h.getObjectByName(gK === 'h30t' ? 'h30_box' : /_gim$/.test(gK) ? 'evg_box' : 'h20_box') || null;
         gimbalPivot.position.copy(P(/_gim$/.test(gK) ? C.evg : C[gK]));
-      } else { gimbalPivot.position.copy(P(C.gim)); if (C.f === 'm4t') m4tPan(body); }
-      gimbalPivot.userData.neck = C.f === 'alpha' ? { o: gimbalPivot.children[0], a: 0.045 * k } : C.f === 'm4t' ? { o: gimbalPivot.children[0], a: 0.013 * k } : null;   // pan axis (the neck under the airframe) behind the pivot, measured on the GLBs
+      } else gimbalPivot.position.copy(P(C.gim));
+      { const c = gimbalPivot.children[0], a = NECK[gK || C.f]; gimbalPivot.userData.neck = c && a ? { o: c, x: c.position.x, z: c.position.z, a: a * k } : null; }
+      if (C.f === 'm30t' && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.neck = { z: gimbalPivot.userData.cam30.yaw.position.z, x: gimbalPivot.userData.cam30.yaw.position.x, a: -0.0393 };
+      if (gK === 'evo4n_gim' && gimbalPivot.userData.box) gimbalPivot.userData.tilt = { y: gimbalPivot.userData.box.position.y, z: gimbalPivot.userData.box.position.z, a: 0.0027 }; else gimbalPivot.userData.tilt = null;
     }
-    // RCPAN2: the M4T camera is part of the airframe GLB; its parts (and the camera's share of the glass / cavity meshes) move into gimbalPivot, so the camera itself pans
-    function m4tPan(body) {
-      const cam = new THREE.Group(), inv = new THREE.Matrix4(), v = new THREE.Vector3(); gimbalPivot.updateWorldMatrix(true, false); body.updateWorldMatrix(true, true); inv.copy(body.matrixWorld).invert();
-      gimbalPivot.add(cam); const box = new THREE.Object3D(); gimbalPivot.add(box); gimbalPivot.userData.box = box;   // the pitch stays as it was: not shown on this model
-      ['P_gimbal', 'P_glass', 'P_cavity2'].forEach(n => { const m = body.getObjectByName(n), g = m && m.geometry, ix = g && g.index; if (!ix || !m.isMesh) return;
-        const pa = g.attributes.position, M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), A = [], B = [], gm = n === 'P_gimbal', y1 = gm ? 0.092 : n === 'P_glass' ? 0.09 : 0.088, z1 = gm ? -0.082 : -0.09;   // the damper plates behind the camera and the neck above it stay on the airframe
-        for (let i = 0; i < ix.count; i += 3) { let x = 0, y = 0, z = 0; for (let j = 0; j < 3; j++) { const q = ix.getX(i + j); v.set(dsRead(pa, q, 0), dsRead(pa, q, 1), dsRead(pa, q, 2)).applyMatrix4(M); x += v.x / 3; y += v.y / 3; z += v.z / 3; } (z < z1 && y < y1 && Math.abs(x) < 0.045 ? A : B).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
-        if (!A.length) return; const c = m.clone(); c.geometry = g.clone(); c.geometry.setIndex(A); m.geometry = g.clone(); m.geometry.setIndex(B); m.parent.add(c); c.updateWorldMatrix(true, false); cam.attach(c); });
-      ['P_nir', 'P_lensG'].forEach(n => { const o = body.getObjectByName(n); if (o) cam.attach(o); });
-      const ls = body.getObjectByName('lenses'), bb = new THREE.Box3(); if (ls) ls.children.slice().forEach(o => { bb.setFromObject(o).getCenter(v).applyMatrix4(inv); if (v.y < 0.09 && v.z < -0.09) cam.attach(o); });   // the two front vision lenses (higher up) stay in the nose
+    // GIMAXIS1: every camera turns about its own joints. Distance (m, + = towards the tail) from the model's origin to the centre of the pan motor, measured on the motor circles of the GLBs
+    const NECK = { m5t_gim: 0.0208, evo4n_gim: 0.0155, alpha_gim: 0.0205, h30t: -0.00563 };
+    // Airframes whose GLB holds the camera as fixed parts: the parts are sorted onto two joints, rig_yaw (pan motor: arm + yoke) and rig_box (pitch motors: camera box). Millimetres in the airframe's frame.
+    // pan = z of the pan motor (null: the real gimbal has no pan motor), pit = [y, z] of the pitch axle, box / arm = the space of the moving parts: an unconnected shell that lies wholly inside moves with that joint
+    const GIMRIG = {
+      m4t: { mesh: /^P_(gimbal|glass|cavity2|nir|lensG)$/, pan: -99.8, pit: [53.2, -120.4], box: [[-39, 20, -151, 39, 86, -93]], arm: [[-41.3, 39, -135, 41.3, 67.6, -78], [-14.2, 39, -85, 14.2, 90, -68.4], [-13.2, 80.5, -113.2, 13.2, 99.6, -81]] },
+      m3e: { mesh: /^(gimbal_\d+|P_cavity2|body_(8|12|13))$/, pan: -88.4, pit: [51.4, -107], box: [], arm: [[-12, 39, -100.6, 12, 86.4, -63.6], [-31.2, 33, -122, 31.2, 71, -72]], own: 'gimbal' },
+      avata: { mesh: /^P_cam$/, pan: null, pit: [43.1, -76.8], box: [[-12.7, 31, -91, 15.8, 55.2, -63.2]], arm: [] },
+      fc100: { mesh: /^fcblack/, pan: null, pit: [-91.9, -279.5], rest: 45, tri: true, box: [[-11.4, -99.8, -287.5, 11.4, -83, -270.8]], arm: [] } };
+    GIMRIG.fc100lift = GIMRIG.fc100;
+    function gimRig(body, key) {
+      const R = GIMRIG[key]; if (!R || body.getObjectByName('rig_yaw')) return; body.updateWorldMatrix(true, true);
+      const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), mm = 0.001, zp = (R.pan === null ? R.pit[1] : R.pan) * mm;
+      const yaw = new THREE.Group(), box = new THREE.Group(); yaw.name = 'rig_yaw'; box.name = 'rig_box'; yaw.position.set(0, 0, zp); box.position.set(0, R.pit[0] * mm, R.pit[1] * mm - zp); yaw.add(box); body.add(yaw); yaw.updateWorldMatrix(true, true);
+      yaw.userData.fix = R.pan === null; box.userData.rest = (R.rest || 0) * Math.PI / 180;
+      const within = (b, L) => L.some(q => b[0] >= q[0] && b[1] >= q[1] && b[2] >= q[2] && b[3] <= q[3] && b[4] <= q[4] && b[5] <= q[5]);
+      const list = []; body.traverse(o => { if (o.isMesh && !(o.parent === yaw || o.parent === box)) list.push(o); });
+      const own = R.own && body.getObjectByName(R.own); if (own) { yaw.attach(own); const h = own.children.find(c => !c.isMesh && !c.matrixAutoUpdate); if (h) box.attach(h); }   // Mavic 3T: the yoke group; the rebuilt camera head inside it (m3tFace) hangs on the pitch axle
+      list.forEach(o => { const pa = o.geometry.attributes.position, ix = o.geometry.index; if (!pa) return;
+        if (o.userData.m4lens && !own) { M.multiplyMatrices(inv, o.matrixWorld); const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < pa.count; i += 3) { v.set(dsRead(pa, i, 0), dsRead(pa, i, 1), dsRead(pa, i, 2)).applyMatrix4(M).multiplyScalar(1000); b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.min(b[2], v.z); b[3] = Math.max(b[3], v.x); b[4] = Math.max(b[4], v.y); b[5] = Math.max(b[5], v.z); }
+          if (within(b, R.box)) box.attach(o); return; }
+        if (!ix || !R.mesh.test(o.name)) return; const mine = own && o.parent === own;
+        let g = o.geometry.userData.rig; if (!g) {   // once per model: shells = triangles joined by shared points
+          M.multiplyMatrices(inv, o.matrixWorld); const n = pa.count, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v.set(dsRead(pa, i, 0), dsRead(pa, i, 1), dsRead(pa, i, 2)).applyMatrix4(M).multiplyScalar(1000); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; }
+          const A = ix.array, K = [], B = [], Y = [], bb = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], grow = (b, i) => { for (let q = 0; q < 3; q++) { const w = P[i * 3 + q]; if (w < b[q]) b[q] = w; if (w > b[q + 3]) b[q + 3] = w; } };
+          let of; if (R.tri) of = t => { const b = bb(A[t]); grow(b, A[t + 1]); grow(b, A[t + 2]); return b; };
+          else { const par = new Uint32Array(n), id = new Map(), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+            for (let i = 0; i < n; i++) { const h = Math.round(P[i * 3] * 20) + ',' + Math.round(P[i * 3 + 1] * 20) + ',' + Math.round(P[i * 3 + 2] * 20), q = id.get(h); if (q === undefined) { id.set(h, i); par[i] = i; } else par[i] = q; }
+            for (let t = 0; t < A.length; t += 3) { const a = find(A[t]); par[find(A[t + 1])] = a; par[find(A[t + 2])] = a; }
+            const S = new Map(); for (let t = 0; t < A.length; t++) { const q = find(A[t]); let b = S.get(q); if (!b) S.set(q, b = bb(A[t])); else grow(b, A[t]); } of = t => S.get(find(A[t])); }
+          for (let t = 0; t < A.length; t += 3) { const b = of(t), old = mine && b[3] - b[0] > 0 && b[0] > -22 && b[3] < 22 && b[2] > -128 && (b[2] + b[5]) / 2 < -86; (old ? [] : within(b, R.box) ? B : mine || within(b, R.arm) ? Y : K).push(A[t], A[t + 1], A[t + 2]); }   // old: what is left of the Mavic 3E camera box beside the 3T head
+          const part = I => { if (!I.length) return null; const q = new THREE.BufferGeometry(); for (const a in o.geometry.attributes) q.setAttribute(a, o.geometry.attributes[a]); q.setIndex(new THREE.BufferAttribute(new A.constructor(I), 1)); q.boundingSphere = o.geometry.boundingSphere; q.boundingBox = o.geometry.boundingBox; q.userData.rig = { K: q }; return q; };
+          g = B.length || Y.length || mine ? { K: part(K), B: part(B), Y: part(Y) } : { K: o.geometry }; o.geometry.userData.rig = g; }
+        [[g.B, box], [g.Y, yaw]].forEach(([q, to]) => { if (!q) return; const c = o.clone(); while (c.children.length) c.remove(c.children[0]); c.geometry = q; c.onBeforeRender = o.onBeforeRender; o.parent.add(c); if (!(mine && to === yaw)) { c.updateWorldMatrix(true, false); to.attach(c); } });
+        if (g.K) o.geometry = g.K; else o.parent.remove(o); });
     }
     // ---------- props, LEDs, beacon, auxiliary light animation ----------
     const _cw = new THREE.Vector3();
@@ -10283,10 +10311,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       return out.subarray(0, n);
     }
+    function neckTo(o, n, y) { o.position.x = n.x - Math.sin(y) * n.a; o.position.z = n.z + (1 - Math.cos(y)) * n.a; }   // turn about an axis n.a behind the node's own origin
     function rebuildDroneShadow() {
       dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0; dsStatic = null;
       droneGroup.updateMatrixWorld(true);
-      const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) dyn.add(gimbalPivot); if (window.FCS && FCS.sw) dyn.add(FCS.sw);   // FC100 cable / hook / crate swing every frame
+      const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) { dyn.add(gimbalPivot); if (gimbalPivot.userData.cam30) dyn.add(gimbalPivot.userData.cam30.yaw); } if (window.FCS && FCS.sw) dyn.add(FCS.sw);   // FC100 cable / hook / crate swing every frame
       const pos = [], mm = new THREE.Matrix4(), v3 = new THREE.Vector3(), rot = new Map(), bl = new Set(); dsRot.length = 0;
       rotors.forEach(r => { if (r && r.userData.blades) bl.add(r.userData.blades); });
       const put = (arr, o, base) => { mm.multiplyMatrices(base, o.matrixWorld); const pa = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : pa.count;
@@ -11354,8 +11383,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // RCPAN1: what the right dial does. DJI: on the RC Plus / Plus 2 it pans the gimbal (the scroll wheel behind it zooms), so there it pans by default; other controllers keep zoom.
     // The camera of a drone whose gimbal has no pan cannot turn, so there the dial zooms.
     const rcbDialKey = () => /^plus/.test(rcpModel()) ? 'dial2p' : 'dial2';
-    // RCPAN2 (Guy's ask): the RC Plus dial also pans gimbals whose maker gives the pilot no pan control (gimbalYawRange 0, so tracking still turns the aircraft). Limits, degrees: M5T soft limit (DJI specs), M4T taken the same, EVO +-45 (sources differ), Alpha mechanical range (Autel manual)
-    const RCPAN_X = { m5t: 60, m4t: 60, evo4n: 45, alpha: 90 };
+    // RCPAN2 (Guy's ask): the RC Plus dial also pans gimbals whose maker gives the pilot no pan control (gimbalYawRange 0, so tracking still turns the aircraft). Limits, degrees: M5T soft limit (DJI specs), M4T taken the same, EVO +-45 (sources differ), Alpha mechanical range (Autel manual), Mavic 3T mechanical range (DJI). Avata 2 and FlyCart 100 have a tilt-only gimbal
+    const RCPAN_X = { m5t: 60, m4t: 60, evo4n: 45, alpha: 90, mavic3t: 27 };
     function rcbPanLim() { return DRONE_SPECS[state.droneId].gimbalYawRange || (rcbDialKey() === 'dial2p' && RCPAN_X[state.droneId]) || 0; }
     function rcbDial2() { const k = rcbDialKey(), a = RCB.map[k] || (k === 'dial2p' ? 'pan' : 'zoom'); return /^pan/.test(a) && !rcbPanLim() ? 'zoom' : a; }
     function rcbPan() { const R = curRC(), v = R ? R.dial2 || 0 : 0; if (Math.abs(v) < 0.08) return 0; const a = rcbDial2(); return a === 'pan' ? v : a === 'panr' ? -v : 0; }   // right = positive
@@ -13159,7 +13188,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (spec.id === 'fc100' && fcxPhys(dt, spec, gy)) return;   // FlyCart 100: under the parachute the canopy flies the aircraft
       if (state.track) inp.gimb = 0;
       state.gimbalPitch = THREE.MathUtils.clamp(state.gimbalPitch + inp.gimb * (spec.id === 'avata2' ? 100 : state.gimbalSpeed * zoomSens()) * dt, spec.gimbalRange[0], spec.gimbalRange[1]);
-      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = c30.lim ? THREE.MathUtils.clamp(gp, c30.lim[0], c30.lim[1]) : gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); const nk = gimbalPivot.userData.neck; if (nk && nk.o) { const y = gimbalPivot.rotation.y; nk.o.position.x = -Math.sin(y) * nk.a; nk.o.position.z = (Math.cos(y) - 1) * nk.a; } } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
+      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = (c30.lim ? THREE.MathUtils.clamp(gp, c30.lim[0], c30.lim[1]) : gp) + (c30.rest || 0); const y = c30.fix ? 0 : THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.rotation.y = y; if (c30.neck) neckTo(c30.yaw, c30.neck, y); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); const nk = gimbalPivot.userData.neck, tl = gimbalPivot.userData.tilt; if (nk) { const y = gimbalPivot.rotation.y; nk.o.position.x = nk.x - Math.sin(y) * nk.a; nk.o.position.z = nk.z + (Math.cos(y) - 1) * nk.a; } if (tl && gb) { gb.position.y = tl.y + Math.sin(gp) * tl.a; gb.position.z = tl.z + (1 - Math.cos(gp)) * tl.a; } } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
       if (!PHYS.i) updMissionBrief();
       if (state.armed && !state.crashed) state.flightTime += dt;
       const d = state.dmg;
