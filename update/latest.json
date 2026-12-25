@@ -1,16 +1,16 @@
 {
- "version": "1.9.391",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.391.html",
- "sha256": "c377b2cc72dace8f37670fcfd1fa4ece7648463d0f0b80d58d620b8cef175b8a",
- "size": 129050411,
- "notes": "דרגונפיש (דיה): נעילת הגימבל נשארת בדיוק על המטרה גם כשהכטב״ם פונה, בכל זום, ולחיצה על בניין נועלת על הבניין ולא על חיה או רכב שעומדים לידו",
+ "version": "1.9.392",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.392.html",
+ "sha256": "459dc80db53e5bfc151faf5fc12d890460c060ac1f133f172a2ea3bcabe97958",
+ "size": 129091631,
+ "notes": "סנטינל G3: מסך הטיסה נבנה מחדש לפי תחנת הבקרה האמיתית של AeroSentinel: סוללות, מצלמה ומצב טיסה למעלה, מד אופק, מפה טופוגרפית שאפשר להחליף עם הווידאו, סרגל מדידה, נעצים וכפתורי Mode, AUX, CAM, REC ו-MAP. נתוני המצלמה על התמונה נפתחים ב-CAM ואז DATA",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "181961f319c7f0969ca9a713e4c3595980750e286a5650b369752c1bb56c83db",
-    "size": 339684
+    "sha256": "159c23051408aad50643b205581a1c8e77fd314b965a5844f331a16642ea4993",
+    "size": 312592
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.912479f785.js",
-    "sha256": "912479f7856e6ae1242e69531ad4d6840300b1588cbae0b5faeb2c9a53fdd437",
-    "size": 4299045
+    "p": "f/app.63803db3a1.js",
+    "sha256": "63803db3a1bbaa718b786160f501c033c53ff8ee6ce8f1a6efaf69423128c3cc",
+    "size": 4323072
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.30843fceac.js",
-    "sha256": "30843fceac5a010d6f0fbe53d7dcbc9e56dcf65c3bdfa20a88e53f473b3e1677",
-    "size": 3424858
+    "p": "f/hubart.01fdae60ad.js",
+    "sha256": "01fdae60adbae5b8c4feb86632f74a73281756a92403f38db5280fd70bc59c95",
+    "size": 3424866
    },
    {
     "p": "f/models.bbb2669e98.js",
@@ -81,6 +81,11 @@
     "p": "f/sites.2eed658419.js",
     "sha256": "2eed6584190de5cdaf8ea1c9e026abdacd5ab6358ac9ca794016cb558dc3fb39",
     "size": 404672
+   },
+   {
+    "p": "f/style.60ad373fc8.css",
+    "sha256": "60ad373fc813296c95849a9c534450c4b23c780000374d71a841e3e807f3a478",
+    "size": 44333
    },
    {
     "p": "f/style.6f2758f71b.css",

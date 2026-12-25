@@ -7696,7 +7696,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < 40; i++) { const m = (a + b) / 2; _ksP.copy(o).addScaledVector(_ksD, m); if (_ksP.y > terrainHeight(_ksP.x, _ksP.z)) a = m; else b = m; }
       _ksP.copy(o).addScaledVector(_ksD, b); return { p: _ksP.clone(), r: b };
     }
-    function ksCmd(k) {
+    function ksCmd(k) { if (k === 'osd') { HG.o.osd = !HG.o.osd; hgSave(); return; }
       const spec = DRONE_SPECS.g3;
       if (k === 'eo') setLens(state.zoomIdx > 0 ? 'zoom' : 'wide'); else if (k === 'ir') setLens('thermal');
       else if (k === 'pol') { TH.pal = TH.pal === 'blackhot' ? 'whitehot' : 'blackhot'; playTone(880, 0.04); }
@@ -7727,24 +7727,26 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       const x = KS.cx || (KS.cx = cv.getContext('2d')); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
       const spec = DRONE_SPECS.g3, ir = state.lens === 'thermal', z = curZoom(), hfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2) * gimbalCam.aspect));
-      const FG = '#f2f4f5', fs = Math.round(THREE.MathUtils.clamp(H / 52, 11, 16));
+      const hgk = HX.kind === 'g3', U = HX.u / (HX.z || 1), FG = '#f2f4f5', fs = Math.round(hgk ? THREE.MathUtils.clamp(15.5 * U, 10, 22) : THREE.MathUtils.clamp(H / 52, 11, 16));
       x.font = `600 ${fs}px 'Roboto Mono', ui-monospace, Consolas, monospace`; x.textBaseline = 'top'; x.lineWidth = 1.6; x.strokeStyle = FG; x.fillStyle = FG;
       x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3; x.shadowOffsetX = 0; x.shadowOffsetY = 1;
       const T = (s, X, Y, al = 'left') => { x.textAlign = al; x.fillText(s, X, Y); };
       const L = (a, b, c, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
-      const cx = W / 2, cy = H / 2, lh = fs + 5, m = Math.max(16, W * 0.02), top = HX.kind === 'g3' ? Math.max(48, Math.round(80 * HX.u)) : 64, lx = HX.kind === 'g3' ? Math.round(40 * HX.u) : Math.max(200, W * 0.15);   /* left of lx: the flight buttons and the view menu */
+      const cx = W / 2, cy = H / 2, lh = fs + 5, m = Math.max(16, W * 0.02), top = hgk ? Math.round(44 * U) : 64, rx = hgk ? Math.round(24 * U) : m + 110, lx = hgk ? Math.round(134 * U) : Math.max(200, W * 0.15);   /* left of lx: the flight buttons and the view menu */
       // reticle: open cross with centre dot
-      const g0 = 9, g1 = Math.min(40, H * 0.05); L(cx - g1, cy, cx - g0, cy); L(cx + g0, cy, cx + g1, cy); L(cx, cy - g1, cx, cy - g0); L(cx, cy + g0, cx, cy + g1);
-      x.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
+      const g0 = 9, g1 = Math.min(40, H * 0.05); if (!hgk || HG.o.ret) { L(cx - g1, cy, cx - g0, cy); L(cx + g0, cy, cx + g1, cy); L(cx, cy - g1, cx, cy - g0); L(cx, cy + g0, cx, cy + g1);
+      x.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4); }
       // corner field marks
-      const fx = W * 0.3, fy = H * 0.3, cl = 16; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const X = cx + sx * fx, Y = cy + sy * fy; L(X, Y, X - sx * cl, Y); L(X, Y, X, Y - sy * cl); });
+      const fx = W * 0.3, fy = H * 0.3, cl = 16; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const X = cx + sx * fx, Y = cy + sy * fy; if (hgk && (!HG.o.ret || sy > 0)) return; L(X, Y, X - sx * cl, Y); L(X, Y, X, Y - sy * cl); });
+      if (hgk) HG.pins.forEach(p => { const v = _mv.set(p.x, p.y, p.z).project(gimbalCam); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) hgPin(x, (v.x + 1) / 2 * W, (1 - v.y) / 2 * H, p.n, 1.1); }); x.fillStyle = FG; x.strokeStyle = FG;
+      // GCS3: the real station has no scales or text on the picture; CAM > DATA brings them back
+      const osd = !hgk || HG.o.osd; if (!osd) x.globalAlpha = 0;
       // gimbal elevation scale (left)
-      if (HX.kind === 'g3') document.body.style.setProperty('--ksy', Math.round(top + lh * 6 + 16) + 'px');
-      const ex = HX.kind === 'g3' ? lx + 40 * HX.u : lx + 4, e0 = cy - H * 0.2, e1 = cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
+      const ex = hgk ? lx + 14 * U : lx + 4, e0 = cy - H * 0.2, e1 = hgk ? 760 * U : cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
       L(ex, e0, ex, e1); for (let v = eMax; v >= eMin; v -= 15) { const Y = ey(v), big = v % 45 === 0; L(ex, Y, ex + (big ? 10 : 5), Y); if (big) T(String(v), ex + 14, Y - fs / 2); }
       const pY = ey(THREE.MathUtils.clamp(state.gimbalPitch, eMin, eMax)); x.beginPath(); x.moveTo(ex - 2, pY); x.lineTo(ex - 11, pY - 6); x.lineTo(ex - 11, pY + 6); x.closePath(); x.fill();
       // pan scale (bottom), relative to the nose
-      const ax0 = cx - W * 0.16, ax1 = cx + W * 0.16, ay = H - 150, axp = v => ax0 + (v + 180) / 360 * (ax1 - ax0);
+      const ax0 = cx - W * 0.16, ax1 = cx + W * 0.16, ay = hgk ? H - 448 * U : H - 150, axp = v => ax0 + (v + 180) / 360 * (ax1 - ax0);
       L(ax0, ay, ax1, ay); for (let v = -180; v <= 180; v += 30) { const X = axp(v), big = v % 90 === 0; L(X, ay, X, ay - (big ? 10 : 5)); if (big) T(String(v), X, ay + 4, 'center'); }
       const gy = ((((-(state.gimbalYaw || 0)) + 540) % 360) - 180);   /* right of the nose = positive */ const pX = axp(gy); x.beginPath(); x.moveTo(pX, ay - 2); x.lineTo(pX - 6, ay - 12); x.lineTo(pX + 6, ay - 12); x.closePath(); x.fill();
       // top-left: sensor block
@@ -7754,21 +7756,22 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       T(`STAB ON   ${state.track ? 'TRACK' : KS.geo ? 'GEO HOLD' : 'PILOT'}`, lx, y); y += lh;
       // top-right: time / recording / aircraft
       const d = new Date(), pad = n => String(n).padStart(2, '0');
-      y = top; T(`${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}  ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`, W - m - 110, y, 'right'); y += lh;
-      if (state.recActive) { KS.rec = (KS.rec || 0) + ksEl; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - m - 110 - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - m - 110, y, 'right'); } else { KS.rec = 0; T('STBY', W - m - 110, y, 'right'); } y += lh;
+      y = hgk ? Math.round(146 * U) : top; T(`${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}  ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`, W - rx, y, 'right'); y += lh;
+      if (state.recActive) { x.globalAlpha = 1; KS.rec = (KS.rec || 0) + ksEl; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - rx - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - rx, y, 'right'); } else { KS.rec = 0; T('STBY', W - rx, y, 'right'); } if (!osd) x.globalAlpha = 0; y += lh;
       const [la, lo] = toLatLon(craft.pos.x, craft.pos.z);
-      T(`UAV ${la.toFixed(5)}N ${lo.toFixed(5)}E`, W - m - 110, y, 'right'); y += lh;
+      T(`UAV ${la.toFixed(5)}N ${lo.toFixed(5)}E`, W - rx, y, 'right'); y += lh;
       // bottom-left: line of sight and target geolocation
       const losAz = ((hd - (state.gimbalYaw || 0)) % 360 + 360) % 360, G = ksLos();
-      y += 6;
+      y = hgk ? top + lh * 3 : y + 6;
       T(`LOS  AZ ${losAz.toFixed(0).padStart(3, '0')}°  EL ${state.gimbalPitch.toFixed(0)}°`, lx, y); y += lh;
       if (G) { const [tl, tn] = toLatLon(G.p.x, G.p.z); T(`TGT ${tl.toFixed(5)}N ${tn.toFixed(5)}E`, lx, y); y += lh; T(`SR ${G.r.toFixed(0)} m   GR ${Math.hypot(G.p.x - craft.pos.x, G.p.z - craft.pos.z).toFixed(0)} m   ELV ${(G.p.y + (state.map === 'israel' ? ISR.h0 : 0)).toFixed(0)} m`, lx, y); y += lh; }
       else { T('TGT  ---  (LOS ABOVE HORIZON)', lx, y); y += lh; }
       // bottom-right: aircraft state
-      const hs = Math.hypot(craft.vel.x, craft.vel.z) * 3.6; y = H - 30 - lh * 3;
+      const hs = Math.hypot(craft.vel.x, craft.vel.z) * 3.6; y = H - 30 - lh * 3; if (!hgk) {   // the station's own screen shows these in the top tiles and the attitude ring
       T(`ALT ${state.agl.toFixed(0)} m AGL   GS ${hs.toFixed(0)} km/h`, W - m - 110, y, 'right'); y += lh;
       T(`HDG ${hd.toFixed(0).padStart(3, '0')}°   BAT ${Math.round(state.battery)}%`, W - m - 110, y, 'right'); y += lh;
-      T(`LINK ${state.linkDrop || state.emg.rc ? '--' : '98'}%   GPS ${state.gpsLost || state.emg.gps ? 3 : 21}   ${String((state.flightTime || 0) / 60 | 0).padStart(2, '0')}:${pad((state.flightTime || 0) % 60 | 0)}`, W - m - 110, y, 'right'); y += lh;
+      T(`LINK ${state.linkDrop || state.emg.rc ? '--' : '98'}%   GPS ${state.gpsLost || state.emg.gps ? 3 : 21}   ${String((state.flightTime || 0) / 60 | 0).padStart(2, '0')}:${pad((state.flightTime || 0) % 60 | 0)}`, W - m - 110, y, 'right'); y += lh; }
+      x.globalAlpha = 1;
       // tracking + licence-plate reading
       if (state.track) {
         const t = state.track.t, P = t.pos(), dist = P.distanceTo(gimbalCam.position), pxM = H / (2 * dist * Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2));
@@ -7784,7 +7787,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (ok && KS.lpr !== t.plate) { KS.lpr = t.plate; logEvent('LPR: ' + t.plate, 'ok'); playTone(1320, 0.06); }
         }
       } else KS.lprT = 0;
-      document.querySelectorAll('#ks-ctl [data-ks]').forEach(b => { const k = b.dataset.ks; b.classList.toggle('on', (k === 'eo' && !ir) || (k === 'ir' && ir) || (k === 'trk' && !!state.track) || (k === 'geo' && !!KS.geo) || (k === 'rec' && !!state.recActive)); });
+      document.querySelectorAll('#ks-ctl [data-ks]').forEach(b => { const k = b.dataset.ks; b.classList.toggle('on', (k === 'eo' && !ir) || (k === 'ir' && ir) || (k === 'trk' && !!state.track) || (k === 'geo' && !!KS.geo) || (k === 'rec' && !!state.recActive) || (k === 'osd' && !!HG.o.osd)); });
     }
     function updateTrackHud() {
       const box = document.getElementById('trk-box'), tr = state.track;
@@ -7886,7 +7889,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const hll = toLatLon(HOME.x, HOME.z), home = { t: 'inf', l: T('נקודת הבית', 'Home Point'), v: () => `${hll[0].toFixed(5)}, ${hll[1].toFixed(5)}`, x: 1 };
       const cal = (k, l, bad, okT) => ({ t: 'cal', k, l, v: () => bad() ? [T('תקלה', 'Abnormal'), 'bad'] : [okT || T('תקין', 'Normal'), 'ok'], a: () => djCal(k, l, bad) });
       const comp = cal('compass', T('כיול מצפן', 'Compass Calibration'), () => !!E.compass), imu = cal('imu', T('כיול IMU', 'IMU Calibration'), () => !!E.imu);
-      const gnss = { t: 'inf', l: T('לוויינים (GNSS)', 'GNSS'), v: () => on(!no, T('תקין · 26', 'Normal · 26'), T('אות חלש', 'Weak signal')) }, vis = { t: 'inf', l: T('מערכת ראייה', 'Vision System'), v: () => on(!E.vision, T('תקין', 'Normal'), T('תקלה', 'Abnormal')) };
+      const gnss = { t: 'inf', l: T('לוויינים (GNSS)', 'GNSS'), v: () => on(!no, T('תקין · ', 'Normal · ') + (spec.id === 'g3' ? 21 : 26), T('אות חלש', 'Weak signal')) }, vis = { t: 'inf', l: T('מערכת ראייה', 'Vision System'), v: () => on(!E.vision, T('תקין', 'Normal'), T('תקלה', 'Abnormal')) };
       const rth = { t: 'btn', l: state.auto === 'rth' ? T('ביטול חזרה הביתה', 'Cancel RTH') : vy ? 'Go Home' : T('חזרה הביתה עכשיו (RTH)', 'Return to Home now'), a: toggleRth };
       // ---- obstacle sensing ----
       const oaD = T('כשהאפשרות פעילה הרחפן בולם ועומד בריחוף לפני מכשול. כשהיא כבויה הרחפן לא יעצור מעצמו.', 'When on, the aircraft brakes and hovers in front of an obstacle. When off, it does not stop by itself.');
@@ -7925,7 +7928,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             [{ t: 'tog', l: T('איזותרם', 'Isotherm'), g: () => TH.iso, s: v => { TH.iso = v; } }, { t: 'rng', l: T('סף תחתון', 'Lower Limit'), min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoLo, s: v => { TH.isoLo = Math.min(v, TH.isoHi - 1); } }, { t: 'rng', l: T('סף עליון', 'Upper Limit'), min: -20, max: 100, step: 1, u: '°C', g: () => TH.isoHi, s: v => { TH.isoHi = Math.max(v, TH.isoLo + 1); } }], ffc, [{ t: 'inf', l: T('חיישן', 'Sensor'), v: () => `VOx ${spec.thermH ? spec.thermW + '×' + spec.thermH : (spec.thermW || 640) >= 1280 ? '1280×1024' : '640×512'} · ${spec.irDfov}° · ×${spec.irZoom[spec.irZoom.length - 1]}`, x: 1 }]])];
       const irN = up => spec.hasThermal ? [nav('ir', T('מצלמה תרמית', 'Thermal Camera'), ir, null, up)] : [];
       // ---- general, simulator, about ----
-      const uS = { t: 'sel', l: T('יחידות מהירות', au ? 'Speed Units' : 'Speed Unit'), o: [['kmh', 'km/h'], ['ms', 'm/s'], ['mph', 'mph']], g: () => state.units.spd, s: v => { state.units.spd = v; } }, uW = { t: 'sel', l: T('יחידות רוח', 'Wind Unit'), o: [['kn', 'kn'], ['ms', 'm/s'], ['kmh', 'km/h']], g: () => state.units.wind, s: v => { state.units.wind = v; } }, lang = { t: 'sel', l: T('שפת התפריט (Language)', 'Language (שפה)'), o: [['he', 'עברית'], ['en', 'English']], g: () => state.menuLang === 'en' ? 'en' : 'he', s: v => { state.menuLang = v; } };
+      const uS = { t: 'sel', l: T('יחידות מהירות', au ? 'Speed Units' : 'Speed Unit'), o: [['kmh', 'km/h'], ['ms', 'm/s'], ['mph', 'mph']], g: () => spec.id === 'g3' ? HG.o.us || 'ms' : state.units.spd, s: v => { if (spec.id === 'g3') { HG.o.us = v; hgSave(); } else state.units.spd = v; } }, uW = { t: 'sel', l: T('יחידות רוח', 'Wind Unit'), o: [['kn', 'kn'], ['ms', 'm/s'], ['kmh', 'km/h']], g: () => spec.id === 'g3' ? HG.o.uw || 'ms' : state.units.wind, s: v => { if (spec.id === 'g3') { HG.o.uw = v; hgSave(); } else state.units.wind = v; } }, lang = { t: 'sel', l: T('שפת התפריט (Language)', 'Language (שפה)'), o: [['he', 'עברית'], ['en', 'English']], g: () => state.menuLang === 'en' ? 'en' : 'he', s: v => { state.menuLang = v; } };
       const drop = [...(spec.dropper && kitOn(state.droneId) && (KIT_TYPES[state.droneId] || []).length > 1 ? [{ t: 'sel', l: T('מתקן הטלה', 'Drop Kit'), o: KIT_TYPES[state.droneId].map(k => [k, KIT_NAME[k]]), g: () => kitType(state.droneId), s: v => kitSwap(v) }] : []),
         ...(spec.dropper ? [{ t: 'sel', l: T('מטען מתקן ההטלה', 'Drop Kit Load'), o: [['rescue', T('קפסולות חילוץ (כתום)', 'Rescue capsules')], ['smoke', T('רימוני עשן אדום לסימון', 'Red marking smoke')], ['chalk', T('רימוני אימון עם אבקת גבס (ללא חומר נפץ)', 'Chalk training rounds (inert)')]], g: () => state.payload, s: v => { state.payload = v; showToast(canReload() && !state.armed ? 'סוג המטען נבחר — לחץ "טעינת קפסולות" [8] כדי לטעון אותו' : 'סוג המטען ייטען בטעינה הבאה על משטח ההמראה (כפתור "טעינת קפסולות" [8])'); } }] : [])];
       const look = [...(spec.id === 'm300' ? [{ t: 'sel', l: T('צורת גוף M300', 'M300 body'), o: Object.entries(M300_BODIES).map(([k, v]) => [k, v.n]), g: () => state.m300Body || 'a', s: v => { state.m300Body = v; state.m300BodyPicked = true; buildDroneMesh(); } }] : []), ...(spec.id === 'g3' ? [{ t: 'sel', l: T('צבע Sentinel G3', 'Sentinel G3 colour'), o: Object.entries(G3_SKINS).map(([k, v]) => [k, v.n]), g: () => state.g3Skin || 'white', s: v => { state.g3Skin = v; state.g3SkinPicked = true; try { savePrefs(); } catch (e) {} buildDroneMesh(); window.dispatchEvent(new Event('g3skin')); } }] : []),
@@ -15422,7 +15425,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const showPip = !state.inHub && gfx.pip && spec.osd === 'p2' && !auSp;
       pipEl.classList.toggle('hidden', !showPip);
       if (showPip) {
-        const r = pipEl.getBoundingClientRect(), pc = spec.voy ? vyPip() : state.view === 'gimbal' ? fpvCam : gimbalCam;
+        const r = pipEl.getBoundingClientRect(), pc = spec.voy ? vyPip() : state.view === 'gimbal' && !(HG.swap && hgOn()) ? fpvCam : gimbalCam;
         if (r.width > 10) {
           pc.aspect = r.width / r.height; pc.updateProjectionMatrix();
           renderer.setScissorTest(true); renderer.setScissor(r.left, H - r.bottom, r.width, r.height); renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
@@ -18568,18 +18571,131 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (spotPadOk()) { showToast(spk ? 'הרמקול הוא חלק ממטע״ד DU4. בחר DU4 להרכבה' : 'בחר מטע״ד להרכבה'); spotPick(true); return; }
       showToast('אין מטע״ד מורכב. נחת על המנחת, כבה מנועים ולחץ שוב כדי להרכיב DU4');
     }
-    // --- Sentinel G3 top bar ---
-    function hxG3(W, st, remain) {
-      const E = id => document.getElementById(id), cls = (id, c) => { const e = E(id).parentNode; if (e.dataset.c !== c) { e.dataset.c = c; e.className = 'it' + (c ? ' ' + c : ''); } }, p2 = n => String(Math.floor(n)).padStart(2, '0'), t = state.flightTime || 0;
-      const lost = state.emg.rc || state.linkDrop, gps = state.flightMode === 'ATTI' ? 0 : state.gpsLost || state.emg.gps ? 3 : 21, b = state.battery;
-      const md = !state.armed ? 'DISARMED' : state.auto === 'rth' ? 'RTL' : state.auto === 'land' ? 'LAND' : state.auto === 'takeoff' ? 'TAKEOFF' : state.flightMode === 'ATTI' || gps < 5 ? 'ALT HOLD' : state.flightMode === 'S' ? 'SPORT' : 'LOITER';
-      set('hg-md', md); E('hg-md').className = 'md' + (lost ? ' e' : /RTL|LAND|ALT|SPORT/.test(md) ? ' w' : '');
-      set('hg-ln', lost ? '--' : state.emg.link || state.emg.plink ? '34%' : '98%'); cls('hg-ln', lost ? 'e' : ''); set('hg-gp', String(gps)); cls('hg-gp', gps < 6 ? 'e' : '');
-      set('hg-bt', `${Math.round(b)}%  ${(state.volt || 0).toFixed(1)}V`); cls('hg-bt', b <= (state.limits.critB ?? 10) ? 'e' : b <= state.limits.lowB ? 'w' : '');
-      set('hg-fl', `${p2(t / 3600)}:${p2(t / 60 % 60)}:${p2(t % 60)}`); set('hg-el', mmss(remain));
-      const ws = state.windNow || 0; set('hg-wd', `${ws.toFixed(0)} m/s ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((state.windDirNow || 0) / 45) % 8]}`); cls('hg-wd', ws > 10 ? 'w' : '');
-      set('hg-wn', W.length ? W[0][0] : ''); E('hg-wn').className = 'wn' + (W.length && W[0][1] === 'err' ? ' e' : '');
+    // --- GCS3: Aero Sentinel ground control station (Sentinel G3). Layout measured on the maker's picture of the real screen (1920x1200 Getac):
+    // battery / power / station battery, camera block, mode boxes, six status tiles, tool column, Mode-AUX-CAM-REC-MAP row, attitude ring, contour map.
+    // What a button opens is not published: the lists behind Mode, AUX and CAM hold the simulator's own functions. ---
+    const HG = { pop: '', swap: false, pins: [], rul: null, bg: null, n: 0, pw: 0, pb: null, pt: 0, tx: {}, rec: 0, terT: 0, log: '', t0: performance.now(), o: Object.assign({ grid: true, ret: true, ter: false, up: true, map: true }, (() => { try { return JSON.parse(localStorage.getItem('dji_sim_g3gcs') || '{}'); } catch (e) { return {}; } })()) };
+    const hgOn = () => HX.kind === 'g3', hgSave = () => { try { localStorage.setItem('dji_sim_g3gcs', JSON.stringify(HG.o)); } catch (e) {} };
+    function hgPop(p) { HG.pop = HG.pop === p ? '' : p; ['mode', 'aux', 'cam'].forEach(k => document.body.classList.toggle('hg-' + k, HG.pop === k)); }
+    function hgAct(a) {
+      const E = id => document.getElementById(id), o = HG.o;
+      if (a === 'hgmode' || a === 'hgaux') hgPop(a.slice(2));
+      else if (a === 'hgcam') { const on = state.view === 'gimbal'; if (!on) setView('gimbal'); if (!on && HG.pop === 'cam') return; hgPop('cam'); }
+      else if (/^hgm-/.test(a)) setFlightMode(a.slice(4));
+      else if (a === 'hgrec') ksCmd('rec');
+      else if (a === 'hgmap') { o.map = !o.map; hgSave(); }
+      else if (a === 'hgswap') { HG.swap = !HG.swap; if (HG.swap) gfx.pip = 1; const m = E('p2-map'); if (HG.swap) { HG.tt = [m.getAttribute('title'), m.getAttribute('data-tip')]; m.removeAttribute('title'); m.removeAttribute('data-tip'); } else if (HG.tt) { if (HG.tt[0]) m.setAttribute('title', HG.tt[0]); if (HG.tt[1]) m.setAttribute('data-tip', HG.tt[1]); } }
+      else if (a === 'hgexp') { state.mapSize = /^[sm]$/.test(state.mapSize || 'm') ? 'xl' : 'm'; savePrefs(); applyMapSize(); }
+      else if (a === 'hgmsg') E('hg-log').classList.toggle('hidden');
+      else if (a === 'hgkey') openModal('modal-help');
+      else if (a === 'hgzin') E('map-zin').click(); else if (a === 'hgzout') E('map-zout').click();
+      else if (a === 'hggrid') { o.grid = !o.grid; hgSave(); } else if (a === 'hgret') { o.ret = !o.ret; hgSave(); showToast(o.ret ? 'כוונת: מוצגת' : 'כוונת: מוסתרת'); }
+      else if (a === 'hgter') { o.ter = !o.ter; hgSave(); showToast(o.ter ? 'שכבת גובה: אדום = קרקע בגובה הרחפן ומעלה, צהוב = עד 30 מ׳ מתחתיו' : 'שכבת גובה: כבויה'); }
+      else if (a === 'hghdg') { o.up = !o.up; hgSave(); showToast(o.up ? 'מצפן: צפון למעלה' : 'מצפן: כיוון הרחפן למעלה'); }
+      else if (a === 'hgpin') { const L = state.view === 'gimbal' || HG.swap ? ksLos() : null, p = L ? L.p : new THREE.Vector3(craft.pos.x, terrainHeight(craft.pos.x, craft.pos.z), craft.pos.z); HG.pins.push({ x: p.x, y: p.y, z: p.z, n: ++HG.n }); if (HG.pins.length > 30) HG.pins.shift(); const [la, lo] = toLatLon(p.x, p.z); showToast(`נעץ ${HG.n}: ${la.toFixed(5)}, ${lo.toFixed(5)}${L ? '' : ' (מתחת לרחפן)'}`); logEvent(`נעץ ${HG.n}: ${la.toFixed(5)}, ${lo.toFixed(5)}`); }
+      else if (a === 'hgrul') { HG.rul = HG.rul ? null : []; showToast(HG.rul ? 'סרגל: לחץ על נקודות במפה כדי למדוד מסלול' : 'סרגל: כבוי'); }
+      else if (a === 'hgdel') { HG.pins = []; HG.n = 0; if (HG.rul) HG.rul = []; E('map-clear').click(); showToast('נעצים, מדידות ושובל נמחקו'); }
+      else if (a === 'hgqr') { const EP = dispPos(), [la, lo] = toLatLon(EP.x, EP.z), t = `${la.toFixed(6)}, ${lo.toFixed(6)}`; try { navigator.clipboard.writeText(t).then(() => showToast('הקואורדינטות הועתקו: ' + t), () => showToast(t)); } catch (e) { showToast(t); } }
+      else return; playTone(880, 0.03); drawMiniMap();
     }
+    function hxG3(W, st, remain, hdg, eu, dist, hs, vs, alt, asl) {
+      const E = id => document.getElementById(id), B = document.body.classList, T = (id, t) => { if (HG.tx[id] !== t) { HG.tx[id] = t; E(id).textContent = t; } }, A = (id, k, v) => { v = String(v); if (HG.tx[id + k] !== v) { HG.tx[id + k] = v; E(id).setAttribute(k, v); } };
+      const p2 = n => String(Math.floor(n)).padStart(2, '0'), hms = s => `${Math.floor(s / 3600)}:${p2(s / 60 % 60)}:${p2(s % 60)}`, spec = DRONE_SPECS.g3, now = performance.now(), o = HG.o;
+      const lost = state.emg.rc || state.linkDrop, weak = state.emg.link || state.emg.plink, bad = state.gpsLost || state.emg.gps, gps = state.flightMode === 'ATTI' ? 0 : bad ? 3 : 21, b = state.battery, G = '#2fe36b', Y = '#ffc21a', R = '#ff4d3d';
+      B.toggle('hg-nomap', !o.map); B.toggle('hg-swap', HG.swap); document.body.style.setProperty('--hgw', { s: 480, m: 632, l: 760, xl: 940 }[state.mapSize || 'm']);
+      // batteries: aircraft, power drawn (from the real drain of the simulated battery), ground station (4 h)
+      const bc = b <= (state.limits.critB ?? 10) ? R : b <= state.limits.lowB ? Y : '#25b355', fill = (id, f) => { f = THREE.MathUtils.clamp(f, 0, 1); A(id, 'height', (84 * f).toFixed(1)); A(id, 'y', (43 + 84 * (1 - f)).toFixed(1)); };
+      T('hg-vt', (state.volt || 0).toFixed(2) + 'v'); T('hg-bt', Math.round(b) + '%'); fill('hg-b1', b / 100); A('hg-b1', 'fill', bc); A('hg-bt', 'fill', bc === '#25b355' ? G : bc);
+      const ft = state.flightTime || 0, dt = ft - HG.pt; if (!state.armed) HG.pw = 0; if (HG.pb === null || dt < 0 || dt > 8 || b > HG.pb) { HG.pb = b; HG.pt = ft; } else if (dt >= 1) { const w = (HG.pb - b) / 100 * spec.mah / 1000 * 25.2 * 3600 / dt; HG.pw += (Math.min(2400, w) - HG.pw) * (HG.pw < 30 ? 1 : 0.35); HG.pb = b; HG.pt = ft; }
+      const pw = Math.max(18, HG.pw); T('hg-pw', Math.round(pw) + 'w'); fill('hg-b2', pw / 1500); const gb = Math.max(3, 100 - (now - HG.t0) / 144000); T('hg-gb', Math.round(gb) + '%'); fill('hg-b3', gb / 100);
+      // camera block
+      const pan = ((((-(state.gimbalYaw || 0)) + 540) % 360) - 180), z = state.lens, hf = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2) * (innerWidth / innerHeight)));
+      T('hg-hf', hf.toFixed(hf < 10 ? 1 : 0)); T('hg-pn', String(Math.round(pan) || 0)); T('hg-tl', String(Math.round(state.gimbalPitch) || 0)); A('hg-pan', 'transform', `rotate(${Math.round(pan)})`); A('hg-tlt', 'transform', `translate(103 120) rotate(${Math.round(state.gimbalPitch)})`); A('hg-mt', 'fill', state.armed ? '#1fd36a' : '#8a918c');
+      const md = state.auto === 'rth' ? 'RTL' : state.auto === 'land' || state.critLand ? 'Land' : state.auto === 'takeoff' ? 'Takeoff' : state.auto ? 'Guided' : state.flightMode === 'ATTI' || bad ? 'AltHold' : state.flightMode === 'S' ? 'Sport' : 'Loiter', mc = lost ? R : /RTL|Land|AltHold/.test(md) ? Y : '#25e05e';
+      T('hg-md', md); A('hg-md', 'fill', mc); A('hg-r1', 'stroke', mc); A('hg-md', 'y', state.armed ? 50 : 41); A('hg-md', 'font-size', md.length > 6 ? 30 : 34); T('hg-ds', state.armed ? '' : 'DISARMED');
+      const L = ksLos(), sr = L ? (L.r < 1000 ? Math.round(L.r) + ' m' : (L.r / 1000).toFixed(1) + 'km') : '---'; T('hg-cm', state.track ? 'Track' : KS.geo ? 'Geo' : 'Rate'); T('hg-sr', sr); A('hg-sr', 'font-size', sr.length > 5 ? 24 : 30); A('hg-cm', 'font-size', state.track ? 27 : 30);
+      // status tiles
+      HG.tm = (HG.tm ?? 31) + ((state.armed ? 33 + Math.min(16, pw / 60) : 31) - (HG.tm ?? 31)) * 0.0015; T('hg-tp', Math.round(HG.tm) + '°');
+      const ln = lost ? 0 : weak ? 34 : Math.round(THREE.MathUtils.clamp(100 - Math.max(0, dist - 1500) / 180, 25, 100)); T('hg-ln', ln + '%'); A('hg-ln', 'fill', ln < 20 ? R : ln < 50 ? Y : G);
+      T('hg-gp', String(gps)); const hd = gps < 6 ? 9.9 : 0.7; T('hg-hd', hd.toFixed(1)); A('hg-hd', 'fill', gps < 6 ? R : G);
+      T('hg-fl', hms(state.flightTime || 0)); T('hg-el', hms(remain)); A('hg-el', 'fill', bc === '#25b355' ? G : bc); const d = new Date(); T('hg-ck', `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`);
+      T('hg-wn', W.length && W[0][1] !== 'err' ? W[0][0] : '');   // errors already show in the red banner
+      // buttons
+      E('hg-con').classList.toggle('e', !!lost); T('hg-mc', W.length ? String(W.length) : ''); const on = (a, v) => { const x = document.querySelector(`#hx-g3 [data-hx=${a}],.p2-left [data-hx="${a}"]`); if (x) x.classList.toggle('on', !!v); };
+      on('hggrid', o.grid); on('hgret', o.ret); on('hgter', o.ter); on('hghdg', !o.up); on('hgrul', !!HG.rul); on('hgmode', HG.pop === 'mode'); on('hgaux', HG.pop === 'aux'); on('hgcam', HG.pop === 'cam' && state.view === 'gimbal'); { const t = state.view === 'gimbal' && !HG.swap ? 'FPV' : lensName(), e = E('pip-lbl'); if (e.textContent !== t) e.textContent = t; }
+      on('hgm-N', state.flightMode === 'N'); on('hgm-S', state.flightMode === 'S'); on('hgm-ATTI', state.flightMode === 'ATTI');
+      if (state.recActive) HG.rec += Math.min(0.5, (now - (HG.rt || now)) / 1000); else HG.rec = 0; HG.rt = now; const rb = E('hg-rec'); rb.classList.toggle('r', !!state.recActive); T('hg-rec', state.recActive ? 'REC\n' + mmss(HG.rec) : 'REC');
+      const lg = E('hg-log'); if (!lg.classList.contains('hidden')) { const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), h = '<h4>הודעות</h4>' + (W.length ? W.map(w => `<div class="${w[1] === 'err' ? 'err' : 'warn'}">⚠ ${esc(w[0])}</div>`).join('') : '<div>אין אזהרות פעילות</div>') + state.events.slice(0, 14).map(e => `<div><i>${esc(e.t)}</i>${esc(e.msg)}</div>`).join(''); if (HG.log !== h) { HG.log = h; lg.innerHTML = h; } }
+      hgPfd(hdg, eu, dist, hs, vs, alt, asl, pan);
+    }
+    function hgPfd(hdg, eu, dist, hs, vs, alt, asl, pan) {
+      const cv = document.getElementById('hg-pfd'), dpr = Math.min(2, devicePixelRatio || 1), k = Math.max(0.4, HX.u * dpr), w = Math.round(526 * k), h = Math.round(420 * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const g = HG.g || (HG.g = cv.getContext('2d')), D = Math.PI / 180, F = `'Segoe UI','Noto Sans',Heebo,Arial`, cx = 252, cy = 183, US = UNITS.spd[HG.o.us || 'ms'], UW = UNITS.wind[HG.o.uw || 'ms'], BG = 'rgba(27,22,17,.78)';
+      g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 526, 420); g.direction = 'ltr'; g.textBaseline = 'alphabetic';
+      const box = (x, y, ww, hh, r) => { g.fillStyle = BG; g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, r) : g.rect(x, y, ww, hh); g.fill(); }, T = (s, x, y, z, c, a = 'center', wt = 600) => { g.font = `${wt} ${z}px ${F}`; g.textAlign = a; g.fillStyle = c; g.fillText(s, x, y); }, GR = '#35e07c', CY = '#39e3f0', LB = '#8fd0ff', YL = '#f5e51b';
+      // heading, speed and altitude boxes
+      box(219, 5, 66, 45, 10); T(hdg + '°', 252, 38, 26, GR, 'center', 500);
+      box(14, 122, 93, 169, 8); T('SPD', 43, 158, 17, GR); T((hs * US[1]).toFixed(1), 41, 194, hs * US[1] >= 100 ? 24 : 31, GR, 'center', 500); T(US[0], 42, 223, 16, GR); T('WS ' + ((state.windNow || 0) * UW[1]).toFixed(1), 102, 281, 21, LB, 'right', 500);
+      box(397, 122, 88, 169, 8); T('ALT', 462, 158, 17, GR); T(alt.toFixed(0), 462, 194, 31, GR, 'center', 500); T('m', 462, 223, 16, GR); T('H ' + dist.toFixed(0), 470, 281, 21, YL, 'right', 500);
+      const bar = (x, f) => { g.strokeStyle = 'rgba(235,235,230,.75)'; g.lineWidth = 2; g.strokeRect(x, 126, 16, 116); g.lineWidth = 1.5; [1, 2, 3].forEach(i => { g.beginPath(); g.moveTo(x, 126 + i * 29); g.lineTo(x + 16, 126 + i * 29); g.stroke(); }); g.fillStyle = CY; g.beginPath(); const y = 242 - 116 * THREE.MathUtils.clamp(f, 0, 1) - 4; g.roundRect ? g.roundRect(x - 5, y, 26, 8, 3) : g.rect(x - 5, y, 26, 8); g.fill(); };
+      bar(82, hs / (spec_g3max())); bar(405, 0.5 + vs / 10);   // left: ground speed; right: climb rate, middle = level
+      // ring
+      const rot = HG.o.up ? 0 : -hdg; g.fillStyle = 'rgba(38,31,24,.86)'; g.beginPath(); g.arc(cx, cy, 126, 0, 7); g.fill(); g.strokeStyle = 'rgba(10,8,6,.9)'; g.lineWidth = 2.5; g.stroke();
+      for (let a = 0; a < 360; a += 15) { const q = (a + rot) * D, sx = Math.sin(q), sy = -Math.cos(q), n = a % 30 === 0, c = a % 90 === 0; g.strokeStyle = '#eee'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + sx * 114, cy + sy * 114); g.lineTo(cx + sx * (n ? 101 : 104), cy + sy * (n ? 101 : 104)); g.stroke();
+        if (n) T(c ? 'NESW'[a / 90] : String(a / 10), cx + sx * 97, cy + sy * 97 + (c ? 8 : 5), c ? 24 : 15, a === 0 ? YL : c ? CY : '#eee', 'center', c ? 600 : 500); }
+      // attitude
+      g.save(); g.beginPath(); g.arc(cx, cy, 79, 0, 7); g.clip(); g.translate(cx, cy); g.rotate(eu.z); const pt = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(eu.x) * 2.4, -74, 74), gs = g.createLinearGradient(0, pt - 80, 0, pt); gs.addColorStop(0, '#2436f0'); gs.addColorStop(0.55, '#4f86f7'); gs.addColorStop(1, '#a8dcff'); g.fillStyle = gs; g.fillRect(-120, -200, 240, 200 + pt); const gg = g.createLinearGradient(0, pt, 0, pt + 80); gg.addColorStop(0, '#c19a5e'); gg.addColorStop(1, '#a98043'); g.fillStyle = gg; g.fillRect(-120, pt, 240, 260);
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; [[-20, 23], [-10, 18], [10, 18], [20, 23]].forEach(([p, l]) => { const y = pt - p * 2.4; g.beginPath(); g.moveTo(-l, y); g.lineTo(l, y); g.stroke(); }); g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(-120, pt); g.lineTo(120, pt); g.moveTo(0, -80); g.lineTo(0, 80); g.stroke(); g.restore();
+      g.strokeStyle = 'rgba(20,16,12,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 79, 0, 7); g.stroke();
+      g.shadowColor = '#000'; g.shadowBlur = 3; T('Roll', cx - 47, cy - 19, 13, '#ffd21f'); T('Pitch', cx + 47, cy - 19, 13, '#ffd21f'); T(String(Math.round(-THREE.MathUtils.radToDeg(eu.z)) || 0), cx - 47, cy + 9, 20, '#ffd21f'); T(String(Math.round(THREE.MathUtils.radToDeg(eu.x)) || 0), cx + 47, cy + 9, 20, '#ffd21f'); g.shadowBlur = 0;
+      g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy - 33); g.lineTo(cx + 17, cy + 24); g.lineTo(cx, cy + 13); g.lineTo(cx - 17, cy + 24); g.closePath(); g.fill(); g.stroke();
+      const at = (brg, r, f) => { const q = (brg + rot) * D; g.save(); g.translate(cx + Math.sin(q) * r, cy - Math.cos(q) * r); f(q); g.restore(); };
+      // wind (where it comes from), camera direction, home, aircraft heading
+      if ((state.windNow || 0) > 0.2) at(state.windDirNow || 0, 103, () => { g.strokeStyle = '#111'; g.lineWidth = 6; const p = () => { g.beginPath(); g.moveTo(-15, -4); g.lineTo(6, -4); g.arc(6, -9, 5, Math.PI / 2, -Math.PI, true); g.moveTo(-15, 3); g.lineTo(12, 3); g.arc(12, 8, 5, -Math.PI / 2, Math.PI, false); g.stroke(); }; p(); g.strokeStyle = '#7fe9f2'; g.lineWidth = 3; p(); });
+      at(hdg + pan, 122, q => { g.rotate(q); g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-7, -5); g.lineTo(7, -5); g.lineTo(0, 7); g.closePath(); g.fill(); g.stroke(); });
+      if (dist > 2) at(Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) / D, 97, () => { g.fillStyle = '#191510'; g.strokeStyle = YL; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -12); g.lineTo(12, -1); g.lineTo(9, -1); g.lineTo(9, 10); g.lineTo(-9, 10); g.lineTo(-9, -1); g.lineTo(-12, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = YL; g.fillRect(-3, 3, 6, 7); });
+      at(hdg, 82, q => { g.rotate(q); hgArrow(g, 0.62); });
+      // position bar: aircraft position, camera azimuth in the middle
+      const EP = dispPos(), [la, lo] = toLatLon(EP.x, EP.z); box(6, 311, 516, 35, 9); box(204, 316, 96, 41, 10);
+      g.fillStyle = LB; g.beginPath(); g.arc(24, 324, 8, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(24, 341); g.closePath(); g.fill(); g.fillStyle = '#1b1611'; g.beginPath(); g.arc(24, 324, 3, 0, 7); g.fill();
+      T(`LAT ${la.toFixed(6)}°`, 40, 337, 20, LB, 'left', 500); T(`LON ${lo.toFixed(6)}°`, 484, 337, 20, LB, 'right', 500); g.strokeStyle = LB; g.lineWidth = 2.5; [[490, 314], [506, 314], [490, 331]].forEach(([x, y]) => { g.strokeRect(x, y, 10, 10); g.fillStyle = LB; g.fillRect(x + 3.5, y + 3.5, 3, 3); }); [[505, 330], [511, 334], [505, 338], [515, 339], [515, 329]].forEach(([x, y]) => g.fillRect(x, y, 4, 4));
+      const ca = ((Math.round(hdg + pan) % 360) + 360) % 360; g.font = `700 26px ${F}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4.5; g.strokeStyle = '#fff'; g.strokeText(`C ${ca}°`, 252, 346); g.fillStyle = '#111'; g.fillText(`C ${ca}°`, 252, 346);
+      // simulator extra: the values the real screen does not print
+      g.shadowColor = '#000'; g.shadowBlur = 4; T(`AGL ${Math.max(0, state.agl || 0).toFixed(1)}   ASL ${asl.toFixed(0)}   V/S ${((vs * US[1]).toFixed(1)).replace('-0.0', '0.0')} ${US[0]}`, 252, 386, 19, '#fff', 'center', 600); g.shadowBlur = 0;
+    }
+    const spec_g3max = () => { const s = DRONE_SPECS.g3; return s.maxSpeed.S || 18; };
+    function hgArrow(c, s) { c.save(); c.scale(s, s); c.lineJoin = 'round'; c.strokeStyle = '#111'; c.lineWidth = 1.6; [['#19e03c', -1], ['#f3363c', 1]].forEach(([f, d]) => { c.fillStyle = f; c.beginPath(); c.moveTo(0, -22); c.lineTo(d * 22, 21); c.lineTo(0, 8); c.closePath(); c.fill(); c.stroke(); }); c.restore(); }
+    // contour map of the ground around the start point (same +-600 m as the simulator's map), drawn once per map
+    function hgTopo() {
+      if (HG.bg && HG.src === mapBg) return HG.bg; HG.src = mapBg;
+      const N = 201, E = 600, H = new Float32Array(N * N); let lo = 1e9, hi = -1e9; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = terrainHeight(-E + i * 6, -E + j * 6); H[j * N + i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+      const st = [0.5, 1, 2, 5, 10, 20, 50].find(s => (hi - lo) / s <= 60) || 100, C = 1200, c = document.createElement('canvas'); c.width = c.height = C; const g = c.getContext('2d'), q = C / (N - 1); g.fillStyle = '#fae8d2'; g.fillRect(0, 0, C, C);
+      if (mapBg && !(typeof RM !== 'undefined' && RM.on && state.map === 'israel')) { const t = document.createElement('canvas'), n = mapBg.width; t.width = t.height = n; const x = t.getContext('2d'); x.drawImage(mapBg, 0, 0); const im = x.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < d.length; i += 4) { const wt = d[i + 2] > 235 && d[i] < 190; d[i + 3] = wt ? 255 : 0; } x.putImageData(im, 0, 0); g.drawImage(t, 0, 0, C, C); } else if (mapBg) { g.globalAlpha = 0.55; g.drawImage(mapBg, 0, 0, C, C); g.globalAlpha = 1; }
+      const P = [new Path2D(), new Path2D()];
+      for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = H[j * N + i], b = H[j * N + i + 1], d = H[(j + 1) * N + i], e = H[(j + 1) * N + i + 1], mn = Math.min(a, b, d, e), mx = Math.max(a, b, d, e); if (mx - mn < 1e-4) continue;
+        for (let n = Math.ceil(mn / st); n * st < mx; n++) { const L = n * st, pt = []; if ((a < L) !== (b < L)) pt.push([i + (L - a) / (b - a), j]); if ((b < L) !== (e < L)) pt.push([i + 1, j + (L - b) / (e - b)]); if ((d < L) !== (e < L)) pt.push([i + (L - d) / (e - d), j + 1]); if ((a < L) !== (d < L)) pt.push([i, j + (L - a) / (d - a)]); const p = P[n % 5 ? 0 : 1]; for (let m = 0; m + 1 < pt.length; m += 2) { p.moveTo(pt[m][0] * q, pt[m][1] * q); p.lineTo(pt[m + 1][0] * q, pt[m + 1][1] * q); } } }
+      g.strokeStyle = 'rgba(214,170,122,.75)'; g.lineWidth = 1.1; g.stroke(P[0]); g.strokeStyle = 'rgba(140,92,44,.95)'; g.lineWidth = 1.8; g.stroke(P[1]); HG.H = H; HG.tr = null; return (HG.bg = c);
+    }
+    function hgTerr() {   // ground compared with the aircraft's height, refreshed every second
+      const N = 201, now = performance.now(); if (!HG.H) hgTopo(); if (HG.tr && now - HG.terT < 1000) return HG.tr; HG.terT = now; const c = HG.tr || (HG.tr = document.createElement('canvas')); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data, y = craft.pos.y;
+      for (let i = 0; i < N * N; i++) { const q = y - HG.H[i], k = i * 4; if (q <= 5) { d[k] = 230; d[k + 1] = 30; d[k + 2] = 30; d[k + 3] = 120; } else if (q <= 30) { d[k] = 250; d[k + 1] = 200; d[k + 2] = 20; d[k + 3] = 105; } } g.putImageData(im, 0, 0); return c;
+    }
+    const hgRange = w => 340 * (w / 600) * ({ s: 0.76, m: 1, l: 1.2, xl: 1.49 }[HG.swap ? 'm' : state.mapSize || 'm']) / (state.mapZoom || 1);
+    function hgUnder(ctx, M, w, h, sc, cx, cz) {   // over the ground, under the symbols: height layer + grid
+      if (HG.o.ter) { const [x0, y0] = M(-600, -600); ctx.drawImage(hgTerr(), x0, y0, 1200 * sc, 1200 * sc); }
+      const gm = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(v => v * sc >= 44) || 5000; HG.gm = gm; const e = document.getElementById('hg-gs'), t = gm < 1000 ? gm + 'm' : gm / 1000 + 'km'; if (e.textContent !== t) e.textContent = t;
+      if (!HG.o.grid) return; ctx.strokeStyle = 'rgba(88,104,120,.62)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = Math.ceil((cx - w / 2 / sc) / gm) * gm; x < cx + w / 2 / sc; x += gm) { const X = M(x, 0)[0]; ctx.moveTo(X, 0); ctx.lineTo(X, h); } for (let z = Math.ceil((cz - h / 2 / sc) / gm) * gm; z < cz + h / 2 / sc; z += gm) { const Y = M(0, z)[1]; ctx.moveTo(0, Y); ctx.lineTo(w, Y); } ctx.stroke();
+    }
+    function hgOver(ctx, M, hx, hz) {   // home, camera point, pins, ruler
+      HG.M = M; ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#17aef0'; ctx.fillStyle = '#17aef0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(hx, hz, 24, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - 15, hz - 1); ctx.lineTo(hx, hz - 15); ctx.lineTo(hx + 15, hz - 1); ctx.lineTo(hx + 11, hz - 1); ctx.lineTo(hx + 11, hz + 13); ctx.lineTo(hx + 4, hz + 13); ctx.lineTo(hx + 4, hz + 4); ctx.lineTo(hx - 4, hz + 4); ctx.lineTo(hx - 4, hz + 13); ctx.lineTo(hx - 11, hz + 13); ctx.lineTo(hx - 11, hz - 1); ctx.closePath(); ctx.fill(); ctx.fillRect(hx + 7, hz - 14, 4, 8);
+      const L = ksLos(); if (L) { const [x, y] = M(L.p.x, L.p.z); ctx.strokeStyle = '#ff1f1f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); ctx.stroke(); }
+      if (HG.rul) { const pts = HG.rul.length ? HG.rul : L ? [[craft.pos.x, craft.pos.z], [L.p.x, L.p.z]] : []; let s = 0; ctx.strokeStyle = '#d6008f'; ctx.fillStyle = '#d6008f'; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = M(p[0], p[1]); if (i) { ctx.lineTo(x, y); s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); } else ctx.moveTo(x, y); }); ctx.stroke(); pts.forEach(p => { const [x, y] = M(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }); if (pts.length > 1) { const [x, y] = M(...pts[pts.length - 1]); ctx.font = 'bold 19px Arial'; ctx.textAlign = 'left'; mmText(ctx, s.toFixed(0) + ' m', x + 9, y - 8); } HG.rs = s; }
+      HG.pins.forEach(p => { const [x, y] = M(p.x, p.z); hgPin(ctx, x, y, p.n, 1); }); ctx.restore();
+    }
+    function hgPin(c, x, y, n, s) { c.save(); c.translate(x, y); c.scale(s, s); c.shadowBlur = 0; c.fillStyle = '#ff7a00'; c.strokeStyle = '#111'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, -9, -11, -14, -11, -22); c.arc(0, -22, 11, Math.PI, 0); c.bezierCurveTo(11, -14, 4, -9, 0, 0); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(String(n), 0, -17); c.restore(); }
+    document.getElementById('p2-map').addEventListener('click', e => {   // ruler points
+      if (!hgOn() || !HG.rul || !HG.MV || e.target.id !== 'minimap-canvas') return; const c = e.target, r = c.getBoundingClientRect(), v = HG.MV; e.stopPropagation(); HG.rul.push([v.cx + ((e.clientX - r.left) / r.width * c.width - c.width / 2) / v.sc, v.cz + ((e.clientY - r.top) / r.height * c.height - c.height / 2) / v.sc]); drawMiniMap(); showToast(`סרגל: ${(HG.rs || 0).toFixed(0)} מ׳`);
+    });
     // --- DJI Delivery: status bar, round compass, wind and the six figures ---
     function hxFc(hdg, eu, dist, hs, vs, alt, asl, W, st, sc) {
       const E = id => document.getElementById(id), F = fcS(), spec = DRONE_SPECS.fc100, air = state.armed && state.phase === 'air', lost = state.emg.rc || state.linkDrop, gpsBad = state.gpsLost || state.emg.gps || state.flightMode === 'ATTI';
@@ -18680,6 +18796,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (a === 'map') { HX.map = !hxMapOn(); LS.set('hx_map', HX.map); }
       else if (a === 'routes') { const big = hxMapOn() && state.mapSize === 'xl'; HX.map = true; state.mapSize = big ? 'm' : 'xl'; applyMapSize(); }
       else if (a === 'set') { djimTab = 'gimbal'; toggleDjiMenu(true); }
+      else if (/^hg/.test(a)) hgAct(a);
       else if (a === 'gim') { state.gimbalPitch = Math.abs(state.gimbalPitch) < 3 ? Math.max(-90, DRONE_SPECS[state.droneId].gimbalRange[0]) : 0; state.gimbalYaw = 0; }
     }
     const hxMapOn = () => HX.map !== null ? HX.map : state.mission !== 'free';   // free flight: the map icon, as in Pilot 2; a mission opens with the map
@@ -18705,7 +18822,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         B.toggle('hx-m4', !!spec.m4x); B.toggle('hx-norng', !spec.hasLRF); B.toggle('hx-nortk', spec.id === 'mavic3t'); if (!cam || !spec.m4x) B.remove('hx-open');
       }
       const L = (b, t) => { const s = E(b).querySelector('.hxl'); if (s && s.textContent !== t) s.textContent = t; };
-      L('btn-tol', state.armed && state.phase === 'air' ? 'LAND' : 'T/O'); L('btn-oa', state.oaOn ? 'OA ON' : 'OA OFF'); L('btn-aux', state.auxMode === 'auto' || !state.auxMode ? 'AUX' : 'AUX ' + (state.auxMode === 'on' ? 'ON' : 'OFF'));
+      L('btn-tol', state.armed && state.phase === 'air' ? 'LAND' : 'T/O'); L('btn-oa', state.oaOn ? 'OA ON' : 'OA OFF'); L('btn-rth', k === 'g3' ? 'RTL' : 'RTH'); L('btn-aux', state.auxMode === 'auto' || !state.auxMode ? 'AUX' : 'AUX ' + (state.auxMode === 'on' ? 'ON' : 'OFF'));
       E('hx-strip').querySelector('[data-hx=min]').classList.toggle('on', B.contains('hud-min'));
       if (k === 'au') { const p = E('spot-panel'), op = !p.classList.contains('hidden'); E('btn-pay').classList.toggle('on', op && !p.classList.contains('spk')); E('btn-spk').classList.toggle('on', SPK.on || VOICE.on || op && p.classList.contains('spk')); }
       if (k !== 'p2') return;
@@ -19026,7 +19143,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         set('pf-spd', (hs * US[1]).toFixed(1).padStart(5, '0')); set('pf-dist', dist.toFixed(0)); set('pf-vs', (vs * US[1]).toFixed(1));
         set('pf-alt', alt.toFixed(1).padStart(5, '0')); set('pf-asl', asl.toFixed(1));
         senseObstacles(spec); euler.setFromQuaternion(craft.quat, 'YXZ');
-        if (HX.kind === 'p2') hxCompass(hdg, euler, dist, hs, vs, alt, asl); else if (HX.kind === 'fc') hxFc(hdg, euler, dist, hs, vs, alt, asl, W, st, sc); else drawPFD(hdg, euler, dist); if (HX.kind === 'g3') hxG3(W, st, remain);
+        if (HX.kind === 'p2') hxCompass(hdg, euler, dist, hs, vs, alt, asl); else if (HX.kind === 'fc') hxFc(hdg, euler, dist, hs, vs, alt, asl, W, st, sc); else if (HX.kind === 'g3') hxG3(W, st, remain, hdg, euler, dist, hs, vs, alt, asl); else drawPFD(hdg, euler, dist); 
         mapT -= 0.066; if (mapT <= 0) { mapT = 0.2; drawMiniMap(); }
       } else {
         const SP = DRONE_SPECS[state.droneId], GS = UNITS.spd[state.units.spd], LU = state.units.alt === 'ft' ? ['ft', 3.28084] : ['m', 1];
@@ -19137,27 +19254,27 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
     }
     function drawMiniMap() {
-      const cnvEl = document.getElementById('minimap-canvas'), ctx = cnvEl.getContext('2d'), w = cnvEl.width, h = cnvEl.height;
-      const EPm = dispPos(), sat = state.mapStyle === 'sat', range = (state.minimapExpanded ? 420 : 170) * (MAPSZ[state.mapSize || 'm'][0] / 300) / (state.mapZoom || 1), sc = w / (2 * range), cx = EPm.x, cz = EPm.z;
+      const cnvEl = document.getElementById('minimap-canvas'), hgm = hgOn(), cwh = hgm && HG.swap ? [1440, 900] : [600, 380]; if (cnvEl.width !== cwh[0]) { cnvEl.width = cwh[0]; cnvEl.height = cwh[1]; } const ctx = cnvEl.getContext('2d'), w = cnvEl.width, h = cnvEl.height;
+      const EPm = dispPos(), sat = state.mapStyle === 'sat', range = hgm ? hgRange(w) : (state.minimapExpanded ? 420 : 170) * (MAPSZ[state.mapSize || 'm'][0] / 300) / (state.mapZoom || 1), sc = w / (2 * range), cx = EPm.x, cz = EPm.z;
       const M = (x, z) => [w / 2 + (x - cx) * sc, h / 2 + (z - cz) * sc];
       const vis = (x, z, m = 0) => Math.abs(x - cx) < range * 1.3 + m && Math.abs(z - cz) < range + m;
-      ctx.fillStyle = sat ? '#1b2430' : '#e8eae6'; ctx.fillRect(0, 0, w, h);
-      const bg = sat ? mapSat : mapBg;
+      ctx.fillStyle = sat ? '#1b2430' : hgm ? '#fae8d2' : '#e8eae6'; ctx.fillRect(0, 0, w, h);
+      const bg = sat ? mapSat : hgm ? hgTopo() : mapBg; if (hgm) HG.MV = { cx, cz, sc };
       if (bg) { ctx.imageSmoothingEnabled = true; const [x0, y0] = M(-600, -600); ctx.drawImage(bg, x0, y0, 1200 * sc, 1200 * sc); }
       if (!sat) {
-        ctx.fillStyle = '#c3e6b4'; mapParks.forEach(p => { const [x, z] = M(p.x, p.z); ctx.fillRect(x - p.w * sc / 2, z - p.d * sc / 2, p.w * sc, p.d * sc); });
+        ctx.fillStyle = '#c3e6b4'; if (!hgm) mapParks.forEach(p => { const [x, z] = M(p.x, p.z); ctx.fillRect(x - p.w * sc / 2, z - p.d * sc / 2, p.w * sc, p.d * sc); });
         ctx.lineCap = 'round';
         [[1.5, '#d5d7d9'], [0, null]].forEach(([pad, casing]) => mapRoads.forEach(r => {
           if (!vis((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, Math.hypot(r.x1 - r.x0, r.z1 - r.z0) / 2)) return;
           const [a, b] = M(r.x0, r.z0), [c, d] = M(r.x1, r.z1);
-          ctx.strokeStyle = casing ? (r.dirt ? '#b9a27c' : casing) : (r.rw ? '#c9cbcf' : r.dirt ? '#d9c49a' : r.major ? '#fde293' : '#ffffff'); ctx.lineWidth = Math.max(2, r.w * sc) + pad * 2;
+          ctx.strokeStyle = casing ? (hgm ? '#b98a3c' : r.dirt ? '#b9a27c' : casing) : hgm ? (r.rw ? '#c9cbcf' : r.dirt ? '#f0dcb4' : '#fff3da') : (r.rw ? '#c9cbcf' : r.dirt ? '#d9c49a' : r.major ? '#fde293' : '#ffffff'); ctx.lineWidth = Math.max(2, r.w * sc) + pad * 2;
           ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
           if (!casing && r.rw) { ctx.strokeStyle = '#ffffff'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); ctx.setLineDash([]); }
         }));
       }
       ctx.fillStyle = sat ? 'rgba(225,225,220,0.85)' : '#e3dfd8'; ctx.strokeStyle = sat ? 'transparent' : '#cfc9bf'; ctx.lineWidth = 1;
       minimapBuildings.forEach(b => { if (!vis(b.x, b.z, 30)) return; const [mx, mz] = M(b.x, b.z); ctx.fillRect(mx - b.w * sc / 2, mz - b.d * sc / 2, b.w * sc, b.d * sc); if (!sat) ctx.strokeRect(mx - b.w * sc / 2, mz - b.d * sc / 2, b.w * sc, b.d * sc); });
-      const [hx0, hz0] = M(HOME.x, HOME.z);
+      const [hx0, hz0] = M(HOME.x, HOME.z); if (hgm) hgUnder(ctx, M, w, h, sc, cx, cz);
       ctx.strokeStyle = 'rgba(229,72,77,0.85)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx0, hz0, state.limits.fence * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       // flight trail
       if (state.showTrail && track.length > 1) {
@@ -19174,17 +19291,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       missionTargets.forEach((t, i) => { const [x, z] = M(t.x, t.z); ctx.fillStyle = t.found ? '#22c55e' : (state.mission === 'rings' || isCourse() || isDrill()) && i === state.gateIdx ? '#22c55e' : ((isCourse() || isDrill()) && i < state.gateIdx) ? '#64748b' : '#f97316'; ctx.beginPath(); ctx.arc(x, z, 5, 0, 7); ctx.fill(); });
       if (state.lrf && state.lrf.p) { const [x, z] = M(state.lrf.p.x, state.lrf.p.z); ctx.fillStyle = '#f39222'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, z - 9); ctx.lineTo(x + 7, z); ctx.lineTo(x, z + 9); ctx.lineTo(x - 7, z); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      const [px, pz] = M(HOME.x, HOME.z + 6); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
-      ctx.fillStyle = '#f6b73c'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(hx0, hz0, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 13px Arial'; ctx.fillText('H', hx0, hz0 + 4.5);
+      if (hgm) hgOver(ctx, M, hx0, hz0); else { const [px, pz] = M(HOME.x, HOME.z + 6); ctx.fillStyle = '#1a73e8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, pz, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.fillText('RC', px, pz + 3.5);
+      ctx.fillStyle = '#f6b73c'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(hx0, hz0, 10, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 13px Arial'; ctx.fillText('H', hx0, hz0 + 4.5); }
       try { fcxMap(ctx, M); } catch (e) {}
       try { m5Map(ctx, M); } catch (e) {}
       euler.setFromQuaternion(craft.quat, 'YXZ');
       ctx.save(); ctx.translate(w / 2, h / 2);
-      ctx.rotate(-euler.y); ctx.fillStyle = 'rgba(26,115,232,0.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46, -Math.PI / 2 - 0.4, -Math.PI / 2 + 0.4); ctx.closePath(); ctx.fill();
-      if (state.droneId === 'g3') hxDroneMark(ctx); else { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.restore();
-      ctx.fillStyle = '#000'; ctx.font = 'bold 19px Arial'; ctx.textAlign = 'left'; const bar = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter(v => v <= range * 0.45).pop() || 5;
+      ctx.rotate(-euler.y); ctx.fillStyle = hgm ? 'rgba(0,0,0,0)' : 'rgba(26,115,232,0.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46, -Math.PI / 2 - 0.4, -Math.PI / 2 + 0.4); ctx.closePath(); ctx.fill();
+      if (hgm) hgArrow(ctx, 1.25); else if (state.droneId === 'g3') hxDroneMark(ctx); else { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.restore();
+      if (!hgm) { ctx.fillStyle = '#000'; ctx.font = 'bold 19px Arial'; ctx.textAlign = 'left'; const bar = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter(v => v <= range * 0.45).pop() || 5;
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(12, h - 14, bar * sc, 3); ctx.fillRect(12, h - 14, bar * sc, 3); mmText(ctx, (bar >= 1000 ? bar / 1000 + ' km' : bar + ' m') + ((state.mapZoom || 1) !== 1 ? `  ·  ×${(state.mapZoom).toFixed(state.mapZoom < 1 ? 2 : 1)}` : ''), 12, h - 20);
-      ctx.textAlign = 'right'; mmText(ctx, 'N ↑', w - 10, h - 12);
+      ctx.textAlign = 'right'; mmText(ctx, 'N ↑', w - 10, h - 12); } ctx.textAlign = 'right';
       if (state.map === 'israel') { ctx.font = 'bold 21px Heebo, Arial'; mmText(ctx, state.isr.name || '', w - 10, h - 38); }
       if (state.armed && !state.crashed) { const l = track[track.length - 1]; if (!l || Math.hypot(l[0] - cx, l[1] - cz) > 1.5) { track.push([cx, cz]); if (track.length > 4000) track.shift(); } }
     }
@@ -19577,7 +19694,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('p2-map').addEventListener('dblclick', () => setTimeout(mapPreMark, 0));
     document.addEventListener('click', mapPreClose);
     applyMapSize(); mapPreMark();
-    document.getElementById('p2-pip').addEventListener('click', () => setView(state.view === 'gimbal' ? 'chase' : 'gimbal'));
+    document.getElementById('p2-pip').addEventListener('click', () => HG.swap && hgOn() ? hgAct('hgswap') : setView(state.view === 'gimbal' ? 'chase' : 'gimbal'));
 
 
     // ---------- graphics engine (desktop app): OpenGL / Direct3D, applied after restart ----------
