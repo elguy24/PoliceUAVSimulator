@@ -249,6 +249,14 @@ async function suiteFlight(b) {
       await hold(-1, () => S.gimbalYaw > 5); out.push(S.gimbalYaw > 5 ? 'left' : S.gimbalYaw); S.gimbalYaw = 0;
       const id = S.droneId; S.droneId = 'mavic3t'; S.lens = 'wide'; S.zoomIdx = 0; await hold(1, () => S.zoomIdx > 0); out.push(S.zoomIdx > 0 && Math.abs(S.gimbalYaw) < 0.01 ? 'zoom' : 'none'); S.droneId = id; S.lens = 'wide'; S.zoomIdx = 0; return out; });
     check('flight: the RC Plus right dial turns the camera', pn.join() === 'right,stays,left,zoom', pn.join());
+    const lr = await p.evaluate(async () => { // RC Plus: the dial also turns the gimbals without a pan control of their own (only on that controller), within their limits; L1-L3 / R1-R3 arrive as raw byte 6
+      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [], id = S.droneId;
+      const pk = (v, b6, model) => window.__androidRc({ a: [0, 0, 0, 0, 0, v, 0, 0], b: 0, nb: 17, id: 'DJI ' + model, model, raw: [0, 0, 0, 0, 0, 0, b6] });
+      const hold = async (v, b6, until, model = 'RC Plus') => { for (let i = 0; i < 200 && !until(i); i++) { pk(v, b6, model); await z(40); } };
+      for (const d of ['m5t', 'm4t', 'evo4n', 'alpha']) { S.droneId = d; S.gimbalYaw = d === 'alpha' ? -88 : -40; await hold(1, 0, i => i > 25); out.push(d + Math.round(S.gimbalYaw)); }
+      S.droneId = id; S.gimbalYaw = 0; S.lens = 'wide'; S.zoomIdx = 0; await hold(0, 0, i => i > 5);
+      await hold(0, 2, () => S.view === 'los'); out.push('L2:' + S.view); await hold(0, 0, i => i > 5); await hold(0, 1, () => S.view === 'gimbal'); out.push('L1:' + S.view); await hold(0, 0, i => i > 5); return out; });
+    check('flight: the RC Plus dial turns the M5T, M4T, EVO and Alpha gimbals; L1 and L2 work', lr.join() === 'm5t-60,m4t-60,evo4n-45,alpha-90,L2:los,L1:gimbal', lr.join());
     const card = await p.evaluate(async () => { const S = window.__state, R = window.__REC; if (!window.__fin) return { err: 'no hook' };
       S.mission = 'rings'; S.missionTimer = 60; for (let i = 0; i < 20; i++) R.s.push([i * 0.25, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5, 1]); window.__fin();
       await new Promise(r => setTimeout(r, 1500)); const el = document.getElementById('score-card'), u = el && el.querySelector('.scu');

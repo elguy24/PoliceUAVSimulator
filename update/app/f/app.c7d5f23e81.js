@@ -6505,7 +6505,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (spec.vtol) return dfGimbal(dt);
       if (!tr && m4Aim(dt)) return;
       if (tr) state.panHold = false;
-      else if (state.panIn && spec.gimbalYawRange && state.dmg.gimbal > 0.05) { KS.geo = null; state.panHold = true; state.gimbalYaw = THREE.MathUtils.clamp(state.gimbalYaw - 60 * zoomSens() * state.panIn * dt, -spec.gimbalYawRange, spec.gimbalYawRange); }   // RCPAN1: the camera stays where the dial left it
+      else if (state.panIn && rcbPanLim() && state.dmg.gimbal > 0.05) { const pl = rcbPanLim(); KS.geo = null; state.panHold = true; state.gimbalYaw = THREE.MathUtils.clamp(state.gimbalYaw - 60 * zoomSens() * state.panIn * dt, -pl, pl); }   // RCPAN1: the camera stays where the dial left it
       if (!tr) { if (!KS.geo && !state.panHold) state.gimbalYaw += (0 - state.gimbalYaw) * Math.min(1, dt * 1.5); return; }
       const P = tr.t.pos(), cp = gimbalCam.position, d = P.distanceTo(cp);
       if (d > 600 || state.emg.video || state.dmg.gimbal <= 0.05 || state.crashed || state.phase === 'falling') { stopTrack('Smart Track: המטרה אבדה'); logEvent('Smart Track: המטרה אבדה', 'warn'); return; }
@@ -9791,7 +9791,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         gimbalPivot.add(h); h.traverse(o => { if (o.isMesh) droneHot.push(o); });
         gimbalPivot.userData.box = h.getObjectByName(gK === 'h30t' ? 'h30_box' : /_gim$/.test(gK) ? 'evg_box' : 'h20_box') || null;
         gimbalPivot.position.copy(P(/_gim$/.test(gK) ? C.evg : C[gK]));
-      } else gimbalPivot.position.copy(P(C.gim));
+      } else { gimbalPivot.position.copy(P(C.gim)); if (C.f === 'm4t') m4tPan(body); }
+      gimbalPivot.userData.neck = C.f === 'alpha' ? { o: gimbalPivot.children[0], a: 0.045 * k } : C.f === 'm4t' ? { o: gimbalPivot.children[0], a: 0.013 * k } : null;   // pan axis (the neck under the airframe) behind the pivot, measured on the GLBs
+    }
+    // RCPAN2: the M4T camera is part of the airframe GLB; its parts (and the camera's share of the glass / cavity meshes) move into gimbalPivot, so the camera itself pans
+    function m4tPan(body) {
+      const cam = new THREE.Group(), inv = new THREE.Matrix4(), v = new THREE.Vector3(); gimbalPivot.updateWorldMatrix(true, false); body.updateWorldMatrix(true, true); inv.copy(body.matrixWorld).invert();
+      gimbalPivot.add(cam); const box = new THREE.Object3D(); gimbalPivot.add(box); gimbalPivot.userData.box = box;   // the pitch stays as it was: not shown on this model
+      ['P_gimbal', 'P_glass', 'P_cavity2'].forEach(n => { const m = body.getObjectByName(n), g = m && m.geometry, ix = g && g.index; if (!ix || !m.isMesh) return;
+        const pa = g.attributes.position, M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), A = [], B = [], gm = n === 'P_gimbal', y1 = gm ? 0.092 : n === 'P_glass' ? 0.09 : 0.088, z1 = gm ? -0.082 : -0.09;   // the damper plates behind the camera and the neck above it stay on the airframe
+        for (let i = 0; i < ix.count; i += 3) { let x = 0, y = 0, z = 0; for (let j = 0; j < 3; j++) { const q = ix.getX(i + j); v.set(dsRead(pa, q, 0), dsRead(pa, q, 1), dsRead(pa, q, 2)).applyMatrix4(M); x += v.x / 3; y += v.y / 3; z += v.z / 3; } (z < z1 && y < y1 && Math.abs(x) < 0.045 ? A : B).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
+        if (!A.length) return; const c = m.clone(); c.geometry = g.clone(); c.geometry.setIndex(A); m.geometry = g.clone(); m.geometry.setIndex(B); m.parent.add(c); c.updateWorldMatrix(true, false); cam.attach(c); });
+      ['P_nir', 'P_lensG'].forEach(n => { const o = body.getObjectByName(n); if (o) cam.attach(o); });
+      const ls = body.getObjectByName('lenses'), bb = new THREE.Box3(); if (ls) ls.children.slice().forEach(o => { bb.setFromObject(o).getCenter(v).applyMatrix4(inv); if (v.y < 0.09 && v.z < -0.09) cam.attach(o); });   // the two front vision lenses (higher up) stay in the nose
     }
     // ---------- props, LEDs, beacon, auxiliary light animation ----------
     const _cw = new THREE.Vector3();
@@ -11308,10 +11320,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Names for the first two learned-button bytes when the source is the RC Pro app (netRcIn): those bytes are the DJI SDK's
     // own named buttons (see MainActivity.rcaxPayload / DjiRc.BUTTON_NAMES), so a learned r0_*/r1_* gets a real name instead
     // of a raw byte·bit label.
-    const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback', r1_3: '5D למעלה', r1_4: '5D למטה', r1_5: '5D שמאלה', r1_6: '5D ימינה', r1_7: '5D לחיצה' };
+    const RCB_RAW_HINT = { r0_0: 'C1', r0_1: 'C2', r0_2: 'צילום', r0_3: 'הקלטה', r0_4: 'RTH', r0_5: 'Pause', r0_6: 'C3', r0_7: 'C4', r1_0: 'לחיצת גלגלת', r1_1: 'Switch', r1_2: 'Playback', r1_3: '5D למעלה', r1_4: '5D למטה', r1_5: '5D שמאלה', r1_6: '5D ימינה', r1_7: '5D לחיצה', r6_0: 'L1', r6_1: 'L2', r6_2: 'L3', r6_3: 'R1', r6_4: 'R2', r6_5: 'R3' };   // r6: the RC Plus keys beside the screen (controller app 1.2+)
     const RCB_DEF = { swap1: 1, map: { b1: 'shutter', b2: 'rth', b3: 'lens', b4: 'view', dial2: 'zoom' }, swOn: true, swHi: 'S', swLo: 'ATTI' };
-    const RCB_SDK_DEF = { r0_0: 'gdown', r0_1: 'view', r0_2: 'shutter', r0_3: 'rec', r0_4: 'rth', r0_5: 'pause', r0_6: 'lens', r0_7: 'none', r1_0: 'gcenter', r1_1: 'none', r1_2: 'gallery', r1_3: 'zin', r1_4: 'zout', r1_5: 'pal', r1_6: 'lrf', r1_7: 'gcenter' };   // RCMENU1: DJI RC Pro / RC Plus defaults (C1 gimbal down, C2 view, Pause = flight pause, 5D = zoom / palette / LRF)
-    function rcbSeedSdk() { if (RCB.sdk) return false; RCB.sdk = 1; for (const k in RCB_SDK_DEF) if (!(k in RCB.map)) RCB.map[k] = RCB_SDK_DEF[k]; rcbSave(); return true; }
+    const RCB_SDK_DEF = { r0_0: 'gdown', r0_1: 'view', r0_2: 'shutter', r0_3: 'rec', r0_4: 'rth', r0_5: 'pause', r0_6: 'lens', r0_7: 'none', r1_0: 'gcenter', r1_1: 'none', r1_2: 'gallery', r1_3: 'zin', r1_4: 'zout', r1_5: 'pal', r1_6: 'lrf', r1_7: 'gcenter', r6_0: 'vcam', r6_1: 'vlos', r6_2: 'pal', r6_3: 'lrf', r6_4: 'track', r6_5: 'spot' };   // RCMENU1: DJI RC Pro / RC Plus defaults (C1 gimbal down, C2 view, Pause = flight pause, 5D = zoom / palette / LRF)
+    function rcbSeedSdk() { if (RCB.sdk >= 2) return false; const lr = RCB.sdk === 1; RCB.sdk = 2; for (const k in RCB_SDK_DEF) if (!(k in RCB.map) && (!lr || /^r6/.test(k))) RCB.map[k] = RCB_SDK_DEF[k]; rcbSave(); return true; }
     let RCB = JSON.parse(JSON.stringify(RCB_DEF));
     try { const v = JSON.parse(localStorage.getItem('dji_rc_btnmap') || 'null'); if (v && v.map) { if (!v.swap1 && v.map.b1 === 'rth' && v.map.b2 === 'shutter') { v.map.b1 = 'shutter'; v.map.b2 = 'rth'; } v.swap1 = 1; RCB = Object.assign(RCB, v); } } catch (e) {}
     const rcbSave = () => { try { localStorage.setItem('dji_rc_btnmap', JSON.stringify(RCB)); } catch (e) {} };
@@ -11342,7 +11354,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // RCPAN1: what the right dial does. DJI: on the RC Plus / Plus 2 it pans the gimbal (the scroll wheel behind it zooms), so there it pans by default; other controllers keep zoom.
     // The camera of a drone whose gimbal has no pan cannot turn, so there the dial zooms.
     const rcbDialKey = () => /^plus/.test(rcpModel()) ? 'dial2p' : 'dial2';
-    function rcbDial2() { const k = rcbDialKey(), a = RCB.map[k] || (k === 'dial2p' ? 'pan' : 'zoom'); return /^pan/.test(a) && !DRONE_SPECS[state.droneId].gimbalYawRange ? 'zoom' : a; }
+    // RCPAN2 (Guy's ask): the RC Plus dial also pans gimbals whose maker gives the pilot no pan control (gimbalYawRange 0, so tracking still turns the aircraft). Limits, degrees: M5T soft limit (DJI specs), M4T taken the same, EVO +-45 (sources differ), Alpha mechanical range (Autel manual)
+    const RCPAN_X = { m5t: 60, m4t: 60, evo4n: 45, alpha: 90 };
+    function rcbPanLim() { return DRONE_SPECS[state.droneId].gimbalYawRange || (rcbDialKey() === 'dial2p' && RCPAN_X[state.droneId]) || 0; }
+    function rcbDial2() { const k = rcbDialKey(), a = RCB.map[k] || (k === 'dial2p' ? 'pan' : 'zoom'); return /^pan/.test(a) && !rcbPanLim() ? 'zoom' : a; }
     function rcbPan() { const R = curRC(), v = R ? R.dial2 || 0 : 0; if (Math.abs(v) < 0.08) return 0; const a = rcbDial2(); return a === 'pan' ? v : a === 'panr' ? -v : 0; }   // right = positive
     function rcbStep() {
       const R = curRC(); if (!R) return;
@@ -11379,7 +11394,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const row = (src, name, ctl) => `<div data-src="${src}" class="rcb-r"><span class="rcb-k"><kbd class="hk wide">${name}</kbd></span>${ctl}</div>`;
       let h = '';
       const hdr = t => `<div class="rcb-hd">${t}</div>`, grp = k => /^b\d$/.test(k) ? 0 : (RCB.sdk && k in RCB_SDK_DEF) ? 1 : 2, gT = ['שלט RC-N1 / RC-N2 / RC-N3 (כבל USB)', 'שלט חכם RC Pro / RC Plus (אפליקציה)', 'כפתורים שנלמדו'];
-      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && k !== 'dial2p' && k !== 'wheel' && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
+      const kd = rcpKind(), pad = kd === 'pad'; if (kd === 'net') rcbSeedSdk(); const ks = Object.keys(RCB.map).filter(k => k !== 'dial2' && k !== 'dial2p' && k !== 'wheel' && !(/^r6_[0-5]$/.test(k) && !/^plus/.test(rcpModel())) && !pad && (grp(k) === 2 || grp(k) === (kd === 'net' ? 1 : 0))).sort((a, b) => grp(a) - grp(b)); let lastG = -1;
       for (const k of ks) {
         if (grp(k) !== lastG) { lastG = grp(k); h += hdr(gT[lastG]); }
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
@@ -11541,14 +11556,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           sticks(150, 490, 130, 40) + `<circle cx="92" cy="92" r="9" fill="url(#rpK)" stroke="#0006"/>${T(92, 92, '‹', 15)}<circle cx="548" cy="92" r="9" fill="url(#rpK)" stroke="#0006"/><circle cx="548" cy="92" r="3.500" fill="none" stroke="#f1f5f9" stroke-width="1.500"/>` +
           c('r0_4', 266, 94, 13, 'H', 13) + pow(374, 94, 13) + c('r0_5', 238, 142, 13, 'II', 12) + sw(320, 146, ['F', 'N', 'S']) + five(402, 142, 16) + scr(114, 188, 412, 200) + back('r0_0', 32, 270, 'C1') + back('r0_1', 578, 270, 'C2');
       } else if (m === 'plus' || m === 'plus2') { vb = '28 32 584 400';
-        const L = (x, y, t) => `<rect x="${x}" y="${y}" width="24" height="15" rx="3.500" fill="url(#rpK)" stroke="#0007"/>${T(x + 12, y + 8, t, 9)}`;
-        g = `<path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#1b1d20" stroke-width="11"/><path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#5b6068" stroke-width="3"/>` +
+                g = `<path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#1b1d20" stroke-width="11"/><path d="M196 82V58q0-14 14-14H430q14 0 14 14v24" fill="none" stroke="#5b6068" stroke-width="3"/>` +
           q('r0_6', 72, 88, 36, 20, 'C3', 10) + dial('dial', 72, 114, 46, 14) + q('r0_3', 40, 134, 32, 20, '●', 11) + dial('dial2', 522, 114, 46, 14) + B('wheel', (m === 'plus2' ? B('r0_7', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>', T(550, 98.5, 'C4', 10)) : B('r1_0', '<rect class="f" x="532" y="88" width="36" height="20" rx="4" fill="url(#rpR)" stroke="#0008"/>'))) + T(550, 80, 'זום', 9, '#cbd5e1') + q('r0_2', 568, 134, 32, 20, '', 9) +
           T(56, 124, 'הקלטה', 9, '#cbd5e1') + T(585, 124, 'צילום', 9, '#cbd5e1') +
           `<path d="M150 80H490Q502 80 504 96L508 118L548 130Q584 142 586 196L590 372Q588 416 552 420H88Q52 416 50 372L54 196Q56 142 92 130L132 118L136 96Q138 80 150 80Z" fill="url(#rpB)" stroke="#121315" stroke-width="1.500"/>` +
           `<path d="M170 420V374q0-12 12-12H458q12 0 12 12v46z" fill="#0003" stroke="#0006"/>` + scr(152, 96, 336, 230) + logo(320, 391, '#9ca3af') + [0, 1, 2, 3, 4].map(i => `<rect x="${292 + i * 12}" y="341" width="4" height="9" rx="2" fill="${i ? '#e2e8f0' : '#22c55e'}"/>`).join('') +
           [0, 1].map(j => [...Array(9)].map((_, i) => `<circle cx="${200 + j * 172 + i * 8}" cy="376" r="1.500" fill="#0009"/>`).join('')).join('') +
-          sticks(98, 542, 208, 36) + `<circle cx="128" cy="150" r="10" fill="url(#rpK)" stroke="#0006"/>${T(128, 150.500, '✥', 12)}` + c('r0_5', 512, 150, 11, 'II', 10) + ['L1', 'L2', 'L3'].map((t, i) => L(118, 262 + i * 23, t)).join('') + ['R1', 'R2', 'R3'].map((t, i) => L(498, 262 + i * 23, t)).join('') +
+          sticks(98, 542, 208, 36) + `<circle cx="128" cy="150" r="10" fill="url(#rpK)" stroke="#0006"/>${T(128, 150.500, '✥', 12)}` + c('r0_5', 512, 150, 11, 'II', 10) + ['L1', 'L2', 'L3'].map((t, i) => q('r6_' + i, 118, 262 + i * 23, 24, 15, t, 9, 3.5)).join('') + ['R1', 'R2', 'R3'].map((t, i) => q('r6_' + (i + 3), 498, 262 + i * 23, 24, 15, t, 9, 3.5)).join('') +
           `<circle cx="86" cy="284" r="13" fill="url(#rpK)" stroke="#0006"/>${T(86, 283, '‹', 18)}` + five(554, 284, 17) + c('r0_4', 118, 358, 15, 'H', 13) + pow(522, 358, 15) + back('r0_0', 30, 330, 'C1') + back('r0_1', 580, 330, 'C2') + sw(64, 66, ['F', 'N', 'S']);
       } else if (m === 'xbox') { vb = '80 30 480 340';
         g = q('g6', 160, 46, 70, 26, 'LT', 11, 9) + q('g7', 410, 46, 70, 26, 'RT', 11, 9) + q('g4', 146, 74, 100, 22, 'LB', 11, 9) + q('g5', 394, 74, 100, 22, 'RB', 11, 9) +
@@ -13145,7 +13159,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (spec.id === 'fc100' && fcxPhys(dt, spec, gy)) return;   // FlyCart 100: under the parachute the canopy flies the aircraft
       if (state.track) inp.gimb = 0;
       state.gimbalPitch = THREE.MathUtils.clamp(state.gimbalPitch + inp.gimb * (spec.id === 'avata2' ? 100 : state.gimbalSpeed * zoomSens()) * dt, spec.gimbalRange[0], spec.gimbalRange[1]);
-      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = c30.lim ? THREE.MathUtils.clamp(gp, c30.lim[0], c30.lim[1]) : gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
+      if (gimbalPivot && state.dmg.gimbal > 0.05) { const gb = gimbalPivot.userData.box, gp = THREE.MathUtils.degToRad(state.gimbalPitch); const c30 = gimbalPivot.userData.cam30; if (c30) { c30.box.rotation.x = c30.lim ? THREE.MathUtils.clamp(gp, c30.lim[0], c30.lim[1]) : gp; c30.yaw.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); c30.yaw.visible = true; } else { if (gb) { gb.rotation.x = gp; gimbalPivot.rotation.x = 0; } else gimbalPivot.rotation.x = gp; gimbalPivot.rotation.y = THREE.MathUtils.degToRad(state.gimbalYaw); const nk = gimbalPivot.userData.neck; if (nk && nk.o) { const y = gimbalPivot.rotation.y; nk.o.position.x = -Math.sin(y) * nk.a; nk.o.position.z = (Math.cos(y) - 1) * nk.a; } } } else if (gimbalPivot && gimbalPivot.userData.cam30) gimbalPivot.userData.cam30.yaw.visible = false;
       if (!PHYS.i) updMissionBrief();
       if (state.armed && !state.crashed) state.flightTime += dt;
       const d = state.dmg;

@@ -1,15 +1,15 @@
 {
- "version": "1.9.394",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.394.html",
- "sha256": "ec24f1cc136572b34ed53240e6fbf4e92fb0500117bfa4adacfa684ee9237b84",
- "size": 129093631,
- "notes": "תיקון: הרכבת רמקול DU4 על ה-EVO Max 4N או פנס AL2 על המטריס 5T מיד אחרי ההפעלה כבר לא גורמת לשגיאה, והדגם מופיע ברגע שהוא נטען",
+ "version": "1.9.395",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.395.html",
+ "sha256": "0adc0c2f7d1f955dedf48e0cefd4d21e4fd95231ba0f2ea66b8f44456c148aa6",
+ "size": 129096797,
+ "notes": "שלט RC Plus / RC Plus 2: הכפתורים L1-L3 ו-R1-R3 נתמכים (צריך אפליקציית שלט 1.2), והחוגה הימנית מסובבת את הגימבל גם ב-Matrice 5, Matrice 4, EVO Max ו-Autel Alpha. ב-Matrice 4 המצלמה מסתובבת גם בדגם עצמו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "82998cd5054475e751030480a670f8fb2592887d96204e64f87d40fad9644e03",
+    "sha256": "51cacfa87e189d2bc3afea58cade4546bf9b4d740c826979b3dc402276b0a3c8",
     "size": 312592
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.20363e3ccf.js",
-    "sha256": "20363e3ccffb623b8e2bec5fdf580a2a12c0e93f719d916b56bbd0ae5b6823b5",
-    "size": 4325072
+    "p": "f/app.c7d5f23e81.js",
+    "sha256": "c7d5f23e81e81e852871d708078b87838c1e4e710361aad436bb59759aca87cf",
+    "size": 4328238
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
