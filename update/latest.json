@@ -1,15 +1,15 @@
 {
- "version": "1.9.378",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.378.html",
- "sha256": "7639d4e112d3e002c385dd0b01b8de91655e046fefd7d55268a2580ce82f5c8f",
- "size": 127768969,
- "notes": "בחירת הרחפן: תמונת הרחפן מציגה את סוג הקפסולה שנבחר (חילוץ, עשן אדום או אימון גבס).",
+ "version": "1.9.379",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.379.html",
+ "sha256": "9942a05ec2fb1722595580bb4c50017af5b0d6bca883291e0c6b9cb03fd3d7d7",
+ "size": 127769224,
+ "notes": "כשהשרת לא עונה בכלל, הכניסה כבר לא נתקעת: אחרי 15 שניות מופיעה הודעה וכפתור להמשך במצב מקומי.",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "a3a76cfcced869287214dd58122085e9b2e1de65b2860eecf530305c7fb6da0e",
+    "sha256": "cde77ded27310f933d7acb7b601f211c8abaacea874e348a1429eb25250a3280",
     "size": 364171
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.61fef189e6.js",
-    "sha256": "61fef189e69ce8d1714710f38428b2b1992541ec8f6dd8eb0472d4f54ec8cb93",
-    "size": 4290118
+    "p": "f/app.276065e0d0.js",
+    "sha256": "276065e0d0aef3c2cefacf7220630a2840d4fe366853c72b552b423bf82901be",
+    "size": 4290373
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

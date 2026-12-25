@@ -20300,8 +20300,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!base) throw Object.assign(new Error('לא הוגדרה כתובת שרת — פתח "הגדרות חיבור"'), { net: true });
         if (!/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw new Error('החיבור לשרת חייב להיות מוצפן (https://)');
         let r;
-        try { r = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); }
-        catch (e) { throw Object.assign(new Error('אין חיבור לשרת. בדוק את החיבור לרשת ונסה שוב.'), { net: true }); }
+        try { r = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }   // SRVDOWN2: a paused database leaves requests hanging with no answer
+        catch (e) { if (e && e.name === 'TimeoutError') throw Object.assign(new Error('השרת לא עונה. נסה שוב מאוחר יותר.'), { status: 504 }); throw Object.assign(new Error('אין חיבור לשרת. בדוק את החיבור לרשת ונסה שוב.'), { net: true }); }
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(j.error || ('שגיאת שרת ' + r.status)), { status: r.status, info: j });
         return j;
