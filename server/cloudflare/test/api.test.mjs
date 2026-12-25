@@ -37,6 +37,11 @@ try {
   }
   assert.equal((await ok("/api/setup-status")).needsAdmin, true);
   assert.match(await (await fetch(base + "/setup")).text(), /setup-admin/);
+  for (const [path, mark] of [["/admin", "admin-panel.js"], ["/admin-panel.js", "/api/login"], ["/api-base.js", "API_BASE"]]) {
+    const r = await fetch(base + path);
+    assert.equal(r.status, 200, path);
+    assert.ok((await r.text()).includes(mark), path);
+  }
   await ok("/api/setup-admin", { body: { code: "setup-test", name: "Owner Person", num: "10001", email: "owner@invalid.test", password: "abcdefgh12" } });
   const owner = (await ok("/api/login", { body: { id: "10001", password: "abcdefgh12" } })).token;
   assert.equal((await ok("/api/owner/check", { token: owner })).owner, true);
