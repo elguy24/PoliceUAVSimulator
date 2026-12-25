@@ -1,15 +1,15 @@
 {
- "version": "1.9.385",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.385.html",
- "sha256": "70b1a4d2600ca20b86cee4a76a71d23d41f2e4cf348ac9326e7e81a2041c8cc4",
- "size": 127771684,
- "notes": "רחפני DJI: במצלמת הזום אין יותר מסגרת ירוקה, רק צלב. המסגרת נשארת ב-WIDE",
+ "version": "1.9.386",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.386.html",
+ "sha256": "fae22ab56223f6ea4ba0fce497a8e7ba17e427ba50f96846e37ea148899da988",
+ "size": 128129828,
+ "notes": "מטריס 400: מצלמת ה-H30T והזרוע שלה נבנו מחדש לפי תמונות אמיתיות: זרוע, מסגרת, מחבר, פתחי אוורור, ברגים וסימונים. גם תמונות התפריט עודכנו",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ede7c907299be02f684fe50c9a8c8e6f2ac0021b44f95820d2bf34a43056a173",
+    "sha256": "0afe398a383b04817c488353bad0f655b3a656bc3a5241148cf31a38512fe595",
     "size": 364406
    },
    {
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.ca3cda09ec.js",
-    "sha256": "ca3cda09ec877033cfece4b2097223a926019b64d113ae2ef5fdcda56fb0325e",
-    "size": 3408064
+    "p": "f/hubart.ab55718886.js",
+    "sha256": "ab55718886cfbe3db1ba0be449ca09e35e66fcddb66804b1137195b8b6244e33",
+    "size": 3424168
    },
    {
-    "p": "f/models.4913711705.js",
-    "sha256": "4913711705db454de0b3d74f09a1cdcb7332d029ae65f4f1e2235ab2b4bb6e6e",
-    "size": 65195776
+    "p": "f/models.bbb2669e98.js",
+    "sha256": "bbb2669e98f56c6c7834019357f7130cad6bb240cb74eaaaf7d4e14fd97976d4",
+    "size": 65537816
    },
    {
     "p": "f/people.6dab62b129.js",
