@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול סימולטור כטב"מ</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --line:#1f2b45; --muted:#7c8aa5; --text:#e2e8f0; --acc:#38bdf8; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,"Segoe UI",Arial,sans-serif; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1180px; margin:0 auto; padding:16px; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; background:#0e1628; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  .logo { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:#38bdf81f; color:var(--acc); border:1px solid #38bdf84d; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
+  nav button { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 14px; cursor:pointer; }
+  nav button.on { background:var(--acc); color:#04111f; border-color:var(--acc); font-weight:700; }
+  .badge { display:inline-block; min-width:20px; padding:0 6px; border-radius:99px; background:var(--bad); color:#fff; font-size:12px; text-align:center; margin-inline-start:6px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:right; vertical-align:middle; }
+  th { color:var(--muted); font-weight:600; font-size:12.5px; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#16213a; }
+  .btn { border:1px solid var(--line); background:#16213a; border-radius:8px; padding:4px 10px; cursor:pointer; white-space:nowrap; }
+  .btn:hover { border-color:#334466; }
+  .btn.ok { background:#14532d; border-color:#166534; } .btn.bad { background:#450a0a; border-color:#7f1d1d; } .btn.acc { background:var(--acc); color:#04111f; border-color:var(--acc); font-weight:700; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid; }
+  .st-pending { color:var(--warn); border-color:#fbbf2466; } .st-approved { color:var(--ok); border-color:#4ade8066; } .st-rejected, .st-removed, .st-suspended { color:var(--bad); border-color:#f8717166; }
+  .muted { color:var(--muted); } .ltr { direction:ltr; unicode-bidi:isolate; text-align:right; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:#334155; } .dot.on { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); }
+  .login { max-width:380px; margin:12vh auto; }
+  .login input { width:100%; margin:6px 0 10px; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0b1324; }
+  .err { color:var(--bad); min-height:20px; }
+  .drawer { position:fixed; inset:0; background:#000a; display:none; z-index:20; } .drawer.on { display:block; }
+  .drawer .in { position:absolute; inset-block:0; inset-inline-start:0; width:min(720px,100%); background:var(--bg); border-inline-end:1px solid var(--line); overflow:auto; padding:18px; }
+  canvas { width:100%; background:#0a1426; border:1px solid var(--line); border-radius:10px; }
+  .kv { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; } .kv div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px; } .kv b { display:block; font-size:16px; }
+  .tools { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; } .tools input, .tools select { background:#0b1324; border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  textarea { width:100%; min-height:70px; background:#0b1324; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .hidden { display:none !important; }
+  @media (max-width:700px) { .hide-sm { display:none; } .kv { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<div id="login" class="login card">
+  <h2 style="margin-top:0">כניסת מדריך</h2>
+  <div class="muted">פאנל ניהול סימולטור מדור כטב"מ</div>
+  <label>מספר אישי או מייל<input id="l-id" autocomplete="username"></label>
+  <label>סיסמה<input id="l-pw" type="password" autocomplete="current-password"></label>
+  <div class="err" id="l-err"></div>
+  <button class="btn acc" id="l-go" style="width:100%;padding:10px">כניסה</button>
+</div>
+
+<div id="setup" class="login card hidden">
+  <h2 style="margin-top:0">הגדרה ראשונה — חשבון המדריך</h2>
+  <div class="muted">עדיין אין מדריך במערכת. צור את החשבון שלך — איתו תאשר מטיסים ותיכנס גם לסימולטור.</div>
+  <label id="s-code-wrap" class="hidden">קוד הגדרה (קיבלת אותו בעת ההקמה)<input id="s-code" dir="ltr" autocomplete="off"></label>
+  <label>שם מלא<input id="s-name" autocomplete="name"></label>
+  <label>מספר אישי<input id="s-num" inputmode="numeric" dir="ltr"></label>
+  <label>מייל<input id="s-email" type="email" dir="ltr" autocomplete="email"></label>
+  <label>סיסמה (10 תווים לפחות, אות וספרה)<input id="s-pw" type="password" dir="ltr" autocomplete="new-password"></label>
+  <label>אימות סיסמה<input id="s-pw2" type="password" dir="ltr" autocomplete="new-password"></label>
+  <div class="err" id="s-err"></div>
+  <button class="btn acc" id="s-go" style="width:100%;padding:10px">צור חשבון מדריך</button>
+</div>
+
+<div id="app" class="hidden">
+  <header><span class="logo">✈</span><h1>ניהול סימולטור כטב"מ</h1><span id="me" class="muted"></span><button class="btn" id="logout">יציאה</button></header>
+  <div class="wrap">
+    <section id="daily-code" class="card hidden" style="margin-bottom:14px;text-align:center">
+      <h3 style="margin:0 0 8px">🔐 קוד מנהל להיום</h3>
+      <div id="daily-code-value" dir="ltr" style="font:700 34px/1.2 monospace;letter-spacing:10px"></div>
+      <div id="daily-code-date" class="muted" style="margin-top:6px"></div>
+      <div class="muted" style="margin-top:6px;font-size:12px">מתחלף כל יום בחצות · להזנה בעמדת הסימולטור</div>
+    </section>
+    <nav id="tabs">
+      <button data-tab="pending" class="on">ממתינים לאישור<span id="b-pending" class="badge hidden">0</span></button>
+      <button data-tab="users">מטיסים</button>
+      <button data-tab="flights">טיסות ותוצאות</button>
+      <button data-tab="live">שידור חי<span id="b-live" class="badge hidden" style="background:var(--ok);color:#04111f">0</span></button>
+      <button data-tab="audit">יומן ביקורת</button>
+    </nav>
+    <section id="t-pending" class="card"></section>
+    <section id="t-users" class="card hidden"></section>
+    <section id="t-flights" class="card hidden"></section>
+    <section id="t-live" class="hidden"></section>
+    <section id="t-audit" class="card hidden"></section>
+  </div>
+</div>
+
+<div id="drawer" class="drawer"><div class="in" id="drawer-in"></div></div>
+<script src="/api-base.js"></script>
+<script src="/admin-panel.js"></script>
+</body>
+</html>

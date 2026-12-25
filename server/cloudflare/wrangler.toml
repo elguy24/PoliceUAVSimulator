@@ -2,6 +2,10 @@ name = "police-uav-sim"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
+# The instructor panel (/admin), the same files the Lovable site served.
+[assets]
+directory = "./public"
+
 # Create the database once:  npx wrangler d1 create police-uav-sim   -> paste its database_id below
 # Then:                      npx wrangler d1 execute police-uav-sim --remote --file=schema.sql
 [[d1_databases]]
