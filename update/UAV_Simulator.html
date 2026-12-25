@@ -11802,7 +11802,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere(), fk: 0, fp: new THREE.Vector3(), far: 40 };
     { const rr = renderer.render; renderer.render = function (sc, cam) {
       if (sc !== scene || !cam.isPerspectiveCamera || thermalOn) { const k0 = CULL.fk; CULL.fk = 0; try { return rr.call(this, sc, cam); } finally { CULL.fk = k0; } }   // the heat view keeps the full parts (skin and clothes differ there)
-      if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * window.innerHeight / 2; try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
+      if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2; try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
     THREE.Frustum.prototype.intersectsObject = function (o) {
       const S = CULL.S;
       if (o.fig) {
@@ -11823,7 +11823,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       try {
         const cols = m => {   // colour lookup of a part, in linear light
           const im = m.map && m.map.image; if (!im) return () => [m.color.r, m.color.g, m.color.b, 1];
-          const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.drawImage(im, 0, 0, N, N); const D = x.getImageData(0, 0, N, N).data, q = new THREE.Color(), T = m.map; T.updateMatrix();
+          const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, N, N); const D = x.getImageData(0, 0, N, N).data, q = new THREE.Color(), T = m.map; T.updateMatrix();
           return (u, v) => { const p = new THREE.Vector2(u, v).applyMatrix3(T.matrix), px = Math.min(N - 1, Math.floor((p.x - Math.floor(p.x)) * N)), y0 = p.y - Math.floor(p.y), py = Math.min(N - 1, Math.floor((T.flipY ? 1 - y0 : y0) * N)), i = (py * N + px) * 4;
             q.setRGB(D[i] / 255, D[i + 1] / 255, D[i + 2] / 255); if (T.encoding === THREE.sRGBEncoding) q.convertSRGBToLinear(); return [q.r * m.color.r, q.g * m.color.g, q.b * m.color.b, D[i + 3] / 255]; }; };
         const build = (parts, colour) => {
@@ -11837,7 +11837,12 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
               let sum = 0; for (let c = 0; c < 4; c++) { J[(vo + i) * 4 + c] = ja && !jt.normalized ? ja[i * 4 + c] : jt[rd[c]](i); sum += a.skinWeight[i * 4 + c]; } for (let c = 0; c < 4; c++) W[(vo + i) * 4 + c] = a.skinWeight[i * 4 + c] / (sum || 1);
               if (colour) { v.set(a.normal[i * 3], a.normal[i * 3 + 1], a.normal[i * 3 + 2]).applyMatrix3(nm).normalize().toArray(N, (vo + i) * 3); const q = f(a.uv ? a.uv[i * 2] : 0, a.uv ? a.uv[i * 2 + 1] : 0); K[(vo + i) * 3] = q[0]; K[(vo + i) * 3 + 1] = q[1]; K[(vo + i) * 3 + 2] = q[2]; al[i] = q[3]; }
             }
-            const ix = g.index, m3 = ix ? ix.count : n; for (let j = 0; j < m3; j += 3) { const A = ix ? ix.getX(j) : j, B = ix ? ix.getX(j + 1) : j + 1, D = ix ? ix.getX(j + 2) : j + 2; if (colour && m.alphaTest > 0 && al[A] + al[B] + al[D] < 3 * m.alphaTest) continue; I[io++] = vo + A; I[io++] = vo + B; I[io++] = vo + D; }
+            const ix = g.index, m3 = ix ? ix.count : n;
+            if (colour) for (let r = 0; r < 3; r++) {   // patterned cloth: a vertex takes the mean of its neighbours, as the texture's small mip levels do from afar (one texel per vertex sparkled)
+              const Q = new Float32Array(n * 4); for (let j = 0; j < m3; j++) { const t = j - j % 3, i = ix ? ix.getX(j) : j; for (let e = 0; e < 3; e++) { const b = (vo + (ix ? ix.getX(t + e) : t + e)) * 3; Q[i * 4] += K[b]; Q[i * 4 + 1] += K[b + 1]; Q[i * 4 + 2] += K[b + 2]; Q[i * 4 + 3]++; } }
+              for (let i = 0; i < n; i++) if (Q[i * 4 + 3]) for (let c = 0; c < 3; c++) K[(vo + i) * 3 + c] = Q[i * 4 + c] / Q[i * 4 + 3];
+            }
+            for (let j = 0; j < m3; j += 3) { const A = ix ? ix.getX(j) : j, B = ix ? ix.getX(j + 1) : j + 1, D = ix ? ix.getX(j + 2) : j + 2; if (colour && m.alphaTest > 0 && al[A] + al[B] + al[D] < 3 * m.alphaTest) continue; I[io++] = vo + A; I[io++] = vo + B; I[io++] = vo + D; }
             vo += n;
           }
           const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
