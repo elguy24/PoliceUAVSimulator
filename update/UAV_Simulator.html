@@ -5742,7 +5742,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       <div id="m4-spk" class="hidden pe"><div class="hd"><span id="m4-spk-t">📢 רמקול AS1</span><button data-sp="x">✕</button></div><textarea placeholder="הקלד הודעה להשמעה דרך הרמקול"></textarea><div class="row"><button data-sp="say" class="go">▶ השמע</button><button data-sp="rep">🔁 חזרה</button><button data-sp="siren">🚨 סירנה</button><button data-sp="stop">⏹ עצור</button></div><div class="row"><button data-sp="pre">משטרה! עצור במקום!</button><button data-sp="pre">התרחקו מהאזור</button><button data-sp="pre">הישארו במקום, עזרה בדרך</button><button data-sp="pre">הרימו ידיים</button></div><select id="m4-vox" class="vox-sel" aria-label="הודעות מוכנות"><option value="">הודעות מוכנות…</option></select><div class="row" id="as2-st" style="display:none;align-items:center"><span>סטרוב</span><button data-sp="st" data-c="red" title="אדום" style="flex:1;height:24px;padding:0;background:#ef4444"></button><button data-sp="st" data-c="blue" title="כחול" style="flex:1;height:24px;padding:0;background:#3b82f6"></button><button data-sp="st" data-c="green" title="ירוק" style="flex:1;height:24px;padding:0;background:#22c55e"></button><button data-sp="st" data-c="white" title="לבן" style="flex:1;height:24px;padding:0;background:#f8fafc"></button><button data-sp="st" data-c="yellow" title="צהוב" style="flex:1;height:24px;padding:0;background:#facc15"></button></div><div class="row"><span>עוצמה</span><input type="range" min="0.1" max="1" step="0.05" value="0.8" style="flex:1"><span id="m4-spk-st"></span></div></div>
       <div id="pal-pick" class="hidden pe"><div class="hd"><span>פלטת צבעים תרמית</span><button data-palx>✕</button></div><div class="palg"></div></div>
       <canvas id="ks-osd" class="hidden"></canvas>
-      <div id="ks-ctl" class="hidden pe"><b>KFIR</b><button data-ks="eo">EO</button><button data-ks="ir">IR</button><button data-ks="pol">WH/BH</button><button data-ks="zin">ZOOM +</button><button data-ks="zout">ZOOM −</button><button data-ks="trk">TRACK</button><button data-ks="geo">GEO</button><button data-ks="snap">SNAP</button><button data-ks="rec">REC</button><button data-ks="nadir">NADIR</button><button data-ks="fwd">FWD</button></div>
+      <div id="ks-ctl" class="hidden pe"><b>KFIR</b><button data-ks="eo">EO</button><button data-ks="ir">IR</button><button data-ks="pol">WH/BH</button><button data-ks="zin">ZOOM +</button><button data-ks="zout">ZOOM −</button><button data-ks="trk">TRACK</button><button data-ks="geo">GEO</button><button data-ks="snap">SNAP</button><button data-ks="rec">REC</button><button data-ks="nadir">NADIR</button><button data-ks="fwd">FWD</button><button data-ks="osd" title="נתוני מצלמה על התמונה: זום, קואורדינטות המטרה, מרחק וסרגלי הזווית">DATA</button></div>
       <div id="trk-box" class="hidden"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span id="trk-lbl"></span></div>
       <div id="trk-panel" class="hidden osd pe"><span id="trk-state">בחר מטרה...</span><button data-tm="gimbal">גימבל בלבד</button><button data-tm="follow">מעקב</button><button data-tm="orbit">הקפה ↻</button><button data-tz>Auto Zoom</button><button id="trk-stop">✕</button></div>
       <div class="p2-map pe" id="p2-map" title="גלגלת: זום · לחיצה כפולה: איפוס · ⤢: גודל המפה"><canvas id="minimap-canvas" width="600" height="380"></canvas><button class="hg-exp" data-hx="hgexp" title="הגדלה / הקטנה של המפה"><svg viewBox="0 0 45 45"><path d="M11 13h23v20" fill="none" stroke="#fff" stroke-width="5"/></svg></button><div class="mapbtns"><button id="map-style" title="מפה / לוויין">🛰</button><button id="map-trail" class="on" title="הצג / הסתר שובל">〰</button><button id="map-clear" title="מחק שובל">🗑</button><button id="map-size" title="גודל המפה (תפריט)">⤢</button><button id="map-zin" title="זום פנימה (גם גלגלת העכבר)">+</button><button id="map-zout" title="זום החוצה">−</button><button id="map-zlv" title="רמות זום מהירות">×1</button></div><div class="mappre z" id="map-zpre" style="left:112px" title="רמות זום מהירות"><button data-z="0.5">×0.5</button><button data-z="1">×1</button><button data-z="2">×2</button><button data-z="4">×4</button><button data-z="8">×8</button></div><div class="mappre s" id="map-spre" title="גודל המפה"><button data-s="s">קטנה</button><button data-s="m">בינונית</button><button data-s="l">גדולה</button><button data-s="xl">גדולה מאוד</button></div></div>
@@ -14123,7 +14123,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < 40; i++) { const m = (a + b) / 2; _ksP.copy(o).addScaledVector(_ksD, m); if (_ksP.y > terrainHeight(_ksP.x, _ksP.z)) a = m; else b = m; }
       _ksP.copy(o).addScaledVector(_ksD, b); return { p: _ksP.clone(), r: b };
     }
-    function ksCmd(k) {
+    function ksCmd(k) { if (k === 'osd') { HG.o.osd = !HG.o.osd; hgSave(); return; }
       const spec = DRONE_SPECS.g3;
       if (k === 'eo') setLens(state.zoomIdx > 0 ? 'zoom' : 'wide'); else if (k === 'ir') setLens('thermal');
       else if (k === 'pol') { TH.pal = TH.pal === 'blackhot' ? 'whitehot' : 'blackhot'; playTone(880, 0.04); }
@@ -14166,6 +14166,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // corner field marks
       const fx = W * 0.3, fy = H * 0.3, cl = 16; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const X = cx + sx * fx, Y = cy + sy * fy; if (hgk && (!HG.o.ret || sy > 0)) return; L(X, Y, X - sx * cl, Y); L(X, Y, X, Y - sy * cl); });
       if (hgk) HG.pins.forEach(p => { const v = _mv.set(p.x, p.y, p.z).project(gimbalCam); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) hgPin(x, (v.x + 1) / 2 * W, (1 - v.y) / 2 * H, p.n, 1.1); }); x.fillStyle = FG; x.strokeStyle = FG;
+      // GCS3: the real station has no scales or text on the picture; CAM > DATA brings them back
+      const osd = !hgk || HG.o.osd; if (!osd) x.globalAlpha = 0;
       // gimbal elevation scale (left)
       const ex = hgk ? lx + 14 * U : lx + 4, e0 = cy - H * 0.2, e1 = hgk ? 760 * U : cy + H * 0.22, eMin = spec.gimbalRange[0], eMax = spec.gimbalRange[1], ey = v => e0 + (eMax - v) / (eMax - eMin) * (e1 - e0);
       L(ex, e0, ex, e1); for (let v = eMax; v >= eMin; v -= 15) { const Y = ey(v), big = v % 45 === 0; L(ex, Y, ex + (big ? 10 : 5), Y); if (big) T(String(v), ex + 14, Y - fs / 2); }
@@ -14182,7 +14184,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // top-right: time / recording / aircraft
       const d = new Date(), pad = n => String(n).padStart(2, '0');
       y = hgk ? Math.round(146 * U) : top; T(`${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}  ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`, W - rx, y, 'right'); y += lh;
-      if (state.recActive) { KS.rec = (KS.rec || 0) + ksEl; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - rx - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - rx, y, 'right'); } else { KS.rec = 0; T('STBY', W - rx, y, 'right'); } y += lh;
+      if (state.recActive) { x.globalAlpha = 1; KS.rec = (KS.rec || 0) + ksEl; if ((performance.now() / 500 | 0) % 2) { x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(W - rx - 128, y + fs / 2, 5, 0, 7); x.fill(); x.fillStyle = FG; } T(`REC ${pad(KS.rec / 60 | 0)}:${pad(KS.rec % 60 | 0)}`, W - rx, y, 'right'); } else { KS.rec = 0; T('STBY', W - rx, y, 'right'); } if (!osd) x.globalAlpha = 0; y += lh;
       const [la, lo] = toLatLon(craft.pos.x, craft.pos.z);
       T(`UAV ${la.toFixed(5)}N ${lo.toFixed(5)}E`, W - rx, y, 'right'); y += lh;
       // bottom-left: line of sight and target geolocation
@@ -14196,6 +14198,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       T(`ALT ${state.agl.toFixed(0)} m AGL   GS ${hs.toFixed(0)} km/h`, W - m - 110, y, 'right'); y += lh;
       T(`HDG ${hd.toFixed(0).padStart(3, '0')}°   BAT ${Math.round(state.battery)}%`, W - m - 110, y, 'right'); y += lh;
       T(`LINK ${state.linkDrop || state.emg.rc ? '--' : '98'}%   GPS ${state.gpsLost || state.emg.gps ? 3 : 21}   ${String((state.flightTime || 0) / 60 | 0).padStart(2, '0')}:${pad((state.flightTime || 0) % 60 | 0)}`, W - m - 110, y, 'right'); y += lh; }
+      x.globalAlpha = 1;
       // tracking + licence-plate reading
       if (state.track) {
         const t = state.track.t, P = t.pos(), dist = P.distanceTo(gimbalCam.position), pxM = H / (2 * dist * Math.tan(THREE.MathUtils.degToRad(gimbalCam.fov) / 2));
@@ -14211,7 +14214,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (ok && KS.lpr !== t.plate) { KS.lpr = t.plate; logEvent('LPR: ' + t.plate, 'ok'); playTone(1320, 0.06); }
         }
       } else KS.lprT = 0;
-      document.querySelectorAll('#ks-ctl [data-ks]').forEach(b => { const k = b.dataset.ks; b.classList.toggle('on', (k === 'eo' && !ir) || (k === 'ir' && ir) || (k === 'trk' && !!state.track) || (k === 'geo' && !!KS.geo) || (k === 'rec' && !!state.recActive)); });
+      document.querySelectorAll('#ks-ctl [data-ks]').forEach(b => { const k = b.dataset.ks; b.classList.toggle('on', (k === 'eo' && !ir) || (k === 'ir' && ir) || (k === 'trk' && !!state.track) || (k === 'geo' && !!KS.geo) || (k === 'rec' && !!state.recActive) || (k === 'osd' && !!HG.o.osd)); });
     }
     function updateTrackHud() {
       const box = document.getElementById('trk-box'), tr = state.track;
@@ -33177,6 +33180,7 @@ body.hx-g3.hg-mode .p2-left,body.hx-g3.hg-aux .p2-left,body.hx-g3.hg-aux .p2-rig
 body.hx-g3.hg-aux .p2-rightcol{bottom:calc(var(--u)*360);z-index:9}
 body.hx-g3 #ks-ctl b{display:none}
 body.hx-g3 .p2-left .p2-lbtn,body.hx-g3 .p2-rightcol .p2-lbtn,body.hx-g3 #ks-ctl button{width:calc(var(--u)*94);min-width:0;height:calc(var(--u)*72);min-height:0;padding:0 2px;border:0;border-radius:calc(var(--u)*10);background:#b4b4b2;color:#111;box-shadow:none;font:600 calc(var(--u)*18)/1.1 'Segoe UI','Noto Sans',Heebo,Arial;letter-spacing:0;display:flex;align-items:center;justify-content:center}
+body:not(.hx-g3) #ks-ctl [data-ks=osd]{display:none}
 body.hx-g3 .p2-left .p2-lbtn.hidden,body.hx-g3 .p2-rightcol .p2-lbtn.hidden{display:none}
 body.hx-g3 .p2-left .p2-lbtn:hover,body.hx-g3 .p2-rightcol .p2-lbtn:hover,body.hx-g3 #ks-ctl button:hover{background:#d2d2d0}
 body.hx-g3 .p2-left .p2-lbtn.on,body.hx-g3 .p2-rightcol .p2-lbtn.on,body.hx-g3 #ks-ctl button.on{background:#0a93e2;color:#fff;border:0}
