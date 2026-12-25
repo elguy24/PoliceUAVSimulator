@@ -144,7 +144,7 @@ const $=id=>document.getElementById(id);
 let TOK=sessionStorage.getItem('uavw_t')||'',ME=null,pc=null,dc=null,peer=0,last=0,lvl='view',S=null,page='p-fly',feedOn=false,pt=0,pl=0,sessAlive=false,dailyTimer=null;
 const NAMES={view:'צפייה בלבד',operator:'מפעיל מטען',control:'שליטה מלאה'};
 const EMB=(()=>{try{return parent!==window&&parent.NETAPI?parent.NETAPI:null}catch(e){return null}})();
-async function api(path,body){if(EMB)return EMB(path,body);const r=await fetch((window.API_BASE||'')+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},TOK?{Authorization:'Bearer '+TOK}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('שגיאה '+r.status)),{status:r.status});return j}
+async function api(path,body){if(EMB)return EMB(path,body);const r=await fetch((window.API_BASE||'https://police-uav-sim.police-uav-sim-server.workers.dev')+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},TOK?{Authorization:'Bearer '+TOK}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('שגיאה '+r.status)),{status:r.status});return j}
 const scr=n=>{['home','login','peers','sess'].forEach(x=>$(x).classList.toggle('hide',x!==n))};
 function send(c,o){if(dc&&dc.readyState==='open'&&lvl!=='view')dc.send(JSON.stringify(Object.assign({c},o||{})))}
 let lpSpk=false;const say=t=>send(lpSpk?'lp12say':'say',{t});   // DU4SPK1: a light with a loudspeaker (LP12, DU4) uses the same card
