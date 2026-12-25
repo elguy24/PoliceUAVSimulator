@@ -1,16 +1,16 @@
 {
- "version": "1.9.387",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.387.html",
- "sha256": "6e7500b7e9474b04f2e828866b0f063720590dc7077767e1f98ebf40d766111f",
- "size": 128131727,
- "notes": "שלט RC Plus / RC Plus 2: גלגלת הזום שמאחור עושה זום פנימה והחוצה, מופיעה בתמונת השלט וברשימה, ואפשר להפוך את הכיוון שלה.",
+ "version": "1.9.388",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.388.html",
+ "sha256": "1680395f781408911b661e674e0d738ec9c0c3f07a964c4b36ac022a7bddfa0e",
+ "size": 128131446,
+ "notes": "רחפני DJI: המסגרת הירוקה ויחס הזום לידה חזרו למצלמת הזום, כמו לפני 1.9.385",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6b826f2eb4a94cfca634ece54693b8a9813b6503421e3a451cefe03de2cfbcdd",
-    "size": 364406
+    "sha256": "4079b5c37a821ab2aecb250ef96c0437ed1e5f14370572ee4f4cca09bb787cd5",
+    "size": 364193
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2f830b465e.js",
-    "sha256": "2f830b465e64411a06b5afc8c6594ca0f6d6c6282f1713fde269246755335351",
-    "size": 4301945
+    "p": "f/app.ae435fa1c6.js",
+    "sha256": "ae435fa1c6afba24d4c0b9c5166360e1b245c1013c698ed5d17e9b027b2f9b10",
+    "size": 4301877
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

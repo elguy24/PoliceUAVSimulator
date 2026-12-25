@@ -550,9 +550,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       const W = async ok => { let a = -1; for (let i = 0; i < 60; i++) { await z(250); const w = V(f[0])[1]; if (Math.abs(w - a) < 0.5 && ok(w)) return w; a = w; } return V(f[0])[1]; };   // the zoom eases in: wait until the frame stops at the expected size (a slow machine needs more than a fixed time)
       o.w0 = await W(w => w > 0);
       $('#btn-zin').click(); $('#btn-zin').click(); o.w1 = await W(w => w < o.w0 * 0.8); $('#btn-zout').click(); $('#btn-zout').click(); o.w2 = await W(w => Math.abs(w - o.w0) < 2);
-      $('[data-m4="sbs"]').click(); for (let i = 0; i < 40 && V(f[1])[1] > 0; i++) await z(250); o.one = f.map(e => +V(e)[0].toFixed(3));
-      const seen = q => V($(q))[1] > 0; o.fr = {}; for (const l of ['zoom', 'wide']) { $('#p2-lenstabs [data-lens="' + l + '"]').click(); await z(1200); o.fr[l] = [seen('.p2-reticle .c'), seen('#p2-ztxt'), seen('.p2-reticle .x')].join(); } return o; })()`);
-    check('hud Pilot 2: the green frame is in the WIDE picture, the ZOOM picture has only the cross', r.fr.wide === 'true,true,true' && r.fr.zoom === 'false,false,true', JSON.stringify(r.fr));
+      $('[data-m4="sbs"]').click(); for (let i = 0; i < 40 && V(f[1])[1] > 0; i++) await z(250); o.one = f.map(e => +V(e)[0].toFixed(3)); return o; })()`);
     check('hud Pilot 2: side by side has a green frame and an X in the middle of each half, one frame otherwise', r.x.join() === '0.25,0.75' && r.cross.join() === '0.25,0.75' && r.one[0] === 0.5 && r.one[1] === 0, JSON.stringify(r));
     check('hud Pilot 2: the green frame shrinks with the zoom and opens again', r.w1 < r.w0 * 0.8 && Math.abs(r.w2 - r.w0) < 2 && r.pip, JSON.stringify(r)); noErrors('hud Pilot 2', errors); await ctx.close(); };
   const evo = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'evo4n');
