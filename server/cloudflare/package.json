@@ -1,0 +1,12 @@
+{
+  "name": "police-uav-sim-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .state",
+    "test": "node test/api.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": { "@noble/hashes": "^1.8.0" },
+  "devDependencies": { "wrangler": "^4" }
+}

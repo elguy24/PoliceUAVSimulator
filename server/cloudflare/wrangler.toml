@@ -1,0 +1,14 @@
+name = "police-uav-sim"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Create the database once:  npx wrangler d1 create police-uav-sim   -> paste its database_id below
+# Then:                      npx wrangler d1 execute police-uav-sim --remote --file=schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "police-uav-sim"
+database_id = "fcce811c-463f-42c1-bb69-f95a52af0fc0"
+
+# Secrets (never in this file):  npx wrangler secret put DATA_KEY          (64 hex characters)
+#                                npx wrangler secret put ADMIN_SETUP_CODE
+#                                npx wrangler secret put OWNER_EMAIL       (the system owner's sign-in address)
