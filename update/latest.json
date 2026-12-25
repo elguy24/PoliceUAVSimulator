@@ -1,15 +1,15 @@
 {
- "version": "1.9.383",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.383.html",
- "sha256": "2d99c80de108af1cb8292ace82c0b76a288fd22c4be9418f640ea97c89f56ccb",
- "size": 127770932,
- "notes": "צליל המדחפים של Autel Alpha כוון לפי הקלטה של הרחפן עצמו",
+ "version": "1.9.384",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.384.html",
+ "sha256": "c8bf728b9fae3df414e9b605d6c25fdf053bf2fd3eac00ec11666c4dbfe16292",
+ "size": 127771403,
+ "notes": "כיפת הלידאר של Matrice 5T עשויה עכשיו זכוכית כהה עם השתקפויות חדות של השמיים והשמש במקום פלסטיק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2a7e54f124faeeada141db9ab2d771824d2fcc66afeba3f0ac6f5818e0bfea43",
+    "sha256": "7635c6d52ad63b4ffc6ab60e45fb8dc3c9a414277ac510a92420cd649bb8fe79",
     "size": 364193
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.ef2cce6d38.js",
-    "sha256": "ef2cce6d38dc8b2eedb1e65beac64f83fde7110f7967ca78c4c92ef56c5b67e1",
-    "size": 4299507
+    "p": "f/app.1cff4a0c28.js",
+    "sha256": "1cff4a0c28db6ca57d53608156963192af3aff58527a0b51b75c8ff150ca0132",
+    "size": 4299978
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

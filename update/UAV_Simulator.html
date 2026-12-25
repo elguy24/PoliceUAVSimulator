@@ -14627,6 +14627,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const S = M5T_SKINS[m5tSkinNow()], to = lin(S.body), pr = S.pr ? lin(S.pr) : null, seen = new Set(); let hit = 0;
       [['m5t', 0xacaeb3], ['sp_al2', 0x888888], ['m5t_as2', 0x929292], ['m5t_ap1', 0xa3a3a3]].forEach(([f, ref]) => { const root = CADM[f]; if (!root) return; const b = lin(ref), k = [to.r / b.r, to.g / b.g, to.b / b.b], q = Math.min(1, Math.sqrt(k[1]));
         root.traverse(o => { const m = o.isMesh && o.material; if (!m || seen.has(m)) return; seen.add(m); const n = m.name;
+          if (/^lidar_(dome|win)$/.test(n)) { if (!m.userData.lg) { const d = n === 'lidar_dome'; m.userData.lg = 1; m.color.setRGB(0.006, 0.007, 0.009); m.roughness = d ? 0.035 : 0.06; m.metalness = 0; m.envMapIntensity = d ? 0.7 : 0.6; skyRefl(m, 0.02, d ? 0.9 : 0.7, d ? 'm5lid' : 'm5lidw'); m.needsUpdate = true; } return; }   /* LIDGLASS1: the LiDAR window is smoked glass, not plastic (Guy, Dec 25): sharp sky, horizon and sun reflections over a near-black core */
           const shell = /^(body|body_light|cover_grey|al_(shell|ring|body)|as_(light|frame|slot|wall2?)|ap_(shell|lid|brk|cover))$/.test(n), print = /^(cover_text|logo_grey|print_grey)$/.test(n), trim = /^(cable|cable_hi|latch_grey|latch_grip|seam)$/.test(n);
           if (!shell && !print && !trim) return;
           const c0 = m.userData.m5c || (m.userData.m5c = m.color.clone());
