@@ -1,16 +1,16 @@
 {
- "version": "1.9.388",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.388.html",
- "sha256": "1680395f781408911b661e674e0d738ec9c0c3f07a964c4b36ac022a7bddfa0e",
- "size": 128131446,
- "notes": "רחפני DJI: המסגרת הירוקה ויחס הזום לידה חזרו למצלמת הזום, כמו לפני 1.9.385",
+ "version": "1.9.389",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.389.html",
+ "sha256": "a5d4d7faaf96b2a01a096c3ea945a2ccd180b952c1ed33872eabeb1b665e87a9",
+ "size": 129052822,
+ "notes": "ערכות נושא חדשות: שמיים, דיונות, מפת שטח, ראיית לילה, מכ״ם ומשטרתי, לכל אחת רקע מצויר משלה. בוחרים אותן לפי תמונה במסך ההגדרות. הערכה מלכותי הוסרה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4079b5c37a821ab2aecb250ef96c0437ed1e5f14370572ee4f4cca09bb787cd5",
-    "size": 364193
+    "sha256": "a90ed414d320d4c4407f92db497369e46901b2727b51cd5d5cb9b9ee39e0db70",
+    "size": 339750
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.ab55718886.js",
-    "sha256": "ab55718886cfbe3db1ba0be449ca09e35e66fcddb66804b1137195b8b6244e33",
-    "size": 3424168
+    "p": "f/hubart.d3ecaae851.js",
+    "sha256": "d3ecaae851370d5dcfa2d0ca3a4fd3f7aa20b1b0bd96f6f55ce8141afc4d9d6b",
+    "size": 3424437
    },
    {
     "p": "f/models.bbb2669e98.js",
@@ -81,6 +81,11 @@
     "p": "f/sites.2eed658419.js",
     "sha256": "2eed6584190de5cdaf8ea1c9e026abdacd5ab6358ac9ca794016cb558dc3fb39",
     "size": 404672
+   },
+   {
+    "p": "f/style.6f2758f71b.css",
+    "sha256": "6f2758f71b1c0429b18a1b3e09abb2c8ef2940feb56f7be210cad4011d821ed8",
+    "size": 945606
    },
    {
     "p": "f/textures.d246f607bc.js",

@@ -68,6 +68,13 @@ async function suiteLoad(b) {
   check('load: loading screen reached 100% and closed', await p.evaluate(() => !document.getElementById('boot') && typeof window.bootStep === 'function'));
   { const n = await p.evaluate(() => ({ menu: document.querySelectorAll('#hub-overlay .mb[data-a="go"]').length, fly: document.querySelectorAll('#hub-overlay .ax-go').length }));
     check('load: one fly button on the hub screen (none in the menu)', n.menu === 0 && n.fly === 1, JSON.stringify(n)); }
+  { // THEMES2: every theme in the settings picker can be chosen, is remembered and paints its own scene; a stored theme that no longer exists falls back to the dark one
+    const r = await p.evaluate(() => { const o = { bad: [] }; document.querySelector('#ax-h [data-a="settings"]').click(); const bs = [...document.querySelectorAll('#ax-s .thp [data-th-pick]')]; o.ids = bs.map(x => x.dataset.thPick);
+      const was = localStorage.getItem('dji_theme'), seen = new Set(); bs.forEach(x => { x.click(); const bg = getComputedStyle(document.querySelector('#ax .ax-bg')).backgroundImage; seen.add(bg);
+        if (window.uiTheme() !== x.dataset.thPick || !x.classList.contains('on') || document.querySelectorAll('#ax-s .thp .on').length !== 1 || (x.dataset.thPick !== 'classic' && !/^url\("data:image\/webp/.test(bg))) o.bad.push(x.dataset.thPick); });
+      o.scenes = seen.size; localStorage.setItem('dji_theme', 'royal'); o.gone = window.uiTheme(); if (was === null) localStorage.removeItem('dji_theme'); else localStorage.setItem('dji_theme', was);
+      window.setUiTheme(window.uiTheme(), true); document.querySelector('#ax .axs.on [data-a="hub"]').click(); return o; });
+    check('load: theme picker', r.ids.length === 7 && r.scenes === 7 && !r.bad.length && r.gone === 'classic', JSON.stringify(r)); }
   // the check needs something to keep out: put pilot data in storage for the export, then take it away again
   const PRIVATE = ['dji_sim_users', 'dji_sim_recs', 'dji_sim_cur', 'dji_sim_lastid', 'dji_sim_access', 'dji_sim_assign', 'dji_sim_courses', 'dji_sim_errs', 'dji_sim_log', 'dji_sim_pin', 'dji_sim_adm', 'dji_dbhist'];
   const before = await p.evaluate(ks => ks.map(k => { const v = localStorage.getItem(k); localStorage.setItem(k, '"e2e-private"'); return [k, v]; }), PRIVATE);
