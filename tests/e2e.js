@@ -379,6 +379,20 @@ async function suiteVoiceDu4(b) {   // DU4 light + loudspeaker on the EVO Max 4N
   check('DU4 on the EVO Max 4N: mounted on the pad, 195 g, light', !l.bare && l.kg0 === 0 && l.offered && l.job && l.key === 'du4' && Math.abs(l.kg - 0.195) < 1e-6 && l.light, JSON.stringify(l));
   check('DU4 loudspeaker: panel, siren and phone', /DU4/.test(l.title || '') && l.panel && l.say && l.r > 100 && l.r0 === 0 && l.siren && l.phone && l.quiet, JSON.stringify(l));
   noErrors('voice DU4', errors); await ctx.close();
+  await suiteSpotEarly(b);
+}
+async function suiteSpotEarly(b) {   // the models load in the background: a payload mounted before its own model has arrived must not raise errors, and the model takes its place once it is there
+  const hold = () => { const W = window.Worker, Q = []; window.__go = () => { window.__gone = true; Q.splice(0).forEach(f => f()); };   // keep every model back until __go()
+    window.Worker = function (u, o) { const w = new W(u, o), pm = w.postMessage.bind(w); if (/^blob:/.test(String(u))) w.postMessage = (...a) => { window.__gone ? pm(...a) : Q.push(() => pm(...a)); }; return w; }; };
+  for (const [id, key] of [['evo4n', 'du4']]) {
+    const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: hold }); await flyFree(p, id);
+    const n = () => p.evaluate(() => { let c = 0; const G = []; window.__phys.scene.traverse(o => { if (o.userData.k && o.userData.head) G.push(o); }); G.forEach(g => g.traverse(o => { if (o.isMesh) c++; })); return { k: G.map(g => g.userData.k).join(), c }; });
+    await p.evaluate(async k => { const B = document.getElementById('btn-spotmount'); for (let i = 0; i < 60 && B.classList.contains('hidden'); i++) await new Promise(r => setTimeout(r, 250)); B.click(); document.querySelector('#spot-pick [data-sp="' + k + '"]').click(); }, key);
+    await p.waitForTimeout(3000); const early = await n(); await p.evaluate(() => window.__go());
+    let late = early; for (let i = 0; i < 120 && late.c < early.c + 2; i++) { await p.waitForTimeout(1000); late = await n(); }
+    check('voice: ' + key + ' mounted before its model has loaded, model takes its place later', early.k === key && early.c < 3 && late.k === key && late.c > early.c + 1, JSON.stringify([early, late]));
+    noErrors('voice early ' + key, errors); await ctx.close();
+  }
 }
 async function suiteVoiceLp12(b) {
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm30'); await p.evaluate(() => { window.__state.spotM = { m30: 'lp12' }; });   // every flight starts with no kit mounted (NOPAYLOAD1)
