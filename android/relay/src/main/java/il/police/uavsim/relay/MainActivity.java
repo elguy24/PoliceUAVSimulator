@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
   private volatile String relayStatus = "לא מחובר למחשב";
   private final List<Integer> keyOrder = new ArrayList<>();
   private int bits = 0;
+  private int lrBits = 0;
   private float[] axes = new float[0];
   private int[] axisIds = new int[0];
   private String devName = "";
@@ -76,6 +77,7 @@ public class MainActivity extends Activity {
     JSONArray raw = new JSONArray();
     raw.put(dji.bits & 0xff); raw.put((dji.bits >>> 8) & 0xff);
     raw.put(bits & 0xff); raw.put((bits >>> 8) & 0xff); raw.put((bits >>> 16) & 0xff); raw.put((bits >>> 24) & 0xff);
+    raw.put(lrBits);   // byte 6: L1, L2, L3, R1, R2, R3 (RC Plus)
     o.put("raw", raw);
     return o;
   }
@@ -83,7 +85,7 @@ public class MainActivity extends Activity {
   private final Runnable tick = new Runnable() { @Override public void run() {
     long now = System.currentTimeMillis();
     if (!relay.connected && now % 2000 < 40) relay.tryUsbAutoConnect();
-    if (dji.ok || axes.length > 0 || keyOrder.size() > 0) {
+    if (dji.ok || axes.length > 0 || keyOrder.size() > 0 || lrBits != 0) {
       try { if (relay.connected) relay.send(rcaxPayload()); } catch (Exception e) {}
     }
     if (now % 300 < 40) {
@@ -108,6 +110,11 @@ public class MainActivity extends Activity {
 
   @Override public boolean dispatchKeyEvent(KeyEvent e) {
     int src = e.getSource(); InputDevice d = e.getDevice();
+    // RC Plus / RC Plus 2: L1-L3 and R1-R3 are Android keys F1-F6 of the "gpio-keys" device, not of DJI's joystick, so they are taken by key code
+    if (e.getKeyCode() >= KeyEvent.KEYCODE_F1 && e.getKeyCode() <= KeyEvent.KEYCODE_F6 && !(d != null && d.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC)) {
+      int m = 1 << (e.getKeyCode() - KeyEvent.KEYCODE_F1); if (e.getAction() == KeyEvent.ACTION_DOWN) lrBits |= m; else if (e.getAction() == KeyEvent.ACTION_UP) lrBits &= ~m;
+      return true;
+    }
     boolean pad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
         || (d != null && !d.isVirtual() && d.getVendorId() == 0x2ca3);
     if (!pad) return super.dispatchKeyEvent(e);
