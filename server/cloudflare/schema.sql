@@ -44,3 +44,6 @@ CREATE INDEX IF NOT EXISTS sim_rtc_to ON sim_rtc(to_uid, id);
 CREATE TABLE IF NOT EXISTS sim_ghosts (uid INTEGER PRIMARY KEY, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sim_courses (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, by INTEGER);
 CREATE TABLE IF NOT EXISTS sim_pin_days (date TEXT PRIMARY KEY, salt TEXT NOT NULL, iter INTEGER NOT NULL, h TEXT NOT NULL);
+-- New accounts and flights start high, so they never collide with ids the simulator still remembers from the old server.
+INSERT INTO sqlite_sequence (name, seq) SELECT 'sim_users', 1000 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sim_users');
+INSERT INTO sqlite_sequence (name, seq) SELECT 'sim_flights', 100000 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sim_flights');

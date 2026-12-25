@@ -36,6 +36,7 @@ try {
     await new Promise((r) => setTimeout(r, 500));
   }
   assert.equal((await ok("/api/setup-status")).needsAdmin, true);
+  assert.match(await (await fetch(base + "/setup")).text(), /setup-admin/);
   await ok("/api/setup-admin", { body: { code: "setup-test", name: "Owner Person", num: "10001", email: "owner@invalid.test", password: "abcdefgh12" } });
   const owner = (await ok("/api/login", { body: { id: "10001", password: "abcdefgh12" } })).token;
   assert.equal((await ok("/api/owner/check", { token: owner })).owner, true);
@@ -46,13 +47,14 @@ try {
     const l = await ok("/api/login", { body: { id: num, password: "abcdefg1" } });
     return { id: u.id, num, token: l.token };
   };
+  assert.ok((await ok("/api/me", { token: owner })).user.id > 1000);
   const a = await mk("Pilot Alpha", "20002"), g = await mk("Pilot Ghost", "30003"), t = await mk("Second Teacher", "40004");
   await ok(`/api/admin/users/${t.id}/make-admin`, { token: owner, body: {} });
   await ok(`/api/admin/users/${g.id}/ghost`, { token: owner, body: { on: true } });
   const list = await ok("/api/admin/users", { token: t.token });
   assert.ok(!list.users.some((u) => u.id === g.id) && !list.owner);
   assert.equal((await api("/api/admin/users", { token: a.token })).s, 403);
-  assert.equal((await api(`/api/admin/users/1/set-password`, { token: t.token, body: {} })).s, 403);
+  assert.equal((await api(`/api/admin/users/${(await ok("/api/me", { token: owner })).user.id}/set-password`, { token: t.token, body: {} })).s, 403);
 
   // flights, leaderboard, review
   const f = await ok("/api/flights", { token: a.token, body: { kind: "mission", ts: Date.now(), summary: { drone: "mavic3t", mission: "dr1", map: "range", dur: 60, score: 90, pass: true } } });

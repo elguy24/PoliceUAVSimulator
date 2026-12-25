@@ -893,11 +893,26 @@ route("GET", /^\/api\/courses\/mine$/, async ({ S, A }) => {
   return send(200, { courses });
 }, AUTH);
 
+// ---------- first instructor account ----------
+// A small form for the one-time setup: it calls /api/setup-admin, which refuses once an instructor exists.
+const SETUP_PAGE = `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חשבון מדריך ראשון</title>
+<style>body{font:16px system-ui,Arial;background:#0b0f17;color:#e6edf7;max-width:360px;margin:30px auto;padding:0 16px}input,button{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #334155;background:#111827;color:inherit;font:inherit}button{background:#1d4ed8;cursor:pointer}</style>
+<h2>יצירת חשבון המדריך הראשון</h2><form id="f">
+<input name="code" placeholder="קוד הגדרה" autocomplete="off" required>
+<input name="name" placeholder="שם פרטי ומשפחה" required>
+<input name="num" placeholder="מספר אישי" inputmode="numeric" required>
+<input name="email" type="email" placeholder="מייל" required>
+<input name="password" type="password" placeholder="סיסמה: 10 תווים לפחות, אות וספרה" required>
+<button>יצירת חשבון</button></form><p id="m"></p>
+<script>f.onsubmit=async e=>{e.preventDefault();m.textContent='שולח…';try{const r=await fetch('/api/setup-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});const j=await r.json();m.textContent=r.ok?'החשבון נוצר. אפשר להיכנס מהסימולטור.':j.error}catch(x){m.textContent='אין חיבור לשרת'}}</script></html>`;
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url),
       path = url.pathname;
+    if (req.method === "GET" && path === "/setup")
+      return new Response(SETUP_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", ...SEC } });
     const ip = req.headers.get("cf-connecting-ip") || "?";
     const r = routes.find((x) => x.method === req.method && x.re.test(path));
     if (!r) return send(404, { error: "not found" });
