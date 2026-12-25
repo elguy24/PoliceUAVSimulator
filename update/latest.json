@@ -1,15 +1,15 @@
 {
- "version": "1.9.381",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.381.html",
- "sha256": "5de7436a8a9ec12cc7f549a461549a2818bc2e0a8ee7c6afea1aff7042a3af5b",
- "size": 127777964,
- "notes": "יותר FPS במקומות עם קהל (למשל קבר הרשב\"י): כל אדם מחושב פעם אחת במקום עד 23 פעמים, בלי שינוי בתמונה מקרוב",
+ "version": "1.9.382",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.382.html",
+ "sha256": "ae3a35251892a191d3926ee7918676930debe831439b5e4c0447a5d3ba73f71f",
+ "size": 127770516,
+ "notes": "מטריס 400: המצלמה (H30T) והזרוע שלה בגוון הכהה של מצלמת המטריס 300, גם בתמונות התפריט",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "213960c543fe11406f07d91be6429b64a6e6697efdb3c538bfb10406a9f8e100",
+    "sha256": "13476dc76508e541ff02f9bf155779ca8d37e6fb69d819fb743eff62059420c7",
     "size": 364193
    },
    {
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.c0cf4a61e5.js",
-    "sha256": "c0cf4a61e5429f3a7a510a9efab55e717726b85055d7d680807357723af53b53",
-    "size": 3415288
+    "p": "f/hubart.ca3cda09ec.js",
+    "sha256": "ca3cda09ec877033cfece4b2097223a926019b64d113ae2ef5fdcda56fb0325e",
+    "size": 3408064
    },
    {
-    "p": "f/models.2c77ac34e4.js",
-    "sha256": "2c77ac34e43b1db7ea145ca114d42683bfad6e3c4048e254aecc05eef2f3ae3d",
-    "size": 65196000
+    "p": "f/models.4913711705.js",
+    "sha256": "4913711705db454de0b3d74f09a1cdcb7332d029ae65f4f1e2235ab2b4bb6e6e",
+    "size": 65195776
    },
    {
     "p": "f/people.6dab62b129.js",
