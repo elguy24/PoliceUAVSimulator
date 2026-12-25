@@ -23028,7 +23028,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function capModel(smoke) {   // one capsule, origin at the top of its cap
       if (CADM.sp_capr && CADM.sp_caps) {   // rescue: orange, domed, 130 mm; smoke: red, short flat head with a black and a silver ring, 110 mm
-        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true), chalkCap()]; g.add(...two); g.userData.two = two; capTint(g, smoke); return g;
+        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true), chalkCap()]; two.forEach((q, i) => { q.userData.capKind = ['rescue', 'smoke', 'chalk'][i]; }); g.add(...two); g.userData.two = two; capTint(g, smoke); return g;
       }
       const D = dkMats(), g = new THREE.Group();
       for (const k in D.capG) { const me = new THREE.Mesh(D.capG[k], k === 'cap' ? (smoke ? capRed : capMat) : D[k] || D.steel); me.castShadow = true; if (k === 'cap') me.userData.capBody = 1; g.add(me); }
@@ -32440,13 +32440,15 @@ const LV=(()=>{const D=$('ax-d'), hero=D.querySelector('.ax-hero'); let R=null,s
   function load(){ const H=HL(), L=H&&H.HUBLIVE[cur]; if(!L)return false; if(L.obj===src&&sid===cur)return true;
     piv.clear(); const d=L.obj.clone(true); d.position.sub(L.c); piv.add(d);
     const mats=new Set(); try{const F=cur==='fc100'&&H.fcS&&H.fcS(); if(F)[F.crate,F.cable].forEach(o=>o&&o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>mats.add(x))}))}catch(e){}
-    d.traverse(o=>{ if(o.isSprite||o.isLight){o.visible=false;return} if(o.isMesh&&([].concat(o.material).some(x=>mats.has(x)||x.transparent||x.isMeshBasicMaterial)||(o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===0.009)))o.visible=false; else if(!o.isMesh)o.visible=true });
+    d.traverse(o=>{ if(o.isSprite||o.isLight){o.visible=false;return} if(o.isMesh&&([].concat(o.material).some(x=>mats.has(x)||x.transparent||x.isMeshBasicMaterial)||(o.geometry&&o.geometry.parameters&&o.geometry.parameters.radiusTop===0.009)))o.visible=false; else if(!o.isMesh)o.visible=true }); pk='';
     sc.environment=H.env||null; R.toneMapping=H.tm; R.toneMappingExposure=H.exp*(cur==='m5t'?(/^(grey|light|neutral)$/.test(window.m5tSkinNow?window.m5tSkinNow():'')?0.5:0.75):1);   /* M5TSKIN1: this view's lights wash the Matrice 5T grey out to white */
     const dir=new THREE.Vector3(0,-0.15,-1).normalize(), dist=L.rad/(Math.tan(14*Math.PI/180)*cam.aspect)*1.02*(cur==='avata2'?1.25:1);   /* AVATASIZE1: the compact Avata 2 fills the frame; frame it like the other aircraft */ cam.position.copy(dir).multiplyScalar(dist); cam.lookAt(0,0,0);
     const same=sid===cur; src=L.obj; sid=cur; if(!same){a=0; shown=false; cv.style.opacity=0; hero.style.opacity=0} return true }
+  // the hanging capsules follow the type picked on this screen (each capsule carries all three models, one is shown)
+  let pk=''; function capsNow(){ const k=HL().pay?HL().pay():'rescue'; if(k===pk)return; pk=k; piv.traverse(o=>{ if(o.userData.capKind)o.visible=o.userData.capKind===k }) }
   function on(){ return D.classList.contains('on')&&!ov.classList.contains('hidden')&&!document.hidden }
   function tick(t){ raf=0; if(!on())return; raf=requestAnimationFrame(tick); if(t-last<32)return; const dt=Math.min(t-last,100); last=t;
-    if(!setup()||!load()){ if(!shown&&t-t0>1500)hero.style.opacity=1; return } if(shown)pace(dt); size(); a+=dt/14000*Math.PI*2; piv.rotation.y=a; R.render(sc,cam);
+    if(!setup()||!load()){ if(!shown&&t-t0>1500)hero.style.opacity=1; return } capsNow(); if(shown)pace(dt); size(); a+=dt/14000*Math.PI*2; piv.rotation.y=a; R.render(sc,cam);
     if(!shown){shown=true; cv.style.opacity=1; hero.style.opacity=0} }
   function start(){ if(!raf&&on()){last=performance.now(); raf=requestAnimationFrame(tick)} }
   new MutationObserver(start).observe(D,{attributes:true,attributeFilter:['class']}); new MutationObserver(start).observe(ov,{attributes:true,attributeFilter:['class']});

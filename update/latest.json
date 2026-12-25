@@ -1,15 +1,15 @@
 {
- "version": "1.9.377",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.377.html",
- "sha256": "d7a2111072ede57a02d48e0ef8daf350f2b99d618291796d3befe7e4f80b4109",
- "size": 127768578,
- "notes": "כשהשרת עונה בשגיאה (למשל מסד הנתונים מושהה), מסך הכניסה מציע להמשיך במצב מקומי במקום להשאיר את החניך תקוע.",
+ "version": "1.9.378",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.378.html",
+ "sha256": "7639d4e112d3e002c385dd0b01b8de91655e046fefd7d55268a2580ce82f5c8f",
+ "size": 127768969,
+ "notes": "בחירת הרחפן: תמונת הרחפן מציגה את סוג הקפסולה שנבחר (חילוץ, עשן אדום או אימון גבס).",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9173895c44d97eedc97695b172d51be1c67ec0d223830f4caaa9e075c736c827",
+    "sha256": "a3a76cfcced869287214dd58122085e9b2e1de65b2860eecf530305c7fb6da0e",
     "size": 364171
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.deebd750dd.js",
-    "sha256": "deebd750dd8ac447d59e70869e0e0b2eeadef39a749dddb94213853e2bb971e5",
-    "size": 4290036
+    "p": "f/app.61fef189e6.js",
+    "sha256": "61fef189e69ce8d1714710f38428b2b1992541ec8f6dd8eb0472d4f54ec8cb93",
+    "size": 4290118
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.35977af143.js",
-    "sha256": "35977af143f13bd2ea06654f03c336ed6a77e33afe6917a4cad6ebf91b6a40d6",
-    "size": 3414979
+    "p": "f/hubart.c0cf4a61e5.js",
+    "sha256": "c0cf4a61e5429f3a7a510a9efab55e717726b85055d7d680807357723af53b53",
+    "size": 3415288
    },
    {
     "p": "f/models.2c77ac34e4.js",

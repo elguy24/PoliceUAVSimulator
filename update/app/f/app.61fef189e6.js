@@ -16614,7 +16614,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function capModel(smoke) {   // one capsule, origin at the top of its cap
       if (CADM.sp_capr && CADM.sp_caps) {   // rescue: orange, domed, 130 mm; smoke: red, short flat head with a black and a silver ring, 110 mm
-        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true), chalkCap()]; g.add(...two); g.userData.two = two; capTint(g, smoke); return g;
+        const g = new THREE.Group(), two = [CADM.sp_capr.clone(true), CADM.sp_caps.clone(true), chalkCap()]; two.forEach((q, i) => { q.userData.capKind = ['rescue', 'smoke', 'chalk'][i]; }); g.add(...two); g.userData.two = two; capTint(g, smoke); return g;
       }
       const D = dkMats(), g = new THREE.Group();
       for (const k in D.capG) { const me = new THREE.Mesh(D.capG[k], k === 'cap' ? (smoke ? capRed : capMat) : D[k] || D.steel); me.castShadow = true; if (k === 'cap') me.userData.capBody = 1; g.add(me); }
