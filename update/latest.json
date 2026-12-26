@@ -1,15 +1,15 @@
 {
- "version": "1.9.399",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.399.html",
- "sha256": "446025cb5d30178c523aca83a5c1a9013003aa0f17b386521c0ec6f85115c50c",
- "size": 129105052,
- "notes": "מצפן G3: קו כיוון הטיסה עם מסגרת כהה, נראה על רקע הכדור",
+ "version": "1.9.400",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.400.html",
+ "sha256": "776adfd0bb3cce3437e063de320e19256fc25c8f8964fb1c32cd7853a59162f3",
+ "size": 129105229,
+ "notes": "שלט RC: ההתחברות לשרת עובדת גם ב-WebView הישן של השלט (תיקון AbortSignal.timeout)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "695bd3811da81cb32b52429169f1575a068dc6f197999113c2c896c19c559624",
+    "sha256": "409dae546d71683ce525978670c03273599be8d46acfde62a1e533c1b643b952",
     "size": 313798
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.3594d33e60.js",
-    "sha256": "3594d33e604ded59f851c4724a1599f14bdc1d5bd27b528ca67856d438a47a52",
-    "size": 4335287
+    "p": "f/app.764a4dc255.js",
+    "sha256": "764a4dc2559188623a1b0a8f962526ca9a20c12ac2857872c852efda67c691e6",
+    "size": 4335464
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
