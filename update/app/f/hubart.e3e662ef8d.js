@@ -26,7 +26,7 @@ const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top')
 // the original mission panel moves into the mission screen (all its logic and ids stay)
 // conditional parts of the original panel (Israel location, scenario picker) live in the briefing panel
 [['isr-panel','.bi'],['hub-scn','.bx']].forEach(([id,q])=>{const e=$(id); if(e)ax.querySelector('#ax-m '+q).appendChild(e)});
-const MAPSUB={airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
+const MAPSUB={galil:'רחובות, מסגדים והר',airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function mTabs(){return [...ov.querySelectorAll('#hub-mbtns .mg-tabs .mg-tab')].filter(t=>t.style.display!=='none')}
 function mGrids(){return [...ov.querySelectorAll('#hub-mbtns .mg-grid')]}
