@@ -97,8 +97,18 @@ public class MainActivity extends Activity {
       dji.status = "בהפעלה הקודמת האפליקציה קרסה. הפעם ערכת הפיתוח של DJI לא הופעלה. צלם את המסך ושלח. פתיחה נוספת תנסה שוב.\n" + crash;
       diag.setVisibility(View.VISIBLE);
     } else if (App.helperError != null) dji.status = "ערכת הפיתוח של DJI לא נטענה: " + App.helperError;
-    else dji.start(getApplicationContext());
+    else {
+      // DJI's own sample asks for these before starting the SDK; on Android 10 they are runtime permissions
+      String[] need = { android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION };
+      boolean all = true; for (String pm : need) if (checkSelfPermission(pm) != android.content.pm.PackageManager.PERMISSION_GRANTED) all = false;
+      if (all) dji.start(getApplicationContext()); else { dji.status = "מבקש הרשאות עבור ערכת DJI…"; requestPermissions(need, 77); }
+    }
   }
+
+  @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+    if (code == 77 && !djiStarted) { djiStarted = true; dji.start(getApplicationContext()); }
+  }
+  private boolean djiStarted = false;
 
   /** Same payload either way (the sim's phone-remote protocol): the controller's own screen gets it via a JS call into the
    * loaded page, a computer elsewhere gets the identical object POSTed by RelayClient over the phone-remote protocol. */
@@ -141,7 +151,7 @@ public class MainActivity extends Activity {
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
     t.append("חיבור למחשב: ").append(relayStatus).append('\n');
-    t.append("DJI SDK: ").append(dji.status).append('\n');
+    t.append("DJI SDK: ").append(dji.status).append(dji.trail).append('\n');
     if (dji.ok) {
       t.append(String.format(Locale.US, "  מקל שמאל %+.2f %+.2f · מקל ימין %+.2f %+.2f\n  גלגלות %+.2f %+.2f · גלגל %+.2f · מתג %s\n  כפתורים:", dji.axes[0], dji.axes[1], dji.axes[2], dji.axes[3], dji.axes[4], dji.axes[5], dji.axes[6], dji.mode));
       for (int i = 0; i < DjiRc.BUTTON_NAMES.length; i++) if (((dji.bits >>> i) & 1) == 1) t.append(' ').append(DjiRc.BUTTON_NAMES[i]);
