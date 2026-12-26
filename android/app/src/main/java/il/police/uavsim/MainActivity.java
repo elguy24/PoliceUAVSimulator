@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
   private float[] axes = new float[0];
   private int[] axisIds = new int[0];
   private String devName = "";
+  private volatile String updStatus = "בודק עדכונים…";
   private long lastInput = 0;
   private String lastKeys = "";
   private int nMotion = 0, nKey = 0; private String lastRaw = "—", padsJs = "—";
@@ -83,10 +84,10 @@ public class MainActivity extends Activity {
     boot.setText("בודק עדכונים לסימולטור…");
     new Thread(() -> {
       String err = null;
-      try { store.update(m -> runOnUiThread(() -> boot.setText(m))); } catch (Exception e) { err = e.getMessage(); }
+      try { String v = store.update(m -> runOnUiThread(() -> boot.setText(m))); updStatus = "הסימולטור מעודכן: גרסה " + v; } catch (Exception e) { err = e.getClass().getSimpleName() + " " + e.getMessage(); updStatus = "העדכון נכשל (" + err + ") — רץ עותק ישן. בדוק אינטרנט ושעה בשלט."; }
       final String fe = err;
       runOnUiThread(() -> {
-        if (store.ready()) { root.removeView(boot); web.loadUrl("https://appassets.androidplatform.net/sim/index.html"); }
+        if (store.ready()) { root.removeView(boot); if (fe != null) { diag.setVisibility(View.VISIBLE); android.widget.Toast.makeText(this, updStatus, android.widget.Toast.LENGTH_LONG).show(); } web.loadUrl("https://appassets.androidplatform.net/sim/index.html"); }
         else boot.setText("לא ניתן להוריד את הסימולטור (" + fe + ").\nחבר את השלט לאינטרנט (Wi-Fi) ופתח את האפליקציה שוב.");
       });
     }).start();
@@ -150,6 +151,7 @@ public class MainActivity extends Activity {
 
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
+    t.append("עדכון הסימולטור: ").append(updStatus).append('\n');
     t.append("חיבור למחשב: ").append(relayStatus).append('\n');
     t.append("DJI SDK: ").append(dji.status).append(dji.trail).append('\n');
     if (dji.ok) {
