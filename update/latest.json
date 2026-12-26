@@ -1,16 +1,16 @@
 {
- "version": "1.9.396",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.396.html",
- "sha256": "838ff4fd2a56e3b301e1ef406f839791db69ab7556e245df67af239a93958fd0",
- "size": 129101989,
- "notes": "המצלמה מסתובבת על צירי הגימבל האמיתיים בכל הרחפנים: רואים מבחוץ את הצידוד ואת ההטיה (Avata 2 ו-FlyCart 100: הטיה בלבד, כמו במציאות). החוגה הימנית מצדדת גם את מצלמת ה-Mavic 3T",
+ "version": "1.9.397",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.397.html",
+ "sha256": "1fa0d3193d730dc3ee4ed86e46b8cb6a245c3106cfd0f01f5ae60bb8162aa79c",
+ "size": 129103195,
+ "notes": "שלט RC Plus / RC Pro: אפשר לגלול בתפריטים באצבע על מסך המגע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c71a0c09a64fea82b1a4f742b75ef8aa20d48d463387e892b19f046d9143de16",
-    "size": 312592
+    "sha256": "7fa63a44c6fd67c99bef2b05c32138e1c9eefec6eea692ae8de46c21bdd2ab30",
+    "size": 313798
    },
    {
     "p": "f/animals.68338b64b4.js",

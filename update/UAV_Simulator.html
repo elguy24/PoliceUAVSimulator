@@ -159,6 +159,21 @@
   document.head.appendChild(ecss);
 })();
 </script>
+<script>/* RCSCROLL1: Android touch screens that are not the phone app (the controller app: RC Plus / RC Pro screen) can scroll the menus with a finger; the body has touch-action:none for the flight sticks */
+(function () {
+  try {
+    if (window.AndroidApk || window.__MOBILE || !/Android/.test(navigator.userAgent) || !(navigator.maxTouchPoints > 0)) return;
+    const st = document.createElement('style'); st.id = 'rcscroll-css';
+    st.textContent = `
+  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*="max-h"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  #menu,#djim>*,.dji-dd,.dji-menu,[id$="-menu"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+  .axs{overflow-y:auto;touch-action:pan-y}
+  #djim-tabs,#djim-content,.ih-body,#admin,#modal-pilot,#gallery,#modal-scn,#emg-list,#ac-list,#db-ev,#hub-main,.hub-scroll{touch-action:pan-y}`;
+    document.head.appendChild(st);
+  } catch (e) {}
+})();
+</script>
 <script>/* Police UAV Simulator — phone layer (Android APK). Injected into the full simulator page; adds virtual sticks and a phone graphics preset. */
 (function () {
   'use strict';
