@@ -21,6 +21,10 @@ public class DjiRc {
   public final float[] axes = new float[8];
   public volatile int bits = 0;
   public volatile String mode = "";
+  /** Every SDK start-up event with its time, shown in the controller check so a stuck start-up can be seen */
+  public volatile String trail = "";
+  private long t0;
+  private void log(String m) { trail = trail + String.format(java.util.Locale.US, "\n  +%.1fs %s", (System.currentTimeMillis() - t0) / 1000.0, m); }
   @SuppressWarnings("unchecked")
   static final DJIKeyInfo<Boolean>[] BUTTONS = new DJIKeyInfo[] {
     RemoteControllerKey.KeyCustomButton1Down, RemoteControllerKey.KeyCustomButton2Down, RemoteControllerKey.KeyShutterButtonDown,
@@ -32,19 +36,21 @@ public class DjiRc {
   public static final int BIT_5D_UP = 11, BIT_5D_DOWN = 12, BIT_5D_LEFT = 13, BIT_5D_RIGHT = 14, BIT_5D_PRESS = 15;
 
   public void start(Context ctx) {
+    t0 = System.currentTimeMillis(); log("init נקרא");
+    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (!ok && trail.indexOf("INITIALIZE_COMPLETE") < 0) log("עדיין אין INITIALIZE_COMPLETE אחרי 20 שניות"); }, 20000);
     try {
       SDKManager.getInstance().init(ctx, new SDKManagerCallback() {
-        @Override public void onRegisterSuccess() { status = "ערכת הפיתוח של DJI אושרה ✓ — הזז מקלות"; listen(); }
-        @Override public void onRegisterFailure(IDJIError e) { status = "אישור DJI נכשל: " + e.errorCode() + " " + e.description() + " (צריך חיבור לאינטרנט בהפעלה הראשונה)"; }
-        @Override public void onProductDisconnect(int id) {}
-        @Override public void onProductConnect(int id) {}
+        @Override public void onRegisterSuccess() { log("register OK"); status = "ערכת הפיתוח של DJI אושרה ✓ — הזז מקלות"; listen(); }
+        @Override public void onRegisterFailure(IDJIError e) { log("register FAIL " + e.errorCode()); status = "אישור DJI נכשל: " + e.errorCode() + " " + e.description() + " (צריך חיבור לאינטרנט בהפעלה הראשונה)"; }
+        @Override public void onProductDisconnect(int id) { log("product disconnect " + id); }
+        @Override public void onProductConnect(int id) { log("product connect " + id); }
         @Override public void onProductChanged(int id) {}
-        @Override public void onInitProcess(DJISDKInitEvent ev, int total) { if (ev == DJISDKInitEvent.INITIALIZE_COMPLETE) { status = "מאשר את האפליקציה מול DJI…"; SDKManager.getInstance().registerApp(); } }
-        @Override public void onDatabaseDownloadProgress(long cur, long total) {}
-        @Override public void onRemoteServerStateUpdated(dji.open.pilot.client.manager.ServerState s) {}
-        @Override public void onRemoteServerCompatibleError(IDJIError e) {}
+        @Override public void onInitProcess(DJISDKInitEvent ev, int total) { log("init " + ev); if (ev == DJISDKInitEvent.INITIALIZE_COMPLETE) { status = "מאשר את האפליקציה מול DJI…"; SDKManager.getInstance().registerApp(); } }
+        @Override public void onDatabaseDownloadProgress(long cur, long total) { log("db " + cur + "/" + total); }
+        @Override public void onRemoteServerStateUpdated(dji.open.pilot.client.manager.ServerState s) { log("server " + s); }
+        @Override public void onRemoteServerCompatibleError(IDJIError e) { log("server err " + e.errorCode()); }
       });
-    } catch (Throwable e) { status = "ערכת הפיתוח של DJI לא נטענה: " + e; }
+    } catch (Throwable e) { status = "ערכת הפיתוח של DJI לא נטענה: " + e; log("exception " + e); }
   }
 
   private void axis(DJIKeyInfo<Integer> k, int i, float sign) {
