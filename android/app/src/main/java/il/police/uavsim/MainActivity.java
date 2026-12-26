@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
   private float[] axes = new float[0];
   private int[] axisIds = new int[0];
   private String devName = "";
+  private volatile String pageInfo = "—";
   private volatile String appUpd = "";
   private volatile String updStatus = "בודק עדכונים…";
   private long lastInput = 0;
@@ -149,12 +150,15 @@ public class MainActivity extends Activity {
       } catch (Exception e) {}
     }
     if (diag.getVisibility() == View.VISIBLE && now % 200 < 40) diag.setText(diagText(now));
+    if (diag.getVisibility() == View.VISIBLE && now % 500 < 40) web.evaluateJavascript("innerWidth+'x'+innerHeight+' x'+devicePixelRatio", v -> pageInfo = v);
     if (diag.getVisibility() == View.VISIBLE && now % 500 < 40) web.evaluateJavascript("(function(){try{return JSON.stringify(Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean).map(function(g){return [g.id,g.axes.map(function(v){return +v.toFixed(2)}),g.buttons.map(function(b,i){return b.pressed?i:-1}).filter(function(i){return i>=0})]}))}catch(e){return 'err '+e}})()", v -> padsJs = v);
     h.postDelayed(this, 33);
   }};
 
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
+    try { t.append("גרסת סימולטור שמורה: ").append(new String(java.nio.file.Files.readAllBytes(new java.io.File(getFilesDir(), "sim/.ok").toPath()), "UTF-8").trim()).append('\n'); } catch (Exception e) { t.append("גרסת סימולטור שמורה: אין\n"); }
+    { String ua = web.getSettings().getUserAgentString(); java.util.regex.Matcher mm = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua); t.append("WebView: ").append(mm.find() ? mm.group(1) : ua).append("  · מסך הדף: ").append(pageInfo).append('\n'); }
     t.append("עדכון הסימולטור: ").append(updStatus).append('\n');
     if (!appUpd.isEmpty()) t.append("עדכון האפליקציה: ").append(appUpd).append('\n');
     t.append("חיבור למחשב: ").append(relayStatus).append('\n');
