@@ -93,7 +93,7 @@ function buildTiles(){
 }
 function vals(){
   const m=ov.querySelector('.map-btn[data-map].bg-sky-500'); if(m)$('ax-v1').textContent=m.textContent.trim();
-  const s=$('hub-mission'); if(s&&s.selectedOptions[0])$('ax-v2').textContent=s.selectedOptions[0].textContent.replace(/^[^\wא-ת]+/,'').trim();
+  const s=$('hub-mission'); if(s&&s.selectedOptions[0]){const b=s.value==='scn'&&ov.querySelector('[data-mission].bg-sky-500'); $('ax-v2').textContent=(b||s.selectedOptions[0]).textContent.replace(/^[^\wא-ת]+/,'').trim();}
 }
 // settings rows proxy the original buttons / slider
 function themeBtns(){const cur=window.uiTheme();return '<div class="thm">'+window.UI_THEMES.filter(t=>!(window.CIVIL&&t[0]==='police')).map(t=>'<button type="button" data-th-pick="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'" style="background-image:'+(t[0]==='classic'?'linear-gradient(115deg,transparent 38%,#ff8a1f4d 38% 52%,transparent 52% 62%,#22c8ff40 62% 78%,transparent 78%),radial-gradient(#1b2740,#070a10)':'var(--th-'+t[0]+')')+'"><span>'+t[1]+'</span></button>').join('')+'</div>'}

@@ -1,16 +1,16 @@
 {
- "version": "1.9.404",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.404.html",
- "sha256": "0011023a8f7b73e033985010ea94e7df234c02ec848ec9ff8954c22ba75d2bc4",
- "size": 129131216,
- "notes": "תיאורי משימות קצרים ובלי הסבר כללי לפני ההמראה; משימת משטרה חדשה: מרדף אחרי חשוד רגלי במצלמה רגילה; תיקון איתור חמושים והטמנת נשק",
+ "version": "1.9.405",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.405.html",
+ "sha256": "187c8e5db11a427dac0efa520576b20714c3ca0e842af9f8af76d5274b2146f8",
+ "size": 129148157,
+ "notes": "משימת משטרה חדשה: חדירה בגבול בלילה עם הדיה או G3 (גדר, פרצה, חודרים וכוח מעצר); כרטיס המשימה במסך הדיה לא מוסתר יותר",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7aa63e0463fdb9af53fb67ee44a1527e68ebd1a3912df6ddcd51afe10c5bb4e4",
-    "size": 314388
+    "sha256": "2f2dba7b6c723fb859325bd2fdded413bc813602aca227a6f6a07223e1736f3b",
+    "size": 314401
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.0322265fed.js",
-    "sha256": "0322265fed134f110f4dfc1bf81f2e67cec4f73b1be152f47851d78411144711",
-    "size": 4360572
+    "p": "f/app.1aba17eede.js",
+    "sha256": "1aba17eede274d63fec13e447c77f724e6a122c4b1ba004552bfb6726c3192b3",
+    "size": 4377353
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.7d81fefa6a.js",
-    "sha256": "7d81fefa6a106624ce7b2fdb275ddc591aad7f020bc9f00864ec4156c58d689e",
-    "size": 3425155
+    "p": "f/hubart.eb800768cf.js",
+    "sha256": "eb800768cf19d6a6561699435915a06aaa09637aa32ad3bade36a1c4214ee65f",
+    "size": 3425234
    },
    {
     "p": "f/models.bbb2669e98.js",
@@ -103,9 +103,9 @@
     "size": 604658
    },
    {
-    "p": "f/ui.58f9101b65.css",
-    "sha256": "58f9101b6539a0576d53477ea4f6c85d10ee837caa9a852240042d92306367ea",
-    "size": 102780
+    "p": "f/ui.41b39fbeba.css",
+    "sha256": "41b39fbeba522f3d9045c112677ac05121bac27f24810b0d6c3872a2bc6e372b",
+    "size": 102848
    },
    {
     "p": "f/voice.1786d37763.js",
