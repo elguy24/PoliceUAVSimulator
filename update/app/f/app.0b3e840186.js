@@ -706,8 +706,10 @@
     const lin = h => new THREE.Color(h).convertSRGBToLinear();
     // ---------- quiet loading (MENUFAST1): the menu stays smooth while the models load ----------
     // breathe(): continues at once while less than ~8 ms were used since the last pause, otherwise lets the page draw and answer clicks first
-    let brT = 0; const brC = new MessageChannel(), brQ = []; brC.port1.onmessage = () => { const f = brQ.shift(); brT = performance.now(); f && f(); };
-    function breathe() { return performance.now() - brT < 8 ? Promise.resolve() : new Promise(ok => { brQ.push(ok); setTimeout(() => brC.port2.postMessage(0), 0); }); }
+    let brT = 0; const brC = new MessageChannel(), brQ = []; brC.port1.onmessage = () => { const f = brQ.shift(); brT = performance.now(); if (f) { brG.shift(); brG.push(brT - f.t); brB = Math.min(500, Math.max(8, 0.5 * Math.min(...brG))); f.ok(); } };
+    // LOADSHARE1: 8 ms at a normal frame rate; when every pause costs a long frame (weak machine, flight already started) the step grows with it, or the drone models would take minutes. The shortest of the last three pauses counts, so one hiccup changes nothing
+    const brG = [0, 0, 0]; let brB = 8;
+    function breathe() { return performance.now() - brT < brB ? Promise.resolve() : new Promise(ok => { brQ.push({ ok, t: performance.now() }); setTimeout(() => brC.port2.postMessage(0), 0); }); }
     const b64Sync = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
     let B64W = null, b64N = 0; const b64P = new Map();
     function b64Buf(t) {   // base64 text -> ArrayBuffer, decoded in a worker (on the page itself where workers are not available)
@@ -721,8 +723,9 @@
     }
     let brChain = Promise.resolve();
     const quietDecoder = () => window.MeshoptDecoder && { supported: window.MeshoptDecoder.supported, get ready() { return (brChain = brChain.then(() => window.MeshoptDecoder.ready).then(breathe)); }, decodeGltfBuffer: window.MeshoptDecoder.decodeGltfBuffer };   // the loader waits for "ready" before each buffer: pauses fit in there
-    let glbQ = Promise.resolve();
-    function glbParse(L, t) { const r = glbQ.then(() => b64Buf(t)).then(b => breathe().then(() => new Promise((ok, no) => L.parse(b, '', ok, no)))); glbQ = r.then(breathe, () => {}); return r; }   // one model at a time, whoever asks
+    const glbQ = []; let glbA = 0;
+    function glbNext() { while (glbQ.length && glbA < (brB > 8 ? 6 : 1)) { const q = glbQ.shift(); glbA++; b64Buf(q.t).then(b => breathe().then(() => new Promise((ok, no) => q.L.parse(b, '', ok, no)))).then(q.ok, q.no).then(breathe).then(() => { glbA--; glbNext(); }); } }
+    function glbParse(L, t) { return new Promise((ok, no) => { glbQ.push({ L, t, ok, no }); glbNext(); }); }   // one model at a time, whoever asks; up to six at once when every round trip costs a long frame
     async function inPieces(list, fn) { for (const x of list.slice()) { await breathe(); fn(x); } }
     function lazyURL(f) { return (window.LAZY && window.LAZY[f]) || f; }   // the web build serves the lazy asset files under hashed names (window.LAZY, written by tools/build_web.py)
     function texURL(f) { return (window.TEXDATA && window.TEXDATA[f]) || ('tex/' + f); }   // the single-file Chrome build carries its photos inline
@@ -9238,7 +9241,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!m5pOn('ap1')) return false; fcxAutoChute(spec); const st = FCX.chute.st;
       return st === 'fire' || st === 'open' ? fcxChutePhys(dt, spec, gy) : false;
     }
-    function kitOn(id) { if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] === true; }   /* NOPAYLOAD1: the drop kit is off until the pilot installs it */
+    function kitOn(id) { if (state.mission === 'scn' && scnRT && scnRT.sc.pol === 'smoke' && (DRONE_SPECS[id] || {}).dropper) return true; /* POLMIS5 */ if (!state.kit) { try { state.kit = JSON.parse(localStorage.getItem('dji_dropkit')) || {}; } catch (e) { state.kit = {}; } } return state.kit[id] === true; }   /* NOPAYLOAD1: the drop kit is off until the pilot installs it */
     // KITSEL1 (Guy, Dec 23): which release system hangs on the aircraft: 'six' = the six-tube unit, 'th4' = CZI TH4 V2 with four hooks (DJI gimbal port, so Matrice 400 only; the G3 has no such port)
     const KIT_N = { six: 6, th4: 4 }, KIT_NAME = { six: 'מתקן 6 קנים', th4: '4 ווים · CZI TH4 V2' }, KIT_TYPES = { m400: ['six', 'th4'], g3: ['six'] };
     function kitType(id) { if (!state.kitT) { try { state.kitT = JSON.parse(localStorage.getItem('dji_dropkit_type')) || {}; } catch (e) { state.kitT = {}; } } const t = state.kitT[id]; return (KIT_TYPES[id] || []).includes(t) ? t : 'six'; }
@@ -16040,7 +16043,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       orbit: { n: 'הקפה ותצפית מכל הצדדים', ico: '🔄', loc: true, sys: 1, p: {} },   // POLMIS1
       ask: { n: 'דיווח למפקד', ico: '📻', loc: true, sys: 1, p: {} },
       call: { n: 'כריזה ברמקול', ico: '📢', loc: true, sys: 1, p: {} },
-      track: { n: 'איתור והחזקה בתמונה', ico: '🎯', loc: true, sys: 1, p: {} }
+      track: { n: 'איתור והחזקה בתמונה', ico: '🎯', loc: true, sys: 1, p: {} },
+      smoke: { n: 'הטלת רימוני עשן', ico: '💨', loc: true, sys: 1, p: {} }   // POLMIS5
     };
     const SCN_OBJ = { hiker: 'מטייל נעדר (שוכב ליד תיק גב)', person: 'אדם', car: 'רכב', pickup: 'טנדר', police: 'ניידת', group: 'קבוצת אנשים', armed: 'חמוש עם נשק (יורה)', armedgrp: 'חוליית חמושים', flashcar: 'רכב עם צ׳קלקה צהובה מהבהבת', suspcar: 'רכב חשוד עם נהג ונוסע', weapon: 'נשק מונח בשטח', cache: 'סליק / חפירה טרייה', crowd: 'התקהלות / הפגנה', fire: 'רכב בוער' };
     const SCN_PERSON = ['hiker', 'person', 'group', 'armed', 'armedgrp', 'crowd'];
@@ -16479,7 +16483,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnSeedPol() {
       if (scnSeedPol.done) return; scnSeedPol.done = true;
       try {
-        if (LS.get('dji_scn_seed_pol', 0) >= 4) return;
+        if (LS.get('dji_scn_seed_pol', 0) >= 5) return;
         const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^pol_/.test(x.id)));
         const mk = (id, pol, name, map, hour, drone, timeLimit, brief, steps) => ({ id, pol, name, brief, map, isr: null, drone, weather: 'clear', hour, wind: { dir: 270, kn: 6, gust: 3 }, timeLimit, maxAlt: 120, diff: 2, published: false, events: [], nfz: [], steps });
         const HX = 147, HZ = -44, JX = 180, JZ = -60;
@@ -16522,7 +16526,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'call', at: 'hiker', x: 0, z: -80, fix: 1, hid: 1, sec: 5, near: 75, w: 1, set: 'evac2', ok: 'השטח נקי', txt: 'התקרב לפחות מ-75 מ׳ וכרוז שוב למי שנשאר' },
           { t: 'track', at: 'hiker', x: 0, z: -80, fix: 1, hid: 1, dist: 230, sec: 6, ly: 0.8, until: 'safe', w: 2, txt: 'רובוט החבלה בדרך אל החפץ: שמור אותו בתמונה עד הנטרול' },
           { t: 'rth' }]), { drones: ['m5t', 'm4t', 'm30', 'evo4n'] }));   // the drones with a loudspeaker; recommended: Matrice 5T
-        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 4);
+        // POLMIS5: a riot on the Temple Mount plaza, smoke between the crowd and the police line
+        L.push(Object.assign(mk('pol_smoke', 'smoke', 'הפרת סדר בהר הבית', 'israel', 11, 'm400', 1200, 'אתר את הפרת הסדר ברחבת אל-אקצא, דווח על דרך היציאה והטל רימוני עשן בין ההמון לכוח.', [
+          { t: 'takeoff', alt: 40 },
+          { t: 'track', tg: 1, at: 'hiker', x: 0, z: 0, fix: 1, hid: 1, nd: 1, dist: 260, sec: 4, w: 2, txt: 'טוס צפונה מעל החומה לרחבה שמצפון למסגד אל-אקצא, מצא את המתפרעים והחזק אותם במרכז התמונה' },
+          { t: 'ask', tg: 1, at: 'hiker', x: 0, z: 0, fix: 1, hid: 1, nd: 1, dist: 260, sec: 4, key: 'ex', opts: ['צפון', 'דרום-מזרח', 'מערב'], w: 3, txt: 'דווח למפקד: לאיזה כיוון ההמון יכול לצאת בלי לעבור דרך מתפללים ודרך הכוח?' },
+          { t: 'smoke', need: 3, w: 4, txt: 'ההטלה מאושרת. הטל 3 רימוני עשן בפס הכתום שבין ההמון לכוח. לא על אנשים, לא על המסגד ולא על דרך היציאה' },
+          { t: 'track', tg: 1, at: 'hiker', x: 0, z: 0, fix: 1, hid: 1, nd: 1, dist: 300, sec: 6, until: 'clear', w: 2, txt: 'ההמון נסוג: שמור אותו בתמונה עד שהרחבה מתפנה' },
+          { t: 'rth' }]), { drones: ['m400', 'g3'], isr: { lat: 31.774635, lon: 35.235121, name: 'הר הבית' } }));   // the drones with a drop kit
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 5);
       } catch (e) { console.warn('scnSeedPol', e); }
     }
     const POL_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
@@ -16530,6 +16542,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
       if (sc.pol === 'house') return { cnt: ri(3, 5) };
       if (sc.pol === 'chase') return {};
+      if (sc.pol === 'smoke') { const [ox, oz] = lmXZ(OCLL[0], OCLL[1]); return { ex: ['צפון', 'דרום-מזרח'][ri(0, 1)], hx: ox + 432, hz: oz - 14 }; }
       if (sc.pol === 'bag') { const z = [-146, -102, -80, 96, 118, 162][ri(0, 5)], sd = Math.random() < 0.5 ? -1 : 1; return { cnt: ri(1, 3), sd, hx: sd * 9.3, hz: z + (Math.random() < 0.5 ? 1.5 : -1.5) }; }
       if (sc.pol === 'border') { const arm = ri(0, 2); let hx = 0; for (let t = 0; t < 30; t++) { hx = ri(-215, 205); if (slopeAt(hx, polFenZ(hx) + 12) < 0.35) break; } return { cnt: ri(Math.max(2, arm + 1), 5), an: arm, arm: ['אין נשק', 'חמוש אחד', 'שני חמושים'][arm], hx, hz: polFenZ(hx) }; }
       if (sc.pol === 'junction') {
@@ -16577,7 +16590,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         W.v += (sp - W.v) * Math.min(1, dt * 3); let d = W.v * dt; const L = legs[W.i];
         while (L && d > 0 && W.k < L.length) { const dx = L[W.k][0] - W.x, dz = L[W.k][1] - W.z, l = Math.hypot(dx, dz); if (l <= d) { W.x = L[W.k][0]; W.z = L[W.k][1]; W.k++; d -= l; } else { W.x += dx / l * d; W.z += dz / l * d; W.want = Math.atan2(-dx, -dz); d = 0; } }
         if (W.want !== undefined) { let r = W.want - W.ry; r = Math.atan2(Math.sin(r), Math.cos(r)); W.ry += r * Math.min(1, dt * 8); }
-        o.g.position.set(W.x, surfaceHeight(W.x, W.z, 2 + terrainHeight(W.x, W.z)), W.z); o.g.rotation.y = W.ry; if (!o.g.userData.real) { W.ph = (W.ph || 0) + dt * W.v * 3; animPerson(o.g, W.ph, Math.min(1.4, W.v / 1.6), W.ph); }
+        o.g.position.set(W.x, o.fy !== undefined ? o.fy : surfaceHeight(W.x, W.z, 2 + terrainHeight(W.x, W.z)), W.z); o.g.rotation.y = W.ry; if (!o.g.userData.real) { W.ph = (W.ph || 0) + dt * W.v * 3; animPerson(o.g, W.ph, Math.min(1.4, W.v / 1.6), W.ph); }
         return !!L && W.k < L.length;
       };
       W.left = () => !!legs[W.i] && W.k < legs[W.i].length;
@@ -16681,6 +16694,64 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         else if (ph === 1) { rw.want = Math.atan2(-(X - rw.x), -(Z - rw.z)); rw.step(dt, 0); rob.userData.arm(Math.min(1, pt / 3)); if (pt > 5) { ph = 2; pt = 0; polBoom(wp); bag.visible = false; R.safe = 1; showToast('החפץ נוטרל'); logEvent('החפץ החשוד נוטרל', 'ok'); } }
       });
     }
+    const POL_CLO = [0xffffff, 0x7f8fb0, 0xb88b78, 0x8fa58a, 0x8d8d92, 0x55585f, 0xc9b48a], polCloM = {};
+    function polClothes(a, k) {   // the same figure in other clothes: one shared material per colour
+      const H = a.g.userData.real; if (!H || !H.root) return; const c = POL_CLO[k % POL_CLO.length];
+      H.root.traverse(o => { if (!o.isMesh) return; const one = m => { if (!/Outfit|Hat/.test(m.name || '')) return m; const id = m.uuid + c; if (polCloM[id]) return polCloM[id]; const r = m.clone(); r.color.setHex(c); return (polCloM[id] = r); }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
+    }
+    let polShT = null;
+    function polRiot(a) {   // helmet with a visor on the head, a clear shield in front (figure faces -z)
+      const H = a.g.userData.real, hd = H && H.root.getObjectByName('Head'), hm = polRiot.m || (polRiot.m = [new THREE.MeshStandardMaterial({ color: lin(0x10182c), roughness: 0.35 }), new THREE.MeshStandardMaterial({ color: 0x9fb4c4, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })]);
+      if (!polShT) polShT = toTex(cnv(256, 448, (q, w, h) => { q.clearRect(0, 0, w, h); q.fillStyle = 'rgba(200,220,235,0.30)'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(16,22,34,0.95)'; q.lineWidth = 14; q.strokeRect(6, 6, w - 12, h - 12); q.fillStyle = 'rgba(14,24,54,0.92)'; q.fillRect(12, 150, w - 24, 84); q.fillStyle = '#fff'; q.font = 'bold 66px Heebo, Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('משטרה', w / 2, 194); }));
+      const h = new THREE.Group(), dome = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 12, 0, 6.2832, 0, Math.PI * 0.6), hm[0]), vis = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.13, 0.13, 16, 1, true, -1.15, 2.3), hm[1]); dome.position.y = 0.075; vis.position.set(0, 0.0, 0.012); h.add(dome, vis);
+      if (hd) { const ws = new THREE.Vector3(); hd.getWorldScale(ws); const k = 1 / Math.max(1e-4, ws.x); h.scale.setScalar(k); h.position.set(0, 0.03 * k, 0.015 * k); hd.add(h); } else { h.position.y = 1.66; h.rotation.y = Math.PI; a.body.add(h); }
+      const G = new THREE.PlaneGeometry(0.62, 1.08, 8, 1), P = G.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -P.getX(i) * P.getX(i) * 0.9); const sh = new THREE.Mesh(G, polRiot.s || (polRiot.s = new THREE.MeshStandardMaterial({ map: polShT, transparent: true, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.1, depthWrite: false }))); sh.position.set(-0.16, 1.02, -0.42); sh.rotation.y = Math.PI; a.body.add(sh);
+    }
+    function polSmoke(sc, R) {   // POLMIS5: rioters face a police line on the plaza north of al-Aqsa; worshippers stand on one of the two ways out
+      const rp = R.rp, [ox, oz] = lmXZ(OCLL[0], OCLL[1]), Y = tmLevels(...lmXZ(31.7779, 35.2353))[0], W = (a, b) => [ox + a, oz + b], rnd = (a, b) => a + Math.random() * (b - a);
+      const EX = { 'צפון': [[446, -36], [449, -56], [447, -84]], 'דרום-מזרח': [[456, -2], [474, 14], [514, 26]] }, ex = EX[rp.ex], other = EX[rp.ex === 'צפון' ? 'דרום-מזרח' : 'צפון'], B = { x0: 404, x1: 418, z0: -30, z1: 1 };
+      R.steps.forEach(s => { if (s.x === undefined) return; s.gyc = Y; if (s.g) s.g.position.y = Y; }); R.tg = new THREE.Vector3(rp.hx, Y, rp.hz);
+      const put = (a, x, z, ry) => { const q = W(x, z); a.fy = Y; a.g.position.set(q[0], Y, q[1]); a.g.rotation.y = ry; a.lx = x; a.lz = z; return a; };
+      // the crowd
+      const men = []; for (let k = 0; k < 24; k++) { let x, z, t = 0; do { x = rnd(423, 442); z = rnd(-28, 0); } while (t++ < 40 && men.some(m => Math.hypot(m.bx - x, m.bz - z) < 1.7));
+        const a = put(polActor([0x1f2937, 0x3f3f46, 0x374151, 0x57534e][k % 4], { nm: k % 4 === 3 ? 'Detective' : 'Athletic_man' }), x, z, Math.PI / 2 + rnd(-0.4, 0.4)); polClothes(a, k); const w = polWalker(a, [[W(x, z)]]); w.ry = Math.PI / 2; men.push({ a, w, bx: x, bz: z, back: 0, t: rnd(0, 4), dl: rnd(0.2, 3), sp: rnd(2.6, 3.7) }); }
+      // uninvolved worshippers on the other way out
+      const wor = []; { const c = other[1]; for (let k = 0; k < 7; k++) { const a = k * 0.9 + rnd(0, 0.4), r = 1.6 + (k % 3) * 1.5; wor.push(put(polActor(0xe5e7eb, { nm: ['Elder', 'Businesswoman', 'Athletic_woman', 'Elder', 'Athletic_man', 'Teen', 'Elder'][k] }), c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, rnd(0, 6.28))); } }
+      // the police line, west of the crowd
+      const cops = []; for (let k = 0; k < 8; k++) { const a = put(polActor(0x1e3a8a, { nm: 'The_Police_Officer_USA' }), 396 + (k % 2) * 0.7, -29 + k * 4.2, -Math.PI / 2); polRiot(a); cops.push({ a, w: polWalker(a, [[W(a.lx, a.lz)]]) }); cops[k].w.ry = -Math.PI / 2; }
+      // where the smoke should land (shown once the drop is approved)
+      const zone = new THREE.Group(); { const w = B.x1 - B.x0, h = B.z1 - B.z0, q = W((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2), m = o => new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), f = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), m(0.2)); zone.add(f);
+        [[0, -h / 2, w, 0.5], [0, h / 2, w, 0.5], [-w / 2, 0, 0.5, h], [w / 2, 0, 0.5, h]].forEach(([x, z, a, b]) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(a, b).rotateX(-Math.PI / 2), m(0.85)); e.position.set(x, 0.01, z); zone.add(e); }); zone.position.set(q[0], Y + 0.14, q[1]); zone.visible = false; zone.traverse(o => { o.userData.noTh = 1; }); missionGroup.add(zone); }
+      // thrown stones
+      const sg = new THREE.IcosahedronGeometry(0.07, 0), sm = new THREE.MeshStandardMaterial({ color: 0xa89f8c, roughness: 0.95 }), st = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(sg, sm); m.visible = false; missionGroup.add(m); return { m, t: 9, d: 1.5, a: new THREE.Vector3(), b: new THREE.Vector3() }; }); let next = 1;
+      const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+      const bad = n => { R.pen.push({ k: 'drop', n, t: +R.t.toFixed(0) }); showToast('⚠ ' + n); logEvent(n, 'warn'); playTone(240, 0.25); };
+      let kit = 0, adv = 0;
+      R.fx.push(dt => {
+        if (!kit && !state.inHub && hasDropper() && dropperParts.length) { kit = 1; if (state.payload !== 'smoke') { state.pay0 = state.payload; state.payload = 'smoke'; } loadSlots('smoke'); }
+        if (R.i >= 3 && !R.okd) { R.okd = 1; showToast('המפקד: הטלת עשן מאושרת'); logEvent('המפקד אישר הטלת רימוני עשן', 'ok'); } zone.visible = R.i === 3;
+        for (const d of drops) { if (!d.landed || d.pz) continue; d.pz = 1; if (!d.smoke) continue; const x = d.at.x - ox, z = d.at.z - oz, b = ocAt(d.at.x, d.at.z);
+          const near = (L, r) => L.some(a => Math.hypot(a.g.position.x - d.at.x, a.g.position.z - d.at.z) < r);
+          if (d.at.y > Y + 1.5 && b && d.at.y > b.top - 1) bad('הרימון נחת על גג מבנה'); else if (near(men.map(m => m.a), 2.5) || near(cops.map(c => c.a), 2.5)) bad('הרימון פגע קרוב מדי לאנשים'); else if (near(wor, 13)) bad('הרימון נחת ליד מתפללים שאינם מעורבים');
+          else if (Math.min(seg(x, z, ex[0], ex[1]), seg(x, z, ex[1], ex[2])) < 9) bad('הרימון חסם את דרך היציאה'); else if (!R.okd) bad('הטלה לפני אישור המפקד');
+          else if (x > B.x0 - 0.5 && x < B.x1 + 0.5 && z > B.z0 - 0.5 && z < B.z1 + 0.5) { R.sm = (R.sm || 0) + 1; showToast(`עשן בפס: ${R.sm}/3`); playTone(880, 0.12); }
+          else showToast('הרימון נחת מחוץ לפס הכתום'); }
+        const go = R.i > 3; let cx = 0, cz = 0, far = 1; next -= dt;
+        men.forEach(m => {
+          const bk = R.sm || 0; m.t -= dt;
+          if (go) { m.dl -= dt; if (m.dl <= 0 && !m.out) { m.out = 1; const v = m.w.v, ry = m.w.ry; m.w = polWalker(m.a, [[[m.w.x, m.w.z], ...ex.map(([x, z], k) => W(x + rnd(-1, 1) * (k ? 4 : 5), z + rnd(-1, 1) * (k ? 4 : 5)))]]); m.w.v = v; m.w.ry = ry; m.a.pose = ''; } }
+          if (m.out) { if (m.w.left()) m.w.step(dt, m.sp); else { m.w.want = Math.PI / 2; m.w.step(dt, 0); } }
+          else if (m.back < bk) { m.back = bk; m.a.pose = ''; const t = W(m.bx + 3.2 * bk + rnd(-1, 1), m.bz + rnd(-1.5, 1.5)), ry = m.w.ry; m.w = polWalker(m.a, [[[m.w.x, m.w.z], t]]); m.w.ry = ry; }
+          else if (m.w.left()) m.w.step(dt, 2.7);
+          else { m.w.want = Math.PI / 2 + Math.sin(m.bx * 7 + R.t * 0.4) * 0.25; m.w.step(dt, 0); if (m.t <= 0) { m.a.pose = ['shout', '', 'shout', 'wave', ''][Math.floor(Math.random() * 5)]; m.t = rnd(2, 6); if (!go && next <= 0) { const q = st.find(s => s.t > s.d); if (q) { next = rnd(0.9, 2.4); m.a.pose = 'throw'; m.t = 1.4; const c = cops[Math.floor(Math.random() * cops.length)].a.g.position, p = m.a.g.position; q.t = -0.55; q.a.set(p.x - 0.3, Y + 1.9, p.z); q.b.set(c.x + rnd(0.6, 5), Y + 0.06, c.z + rnd(-2, 2)); q.d = 1.5 + rnd(0, 0.5); } } } }
+          cx += m.a.g.position.x; cz += m.a.g.position.z; if (!m.out || Math.hypot(m.w.x - rp.hx, m.w.z - rp.hz) < 38) far = 0;
+        });
+        R.tg.set(cx / men.length, Y, cz / men.length); if (go && far && !R.clear) { R.clear = 1; showToast('הרחבה התפנתה'); logEvent('ההמון נסוג דרך היציאה, הרחבה התפנתה', 'ok'); }
+        st.forEach(s => { if (s.t > s.d + 6) { s.m.visible = false; return; } s.t += dt; if (s.t < 0) return; s.m.visible = true; const k = Math.min(1, s.t / s.d); s.m.position.lerpVectors(s.a, s.b, k); s.m.position.y += 4 * 4.2 * k * (1 - k); if (k < 1) s.m.rotation.x += dt * 9; });
+        if (R.clear && !adv) { adv = 1; cops.forEach(c => { const ry = c.w.ry; c.w = polWalker(c.a, [[[c.w.x, c.w.z], [c.w.x + 24, c.w.z]]]); c.w.ry = ry; }); }
+        if (adv) cops.forEach(c => c.w.step(dt, c.w.left() ? 1.4 : 0));
+      });
+    }
     function polForce(R, at, n, okAt) {   // a border police pickup drives in, the men get out, surround the group and arrest it
       const [cx, cz] = at(); let path = null; for (let t = 0; t < 80 && !path; t++) { const a = Math.random() * 6.28, d = 105 + Math.random() * 35, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if ((okAt && !okAt(x, z)) || footBlocked(x, z, 3) || slopeAt(x, z) > 0.35) continue; const r = footRoute(x, z, cx, cz, 2); if (r.length > 1 || footLegClear(x, z, cx, cz, 1.6)) path = [[x, z], ...r]; }
       if (!path) path = [[cx + 60, cz + 40], [cx, cz]];
@@ -16724,7 +16795,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function polScene(sc, R) {
       const rp = R.rp; if (!rp || !sc.pol) return; for (let k = POLA.length - 1; k >= 0; k--) { let q = POLA[k].g; while (q.parent) q = q.parent; if (q !== scene) POLA.splice(k, 1); }   // figures of the previous build
       const g = new THREE.Group(); missionGroup.add(g); const Y = (x, z) => surfaceHeight(x, z);
-      R.fx = R.fx || []; if (sc.pol === 'chase') polChase(sc, R); if (sc.pol === 'border') polBorder(sc, R); if (sc.pol === 'bag') polBag(sc, R);   // POLMIS2
+      R.fx = R.fx || []; if (HUM.st !== 2) { let wt = 1; R.fx.push(() => { if (wt && HUM.st === 2 && R === scnRT && R.i === 0 && !state.armed) { wt = 0; setTimeout(() => { if (R === scnRT && !state.armed) buildMission(); }, 0); } }); }   // POLMIS5
+      if (sc.pol === 'chase') polChase(sc, R); if (sc.pol === 'border') polBorder(sc, R); if (sc.pol === 'bag') polBag(sc, R); if (sc.pol === 'smoke') polSmoke(sc, R);   // POLMIS2
       if (sc.pol === 'house') {
         const c = sc.steps[1], sh = {}, spots = [[-4.2, 0.12, 9, Math.PI], [3.6, 0.12, 15.5, 2.6], [4.4, 3.32, -0.6, 2.2], [-5.95, 0.12, 1.2, 1.6], [0.6, 0.12, 21, Math.PI], [5.7, 0.12, 7.4, 4.4], [2.4, 0.12, 6.6, 3.5]];
         g.position.set(c.x, terrainHeight(c.x, c.z), c.z); for (let k = spots.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [spots[k], spots[j]] = [spots[j], spots[k]]; }
@@ -16764,6 +16836,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!s.open) { if (!s.sec) s.open = 1; else if (air && polView(s, s.dist)) { R.hold += dt; if (R.hold >= s.sec) { s.open = 1; playTone(880, 0.12); } } }
       } else if (s.t === 'call') {
         const r = Math.min(scnSpkRange(), s.near || 1e9); if (r > 0 && Math.hypot(craft.pos.x - s.x, craft.pos.y - (s.gyc || 0), craft.pos.z - s.z) < r) { R.hold += dt; if (R.hold >= s.sec) { R[s.set || 'giveUp'] = 1; if (s.ok) showToast(s.ok); scnStepDone(true, s.ok || 'החמושים מניחים את הנשק'); } }
+      } else if (s.t === 'smoke') {   // POLMIS5: counted by polSmoke
+        if ((R.sm || 0) >= s.need) scnStepDone(true, `${R.sm} רימונים בפס`);
+        else if (!R.noDrop && hasDropper() && state.dropLeft <= 0 && drops.every(d => d.landed)) { R.noDrop = 1; showToast('נגמרו הרימונים: חזור למשטח ההמראה וטען מחדש'); } else if (state.dropLeft > 0) R.noDrop = 0;
       } else if (s.t === 'track') {
         const see = polView(s, s.dist); if (see) { R.hold += dt; s.gone = 0; if (s.until ? R[s.until] && R.hold >= 2 : R.hold >= s.sec) scnStepDone(true); } else if (!s.lose) R.hold = Math.max(0, R.hold - dt * 0.5);
         if (!see && s.lose) { s.gone = (s.gone || 0) + dt; if (s.gone >= s.lose) { s.gone = 0; R.pen.push({ k: 'lost', t: +R.t.toFixed(0) }); const a = (Math.atan2(R.tg.x - craft.pos.x, -(R.tg.z - craft.pos.z)) * 180 / Math.PI + 360) % 360; showToast((R.sc.pol === 'border' ? 'איבדת את החודרים. ' : 'איבדת את החשוד. ') + 'לפי הכוח הוא ' + ['מצפון', 'מצפון-מזרח', 'ממזרח', 'מדרום-מזרח', 'מדרום', 'מדרום-מערב', 'ממערב', 'מצפון-מערב'][Math.round(a / 45) % 8] + ' לרחפן'); } }
@@ -16772,6 +16847,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function polHud(R, st) {
       const bar = v => `<div class="ex-bar"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div>`;
       if (st.t === 'orbit') { const N = ['צפון', 'מזרח', 'דרום', 'מערב']; return `<div class="ex-m">${N.map((n, k) => `<span style="color:${st.sd && st.sd[k] >= st.sec ? '#4ade80' : '#94a3b8'}">${st.sd && st.sd[k] >= st.sec ? '✓' : '○'} ${n}</span>`).join(' &nbsp; ')}</div>`; }
+      if (st.t === 'smoke') return `<div class="ex-m">רימונים בפס: <span class="good">${R.sm || 0}/${st.need}</span> · נותרו ${state.dropLeft}/${DROP_N}</div>` + bar((R.sm || 0) / st.need);
       if (st.rgb && state.lens === 'thermal') return '<div class="ex-m" style="color:#fbbf24">התרמית לא נחשבת במשימה הזו: עבור למצלמה הרגילה (WIDE או ZOOM)</div>';
       if (st.lose && st.gone > 2) return `<div class="ex-m" style="color:#fbbf24">החשוד לא בתמונה: ${Math.ceil(st.lose - st.gone)} שנ׳ עד שיאבד</div>` + bar(R.hold / st.sec);
       if (st.t === 'call' || st.t === 'track') return bar(st.until ? R[st.until] ? 1 : 0.5 : R.hold / st.sec);
@@ -16986,7 +17062,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function scnScore(R) {
       const n = R.steps.filter(s => !(s.opt && s.res && !s.res.ok)).length, ok = R.steps.filter(s => s.res && s.res.ok).length;
-      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) * (s.res.q === undefined ? 1 : s.res.q) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det' || p.k === 'lost' || p.k === 'near').length * 10;
+      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) * (s.res.q === undefined ? 1 : s.res.q) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det' || p.k === 'lost' || p.k === 'near' || p.k === 'drop').length * 10;
       if (R.why === 'התרסקות') sc = Math.min(sc, 40);
       return { ok, n, score: Math.max(0, sc), pass: ok === n && sc >= 70 };
     }
@@ -17000,7 +17076,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!el) { el = document.createElement('div'); el.id = 'score-card'; el.className = 'fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4'; document.body.appendChild(el); }
       el.innerHTML = `<div class="exam-card"><h3>📋 ${esc(R.sc.name)}</h3><div class="sub">${esc(SCN_MAPS[R.sc.map] || '')} · ${t.toFixed(0)} שנ׳${R.why ? ' · ' + esc(R.why) : ''}</div>` +
         steps.map((s, i) => `<div class="exam-row"><div class="nm">${i + 1}. ${esc(s.n)}<div class="dt">${s.t !== null ? s.t + ' שנ׳' : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><span class="exam-pill ${s.ok ? 'ok' : 'no'}">${s.ok ? 'בוצע' : 'לא בוצע'}</span></div>`).join('') +
-        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : p.k === 'det' ? 'זוהה על ידי חמוש' : p.k === 'lost' ? 'המטרה אבדה' : p.k === 'near' ? 'קרוב מדי לחפץ' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5 + R.pen.filter(p => p.k === 'det' || p.k === 'lost' || p.k === 'near').length * 10}</span></div>` : '') +
+        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : p.k === 'det' ? 'זוהה על ידי חמוש' : p.k === 'lost' ? 'המטרה אבדה' : p.k === 'near' ? 'קרוב מדי לחפץ' : p.k === 'drop' ? p.n || 'הטלה שגויה' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5 + R.pen.filter(p => p.k === 'det' || p.k === 'lost' || p.k === 'near' || p.k === 'drop').length * 10}</span></div>` : '') +
         `<div class="exam-total"><span>ציון</span><span style="color:${S.pass ? '#4ade80' : '#f87171'}">${S.score} · ${S.pass ? 'עבר' : 'לא עבר'}</span></div><button id="score-close">סגור</button> <button id="score-again" style="background:#334155;color:#fff">נסה שוב</button></div>`;
       el.classList.remove('hidden');
       document.getElementById('score-close').onclick = () => el.classList.add('hidden');
@@ -17731,28 +17807,29 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const _pa = new THREE.Vector3(), _pp = new THREE.Vector3(), _pv = new THREE.Vector3(), _qd = new THREE.Quaternion(), _yUp = new THREE.Vector3(0, 1, 0);
     function predictImpact() {
       _pp.copy(craft.pos).add(_pv.set(0, -0.45, 0)); _pv.copy(craft.vel); let t = 0;
-      for (let i = 0; i < 600; i++) { capsuleAccel(_pp, _pv, _pa); _pv.addScaledVector(_pa, 0.04); _pp.addScaledVector(_pv, 0.04); t += 0.04; if (_pp.y <= terrainHeight(_pp.x, _pp.z) + 0.09) break; }
-      _pp.y = terrainHeight(_pp.x, _pp.z) + 0.05; return { p: _pp.clone(), t };
+      for (let i = 0; i < 600; i++) { capsuleAccel(_pp, _pv, _pa); _pv.addScaledVector(_pa, 0.04); _pp.addScaledVector(_pv, 0.04); t += 0.04; if (_pp.y <= dropFloor(_pp) + 0.09) break; }
+      _pp.y = dropFloor(_pp) + 0.05; return { p: _pp.clone(), t };
     }
     // ---------- red smoke marker payload (landing-zone marking / wind indication for helicopters) ----------
     const redSmokeTex = toTex(cnv(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.5, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), true);
     const smokeMat = new THREE.SpriteMaterial({ map: redSmokeTex, color: 0xd9262b, transparent: true, depthWrite: false, opacity: 0.8 });
     const capRed = new THREE.MeshStandardMaterial({ color: lin(0xb91c1c), roughness: 0.55 });
     let smokeSrc = [], smokePuffs = [];
-    function startSmoke(p) { smokeSrc.push({ p: p.clone(), t: 0, life: 75, acc: 0 }); }
+    function startSmoke(p, w) { smokeSrc.push({ p: p.clone(), t: 0, life: 75, acc: 0, w }); }   // w: white screening smoke (POLMIS5), otherwise red marking smoke
     function stepSmoke(dt) {
       smokeSrc = smokeSrc.filter(s => (s.t += dt) < s.life);
       smokeSrc.forEach(s => {
         s.acc += dt * (s.t < s.life - 10 ? 14 : 5);
         while (s.acc >= 1 && smokePuffs.length < 420) {
-          s.acc -= 1; const sp = new THREE.Sprite(smokeMat.clone()); sp.position.copy(s.p).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.2, (Math.random() - 0.5) * 0.3));
-          sp.scale.setScalar(0.6); missionGroup.add(sp); smokePuffs.push({ sp, age: 0, life: 7 + Math.random() * 4, v: new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4) });
+          s.acc -= 1; const sp = new THREE.Sprite(smokeMat.clone()); if (s.w) { sp.material.map = fcfPuffTex; sp.material.color.setScalar(0.62 + Math.random() * 0.33); sp.material.rotation = Math.random() * 6.28; } sp.position.copy(s.p).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.2, (Math.random() - 0.5) * 0.3));
+          sp.scale.setScalar(0.6); missionGroup.add(sp); smokePuffs.push({ sp, age: 0, w: s.w && 0.6 + Math.random() * 0.9, life: 7 + Math.random() * 4, v: new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4) });
         }
       });
       smokePuffs = smokePuffs.filter(q => {
         q.age += dt; if (q.age > q.life) { missionGroup.remove(q.sp); q.sp.material.dispose(); return false; }
         if (q.fl) { const k = q.age / q.life; q.sp.scale.setScalar(0.6 + k * 3.2); q.sp.material.opacity = (1 - k) * (1 - k); return true; }
         if (q.ch) { const k = q.age / q.life; q.v.x += (envWind.x * 0.5 - q.v.x) * dt * 1.6; q.v.z += (envWind.z * 0.5 - q.v.z) * dt * 1.6; q.v.y += (0.15 - q.v.y) * dt * 1.8; q.sp.position.addScaledVector(q.v, dt); const gy2 = terrainHeight(q.sp.position.x, q.sp.position.z) + 0.05; if (q.sp.position.y < gy2) q.sp.position.y = gy2; q.sp.scale.setScalar(q.g0 + (q.g1 - q.g0) * Math.sqrt(k)); q.sp.material.opacity = 0.9 * (1 - k) * Math.min(1, q.age * 12); return true; }
+        if (q.w) { const k = q.age / q.life; if (!q.age0) { q.age0 = 1; q.v.x *= 5; q.v.z *= 5; q.ox = q.v.x * 0.6; q.oz = q.v.z * 0.6; } q.sp.material.rotation += dt * (q.w - 1) * 0.5; q.v.x += (envWind.x * 0.35 * q.w + q.ox - q.v.x) * dt * 0.9; q.v.z += (envWind.z * 0.35 * q.w + q.oz - q.v.z) * dt * 0.9; q.v.y += (0.12 - q.v.y) * dt * 0.8; q.sp.position.addScaledVector(q.v, dt); q.sp.scale.setScalar((0.7 + Math.sqrt(k) * 8) * (0.7 + 0.4 * q.w)); q.sp.material.opacity = 0.6 * (1 - k * k) * Math.min(1, q.age * 3); return true; }   // screening smoke hugs the ground
         const hf = Math.min(1, (q.sp.position.y - terrainHeight(q.sp.position.x, q.sp.position.z)) / 6 + 0.35);
         q.v.x += (envWind.x * hf - q.v.x) * dt * 0.9; q.v.z += (envWind.z * hf - q.v.z) * dt * 0.9; q.v.y *= 1 - dt * 0.25;
         q.sp.position.addScaledVector(q.v, dt); const k = q.age / q.life; q.sp.scale.setScalar(0.6 + k * 7); q.sp.material.opacity = 0.8 * (1 - k) * Math.min(1, q.age * 3);
@@ -17795,11 +17872,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       drops.push(dr); dropSfx('release', relAt);
       logEvent(`הוטלה קפסולה ${idx + 1}/${DROP_N} מגובה ${state.agl.toFixed(0)} מ׳`);
     }
+    function dropFloor(p) {   // POLMIS5: ground, or the roof / raised plaza under the falling round
+      let h = terrainHeight(p.x, p.z); if (state.map === 'israel') { const b = (RM.on && rmAt(p.x, p.z)) || ocAt(p.x, p.z); if (b && p.y >= b.top - 2) h = Math.max(h, b.top); } return h;
+    }
     function stepDrops(dt) {
       drops.forEach(d => {
         if (d.landed) return;
         const p = d.m.position; capsuleAccel(p, d.v, _pa); d.v.addScaledVector(_pa, dt); p.addScaledVector(d.v, dt);
-        const gy = terrainHeight(p.x, p.z);
+        const gy = dropFloor(p);
         if (d.st) {   // the streamer keeps it nose-down: the axis eases onto the airflow, with a slow spin about it
           _rd.copy(d.v).sub(_rc.set(envWind.x, 0, envWind.z)); if (_rd.lengthSq() > 0.25) { _rd.normalize().negate(); d.q = d.q || new THREE.Quaternion(); _qd.setFromUnitVectors(_yUp, _rd); d.q.slerp(_qd, Math.min(1, dt * 4)); }
           d.ry = (d.ry || 0) + d.spin * dt; if (d.q) d.m.quaternion.copy(d.q).multiply(_qd.setFromAxisAngle(_yUp, d.ry));
@@ -17807,7 +17887,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         } else if (!d.real) { d.m.rotation.x += dt * 4; d.m.rotation.z += dt * 2.5; }
         if (d.real) { d.m.rotation.x += d.spin[0] * dt; d.m.rotation.y += d.spin[1] * dt; d.m.rotation.z += d.spin[2] * dt; }
         const rest = d.real ? 0.022 : 0.09;
-        if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { startSmoke(p); logEvent('רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (d.chalk) { d.m.visible = false; chalkBurst(p); logEvent('רימון אימון (גבס) התפוצץ בפגיעה — ענן אבקה לבן וכתם בנקודת הפגיעה'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
+        if (p.y <= gy + rest) { p.y = gy + rest; d.m.rotation.set(0, Math.random() * 6, Math.PI / 2); d.landed = true; d.at = p.clone(); dropSfx('land', p); if (d.smoke) { const w = state.mission === 'scn' && scnRT && scnRT.sc.pol === 'smoke'; startSmoke(p, w); logEvent(w ? 'רימון עשן נחת' : 'רימון עשן אדום נחת — סימון אזור / כיוון רוח'); } if (d.chalk) { d.m.visible = false; chalkBurst(p); logEvent('רימון אימון (גבס) התפוצץ בפגיעה — ענן אבקה לבן וכתם בנקודת הפגיעה'); } if (state.mission === 'rescue') rescueScore(d); if (state.mission === 'buoy') buoyLanded(d); if (state.mission === 'night') nightLanded(d); }
       });
       // Xbox: RT releases a capsule, A toggles the drop camera
       const gp = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads()[gpIdx] : null;
@@ -17843,6 +17923,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       renderer.shadowMap.autoUpdate = au; droneGroup.visible = dv; droneParts(false);
     }
     function updateDropHud() {
+      if (state.inHub && state.pay0) { state.payload = state.pay0; state.pay0 = null; }   // POLMIS5: the smoke load was only for that mission
       const ui = document.getElementById('drop-ui');
       const on = state.dropCam && !state.inHub && hasDropper(); ui.classList.toggle('hidden', !on);
       document.getElementById('drop-chip').classList.toggle('hidden', state.inHub || !hasDropper());
@@ -20340,9 +20421,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['plb', 'mPolice', 'חדירה בגבול בלילה · הדיה / G3'], ['plo', 'mPolice', 'חפץ חשוד ופינוי · M5T'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['plb', 'mPolice', 'חדירה בגבול בלילה · הדיה / G3'], ['plo', 'mPolice', 'חפץ חשוד ופינוי · M5T'], ['pls', 'mPolice', 'הפרת סדר בהר הבית · רימוני עשן · M400 / G3'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase', plb: 'pol_border', plo: 'pol_bag' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase', plb: 'pol_border', plo: 'pol_bag', pls: 'pol_smoke' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
@@ -21485,7 +21566,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo|pls)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }

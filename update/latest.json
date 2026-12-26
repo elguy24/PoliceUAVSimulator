@@ -1,16 +1,16 @@
 {
- "version": "1.9.407",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.407.html",
- "sha256": "e43cb6b4e45e54e0e2c1fd35068a395edb6f8fe850edb9dc4b42d2ed5308dc09",
- "size": 129277184,
- "notes": "מפה חדשה: כפר גלילי - כפר ערבי על מורדות הר בגליל, עם כ-815 בתים, שלושה מסגדים, כנסייה, בית ספר, חנויות ומטעי זיתים",
+ "version": "1.9.408",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.408.html",
+ "sha256": "04e4f3a108dbb9203dc6f18fef049ccbfd45913a982c3fd087edcc429545c7d4",
+ "size": 129292364,
+ "notes": "משימת משטרה חדשה: הפרת סדר בהר הבית עם רימוני עשן (M400 / G3); דגמי הרחפנים נטענים מהר יותר במחשב חלש; הטלות נוחתות על גגות ורחבות במפת ישראל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6c1975f829dd5ddb233f2604f3c4d3534002871f976bb4f393ed031320448eea",
-    "size": 314519
+    "sha256": "b6b3438d38d6da029b7ea83281b080e160f8c4326e98e2d6940bd668032b78ea",
+    "size": 314532
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5942ecfe5b.js",
-    "sha256": "5942ecfe5b0fdabdc4437a4a82a0e91c9d4e29b781416e2cdf8e339bb2505629",
-    "size": 4506220
+    "p": "f/app.0b3e840186.js",
+    "sha256": "0b3e840186b343081d9bae327febec100f30f9f3a0575137823bb7f40877ec7f",
+    "size": 4521387
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
