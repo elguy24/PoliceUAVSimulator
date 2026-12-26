@@ -1,16 +1,16 @@
 {
- "version": "1.9.405",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.405.html",
- "sha256": "187c8e5db11a427dac0efa520576b20714c3ca0e842af9f8af76d5274b2146f8",
- "size": 129148157,
- "notes": "משימת משטרה חדשה: חדירה בגבול בלילה עם הדיה או G3 (גדר, פרצה, חודרים וכוח מעצר); כרטיס המשימה במסך הדיה לא מוסתר יותר",
+ "version": "1.9.406",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.406.html",
+ "sha256": "ac0b9f87e9eb3e75e7dad220cde90833713096d21d0593fdbbbc0cb343c81887",
+ "size": 129162322,
+ "notes": "משימת משטרה חדשה: חפץ חשוד ופינוי (צילום מארבעה צדדים, כריזה, ספירה ורובוט חבלה) עם M5T",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2f2dba7b6c723fb859325bd2fdded413bc813602aca227a6f6a07223e1736f3b",
-    "size": 314401
+    "sha256": "ca00556657b86db7e4da89112b22d339bc076769fce06b20715624b71642b684",
+    "size": 314414
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1aba17eede.js",
-    "sha256": "1aba17eede274d63fec13e447c77f724e6a122c4b1ba004552bfb6726c3192b3",
-    "size": 4377353
+    "p": "f/app.b3fe50eebd.js",
+    "sha256": "b3fe50eebd2dd7f843d657f6cf75effc69120e9667c668211f82f388f2e82623",
+    "size": 4391505
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
