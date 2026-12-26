@@ -1,16 +1,16 @@
 {
- "version": "1.9.403",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.403.html",
- "sha256": "bbec1f1f1cfc9a9482536fc6af88692ed3d2732cdc4f6412d5f9d4877d059b83",
- "size": 129123490,
- "notes": "במשימות שדורשות רחפן מסוים, מסך בחירת הרחפן מציג רק את הרחפנים המתאימים",
+ "version": "1.9.404",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.404.html",
+ "sha256": "0011023a8f7b73e033985010ea94e7df234c02ec848ec9ff8954c22ba75d2bc4",
+ "size": 129131216,
+ "notes": "תיאורי משימות קצרים ובלי הסבר כללי לפני ההמראה; משימת משטרה חדשה: מרדף אחרי חשוד רגלי במצלמה רגילה; תיקון איתור חמושים והטמנת נשק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c9ae4355d59711d8dd5aa240c502d3cfee6153a81f68ea2dadd2921e863f4eed",
-    "size": 314375
+    "sha256": "7aa63e0463fdb9af53fb67ee44a1527e68ebd1a3912df6ddcd51afe10c5bb4e4",
+    "size": 314388
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.e6b4e2a2b0.js",
-    "sha256": "e6b4e2a2b07578ac0e28cee1f3de8cb89927b63f584df70c28b73a7df498955d",
-    "size": 4352859
+    "p": "f/app.0322265fed.js",
+    "sha256": "0322265fed134f110f4dfc1bf81f2e67cec4f73b1be152f47851d78411144711",
+    "size": 4360572
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

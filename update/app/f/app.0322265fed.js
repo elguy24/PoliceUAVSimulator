@@ -5277,7 +5277,7 @@
     function realPerson(opt = {}) {
       if (window.CIVIL && opt.police) opt = Object.assign({}, opt, { police: false });
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-      const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm) && (!opt.man || /Athletic_man|Detective/.test(HUM.chars[i].userData.nm))), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
+      const civ = HUM.chars.map((c, i) => i).filter(i => opt.nm ? HUM.chars[i].userData.nm === opt.nm : !/Police|Security|pilot/.test(HUM.chars[i].userData.nm) && (!opt.man || /Athletic_man|Detective/.test(HUM.chars[i].userData.nm))), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
       const H = humanInstance(idx >= 0 ? idx : undefined); g.add(H.wrap);
       H.lh = H.root.getObjectByName('LeftHand'); H.rh = H.root.getObjectByName('RightHand'); if (opt.soldier) soldierize(H);
       const D = () => new THREE.Object3D(); g.userData = { limbs: [D(), D(), D(), D()], knees: [D(), D()], elbows: [D(), D()], chest: D(), head: D(), seed: Math.random() * 100, real: H };
@@ -15777,7 +15777,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return y;
     }
     function scnRandPlace(sc) {   // random hiker spot + a general search circle that contains it (not centred on it)
-      if (sc.pol) return polPlace(sc); const rn = sc.rnd; if (!rn || !isMtn(sc.map)) return null;
+      if (sc.pol) return pmPlace(sc); const rn = sc.rnd; if (!rn || !isMtn(sc.map)) return null;
       const rr = Math.random; let best = null;
       for (let k = 0; k < 500; k++) {
         const a = rr() * 6.2832, d = rn.r0 + rr() * (rn.r1 - rn.r0), x = Math.round(Math.cos(a) * d), z = Math.round(12 + Math.sin(a) * d);
@@ -15992,31 +15992,39 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnSeedPol() {
       if (scnSeedPol.done) return; scnSeedPol.done = true;
       try {
-        if (LS.get('dji_scn_seed_pol', 0) >= 1) return;
+        if (LS.get('dji_scn_seed_pol', 0) >= 2) return;
         const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^pol_/.test(x.id)));
         const mk = (id, pol, name, map, hour, drone, timeLimit, brief, steps) => ({ id, pol, name, brief, map, isr: null, drone, weather: 'clear', hour, wind: { dir: 270, kn: 6, gust: 3 }, timeLimit, maxAlt: 120, diff: 2, published: false, events: [], nfz: [], steps });
         const HX = 147, HZ = -44, JX = 180, JZ = -60;
-        L.push(mk('pol_house', 'house', 'חוליית חמושים בבית', 'urban', 20, 'm4t', 1200, 'חוליית חמושים השתלטה על וילה בעיר. הקף את הבית מכל ארבעת הצדדים, ספור כמה חמושים נמצאים בחצר, סביב הקירות ועל הגג, ודווח למפקד. אחר כך קרא להם ברמקול להיכנע ושמור אותם בתמונה עד שהכוח נכנס. מספר החמושים והמקומות שלהם משתנים בכל משימה. מתחת ל-120 מ׳ הם שומעים את הרחפן: שמור מרחק והשתמש בזום ובתרמית.', [
+        L.push(mk('pol_house', 'house', 'חוליית חמושים בבית', 'urban', 20, 'm4t', 1200, 'הקף את הבית, ספור את החמושים ודווח. אחר כך קרא להם ברמקול להיכנע.', [
           { t: 'takeoff', alt: 50 },
           { t: 'orbit', x: HX, z: HZ, fix: 1, ly: 9, dist: 230, sec: 2, w: 3, txt: 'הקף את הווילה: החזק אותה במרכז התמונה מכל ארבעת הצדדים ממרחק של יותר מ-120 מ׳. אם בניין מסתיר, עלה גובה' },
           { t: 'ask', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, key: 'cnt', opts: [2, 3, 4, 5, 6], w: 3, txt: 'דווח למפקד: כמה חמושים ספרת? אפשר להמשיך להקיף לפני שעונים' },
           { t: 'call', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, sec: 5, w: 2, txt: 'קרא לחמושים להיכנע ברמקול, מטווח שמיעה (עד כ-160 מ׳ בעוצמה מלאה)' },
           { t: 'track', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, dist: 230, sec: 12, w: 1, txt: 'החמושים נכנעים: שמור את הבית בתמונה עד שהכוח נכנס' },
           { t: 'rth' }]));
-        L.push(mk('pol_junction', 'junction', 'פיגוע דריסה וירי בצומת', 'urban', 15, 'm30', 900, 'רכב דרס הולכי רגל בצומת, והנהג ירד ממנו ופתח בירי. אתה הראשון שמגיע לזירה. ספור את הפצועים ששוכבים על הכביש ודווח, אתר את היורה שנמלט לאחד הרחובות, דווח לאיזה כיוון הוא ברח, ולווה את הניידת שמגיעה. דיווח מהיר ומדויק שווה יותר נקודות. בניינים מסתירים: אם לא רואים את הזירה, שנה זווית או גובה.', [
+        L.push(mk('pol_junction', 'junction', 'פיגוע דריסה וירי בצומת', 'urban', 15, 'm30', 900, 'ספור את הפצועים, אתר את היורה, דווח לאן ברח ולווה את הניידת.', [
           { t: 'takeoff', alt: 40 },
           { t: 'ask', x: JX, z: JZ, fix: 1, key: 'cnt', opts: [2, 3, 4, 5, 6, 7], dist: 170, sec: 4, fast: [100, 260], w: 4, txt: 'טוס לצומת, ספור את הפצועים ששוכבים על הכביש ודווח כמה הם' },
           { t: 'track', x: JX, z: JZ, at: 'hiker', hid: 1, nd: 1, dist: 230, sec: 5, w: 3, txt: 'היורה נמלט ברגל לאחד הרחובות שיוצאים מהצומת: אתר אותו והחזק אותו במרכז התמונה' },
           { t: 'ask', x: JX, z: JZ, fix: 1, hid: 1, key: 'dir', opts: ['צפון', 'מזרח', 'דרום', 'מערב'], w: 2, txt: 'דווח לכוחות: לאיזה כיוון מהצומת נמלט היורה?' },
           { t: 'watch', obj: 'police', at: 'force', once: 1, x: JX, z: JZ, fix: 1, hid: 1, dist: 230, sec: 8, spd: 11, w: 1, txt: 'ניידת מגיעה מהכיוון הבטוח: שמור אותה במרכז התמונה עד הצומת' },
           { t: 'rth' }]));
-        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 1);
+        const CX = -160, CZ = 66;   // POLMIS2: a man runs from the police, day, regular camera only
+        L.push(mk('pol_chase', 'chase', 'מרדף אחרי חשוד רגלי', 'airfield', 13, 'm30', 900, 'מצא את החשוד (כובע, מעיל כהה, ג׳ינס) ועקוב אחריו במצלמה הרגילה עד המעצר.', [
+          { t: 'takeoff', alt: 40 },
+          { t: 'track', tg: 1, rgb: 1, x: CX, z: CZ, fix: 1, dist: 170, sec: 4, w: 2, txt: 'טוס לאזור המסומן ומצא את החשוד: גבר עם כובע, מעיל כהה וג׳ינס. החזק אותו במרכז התמונה כדי לוודא שזה הוא' },
+          { t: 'track', tg: 1, rgb: 1, lose: 15, x: CX, z: CZ, fix: 1, hid: 1, nd: 1, dist: 170, sec: 50, w: 4, txt: 'החשוד בורח! עקוב אחריו במצלמה הרגילה ואל תאבד אותו' },
+          { t: 'track', tg: 1, rgb: 1, until: 'caught', x: CX, z: CZ, fix: 1, hid: 1, nd: 1, dist: 170, sec: 6, w: 2, txt: 'החשוד מותש והשוטרים בדרך אליו: שמור אותו בתמונה עד המעצר' },
+          { t: 'rth' }]));
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 2);
       } catch (e) { console.warn('scnSeedPol', e); }
     }
     const POL_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
-    function polPlace(sc) {   // the random part of a ready police mission (called at every build)
+    function pmPlace(sc) {   // POLFIX1   // the random part of a ready police mission (called at every build)
       const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
       if (sc.pol === 'house') return { cnt: ri(3, 5) };
+      if (sc.pol === 'chase') return {};
       if (sc.pol === 'junction') {
         const c = sc.steps[1], dir = ri(0, 3), [dx, dz] = POL_DIR[dir], sd = Math.random() < 0.5 ? -7.2 : 7.2, d = ri(58, 78), [fx, fz] = POL_DIR[(dir + 2) % 4];
         const ln = [-fz * 2.2, fx * 2.2], P = k => [Math.round((c.x + fx * k - ln[0]) * 10) / 10, Math.round((c.z + fz * k - ln[1]) * 10) / 10];   // the force drives in from the opposite street, in its right-hand lane
@@ -16040,9 +16048,65 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function polHands(a) {   // both arms straight up (built figures; the real figures are posed after their clip, see realPeopleStep)
       const U = a.g.userData; if (U.real) return; U.limbs[2].rotation.set(0, 0, -2.85); U.limbs[3].rotation.set(0, 0, 2.85); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -0.15;
     }
+    function polRoute(x, z, n, lo, hi, lim, cx, cz) {   // n connected legs over open ground from (x, z), each routed around buildings, water and trees
+      const legs = []; let dir = Math.random() * 6.28;
+      for (let k = 0; k < n; k++) {
+        let best = null;
+        for (let t = 0; t < 40 && !best; t++) {
+          const a = dir + (Math.random() - 0.5) * (t < 20 ? 2.4 : 6.28), d = lo + Math.random() * (hi - lo), tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
+          if (Math.hypot(tx - cx, tz - cz) > lim || footBlocked(tx, tz, 1.2) || onRunway(tx, tz, 8) || slopeAt(tx, tz) > 0.4 || Math.hypot(tx - HOME.x, tz - HOME.z) < 30) continue;
+          const r = footRoute(x, z, tx, tz, 0.6), pts = [[x, z], ...r]; let ok = r.length > 0, len = 0;
+          for (let i = 1; i < pts.length && ok; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (!footLegClear(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], 0.35)) ok = false; }
+          if (ok && len < d * 1.8) best = { pts, len, a };
+        }
+        if (!best) { if (!legs.length) return legs; break; }
+        legs.push(best.pts); dir = best.a; [x, z] = best.pts[best.pts.length - 1];
+      }
+      return legs;
+    }
+    function polWalker(o, legs) {   // moves a figure along its legs; step(dt, speed) is true while there is way left
+      const W = { i: 0, k: 1, x: legs[0] ? legs[0][0][0] : o.x, z: legs[0] ? legs[0][0][1] : o.z, ry: 0, v: 0, end: !legs.length };
+      W.step = (dt, sp) => {
+        W.v += (sp - W.v) * Math.min(1, dt * 3); let d = W.v * dt; const L = legs[W.i];
+        while (L && d > 0 && W.k < L.length) { const dx = L[W.k][0] - W.x, dz = L[W.k][1] - W.z, l = Math.hypot(dx, dz); if (l <= d) { W.x = L[W.k][0]; W.z = L[W.k][1]; W.k++; d -= l; } else { W.x += dx / l * d; W.z += dz / l * d; W.want = Math.atan2(-dx, -dz); d = 0; } }
+        if (W.want !== undefined) { let r = W.want - W.ry; r = Math.atan2(Math.sin(r), Math.cos(r)); W.ry += r * Math.min(1, dt * 8); }
+        o.g.position.set(W.x, surfaceHeight(W.x, W.z, 2 + terrainHeight(W.x, W.z)), W.z); o.g.rotation.y = W.ry; if (!o.g.userData.real) { W.ph = (W.ph || 0) + dt * W.v * 3; animPerson(o.g, W.ph, Math.min(1.4, W.v / 1.6), W.ph); }
+        return !!L && W.k < L.length;
+      };
+      W.left = () => !!legs[W.i] && W.k < legs[W.i].length;
+      W.next = () => { W.i++; W.k = 1; return W.i < legs.length; };
+      return W;
+    }
+    function polChase(sc, R) {
+      const c = sc.steps[1], pick = r => { for (let t = 0; t < 60; t++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; if (!footBlocked(x, z, 1.5) && !onRunway(x, z, 6)) return [x, z]; } return scnFree(c.x, c.z); };
+      const add = (a, x, z) => { a.g.position.set(x, terrainHeight(x, z), z); return a; };
+      for (let k = 0; k < 5; k++) {   // people who have nothing to do with it
+        const [x, z] = pick(48), a = add(polActor([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0xe5e7eb][k], { nm: ['Athletic_man', 'Athletic_woman', 'Businesswoman', 'Teen', 'Elder'][k] }), x, z), legs = polRoute(x, z, 5, 10, 24, 70, c.x, c.z), w = polWalker(a, legs.length ? legs : [[[x, z]]]); let wait = Math.random() * 6;
+        R.fx.push(dt => { if (wait > 0) { wait -= dt; w.step(dt, 0); return; } if (!w.step(dt, 1.25)) { wait = 3 + Math.random() * 8; if (!w.next()) { legs.reverse(); legs.forEach(l => l.reverse()); w.i = 0; w.k = 1; } } });
+      }
+      let legs = [], x = 0, z = 0; for (let t = 0; t < 12 && legs.length < 9; t++) { const p = pick(30), l = polRoute(p[0], p[1], 14, 28, 60, 150, c.x, c.z); if (l.length > legs.length) { legs = l; [x, z] = p; } }
+      const sus = add(polActor(0x111827, { nm: 'Detective' }), x, z), w = polWalker(sus, legs.length ? legs : [[[x, z]]]); let rest = 0, cops = null, hold = 0; R.tg = new THREE.Vector3(x, 0, z);
+      R.fx.push(dt => {
+        if (R.caught) sus.pose = 'hands', polHands(sus);
+        else if (R.i <= 1) w.step(dt, 0);
+        else if (R.i === 2 && rest > 0) { rest -= dt; sus.pose = w.v < 0.3 ? 'crouch' : ''; w.step(dt, 0); }
+        else if (R.i === 2) { sus.pose = ''; if (!w.step(dt, 4.6)) { rest = 2 + Math.random() * 4; if (!w.next()) { legs.reverse(); legs.forEach(l => l.reverse()); w.i = 0; w.k = 1; } } }
+        else { w.step(dt, 0); sus.pose = w.v < 0.3 ? 'crouch' : ''; }
+        R.tg.copy(sus.g.position);
+        if (R.i >= 3 && !cops) {   // two officers run in from the nearest side with a clear way
+          let from = null; for (let t = 0; t < 60 && !from; t++) { const a = Math.random() * 6.28, d = 38 + Math.random() * 14, px = w.x + Math.cos(a) * d, pz = w.z + Math.sin(a) * d; if (!footBlocked(px, pz, 1.5) && !onRunway(px, pz, 4)) { const r = footRoute(px, pz, w.x, w.z, 0.6); if (r.length) from = [[px, pz], ...r]; } }
+          cops = [0, 1].map(k => { const p = (from || [[w.x + 30, w.z], [w.x, w.z]]).map((q, j, A) => j === A.length - 1 ? [q[0] + (k ? -0.3 : 1.35), q[1] + (k ? 1.4 : -0.3)] : [q[0] + k * 1.2, q[1] + k * 0.8]), a = add(polActor(0x1e3a8a, { nm: 'The_Police_Officer_USA' }), p[0][0], p[0][1]); return { a, w: polWalker(a, [p]) }; });
+        }
+        if (cops) cops.forEach(q => {
+          const d = Math.hypot(q.w.x - w.x, q.w.z - w.z); if (q.w.left()) { q.w.step(dt, d < 6 ? 2.2 : 4.4); return; }
+          q.w.want = Math.atan2(-(w.x - q.w.x), -(w.z - q.w.z)); q.w.step(dt, 0); hold += dt; if (!R.caught && hold > 0.8) { R.caught = 1; showToast('השוטרים הגיעו לחשוד: הוא נעצר'); logEvent('החשוד נעצר', 'ok'); }
+        });
+      });
+    }
     function polScene(sc, R) {
       const rp = R.rp; if (!rp || !sc.pol) return; for (let k = POLA.length - 1; k >= 0; k--) { let q = POLA[k].g; while (q.parent) q = q.parent; if (q !== scene) POLA.splice(k, 1); }   // figures of the previous build
       const g = new THREE.Group(); missionGroup.add(g); const Y = (x, z) => surfaceHeight(x, z);
+      R.fx = R.fx || []; if (sc.pol === 'chase') polChase(sc, R);   // POLMIS2
       if (sc.pol === 'house') {
         const c = sc.steps[1], sh = {}, spots = [[-4.2, 0.12, 9, Math.PI], [3.6, 0.12, 15.5, 2.6], [4.4, 3.32, -0.6, 2.2], [-5.95, 0.12, 1.2, 1.6], [0.6, 0.12, 21, Math.PI], [5.7, 0.12, 7.4, 4.4], [2.4, 0.12, 6.6, 3.5]];
         g.position.set(c.x, terrainHeight(c.x, c.z), c.z); for (let k = spots.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [spots[k], spots[j]] = [spots[j], spots[k]]; }
@@ -16072,8 +16136,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach(n => document.addEventListener(n, e => { const b = e.target && e.target.closest && e.target.closest('[data-polans]'); if (!b) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (n === 'pointerdown') polAnswer(+b.dataset.polans); }, { capture: true, passive: false }));
     const _polP = new THREE.Vector3();
-    const polView = (s, d) => (state.view === 'gimbal' || gfx.pip) && scnInFrame({ x: s.x, y: (s.gyc || 0) + 1.5, z: s.z }, d) && mx4Los(gimbalCam.position, _polP.set(s.x, (s.gyc || 0) + (s.ly || 1.5), s.z));   // a building in between hides the scene
-    function polStep(R, s, dt, air) {
+    const polTgView = (s, d) => (state.view === 'gimbal' || gfx.pip) && !(s.rgb && state.lens === 'thermal') && scnInFrame({ x: scnRT.tg.x, y: scnRT.tg.y + 1, z: scnRT.tg.z }, d) && mx4Los(gimbalCam.position, _polP.set(scnRT.tg.x, scnRT.tg.y + 1.5, scnRT.tg.z));
+    const polView = (s, d) => s.tg ? polTgView(s, d) : (state.view === 'gimbal' || gfx.pip) && scnInFrame({ x: s.x, y: (s.gyc || 0) + 1.5, z: s.z }, d) && mx4Los(gimbalCam.position, _polP.set(s.x, (s.gyc || 0) + (s.ly || 1.5), s.z));   // a building in between hides the scene
+    function pmStep(R, s, dt, air) {   // POLFIX1
       if (s.t === 'orbit') {
         s.sd = s.sd || [0, 0, 0, 0]; if (air && polView(s, s.dist)) { const dx = craft.pos.x - s.x, dz = craft.pos.z - s.z; if (Math.hypot(dx, dz) > 25) { const k = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0), b = s.sd[k]; s.sd[k] = Math.min(s.sec, b + dt); if (b < s.sec && s.sd[k] >= s.sec) { playTone(880, 0.1); } } }
         if (s.sd.every(v => v >= s.sec)) scnStepDone(true);
@@ -16082,13 +16147,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } else if (s.t === 'call') {
         const r = scnSpkRange(); if (r > 0 && Math.hypot(craft.pos.x - s.x, craft.pos.y - (s.gyc || 0), craft.pos.z - s.z) < r) { R.hold += dt; if (R.hold >= s.sec) { R.giveUp = 1; scnStepDone(true, 'החמושים מניחים את הנשק'); } }
       } else if (s.t === 'track') {
-        if (polView(s, s.dist)) { R.hold += dt; if (R.hold >= s.sec) scnStepDone(true); } else R.hold = Math.max(0, R.hold - dt * 0.5);
+        const see = polView(s, s.dist); if (see) { R.hold += dt; s.gone = 0; if (s.until ? R[s.until] && R.hold >= 2 : R.hold >= s.sec) scnStepDone(true); } else if (!s.lose) R.hold = Math.max(0, R.hold - dt * 0.5);
+        if (!see && s.lose) { s.gone = (s.gone || 0) + dt; if (s.gone >= s.lose) { s.gone = 0; R.pen.push({ k: 'lost', t: +R.t.toFixed(0) }); const a = (Math.atan2(R.tg.x - craft.pos.x, -(R.tg.z - craft.pos.z)) * 180 / Math.PI + 360) % 360; showToast('איבדת את החשוד. לפי השוטרים הוא ' + ['מצפון', 'מצפון-מזרח', 'ממזרח', 'מדרום-מזרח', 'מדרום', 'מדרום-מערב', 'ממערב', 'מצפון-מערב'][Math.round(a / 45) % 8] + ' לרחפן'); } }
       }
     }
     function polHud(R, st) {
       const bar = v => `<div class="ex-bar"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div>`;
       if (st.t === 'orbit') { const N = ['צפון', 'מזרח', 'דרום', 'מערב']; return `<div class="ex-m">${N.map((n, k) => `<span style="color:${st.sd && st.sd[k] >= st.sec ? '#4ade80' : '#94a3b8'}">${st.sd && st.sd[k] >= st.sec ? '✓' : '○'} ${n}</span>`).join(' &nbsp; ')}</div>`; }
-      if (st.t === 'call' || st.t === 'track') return bar(R.hold / st.sec);
+      if (st.rgb && state.lens === 'thermal') return '<div class="ex-m" style="color:#fbbf24">התרמית לא נחשבת במשימה הזו: עבור למצלמה הרגילה (WIDE או ZOOM)</div>';
+      if (st.lose && st.gone > 2) return `<div class="ex-m" style="color:#fbbf24">החשוד לא בתמונה: ${Math.ceil(st.lose - st.gone)} שנ׳ עד שיאבד</div>` + bar(R.hold / st.sec);
+      if (st.t === 'call' || st.t === 'track') return bar(st.until ? R[st.until] ? 1 : 0.5 : R.hold / st.sec);
       if (st.t === 'ask') return st.open ? `<div style="display:flex;gap:8px;justify-content:center;margin-top:7px;pointer-events:auto">${st.opts.map((o, k) => `<button data-polans="${k}" style="min-width:46px;min-height:38px;padding:4px 12px;border-radius:9px;background:#0ea5e9;color:#04121c;font-weight:800;font-size:17px;cursor:pointer;pointer-events:auto">${o}</button>`).join('')}</div>` : bar(R.hold / st.sec);
       return '';
     }
@@ -16273,7 +16341,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         R.scanT = (R.scanT || 0) + dt; if (s.dirty && R.scanT > 0.2) { R.scanT = 0; scnScanPaint(s); }
         if (s.cnt / s.tot * 100 >= s.pct) { scnScanPaint(s); scnStepDone(true, `כוסה ${Math.round(s.cnt / s.tot * 100)}%`); }
       }
-      else if (SCN_STEPS[s.t] && SCN_STEPS[s.t].sys) polStep(R, s, dt, air);   // POLMIS1
+      else if (SCN_STEPS[s.t] && SCN_STEPS[s.t].sys) pmStep(R, s, dt, air);   // POLMIS1
       else if (s.t === 'fcfire') fcfScenStep(R, s);   // FCFIRE1
       else if (s.t === 'fcpick') { if (fcS().pax) scnStepDone(true, 'הנפגע בסל'); }   // FCMTN1
       else if (s.t === 'fcsafe') { const FR = fcS().R; if (FR && FR.vic.length && FR.vic.every(v => v.st === 'out' || v.st === 'safe')) scnStepDone(true, 'הנפגע בטוח'); }
@@ -16300,7 +16368,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function scnScore(R) {
       const n = R.steps.filter(s => !(s.opt && s.res && !s.res.ok)).length, ok = R.steps.filter(s => s.res && s.res.ok).length;
-      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) * (s.res.q === undefined ? 1 : s.res.q) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det').length * 10;
+      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) * (s.res.q === undefined ? 1 : s.res.q) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det' || p.k === 'lost').length * 10;
       if (R.why === 'התרסקות') sc = Math.min(sc, 40);
       return { ok, n, score: Math.max(0, sc), pass: ok === n && sc >= 70 };
     }
@@ -16314,7 +16382,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (!el) { el = document.createElement('div'); el.id = 'score-card'; el.className = 'fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4'; document.body.appendChild(el); }
       el.innerHTML = `<div class="exam-card"><h3>📋 ${esc(R.sc.name)}</h3><div class="sub">${esc(SCN_MAPS[R.sc.map] || '')} · ${t.toFixed(0)} שנ׳${R.why ? ' · ' + esc(R.why) : ''}</div>` +
         steps.map((s, i) => `<div class="exam-row"><div class="nm">${i + 1}. ${esc(s.n)}<div class="dt">${s.t !== null ? s.t + ' שנ׳' : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><span class="exam-pill ${s.ok ? 'ok' : 'no'}">${s.ok ? 'בוצע' : 'לא בוצע'}</span></div>`).join('') +
-        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : p.k === 'det' ? 'זוהה על ידי חמוש' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5 + R.pen.filter(p => p.k === 'det').length * 10}</span></div>` : '') +
+        (R.pen.length ? `<div class="exam-row"><div class="nm">חריגות<div class="dt">${R.pen.map(p => (p.k === 'nfz' ? 'אזור אסור' : p.k === 'det' ? 'זוהה על ידי חמוש' : p.k === 'lost' ? 'המטרה אבדה' : 'גובה') + ' ב-' + p.t + 'ש׳').join(' · ')}</div></div><span class="exam-pill no">−${R.pen.filter(p => p.k === 'nfz').length * 10 + R.pen.filter(p => p.k === 'alt').length * 5 + R.pen.filter(p => p.k === 'det' || p.k === 'lost').length * 10}</span></div>` : '') +
         `<div class="exam-total"><span>ציון</span><span style="color:${S.pass ? '#4ade80' : '#f87171'}">${S.score} · ${S.pass ? 'עבר' : 'לא עבר'}</span></div><button id="score-close">סגור</button> <button id="score-again" style="background:#334155;color:#fff">נסה שוב</button></div>`;
       el.classList.remove('hidden');
       document.getElementById('score-close').onclick = () => el.classList.add('hidden');
@@ -16331,7 +16399,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       /* SCNAUTO1: ready-made missions (buttons, fixed map + drone) apply by themselves: no scenario dropdown, the matching drone card is marked */
       { const fixed = !!sc && /^((fc)?mtn|fcfire|pol)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
         const ok = fixed && window.missionDrones(); if (ok && !ok.includes(state.droneId)) { const p = window.missionDrone(); state.droneId = p; try { LS.set('ui_last_drone', p); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + p + '"]'))); } }
-      d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
+      d.textContent = sc && /^pol_/.test(sc.id) ? sc.brief : sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
     }
 
     // ---------- instructor editor ----------
@@ -17255,7 +17323,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const DROP_MISSIONS = ['rescue', 'buoy', 'night'];
     /* MDRONES1: drones a mission can be flown with (null = any); the drone select screen shows only these. A scenario lists them in sc.drones (sc.drone stays the recommended one);
        without it: sc.drone alone, or drop steps = dropper drones, FlyCart steps = fc100. SCN_DRONES covers ready missions that are already saved in the browser. */
-    const SCN_DRONES = { pol_house: ['m4t', 'm5t', 'm30', 'evo4n'] /* need a loudspeaker: AS1, AS2, LP12, DU4 */, pol_junction: d => d.hasZoom };
+    const SCN_DRONES = { pol_house: ['m4t', 'm5t', 'm30', 'evo4n'] /* need a loudspeaker: AS1, AS2, LP12, DU4 */, pol_junction: d => d.hasZoom, pol_chase: d => d.hasZoom };
     window.missionDrones = function () { try { const all = Object.keys(DRONE_SPECS), where = f => all.filter(i => f(DRONE_SPECS[i])); let ids = null;
       if (DROP_MISSIONS.includes(state.mission)) ids = where(d => d.dropper);
       else if (state.mission === 'scn') { const sc = scnGet(state.scnId); if (sc) { const r = sc.drones || SCN_DRONES[sc.id];
@@ -19654,9 +19722,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
@@ -19690,13 +19758,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const show = !state.inHub && !state.armed && !state.crashed && state.mission !== 'screen' && !(card && card.offsetParent) && !!MDESC[state.mission] && sq().k !== 'pfc' && !sqHold();
       if (!show) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
       let nm = MNAMES[state.mission] || '', d = MDESC[state.mission] || '';
-      if (state.mission === 'scn') { const sc = scnGet(state.scnId); if (sc && sc.name) nm = sc.name; }
-      const h = `<div class="mb-t">${esc(nm)}</div><div class="mb-d">${esc(d)}</div>${sq().k === 'brief' ? '<button class="mb-ok" data-sq="1">הבנתי ✓</button>' : '<div class="mb-g">התנע את המנועים כדי להתחיל</div>'}`;
+      if (state.mission === 'scn') { d = ''; const sc = scnGet(state.scnId); if (sc && sc.name) nm = sc.name; }   // POLTXT1
+      const h = `<div class="mb-t">${esc(nm)}</div>${d ? `<div class="mb-d">${esc(d)}</div>` : ''}${sq().k === 'brief' ? '<button class="mb-ok" data-sq="1">הבנתי ✓</button>' : '<div class="mb-g">התנע את המנועים כדי להתחיל</div>'}`;
       if (el._h !== h) { el._h = h; el.innerHTML = h; }
       el.classList.remove('hidden');
     }
     function syncMissionDesc() {
-      document.getElementById('hub-mdesc').textContent = (MDESC[state.mission] || '').replace('ברוח 10 קשר', `ברוח ${state.scrWind} קשר`);
+      document.getElementById('hub-mdesc').textContent = (state.mission === 'scn' ? '' : MDESC[state.mission] || '').replace('ברוח 10 קשר', `ברוח ${state.scrWind} קשר`);
     }
     state.scrWind = 5; try { const v = +localStorage.getItem('dji_sim_scrwind'); if (localStorage.getItem('dji_sim_scrwind') !== null && v >= 0 && v <= 25) state.scrWind = v; } catch (e) {}
     state.scrWind2 = 3; try { const v = +localStorage.getItem('dji_sim_scrwind2b'); if (localStorage.getItem('dji_sim_scrwind2b') !== null && v >= 0 && v <= 25) state.scrWind2 = v; } catch (e) {}
@@ -20799,7 +20867,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }

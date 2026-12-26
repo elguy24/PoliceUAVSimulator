@@ -20,7 +20,7 @@ const results = []; let failed = 0;
 const check = (name, ok, info = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); if (!ok) failed++; console.log(results[results.length - 1]); };
 
 // test hooks: expose the debrief offer and the flight record (only in the copy served to the test browser)
-const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__df = { DF, VY, dfStart, vyLock, vyUnlock, dfRay, pickTarget, trackCandidates, startTrack, stopTrack, updateTrack, updateCams, updateMovers, gimbalCam, colliders, mx4Ray, terrainHeight }; window.__state = state; window.__pol = { rt: () => scnRT, up: updateScenario, answer: polAnswer, score: () => scnScore(scnRT), cam: gimbalCam, craft, spk: MX4.spk, pola: POLA }; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX, siteTest: () => { const w = state.realMap; state.map = \'israel\'; state.realMap = false; setIsrael(32.981148, 35.439765, \'Meron\'); buildWorld(); const h = RM.d ? RM.d.h0 : 0, S = (x, z) => surfaceHeight(x + SITE.ox, z + SITE.oz, 900) + h; state.realMap = w; return { on: SITE.on, rm: RM.on, bad: isrSiteProblem(), bld: RM.d.bld.length, court: S(11.18, -8.43), dome: S(0, 0), pad: Math.abs(terrainHeight(0, 12)) }; } };\n'];
+const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief = dbOpen;\n    window.__dbOffer = dbOffer; window.__voice = { VOICE, MX4, SPK, voxStop, range: scnSpkRange, spotKey, mute: m5pMute, pcm: () => VOICE.buf }; window.__REC = REC; window.__df = { DF, VY, dfStart, vyLock, vyUnlock, dfRay, pickTarget, trackCandidates, startTrack, stopTrack, updateTrack, updateCams, updateMovers, gimbalCam, colliders, mx4Ray, terrainHeight }; window.__state = state; window.__pol = { tgv: polTgView, old: m => { state.mission = m; buildPolice(); return POL; }, oldUp: updatePolice, rt: () => scnRT, up: updateScenario, answer: polAnswer, score: () => scnScore(scnRT), cam: gimbalCam, craft, spk: MX4.spk, pola: POLA }; window.__fin = finishMission0; window.__phys = { stepPhysics, stepBattery, craft, AIR, keys, PHYS, scene, renderer, gfxPR, gfx, SHR, applyGfx, setView, HQ };\n    window.__world = { GA, ISR_CITIES, TX, siteTest: () => { const w = state.realMap; state.map = \'israel\'; state.realMap = false; setIsrael(32.981148, 35.439765, \'Meron\'); buildWorld(); const h = RM.d ? RM.d.h0 : 0, S = (x, z) => surfaceHeight(x + SITE.ox, z + SITE.oz, 900) + h; state.realMap = w; return { on: SITE.on, rm: RM.on, bad: isrSiteProblem(), bld: RM.d.bld.length, court: S(11.18, -8.43), dome: S(0, 0), pad: Math.abs(terrainHeight(0, 12)) }; } };\n'];
 // test hooks: note which world features were built (landmarks ported from the web copy, city life)
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
@@ -830,25 +830,39 @@ async function suiteSchool(b) {   // SCHOOL1: school mode of a course: members s
 }
 // POLMIS1: the ready police missions can be opened by any pilot and played from takeoff to the last observed step
 async function suitePolice(b) {
-  for (const [btn, drone, name] of [['plh', 'm4t', 'house'], ['plj', 'm30', 'junction']]) {
+  for (const [btn, drone, name] of [['plh', 'm4t', 'house'], ['plj', 'm30', 'junction'], ['plc', 'm30', 'chase']]) {
     const { p, ctx, errors } = await page(b);
     await p.evaluate(m => document.querySelector(`[data-mission="${m}"]`).click(), btn); await p.waitForTimeout(1500);
     const lock = await p.evaluate(m => document.querySelector(`[data-mission="${m}"]`).dataset.lock, btn); check(`police ${name}: open to every pilot`, !lock);
     await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), drone);
     for (let i = 0; i < 60 && await p.evaluate(() => window.__state.inHub); i++) await p.waitForTimeout(500); await p.waitForTimeout(2000);
+    const tx = await p.evaluate(() => ({ hub: document.getElementById('hub-mdesc').textContent, box: document.getElementById('hub-scn-d').textContent, brief: document.getElementById('mission-brief').textContent }));
+    check(`police ${name}: short description, no generic scenario text`, tx.hub === '' && tx.box.length > 20 && tx.box.length < 110 && !/תרחישים|בחר תרחיש/.test(tx.brief), JSON.stringify(tx));
     const r = await p.evaluate(kind => { const P = window.__pol, S = window.__state, R = P.rt(), o = { n: R.steps.length }; S.view = 'gimbal';
       const run = (sec, x, y, z, at) => { for (let i = 0; i < sec * 20; i++) { const q = typeof at === 'function' ? at() : at; S.armed = true; S.phase = 'air'; S.agl = y; P.craft.pos.set(x, y, z); P.craft.vel.set(0, 0, 0); P.cam.position.set(x, y, z); P.cam.lookAt(q[0], q[1], q[2]); P.cam.updateMatrixWorld(); P.up(0.05); } };
       run(1, 0, 52, 12, [0, 0, 0]); o.takeoff = R.i;
       if (kind === 'house') { const c = [147, 1.5, -44]; o.guards = P.pola.filter(a => a.rifleG).length === R.rp.cnt;
         run(3, 147, 100, -175, c); run(3, 280, 100, -44, c); run(3, 147, 100, 90, c); o.three = R.i; run(3, 15, 100, -44, c); o.orbit = R.i; P.answer(R.steps[2].opts.indexOf(R.rp.cnt)); o.report = R.i;
         run(6, 147, 95, 80, c); o.silent = R.i; P.spk.on = true; P.spk.vol = 1; run(6, 147, 95, 80, c); P.spk.on = false; o.called = R.i; run(13, 147, 95, 80, c); o.last = R.i; o.hands = P.pola.filter(a => a.pose === 'hands').length === R.rp.cnt; o.pen = R.pen.length;
+      } else if (kind === 'chase') { let az = 0; // follow the suspect from whichever side has a clear view, like a pilot would
+        const fol = sec => { for (let i = 0; i < sec * 20; i++) { const q = R.tg; for (let a = 0; a < 8; a++) { const b = az + a * 0.785; P.craft.pos.set(q.x + Math.cos(b) * 32, q.y + 60, q.z + Math.sin(b) * 32); P.craft.vel.set(0, 0, 0); P.cam.position.copy(P.craft.pos); P.cam.lookAt(q.x, q.y + 1, q.z); P.cam.updateMatrixWorld(); if (P.tgv({}, 170)) { az = b; break; } } S.agl = 60; P.up(0.05); } };
+        S.lens = 'thermal'; fol(7); o.thermal = R.i; S.lens = 'wide'; fol(6); o.found = R.i; const x0 = R.tg.x, z0 = R.tg.z; fol(5); o.ran = Math.hypot(R.tg.x - x0, R.tg.z - z0) > 5;
+        run(17, 0, 60, 300, [0, 0, 900]); o.lost = R.pen.filter(q => q.k === 'lost').length; fol(60); o.tired = R.i; fol(25); o.last = R.i; o.caught = R.caught === 1;
       } else { const c = [180, 1.5, -60], d = [[0, -1], [1, 0], [0, 1], [-1, 0]][R.rp.dir];
         P.answer(1); o.early = R.i; run(5, 180, 90, 50, c); P.answer(R.steps[1].opts.indexOf(R.rp.cnt)); o.report = R.i; run(7, R.rp.hx - d[0] * 60, 90, R.rp.hz - d[1] * 60, [R.rp.hx, 1.5, R.rp.hz]); o.found = R.i; P.answer(R.rp.dir); o.dir = R.i;
         const g = R.steps[4].g; run(14, 180, 100, 40, () => [g.position.x, 1, g.position.z]); o.last = R.i; o.car = g.visible && Math.hypot(g.position.x - 180, g.position.z + 60) < 25; }
       o.score = P.score().score; return o; }, name);
     if (name === 'house') { check('police house: takeoff, four sides, report', r.takeoff === 1 && r.guards && r.three === 1 && r.orbit === 2 && r.report === 3, JSON.stringify(r)); check('police house: gives up only after the loudspeaker', r.silent === 3 && r.called === 4 && r.last === 5 && r.hands, JSON.stringify(r)); }
+    else if (name === 'chase') { check('police chase: thermal does not count, the regular camera does', r.takeoff === 1 && r.thermal === 1 && r.found === 2, JSON.stringify(r)); check('police chase: he runs, losing him costs points, officers arrest him', r.ran && r.lost === 1 && r.last === 4 && r.caught, JSON.stringify(r)); }
     else { check('police junction: no report before the scene was seen', r.takeoff === 1 && r.early === 1 && r.report === 2, JSON.stringify(r)); check('police junction: shooter, direction, patrol car', r.found === 3 && r.dir === 4 && r.last === 5 && r.car, JSON.stringify(r)); }
     noErrors('police ' + name, errors); await ctx.close();
+  }
+  for (const m of ['shooters', 'cache']) {   // the two older police missions share helpers with the new ones (1.9.402 broke them)
+    const { p, ctx, errors } = await page(b);
+    const r = await p.evaluate(m => { const P = window.__pol.old(m), S = window.__state, up = window.__pol.oldUp; S.phase = 'air'; S.agl = 100; const at = a => [a.g.position.x, a.g.position.z];
+      if (m === 'shooters') { const d = P.sh.map(a => Math.hypot(...at(a))); for (let i = 0; i < 800; i++) up(0.05); return { d, ok: d.every(v => v > 60), run: P.sh.some(a => a.t > 30) && P.sh.every(a => Number.isFinite(a.g.position.x)) }; }
+      P.car.position.x = P.park[0]; P.car.position.z = P.park[1]; P.ph = 'arrive'; up(0.05); const o = at(P.su), ok = Math.hypot(o[0] - P.park[0], o[1] - P.park[1]) < 6; for (let i = 0; i < 700; i++) up(0.05); const q = at(P.su); return { ok, ph: P.ph, run: Math.hypot(q[0] - o[0], q[1] - o[1]) > 5 }; }, m);
+    check(`police ${m}: people stand and move where they should`, r.ok && r.run, JSON.stringify(r)); noErrors('police ' + m, errors); await ctx.close();
   }
 }
 async function suiteHub(b) {
