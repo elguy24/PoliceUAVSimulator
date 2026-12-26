@@ -4944,7 +4944,7 @@
         const [eT, eK] = objTemp({ heat: 0.3 });
         TH.extra.forEach(m => { m.userData.thOrig = m.material; m.material = heatMat(eT, eK); });
         TH.extraHide.forEach(o => { thHide.push([o, o.visible]); o.visible = false; });
-        missionGroup.traverse(m => { if (m.isMesh && m.material && !m.material.isShaderMaterial && !thermalObjects.some(o => o.mesh === m)) { m.userData.thOrig = m.material; m.material = heatMat(m.material.isMeshBasicMaterial ? state.temp - 3 : state.temp + 2, 0); } else if (m.isSprite || m.isLine || m.isPoints) { thHide.push([m, m.visible]); m.visible = false; } });
+        missionGroup.traverse(m => { if (m.isMesh && m.material && !m.material.isShaderMaterial && !thermalObjects.some(o => o.mesh === m)) { m.userData.thOrig = m.material; m.material = heatMat(m.material.isMeshBasicMaterial ? state.temp - 3 : state.temp + 2, 0); } else if (m.isSprite || m.isLine || m.isPoints) { thHide.push([m, m.visible]); m.visible = false; } if (m.userData.noTh) { thHide.push([m, m.visible]); m.visible = false; } });   // POLMIS3: see-through wire mesh gives no heat picture
         thSaved = { fog: scene.fog, bg: scene.background }; scene.fog = null; g3Thermal(true);
         const skyT = ['clear', 'partly'].includes(state.weather) ? -18 : state.temp - 8, hv = (skyT + 20) / 120; TH.skyB = Math.round(hv * 255);
         scene.background = new THREE.Color(hv, hv, hv);
@@ -15989,10 +15989,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     // ---------- POLMIS1: ready police missions ----------
+    // POLMIS3: the border fence north of the dunes outpost (west to east); the side with the smaller z is the other side
+    const POL_FEN = [[-262, -196], [-205, -205], [-140, -212], [-70, -216], [0, -219], [70, -222], [130, -226], [190, -230], [246, -236]];
+    const polFenZ = x => { let k = 1; while (k < POL_FEN.length - 1 && POL_FEN[k][0] < x) k++; const a = POL_FEN[k - 1], b = POL_FEN[k]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
     function scnSeedPol() {
       if (scnSeedPol.done) return; scnSeedPol.done = true;
       try {
-        if (LS.get('dji_scn_seed_pol', 0) >= 2) return;
+        if (LS.get('dji_scn_seed_pol', 0) >= 3) return;
         const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^pol_/.test(x.id)));
         const mk = (id, pol, name, map, hour, drone, timeLimit, brief, steps) => ({ id, pol, name, brief, map, isr: null, drone, weather: 'clear', hour, wind: { dir: 270, kn: 6, gust: 3 }, timeLimit, maxAlt: 120, diff: 2, published: false, events: [], nfz: [], steps });
         const HX = 147, HZ = -44, JX = 180, JZ = -60;
@@ -16017,7 +16020,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'track', tg: 1, rgb: 1, lose: 15, x: CX, z: CZ, fix: 1, hid: 1, nd: 1, dist: 170, sec: 50, w: 4, txt: 'החשוד בורח! עקוב אחריו במצלמה הרגילה ואל תאבד אותו' },
           { t: 'track', tg: 1, rgb: 1, until: 'caught', x: CX, z: CZ, fix: 1, hid: 1, nd: 1, dist: 170, sec: 6, w: 2, txt: 'החשוד מותש והשוטרים בדרך אליו: שמור אותו בתמונה עד המעצר' },
           { t: 'rth' }]));
-        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 2);
+        const B = { x: POL_FEN[4][0], z: POL_FEN[4][1] };   // POLMIS3: night, a cut in the border fence, armed infiltrators inside
+        L.push(Object.assign(mk('pol_border', 'border', 'חדירה בגבול בלילה', 'desert', 22, 'dfish', 1200, 'סרוק את גדר הגבול, מצא את הפרצה, אתר בתרמית את החודרים ולווה את הכוח עד שיעצרו.', [
+          { t: 'takeoff', alt: 50 },
+          { t: 'track', at: 'hiker', x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 300, sec: 3, ly: 1.2, w: 3, txt: 'טוס לאורך גדר הגבול ומצא את הפרצה: החזק אותה במרכז התמונה' },
+          { t: 'ask', tg: 1, x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 380, sec: 5, key: 'cnt', opts: [2, 3, 4, 5, 6], w: 3, txt: 'החודרים כבר בפנים. אתר אותם בתרמית, ספור אותם ודווח' },
+          { t: 'ask', tg: 1, x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 300, sec: 3, key: 'arm', opts: ['אין נשק', 'חמוש אחד', 'שני חמושים'], w: 2, txt: 'התקרב בזום ודווח: כמה מהם נושאים רובה?' },
+          { t: 'track', tg: 1, lose: 15, until: 'caught', x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 380, sec: 6, w: 3, txt: 'כוח מג״ב בדרך: שמור את החודרים בתמונה עד המעצר' },
+          { t: 'rth' }]), { drones: ['dfish', 'g3'] }));   // Guy 2026-12-26: Dragonfish Pro or G3
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 3);
       } catch (e) { console.warn('scnSeedPol', e); }
     }
     const POL_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
@@ -16025,6 +16036,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
       if (sc.pol === 'house') return { cnt: ri(3, 5) };
       if (sc.pol === 'chase') return {};
+      if (sc.pol === 'border') { const arm = ri(0, 2); let hx = 0; for (let t = 0; t < 30; t++) { hx = ri(-215, 205); if (slopeAt(hx, polFenZ(hx) + 12) < 0.35) break; } return { cnt: ri(Math.max(2, arm + 1), 5), an: arm, arm: ['אין נשק', 'חמוש אחד', 'שני חמושים'][arm], hx, hz: polFenZ(hx) }; }
       if (sc.pol === 'junction') {
         const c = sc.steps[1], dir = ri(0, 3), [dx, dz] = POL_DIR[dir], sd = Math.random() < 0.5 ? -7.2 : 7.2, d = ri(58, 78), [fx, fz] = POL_DIR[(dir + 2) % 4];
         const ln = [-fz * 2.2, fx * 2.2], P = k => [Math.round((c.x + fx * k - ln[0]) * 10) / 10, Math.round((c.z + fz * k - ln[1]) * 10) / 10];   // the force drives in from the opposite street, in its right-hand lane
@@ -16048,13 +16060,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function polHands(a) {   // both arms straight up (built figures; the real figures are posed after their clip, see realPeopleStep)
       const U = a.g.userData; if (U.real) return; U.limbs[2].rotation.set(0, 0, -2.85); U.limbs[3].rotation.set(0, 0, 2.85); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -0.15;
     }
-    function polRoute(x, z, n, lo, hi, lim, cx, cz) {   // n connected legs over open ground from (x, z), each routed around buildings, water and trees
+    function polRoute(x, z, n, lo, hi, lim, cx, cz, okAt) {   // n connected legs over open ground from (x, z), each routed around buildings, water and trees
       const legs = []; let dir = Math.random() * 6.28;
       for (let k = 0; k < n; k++) {
         let best = null;
         for (let t = 0; t < 40 && !best; t++) {
           const a = dir + (Math.random() - 0.5) * (t < 20 ? 2.4 : 6.28), d = lo + Math.random() * (hi - lo), tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
-          if (Math.hypot(tx - cx, tz - cz) > lim || footBlocked(tx, tz, 1.2) || onRunway(tx, tz, 8) || slopeAt(tx, tz) > 0.4 || Math.hypot(tx - HOME.x, tz - HOME.z) < 30) continue;
+          if (Math.hypot(tx - cx, tz - cz) > lim || (okAt && !okAt(tx, tz)) || footBlocked(tx, tz, 1.2) || onRunway(tx, tz, 8) || slopeAt(tx, tz) > 0.4 || Math.hypot(tx - HOME.x, tz - HOME.z) < 30) continue;
           const r = footRoute(x, z, tx, tz, 0.6), pts = [[x, z], ...r]; let ok = r.length > 0, len = 0;
           for (let i = 1; i < pts.length && ok; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (!footLegClear(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], 0.35)) ok = false; }
           if (ok && len < d * 1.8) best = { pts, len, a };
@@ -16076,6 +16088,70 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       W.left = () => !!legs[W.i] && W.k < legs[W.i].length;
       W.next = () => { W.i++; W.k = 1; return W.i < legs.length; };
       return W;
+    }
+    function polWarm(a) { thermalObjects.forEach(o => { if (o.person && o.cloth) { let q = o.mesh; while (q && q !== a.g) q = q.parent; if (q) o.cloth = false; } }); }   // stands out in the thermal picture
+    let polFenTex = null;
+    function polFence(hx, gap) {   // POLMIS3: posts, chain-link, barbed coil, patrol road, camera masts; the mesh is cut around hx
+      const g = new THREE.Group(); missionGroup.add(g); const S = 3, P = []; let x = POL_FEN[0][0]; const xe = POL_FEN[POL_FEN.length - 1][0]; for (; x <= xe; x += S) { const z = polFenZ(x); P.push([x, terrainHeight(x, z), z]); }
+      if (!polFenTex) { const mk = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; return t; };
+        polFenTex = { net: mk(128, (q, n) => { q.lineCap = 'round'; for (const [w, col] of [[9, 'rgba(70,76,80,1)'], [4, 'rgba(178,184,188,1)']]) { q.lineWidth = w; q.strokeStyle = col; for (let k = -n; k <= n; k += n / 2) { q.beginPath(); q.moveTo(k - 4, -4); q.lineTo(k + n + 4, n + 4); q.stroke(); q.beginPath(); q.moveTo(k + n + 4, -4); q.lineTo(k - 4, n + 4); q.stroke(); } } }),
+          coil: mk(256, (q, n) => { for (const [w, col] of [[6, 'rgba(60,64,68,1)'], [3, 'rgba(186,190,194,1)']]) { q.lineWidth = w; q.strokeStyle = col; for (let k = -1; k <= 4; k++) { q.beginPath(); q.ellipse(k * n / 4, n / 2, n * 0.17, n * 0.44, 0, 0, 6.3); q.stroke(); } } q.strokeStyle = 'rgba(200,204,208,1)'; q.lineWidth = 2; for (let k = 0; k < 40; k++) { const a = k * 0.62, px = (Math.floor(k / 10) * n / 4 + Math.cos(a) * n * 0.17 + n) % n, py = n / 2 + Math.sin(a) * n * 0.44; q.beginPath(); q.moveTo(px - 7, py - 5); q.lineTo(px + 7, py + 5); q.moveTo(px - 7, py + 5); q.lineTo(px + 7, py - 5); q.stroke(); } }) }; }
+      const H = 3.1, post = new THREE.MeshStandardMaterial({ color: 0x8d949a, metalness: 0.55, roughness: 0.5 }), im = new THREE.InstancedMesh(CYL(0.045, 0.045, H + 0.5, 8), post, P.length), arm = new THREE.InstancedMesh(CYL(0.03, 0.03, 0.75, 6), post, P.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.75, 0, 0)), V1 = new THREE.Vector3(1, 1, 1);
+      P.forEach((p, k) => { M.makeTranslation(p[0], p[1] + H / 2 - 0.1, p[2]); im.setMatrixAt(k, M); M.compose(new THREE.Vector3(p[0], p[1] + H + 0.38, p[2] - 0.24), Q, V1); arm.setMatrixAt(k, M); }); [im, arm].forEach(o => { o.castShadow = true; o.frustumCulled = false; g.add(o); thermalObjects.push({ mesh: o, origMat: post, heat: 0.2 }); });
+      const band = (y0, y1, dz0, dz1, tw, tex, cut, dbl) => { const p = [], u = [], n = [], ix = []; for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k]; if (cut && b[0] > hx - gap && a[0] < hx + gap) continue; const i = p.length / 3; p.push(a[0], a[1] + y0, a[2] + dz0, b[0], b[1] + y0, b[2] + dz0, b[0], b[1] + y1, b[2] + dz1, a[0], a[1] + y1, a[2] + dz1); u.push(k * S / tw, 0, (k + 1) * S / tw, 0, (k + 1) * S / tw, dbl, k * S / tw, dbl); for (let j = 0; j < 4; j++) n.push(0, 0, 1); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.setIndex(ix);
+        const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 })); m.frustumCulled = false; m.userData.noTh = 1; g.add(m); return m; };
+      band(0.02, H, 0, 0, 0.5, polFenTex.net, true, H / 0.5); band(H + 0.05, H + 0.95, -0.35, -0.35, 1.8, polFenTex.coil, true, 1); band(H + 0.5, H + 0.5, -0.8, 0.1, 1.8, polFenTex.coil, true, 1); band(0.02, 0.9, 1.3, 1.3, 1.8, polFenTex.coil, true, 1);
+      // the cut: the mesh is folded back on both sides and lies on the sand
+      const zz = polFenZ(hx), yy = terrainHeight(hx, zz), fm = new THREE.MeshStandardMaterial({ map: polFenTex.net.clone(), transparent: true, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 }); fm.map.needsUpdate = true; fm.map.repeat.set(5, 6);
+      [-1, 1].forEach(k => { const G = new THREE.PlaneGeometry(2.4, 2.9, 6, 6), a = G.attributes.position; for (let i = 0; i < a.count; i++) { const t = (a.getX(i) * k + 1.2) / 2.4; a.setZ(i, 0.35 * Math.sin(t * 5 + a.getY(i)) * t); } G.computeVertexNormals(); const f = new THREE.Mesh(G, fm); f.position.set(hx + k * (gap + 0.2), yy + 1.25, zz + 1.1); f.rotation.set(-0.35, k * 1.15, 0); f.userData.noTh = 1; g.add(f); });
+      { const G = new THREE.PlaneGeometry(3.4, 2.6, 8, 6).rotateX(-Math.PI / 2), a = G.attributes.position; for (let i = 0; i < a.count; i++) { const wx = hx + a.getX(i), wz = zz + 2.6 + a.getZ(i); a.setY(i, terrainHeight(wx, wz) - yy + 0.1 + 0.07 * Math.sin(i * 1.7)); } G.computeVertexNormals(); const f = new THREE.Mesh(G, fm); f.position.set(hx, yy, zz + 2.6); f.userData.noTh = 1; g.add(f); }
+      { // patrol road and the raked tracking strip along the fence
+        const strip = (o, w, col, ruts) => { const p = [], u = [], c = [], ix = [], n = 13; P.forEach(([px, , pz], k) => { const wob = Math.sin(px * 0.07) * 0.35; for (let j = 0; j < n; j++) { const f = j / (n - 1) - 0.5, z = pz + o + wob + f * w, e = Math.min(1, (0.5 - Math.abs(f)) * 5), rt = ruts && Math.abs(Math.abs(f * w) - 0.85) < 0.3 ? 0.78 : 1; p.push(px, terrainHeight(px, z) + 0.05, z); u.push(px / 4, z / 4); c.push(rt, rt, rt, e * (0.85 + 0.15 * Math.sin(px * 0.31 + j))); } if (k) for (let j = 0; j < n - 1; j++) { const a = (k - 1) * n + j, b = k * n + j; ix.push(a, a + 1, b, a + 1, b + 1, b); } });
+          const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); G.setIndex(ix); G.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({ map: TX.sand, color: lin(col), vertexColors: true, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide }), q = new THREE.Mesh(G, m); q.receiveShadow = true; q.frustumCulled = false; q.userData.noTh = 1; g.add(q); };
+        strip(9, 5.4, 0xd8c8a8, 1); strip(4.2, 3, 0xf6ead0, 0); }
+      const mm = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, metalness: 0.4, roughness: 0.5 }); [-200, -60, 90, 225].forEach(mx => { if (Math.abs(mx - hx) < 14) mx += 28; const z = polFenZ(mx) + 6.2, y = terrainHeight(mx, z), t = new THREE.Group(); const add = (G, m, px, py, pz) => { const o = new THREE.Mesh(G, m); o.position.set(px, py, pz); o.castShadow = true; t.add(o); thermalObjects.push({ mesh: o, origMat: m, heat: 0.25 }); return o; };
+        add(CYL(0.09, 0.14, 11, 10), mm, 0, 5.5, 0); add(BOX(1.5, 0.08, 0.08), mm, 0, 10.8, 0); add(BOX(0.24, 0.24, 0.5), mm, -0.6, 11.05, -0.1); add(BOX(0.4, 0.14, 0.3), mm, 0.6, 10.95, -0.1); add(BOX(0.7, 1.1, 0.4), mm, 0.35, 0.55, 0.1); t.position.set(mx, y, z); g.add(t);
+        if (Math.abs(mx - hx) > 60) { const gl = scnGlow(0xffe2b0, 3.2); gl.position.set(0.6, 10.85, -0.3); t.add(gl); } });   // the lamps near the cut are out
+      return g;
+    }
+    function polBorder(sc, R) {   // POLMIS3: a file of infiltrators walks in from the cut, a border police pickup brings the force
+      const rp = R.rp, side = (x, z) => z > polFenZ(x) + 14 && x > -300 && x < 290; polFence(rp.hx, 2.2);
+      let legs = [], px = 0, pz = 0; for (let t = 0; t < 14 && legs.length < 7; t++) { const a = Math.PI / 2 + (Math.random() - 0.5) * 1.6, d = 70 + Math.random() * 45, x = rp.hx + Math.cos(a) * d, z = rp.hz + Math.sin(a) * d; if (!side(x, z) || footBlocked(x, z, 1.5) || slopeAt(x, z) > 0.4) continue; const l = polRoute(x, z, 9, 22, 46, 170, rp.hx, rp.hz + 90, side); if (l.length > legs.length) { legs = l; px = x; pz = z; } }
+      if (!legs.length) { px = rp.hx; pz = rp.hz + 60; }
+      { // their footprints lead away from the cut
+        const N = 230, fp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.15, 8).rotateX(-Math.PI / 2).scale(0.42, 1, 1), new THREE.MeshBasicMaterial({ color: 0x1a130c, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }), N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), dx = px - rp.hx, dz = pz - rp.hz, L = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz);
+        for (let k = 0; k < N; k++) { const d = Math.random() * Math.min(L, 60), o = (k % 2 ? 0.14 : -0.14) + ((k % rp.cnt) - rp.cnt / 2) * 0.35 + Math.sin(d * 0.2) * 0.5, x = rp.hx + dx / L * d + dz / L * o, z = rp.hz + dz / L * d - dx / L * o; M.compose(new THREE.Vector3(x, terrainHeight(x, z) + 0.07, z), q.setFromEuler(e.set(0, a + (Math.random() - 0.5) * 0.3, 0)), new THREE.Vector3(1, 1, 1)); fp.setMatrixAt(k, M); } fp.frustumCulled = false; fp.userData.noTh = 1; missionGroup.add(fp); }
+      const men = []; for (let k = 0; k < rp.cnt; k++) { const armed = k < rp.an, a = polActor(0x3f3f46, armed ? { rifle: true, ak: true, man: true } : { nm: k % 2 ? 'Detective' : 'Athletic_man' }); polWarm(a); men.push(a); }
+      for (let k = men.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [men[k], men[j]] = [men[j], men[k]]; }
+      const w = polWalker(men[0], legs.length ? legs : [[[px, pz]]]), H = [], ry0 = Math.random() * 6; for (let k = 40; k > 0; k--) H.push([px - Math.cos(ry0) * k * 0.3, pz - Math.sin(ry0) * k * 0.3]); H.push([px, pz]);
+      const F = men.slice(1).map((a, k) => ({ a, w: polWalker(a, [[H[0]]]), lag: 2.1 * (k + 1) + Math.random() * 0.8, o: (Math.random() - 0.5) * 1.1 })); let rest = 4 + Math.random() * 5, go = 12, force = null; R.tg = new THREE.Vector3(px, 0, pz);
+      const along = lag => { let d = 0; for (let i = H.length - 1; i > 0; i--) { const l = Math.hypot(H[i][0] - H[i - 1][0], H[i][1] - H[i - 1][1]); if (d + l >= lag) { const f = (lag - d) / l; return [H[i][0] + (H[i - 1][0] - H[i][0]) * f, H[i][1] + (H[i - 1][1] - H[i][1]) * f]; } d += l; } return H[0]; };
+      R.fx.push(dt => {
+        const stop = R.caught || (force && force.near); let mv = 0;
+        if (!stop && R.i >= 2) { if (rest > 0) { rest -= dt; if (rest <= 0) go = 14 + Math.random() * 14; } else { mv = 1; go -= dt; if (go <= 0) rest = 3 + Math.random() * 4; } }
+        if (mv && !w.step(dt, 1.35)) { if (!w.next()) { legs.reverse(); legs.forEach(l => l.reverse()); w.i = 0; w.k = 1; } } else if (!mv) w.step(dt, 0);
+        const q = H[H.length - 1]; if (Math.hypot(w.x - q[0], w.z - q[1]) > 0.25) { H.push([w.x, w.z]); if (H.length > 260) H.shift(); }
+        F.forEach(f => { const [tx, tz] = along(f.lag), dx = tx + f.o * Math.cos(w.ry) - f.w.x, dz = tz + f.o * 0.4 - f.w.z, d = Math.hypot(dx, dz), sp = d > 0.5 ? Math.min(2.4, d * 1.6) : 0; if (sp) { f.w.want = Math.atan2(-dx, -dz); f.w.x += dx / d * sp * dt; f.w.z += dz / d * sp * dt; } f.w.v = sp; f.w.step(dt, sp); });
+        men.forEach(a => { if (R.caught) { if (a.rifleG) { const r = a.rifleG, gp = a.g.position; a.rifleG = null; if (r.parent) r.parent.remove(r); r.scale.setScalar(1); r.rotation.set(0, Math.random() * 6.28, Math.PI / 2); r.position.set(gp.x - Math.sin(a.g.rotation.y) * 0.9, terrainHeight(gp.x, gp.z) + 0.06, gp.z - Math.cos(a.g.rotation.y) * 0.9); missionGroup.add(r); } a.pose = 'hands'; polHands(a); } else a.pose = stop || (!mv && w.v < 0.3) ? 'crouch' : ''; });
+        R.tg.copy(men[Math.floor(men.length / 2)].g.position);
+        if (R.i >= 4 && !force) force = polForce(R, () => [w.x, w.z], men.length > 3 ? 4 : 3, side);
+        if (force) force.step(dt);
+      });
+    }
+    function polForce(R, at, n, okAt) {   // a border police pickup drives in, the men get out, surround the group and arrest it
+      const [cx, cz] = at(); let path = null; for (let t = 0; t < 80 && !path; t++) { const a = Math.random() * 6.28, d = 105 + Math.random() * 35, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if ((okAt && !okAt(x, z)) || footBlocked(x, z, 3) || slopeAt(x, z) > 0.35) continue; const r = footRoute(x, z, cx, cz, 2); if (r.length > 1 || footLegClear(x, z, cx, cz, 1.6)) path = [[x, z], ...r]; }
+      if (!path) path = [[cx + 60, cz + 40], [cx, cz]];
+      const car = carMesh('pickup', 0x4b5320), F = { near: 0 }; car.userData.real = 1; missionGroup.add(car); const w = polWalker({ g: car }, [path]); w.ry = Math.atan2(-(path[1][0] - path[0][0]), -(path[1][1] - path[0][1]));
+      const L = [scnGlow(0x2f6bff, 1.6), scnGlow(0x2f6bff, 1.6)]; L.forEach((q, k) => { q.position.set(k ? 0.4 : -0.4, 2.0, 0.1); car.add(q); }); const hl = [-0.62, 0.62].map(x => { const q = scnGlow(0xfff1d0, 1.5); q.position.set(x, 0.85, -2.35); car.add(q); return q; });
+      let t = 0, men = null, hold = 0;
+      F.step = dt => {
+        t += dt; const k = (t * 4) % 2 < 1; L[0].visible = k; L[1].visible = !k; const [gx, gz] = at(), d = Math.hypot(w.x - gx, w.z - gz); if (d < 45) F.near = 1;
+        if (!men) { if (d > 17 && w.left()) w.step(dt, Math.min(9, 2 + (d - 15) * 0.35)); else { w.step(dt, 0); if (w.v < 0.4) { hl.length = 0;
+          men = Array.from({ length: n }, (_, i) => { const a = polActor(0x4b5320, { nm: 'The_Police_Officer_USA', rifle: true }), sx = w.x + Math.cos(w.ry) * (i % 2 ? 1.6 : -1.6), sz = w.z - Math.sin(w.ry) * (i % 2 ? 1.6 : -1.6) + i * 0.4, b = Math.atan2(w.z - gz, w.x - gx) + (i - (n - 1) / 2) * 0.75, ex = gx + Math.cos(b) * 5, ez = gz + Math.sin(b) * 5; return { a, w: polWalker(a, [[[sx, sz], ...footRoute(sx, sz, ex, ez, 0.4)]]) }; }); } } }
+        else { w.step(dt, 0); let all = 1; men.forEach(q => { if (q.w.left()) { all = 0; q.w.step(dt, 3.8); q.a.pose = ''; } else { q.w.want = Math.atan2(-(gx - q.w.x), -(gz - q.w.z)); q.w.step(dt, 0); q.a.pose = 'aim'; } }); if (all) { hold += dt; if (!R.caught && hold > 0.8) { R.caught = 1; showToast('הכוח הגיע: החודרים נעצרו'); logEvent('החודרים נעצרו', 'ok'); } } }
+      };
+      return F;
     }
     function polChase(sc, R) {
       const c = sc.steps[1], pick = r => { for (let t = 0; t < 60; t++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; if (!footBlocked(x, z, 1.5) && !onRunway(x, z, 6)) return [x, z]; } return scnFree(c.x, c.z); };
@@ -16106,7 +16182,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function polScene(sc, R) {
       const rp = R.rp; if (!rp || !sc.pol) return; for (let k = POLA.length - 1; k >= 0; k--) { let q = POLA[k].g; while (q.parent) q = q.parent; if (q !== scene) POLA.splice(k, 1); }   // figures of the previous build
       const g = new THREE.Group(); missionGroup.add(g); const Y = (x, z) => surfaceHeight(x, z);
-      R.fx = R.fx || []; if (sc.pol === 'chase') polChase(sc, R);   // POLMIS2
+      R.fx = R.fx || []; if (sc.pol === 'chase') polChase(sc, R); if (sc.pol === 'border') polBorder(sc, R);   // POLMIS2
       if (sc.pol === 'house') {
         const c = sc.steps[1], sh = {}, spots = [[-4.2, 0.12, 9, Math.PI], [3.6, 0.12, 15.5, 2.6], [4.4, 3.32, -0.6, 2.2], [-5.95, 0.12, 1.2, 1.6], [0.6, 0.12, 21, Math.PI], [5.7, 0.12, 7.4, 4.4], [2.4, 0.12, 6.6, 3.5]];
         g.position.set(c.x, terrainHeight(c.x, c.z), c.z); for (let k = spots.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [spots[k], spots[j]] = [spots[j], spots[k]]; }
@@ -16148,7 +16224,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const r = scnSpkRange(); if (r > 0 && Math.hypot(craft.pos.x - s.x, craft.pos.y - (s.gyc || 0), craft.pos.z - s.z) < r) { R.hold += dt; if (R.hold >= s.sec) { R.giveUp = 1; scnStepDone(true, 'החמושים מניחים את הנשק'); } }
       } else if (s.t === 'track') {
         const see = polView(s, s.dist); if (see) { R.hold += dt; s.gone = 0; if (s.until ? R[s.until] && R.hold >= 2 : R.hold >= s.sec) scnStepDone(true); } else if (!s.lose) R.hold = Math.max(0, R.hold - dt * 0.5);
-        if (!see && s.lose) { s.gone = (s.gone || 0) + dt; if (s.gone >= s.lose) { s.gone = 0; R.pen.push({ k: 'lost', t: +R.t.toFixed(0) }); const a = (Math.atan2(R.tg.x - craft.pos.x, -(R.tg.z - craft.pos.z)) * 180 / Math.PI + 360) % 360; showToast('איבדת את החשוד. לפי השוטרים הוא ' + ['מצפון', 'מצפון-מזרח', 'ממזרח', 'מדרום-מזרח', 'מדרום', 'מדרום-מערב', 'ממערב', 'מצפון-מערב'][Math.round(a / 45) % 8] + ' לרחפן'); } }
+        if (!see && s.lose) { s.gone = (s.gone || 0) + dt; if (s.gone >= s.lose) { s.gone = 0; R.pen.push({ k: 'lost', t: +R.t.toFixed(0) }); const a = (Math.atan2(R.tg.x - craft.pos.x, -(R.tg.z - craft.pos.z)) * 180 / Math.PI + 360) % 360; showToast((R.sc.pol === 'border' ? 'איבדת את החודרים. ' : 'איבדת את החשוד. ') + 'לפי הכוח הוא ' + ['מצפון', 'מצפון-מזרח', 'ממזרח', 'מדרום-מזרח', 'מדרום', 'מדרום-מערב', 'ממערב', 'מצפון-מערב'][Math.round(a / 45) % 8] + ' לרחפן'); } }
       }
     }
     function polHud(R, st) {
@@ -19722,9 +19798,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['plb', 'mPolice', 'חדירה בגבול בלילה · הדיה / G3'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase', plb: 'pol_border' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
@@ -20867,7 +20943,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
