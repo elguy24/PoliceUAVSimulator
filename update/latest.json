@@ -1,15 +1,15 @@
 {
- "version": "1.9.397",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.397.html",
- "sha256": "1fa0d3193d730dc3ee4ed86e46b8cb6a245c3106cfd0f01f5ae60bb8162aa79c",
- "size": 129103195,
- "notes": "שלט RC Plus / RC Pro: אפשר לגלול בתפריטים באצבע על מסך המגע",
+ "version": "1.9.398",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.398.html",
+ "sha256": "033122d62a4a556d1e7c494e8927cbdbc32fef0991dccf92c9923c90a7914f4e",
+ "size": 129105001,
+ "notes": "מצפן: מניפה כחולה של כיוון הגימבל (נפרדת מהאף) וקו כיוון טיסה בכל המצפנים; תיקון כיוון הגימבל ב-Autel",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7fa63a44c6fd67c99bef2b05c32138e1c9eefec6eea692ae8de46c21bdd2ab30",
+    "sha256": "8440e05a74b1d97607fda90361a1e3d0127692e2bf852c03c98bdacf542c0be9",
     "size": 313798
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.95b8e98db3.js",
-    "sha256": "95b8e98db39102c841a91c56df31be5382ff55ce51c0c2aff0b64d5368def95a",
-    "size": 4333430
+    "p": "f/app.65ecde7aa3.js",
+    "sha256": "65ecde7aa344c949a8ecffdf695dee7607e51967396e8467204f3a28144e5127",
+    "size": 4335236
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
