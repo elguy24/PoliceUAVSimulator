@@ -1,16 +1,16 @@
 {
- "version": "1.9.401",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.401.html",
- "sha256": "f1720ad79ec70e6bf8e655de13d9d4119527b8106ed7fe7fcabfcf973c98a29d",
- "size": 129105780,
- "notes": "שלט RC: מסך הטיסה בפריסת המחשב (כולל מסך ה-G3 החדש) במקום הפריסה הישנה למסכים קטנים",
+ "version": "1.9.402",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.402.html",
+ "sha256": "9d85f8a39352d24952d24782d3db5951217437345f9961db5c67a9b8cb9f6cd6",
+ "size": 129122042,
+ "notes": "שתי משימות משטרה חדשות: חוליית חמושים בבית (הקפה, ספירה, כריזה וכניעה) ופיגוע דריסה וירי בצומת (ספירת פצועים, איתור היורה, דיווח וליווי ניידת)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "9227ee7bb649372d4efefb7c0658f3c263db02768b5658aeb78146fddc83f743",
-    "size": 314349
+    "sha256": "5905b5f4f520c228d7de06552888bae16b479dcc28e8497ca2ebbc59241c3f5b",
+    "size": 314375
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.764a4dc255.js",
-    "sha256": "764a4dc2559188623a1b0a8f962526ca9a20c12ac2857872c852efda67c691e6",
-    "size": 4335464
+    "p": "f/app.43a69ada53.js",
+    "sha256": "43a69ada53481b25bb1278b195c6a878c993421da2f365f7837c2a165460babb",
+    "size": 4351700
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

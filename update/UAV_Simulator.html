@@ -402,7 +402,7 @@ function walk(n){if(n.nodeType===3)txt(n);else if(n.nodeType===1){if(SKIP.test(n
 new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')txt(m.target);else if(m.type==='attributes')el(m.target);else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j])}})
 .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
 document.addEventListener('DOMContentLoaded',function(){walk(document.documentElement)});
-document.documentElement.classList.add('civil');window.CIVIL_MAPS_OFF=['urban','israel','judea','eilat'];window.CIVIL_MIS_OFF=['shooters','cache','mtnj','mtne','fcrj','fcre','fcaj','fcae','scn'];
+document.documentElement.classList.add('civil');window.CIVIL_MAPS_OFF=['urban','israel','judea','eilat'];window.CIVIL_MIS_OFF=['shooters','cache','mtnj','mtne','fcrj','fcre','fcaj','fcae','plh','plj','scn'];
 })();</script>
 <meta name="claude:search" content="A 3D drone flight simulator for police UAV pilot training, with a Hebrew interface. The trainee picks a map, a mission and a DJI-style enterprise drone, then flies it with keyboard, gamepad or remote controller through a realistic camera HUD. Includes weather, wind, thermal camera, emergencies, people, vehicles, animals and an instructor dashboard.">
   <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.visible{visibility:visible}.invisible{visibility:hidden}.collapse{visibility:collapse}.static{position:static}.\!fixed{position:fixed!important}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-2{bottom:.5rem}.left-2{left:.5rem}.right-2{right:.5rem}.top-2{top:.5rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[200\]{z-index:200}.z-\[65\]{z-index:65}.z-\[70\]{z-index:70}.z-\[72\]{z-index:72}.col-span-2{grid-column:span 2/span 2}.col-span-full{grid-column:1/-1}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.-mt-1{margin-top:-.25rem}.mb-1{margin-bottom:.25rem}.mb-3{margin-bottom:.75rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-2{height:.5rem}.h-28{height:7rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-28{max-height:7rem}.max-h-56{max-height:14rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.max-h-96{max-height:24rem}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0}.min-h-4{min-height:1rem}.min-h-\[300px\]{min-height:300px}.w-1\/2{width:50%}.w-14{width:3.5rem}.w-16{width:4rem}.w-24{width:6rem}.w-36{width:9rem}.w-5{width:1.25rem}.w-72{width:18rem}.w-\[110px\]{width:110px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[200px\]{min-width:200px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-none{flex:none}.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.border-collapse{border-collapse:collapse}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\[1fr_110px\]{grid-template-columns:1fr 110px}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252/var(--tw-border-opacity,1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.border-slate-700\/70{border-color:rgba(51,65,85,.7)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-fuchsia-400{--tw-bg-opacity:1;background-color:rgb(232 121 249/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-800\/70{background-color:rgba(30,41,59,.7)}.bg-slate-800\/80{background-color:rgba(30,41,59,.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pl-1{padding-left:.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-3{line-height:.75rem}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-\[0\.5em\]{letter-spacing:.5em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.grayscale{--tw-grayscale:grayscale(100%)}.grayscale,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.\[out\:json\]{out:json}.\[timeout\:120\]{timeout:120}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/50:hover{background-color:rgba(30,41,59,.5)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
@@ -11721,13 +11721,20 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function realPerson(opt = {}) {
       if (window.CIVIL && opt.police) opt = Object.assign({}, opt, { police: false });
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-      const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm)), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
+      const civ = HUM.chars.map((c, i) => i).filter(i => !/Police|Security|pilot/.test(HUM.chars[i].userData.nm) && (!opt.man || /Athletic_man|Detective/.test(HUM.chars[i].userData.nm))), want = opt.soldier ? /Police_Officer|Security/ : opt.police ? /Police_Officer|Security/ : null, idx = opt.soldier ? (() => { const ids = HUM.chars.map((c, i) => i).filter(i => want.test(HUM.chars[i].userData.nm)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : -1; })() : want ? HUM.chars.findIndex(c => want.test(c.userData.nm)) : civ.length ? civ[Math.floor(Math.random() * civ.length)] : -1;
       const H = humanInstance(idx >= 0 ? idx : undefined); g.add(H.wrap);
       H.lh = H.root.getObjectByName('LeftHand'); H.rh = H.root.getObjectByName('RightHand'); if (opt.soldier) soldierize(H);
       const D = () => new THREE.Object3D(); g.userData = { limbs: [D(), D(), D(), D()], knees: [D(), D()], elbows: [D(), D()], chest: D(), head: D(), seed: Math.random() * 100, real: H };
       H.g = g; H.cur = 'idle'; H.lastP = null; H.v = 0; HUM.live.push(H); return g;
     }
     const _rpA = new THREE.Vector3(), _rpB = new THREE.Vector3(), _rpC = new THREE.Vector3(), _rpM = new THREE.Matrix4(), _rpQ = new THREE.Quaternion(), _rpUp = new THREE.Vector3(0, 1, 0);
+    const _paQ = new THREE.Quaternion(), _paP = new THREE.Quaternion(), _paA = new THREE.Vector3(), _paB = new THREE.Vector3();
+    function polArmUp(b, g, sg) {   // POLMIS1: turn the whole arm so that it points up and slightly out, whatever the clip did with it
+      const c = b.children.find(x => x.isBone); if (!c) return; b.updateWorldMatrix(true, true);
+      b.getWorldPosition(_paA); c.getWorldPosition(_paB); _paB.sub(_paA).normalize();
+      const o = g.getWorldQuaternion(_paP); _paA.set(-sg * 0.28, 1, -0.05).applyQuaternion(o).normalize();
+      _paQ.setFromUnitVectors(_paB, _paA); b.parent.getWorldQuaternion(_paP); b.quaternion.premultiply(_paP.clone().invert().multiply(_paQ).multiply(_paP)); b.updateWorldMatrix(false, true);
+    }
     function realPeopleStep(dt) {
       if (!HUM.live.length) return;
       for (let i = HUM.live.length - 1; i >= 0; i--) {
@@ -11744,6 +11751,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         if (q !== H.cur) { const from = H.A[H.cur], to = H.A[q]; to.reset().setEffectiveWeight(1).play(); if (from) to.crossFadeFrom(from, 0.3, false); H.cur = q; }
         const tA = H.A[q]; if (q === 'walk' || q === 'rWalk' || q === 'carry') tA.timeScale = Math.max(0.5, sp / HUM.walkV); else if (q === 'run' || q === 'rRun') tA.timeScale = Math.max(0.6, sp / HUM.runV); else tA.timeScale = 1;
         H.mixer.update(st);
+        if (pose === 'hands') { for (const [n, sg] of [['LeftArm', 1], ['RightArm', -1]]) { const b = H.root.getObjectByName(n); if (b) polArmUp(b, g, sg); } }   // POLMIS1
         if (rif && !rif.userData.hum) { const W = H.root.getObjectByName('WeaponR'); if (W) {   // the rifle rides the hand socket, in the pose ara3d's own rifle has there
           W.add(rif); rif.matrix.makeBasis(_rpA.set(-0.9882, 0.0085, -0.1531), _rpB.set(0.127, 0.6051, -0.7859), _rpC.set(0.086, -0.7961, -0.5991)).setPosition(_rpB.clone().multiplyScalar(-0.02));
           rif.matrix.decompose(rif.position, rif.quaternion, rif.scale); rif.userData.hum = 1; } }
@@ -12825,6 +12833,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       movers.forEach((mv, idx) => {
         if (many) { const fx = mv.g.position.x - cpx, fz = mv.g.position.z - cpz, vis = fx * fx + fz * fz < (mv.foot ? 380 * 380 : 700 * 700); mv.g.visible = vis; if (!vis && mv.g.position.y !== 0) { mv._skip = (mv._skip || 0) + 1; if (mv._skip % 6) { mv.s = (mv.s + mv.cur * dt * 1) % mv.L; return; } } }
         if (think) moverThink(mv, thinkStep);
+        { const B = scnRT && scnRT.blk; if (B) { const q = mv.g.position, d = hyp(q.x - B.x, q.z - B.z), r = mv.foot ? B.r - 10 : B.r; if (d < r && d > r - 9 && d < (mv.bd === undefined ? 1e9 : mv.bd) + 1e-4) mv.tgt = 0; mv.bd = d; } }   // POLMIS1
         if (mv.hitT > 0) { mv.hitT -= dt; if (mv.flee) mv.tgt = Math.max(1, mv.base || 1) * 2.6; else { mv.tgt = 0; mv.cur = 0; } if (mv.hitT <= 0) mv.flee = 0; }
         const prevCur = mv.cur;
         if (mv.foot) { mv.cur += (mv.tgt - mv.cur) * Math.min(1, dt * 3); }
@@ -21987,13 +21996,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fcpick: { n: 'FlyCart: חילוץ נפגע בסל', ico: '🚁', loc: false, p: {} },   // FCMTN1
       fcsafe: { n: 'FlyCart: פינוי לאזור הבטוח', ico: '🏥', loc: true, p: {} },
       fcaid: { n: 'FlyCart: העברת ציוד לכוחות', ico: '📦', loc: true, p: { r: 10, cargo: 'sup' } },
-      fcfire: { n: 'FlyCart: כיבוי שתי שריפות במים', ico: '🔥', loc: false, p: {} }
+      fcfire: { n: 'FlyCart: כיבוי שתי שריפות במים', ico: '🔥', loc: false, p: {} },
+      orbit: { n: 'הקפה ותצפית מכל הצדדים', ico: '🔄', loc: true, sys: 1, p: {} },   // POLMIS1
+      ask: { n: 'דיווח למפקד', ico: '📻', loc: true, sys: 1, p: {} },
+      call: { n: 'כריזה ברמקול', ico: '📢', loc: true, sys: 1, p: {} },
+      track: { n: 'איתור והחזקה בתמונה', ico: '🎯', loc: true, sys: 1, p: {} }
     };
     const SCN_OBJ = { hiker: 'מטייל נעדר (שוכב ליד תיק גב)', person: 'אדם', car: 'רכב', pickup: 'טנדר', police: 'ניידת', group: 'קבוצת אנשים', armed: 'חמוש עם נשק (יורה)', armedgrp: 'חוליית חמושים', flashcar: 'רכב עם צ׳קלקה צהובה מהבהבת', suspcar: 'רכב חשוד עם נהג ונוסע', weapon: 'נשק מונח בשטח', cache: 'סליק / חפירה טרייה', crowd: 'התקהלות / הפגנה', fire: 'רכב בוער' };
     const SCN_PERSON = ['hiker', 'person', 'group', 'armed', 'armedgrp', 'crowd'];
     const SCN_MAPS = { airfield: 'עמק, מסלול ובסיס', urban: 'קומפלקס עירוני', desert: 'מדבר ודיונות', israel: 'מפת ישראל', judea: 'הרי יהודה', eilat: 'הרי אילת', range: 'מגרש מבחנים' };
     const SCN_WX = { clear: 'בהיר', partly: 'מעונן חלקית', overcast: 'מעונן', fog: 'ערפל', rain: 'גשם', storm: 'סערה', dust: 'אובך' };
-    const scnLib = () => { scnSeedMtn(); scnSeedFc(); scnSeedFire(); const l = LS.get('dji_scn_lib', []); return (Array.isArray(l) ? l : []).filter(s => s && s.id && Array.isArray(s.steps)).map(s => { if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; return s; }); };
+    const scnLib = () => { scnSeedMtn(); scnSeedFc(); scnSeedFire(); scnSeedPol(); const l = LS.get('dji_scn_lib', []); return (Array.isArray(l) ? l : []).filter(s => s && s.id && Array.isArray(s.steps)).map(s => { if (!Array.isArray(s.events)) s.events = []; if (s.drone && !DRONE_SPECS[s.drone]) s.drone = ''; return s; }); };
     // the two mountain search scenarios (added once to the local library; the instructor can edit or delete them)
     function scnSeedMtn() {   // MTNRAND1
       if (scnSeedMtn.done) return; scnSeedMtn.done = true;
@@ -22120,8 +22133,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       a.heard = true; armedFlare(wp); try { onHit && onHit(); } catch (e) {}
       showToast('🔴 הרחפן זוהה על ידי ' + (who || 'החמוש') + ' — שוגר זיקוק אדום (−10 נק׳)'); logEvent('הרחפן זוהה על ידי החמוש (שמע אותו מ-120 מ׳) — שוגר זיקוק אדום', 'err'); try { djiBeep([[400, 0.2, 0], [400, 0.2, 250]]); } catch (e) {}
     }
-    function scnArmed(g, R, x, z, ak) {
-      const a = polActor([0x3f3f46, 0x1f2937, 0x57534e][Math.floor(Math.random() * 3)], { rifle: true, ak });
+    function scnArmed(g, R, x, z, ak, man) {
+      const a = polActor([0x3f3f46, 0x1f2937, 0x57534e][Math.floor(Math.random() * 3)], { rifle: true, ak, man });
       missionGroup.remove(a.g); g.add(a.g); a.g.position.set(x, 0, z); a.ry = Math.random() * 6.28; a.g.rotation.y = a.ry; a.next = 4 + Math.random() * 8;
       (R.fx = R.fx || []).push(dt => { a.t = (a.t || 0) + dt; a.next -= dt; if (!a.heard) { a._wp = a._wp || new THREE.Vector3(); a.g.getWorldPosition(a._wp); a._wp.y += 1.6; armedHear(a, a._wp, 0, () => R.pen.push({ k: 'det', t: +R.t.toFixed(0) })); }
         if (a.burst) { a.bt -= dt; if (a.bt <= 0) { a.bt = (a.rifleG && a.rifleG.userData.ak ? 0.1 : 0.075) + Math.random() * 0.06; a.burst--; gunFire(a.rifleG); } if (!a.burst) { a.pose = ''; a.next = 7 + Math.random() * 10; } }
@@ -22208,7 +22221,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return y;
     }
     function scnRandPlace(sc) {   // random hiker spot + a general search circle that contains it (not centred on it)
-      const rn = sc.rnd; if (!rn || !isMtn(sc.map)) return null;
+      if (sc.pol) return polPlace(sc); const rn = sc.rnd; if (!rn || !isMtn(sc.map)) return null;
       const rr = Math.random; let best = null;
       for (let k = 0; k < 500; k++) {
         const a = rr() * 6.2832, d = rn.r0 + rr() * (rn.r1 - rn.r0), x = Math.round(Math.cos(a) * d), z = Math.round(12 + Math.sin(a) * d);
@@ -22419,6 +22432,110 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       } catch (e) { console.warn('scnSeedFire', e); }
     }
 
+    // ---------- POLMIS1: ready police missions ----------
+    function scnSeedPol() {
+      if (scnSeedPol.done) return; scnSeedPol.done = true;
+      try {
+        if (LS.get('dji_scn_seed_pol', 0) >= 1) return;
+        const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^pol_/.test(x.id)));
+        const mk = (id, pol, name, map, hour, drone, timeLimit, brief, steps) => ({ id, pol, name, brief, map, isr: null, drone, weather: 'clear', hour, wind: { dir: 270, kn: 6, gust: 3 }, timeLimit, maxAlt: 120, diff: 2, published: false, events: [], nfz: [], steps });
+        const HX = 147, HZ = -44, JX = 180, JZ = -60;
+        L.push(mk('pol_house', 'house', 'חוליית חמושים בבית', 'urban', 20, 'm4t', 1200, 'חוליית חמושים השתלטה על וילה בעיר. הקף את הבית מכל ארבעת הצדדים, ספור כמה חמושים נמצאים בחצר, סביב הקירות ועל הגג, ודווח למפקד. אחר כך קרא להם ברמקול להיכנע ושמור אותם בתמונה עד שהכוח נכנס. מספר החמושים והמקומות שלהם משתנים בכל משימה. מתחת ל-120 מ׳ הם שומעים את הרחפן: שמור מרחק והשתמש בזום ובתרמית.', [
+          { t: 'takeoff', alt: 50 },
+          { t: 'orbit', x: HX, z: HZ, fix: 1, ly: 9, dist: 230, sec: 2, w: 3, txt: 'הקף את הווילה: החזק אותה במרכז התמונה מכל ארבעת הצדדים ממרחק של יותר מ-120 מ׳. אם בניין מסתיר, עלה גובה' },
+          { t: 'ask', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, key: 'cnt', opts: [2, 3, 4, 5, 6], w: 3, txt: 'דווח למפקד: כמה חמושים ספרת? אפשר להמשיך להקיף לפני שעונים' },
+          { t: 'call', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, sec: 5, w: 2, txt: 'קרא לחמושים להיכנע ברמקול, מטווח שמיעה (עד כ-160 מ׳ בעוצמה מלאה)' },
+          { t: 'track', x: HX, z: HZ, fix: 1, ly: 9, hid: 1, dist: 230, sec: 12, w: 1, txt: 'החמושים נכנעים: שמור את הבית בתמונה עד שהכוח נכנס' },
+          { t: 'rth' }]));
+        L.push(mk('pol_junction', 'junction', 'פיגוע דריסה וירי בצומת', 'urban', 15, 'm30', 900, 'רכב דרס הולכי רגל בצומת, והנהג ירד ממנו ופתח בירי. אתה הראשון שמגיע לזירה. ספור את הפצועים ששוכבים על הכביש ודווח, אתר את היורה שנמלט לאחד הרחובות, דווח לאיזה כיוון הוא ברח, ולווה את הניידת שמגיעה. דיווח מהיר ומדויק שווה יותר נקודות. בניינים מסתירים: אם לא רואים את הזירה, שנה זווית או גובה.', [
+          { t: 'takeoff', alt: 40 },
+          { t: 'ask', x: JX, z: JZ, fix: 1, key: 'cnt', opts: [2, 3, 4, 5, 6, 7], dist: 170, sec: 4, fast: [100, 260], w: 4, txt: 'טוס לצומת, ספור את הפצועים ששוכבים על הכביש ודווח כמה הם' },
+          { t: 'track', x: JX, z: JZ, at: 'hiker', hid: 1, nd: 1, dist: 230, sec: 5, w: 3, txt: 'היורה נמלט ברגל לאחד הרחובות שיוצאים מהצומת: אתר אותו והחזק אותו במרכז התמונה' },
+          { t: 'ask', x: JX, z: JZ, fix: 1, hid: 1, key: 'dir', opts: ['צפון', 'מזרח', 'דרום', 'מערב'], w: 2, txt: 'דווח לכוחות: לאיזה כיוון מהצומת נמלט היורה?' },
+          { t: 'watch', obj: 'police', at: 'force', once: 1, x: JX, z: JZ, fix: 1, hid: 1, dist: 230, sec: 8, spd: 11, w: 1, txt: 'ניידת מגיעה מהכיוון הבטוח: שמור אותה במרכז התמונה עד הצומת' },
+          { t: 'rth' }]));
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 1);
+      } catch (e) { console.warn('scnSeedPol', e); }
+    }
+    const POL_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
+    function polPlace(sc) {   // the random part of a ready police mission (called at every build)
+      const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      if (sc.pol === 'house') return { cnt: ri(3, 5) };
+      if (sc.pol === 'junction') {
+        const c = sc.steps[1], dir = ri(0, 3), [dx, dz] = POL_DIR[dir], sd = Math.random() < 0.5 ? -7.2 : 7.2, d = ri(58, 78), [fx, fz] = POL_DIR[(dir + 2) % 4];
+        const ln = [-fz * 2.2, fx * 2.2], P = k => [Math.round((c.x + fx * k - ln[0]) * 10) / 10, Math.round((c.z + fz * k - ln[1]) * 10) / 10];   // the force drives in from the opposite street, in its right-hand lane
+        return { cnt: ri(3, 6), dir, hx: c.x + dx * d - dz * sd, hz: c.z + dz * d + dx * sd, f0: P(135), f1: P(19) };
+      }
+      return null;
+    }
+    function polArmed(g, R, x, y, z, ry, sh) {   // a guard who holds his place: looks around, hears the drone once per squad, gives up when called
+      const a = polActor([0x3f3f46, 0x1f2937, 0x57534e][Math.floor(Math.random() * 3)], { rifle: true, ak: true, soldier: true });
+      missionGroup.remove(a.g); g.add(a.g); a.g.position.set(x, y, z); a.g.rotation.y = ry; thermalObjects.forEach(o => { if (o.person && o.cloth) { let q = o.mesh; while (q && q !== a.g) q = q.parent; if (q) o.cloth = false; } });   // warm enough to stand out against a summer-night lawn
+      let t = Math.random() * 9, up = 0; const wait = 0.8 + Math.random() * 3.5, wp = new THREE.Vector3();
+      (R.fx = R.fx || []).push(dt => {
+        t += dt; a.g.getWorldPosition(wp); wp.y += 1.6;
+        if (!R.giveUp) { armedHear(sh, wp, 'החוליה', () => R.pen.push({ k: 'det', t: +R.t.toFixed(0) })); a.pose = Math.sin(t * 0.45) > 0.55 ? 'aim' : ''; a.g.rotation.y = ry + Math.sin(t * 0.3) * 0.7; return; }
+        up += dt; if (up < wait) { a.pose = ''; return; }
+        if (a.rifleG) { const r = a.rifleG; a.rifleG = null; if (r.parent) r.parent.remove(r); r.scale.setScalar(1); r.quaternion.identity(); r.rotation.set(0, Math.random() * 6.28, Math.PI / 2); r.position.set(x - Math.sin(a.g.rotation.y) * 0.9, y + 0.05, z - Math.cos(a.g.rotation.y) * 0.9); g.add(r); }
+        a.pose = 'hands'; polHands(a);
+      });
+      return a;
+    }
+    function polHands(a) {   // both arms straight up (built figures; the real figures are posed after their clip, see realPeopleStep)
+      const U = a.g.userData; if (U.real) return; U.limbs[2].rotation.set(0, 0, -2.85); U.limbs[3].rotation.set(0, 0, 2.85); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -0.15;
+    }
+    function polScene(sc, R) {
+      const rp = R.rp; if (!rp || !sc.pol) return; for (let k = POLA.length - 1; k >= 0; k--) { let q = POLA[k].g; while (q.parent) q = q.parent; if (q !== scene) POLA.splice(k, 1); }   // figures of the previous build
+      const g = new THREE.Group(); missionGroup.add(g); const Y = (x, z) => surfaceHeight(x, z);
+      if (sc.pol === 'house') {
+        const c = sc.steps[1], sh = {}, spots = [[-4.2, 0.12, 9, Math.PI], [3.6, 0.12, 15.5, 2.6], [4.4, 3.32, -0.6, 2.2], [-5.95, 0.12, 1.2, 1.6], [0.6, 0.12, 21, Math.PI], [5.7, 0.12, 7.4, 4.4], [2.4, 0.12, 6.6, 3.5]];
+        g.position.set(c.x, terrainHeight(c.x, c.z), c.z); for (let k = spots.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [spots[k], spots[j]] = [spots[j], spots[k]]; }
+        spots.slice(0, rp.cnt).forEach(p => polArmed(g, R, p[0], p[1], p[2], p[3], sh));
+      }
+      if (sc.pol === 'junction') {
+        const c = sc.steps[1]; g.position.set(c.x, Y(c.x, c.z), c.z); R.blk = { x: c.x, z: c.z, r: 34 };
+        const sm = new THREE.MeshBasicMaterial({ color: 0x14100e, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+        const car = carMesh('suv', 0x1f2937); car.position.set(5.6, 0.02, 6.2); car.rotation.y = 2.35; g.add(car);
+        [-0.78, 0.78].forEach(o => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 13).rotateX(-Math.PI / 2), sm); m.position.set(0.4 + o * 0.7, 0.03, 0.9 - o * 0.7); m.rotation.y = 2.35 + Math.PI / 2; g.add(m); });   // skid marks up to the car
+        const gm = new THREE.MeshStandardMaterial({ color: 0xaab4bd, roughness: 0.25, metalness: 0.4 }); for (let k = 0; k < 26; k++) { const q = new THREE.Mesh(BOX(0.05 + Math.random() * 0.16, 0.02, 0.05 + Math.random() * 0.12), gm); q.position.set(4 + (Math.random() - 0.5) * 6, 0.03, 4.4 + (Math.random() - 0.5) * 6); q.rotation.y = Math.random() * 6; g.add(q); }
+        const lie = [[-3.6, -2.9], [-0.9, -4.6], [-5.6, 0.9], [1.9, -1.2], [-2.2, 3.6], [-7.4, -4.4], [3.9, -5.4]]; for (let k = lie.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [lie[k], lie[j]] = [lie[j], lie[k]]; }
+        lie.slice(0, rp.cnt).forEach(([x, z], k) => {
+          const w = new THREE.Group(), p = personMesh([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0xf8fafc, 0x7c3aed][k % 6]); p.rotation.x = -Math.PI / 2; p.position.y = 0.2; w.add(p); w.position.set(x + Math.random() * 0.8, 0, z + Math.random() * 0.8); w.rotation.y = Math.random() * 6.28; g.add(w);
+          if (k < 2) { const h = personMesh(0xe2e8f0); h.userData.actor = { pose: 'crouch' }; const a = w.rotation.y; h.position.set(w.position.x + Math.cos(a) * 0.95, 0, w.position.z - Math.sin(a) * 0.95); h.rotation.y = a + Math.PI / 2; g.add(h); }   // two passers-by kneel next to the wounded
+        });
+        const sg = new THREE.Group(); sg.position.set(rp.hx, Y(rp.hx, rp.hz), rp.hz); missionGroup.add(sg); const A = scnArmed(sg, R, 0, 0, true, 1); A.heard = true;   // in the middle of a shooting nobody listens for a drone: no flare here
+      }
+    }
+    const polQ = (s, t) => !s.fast ? 1 : t <= s.fast[0] ? 1 : Math.max(0.4, 1 - 0.6 * (t - s.fast[0]) / (s.fast[1] - s.fast[0]));   // how much a timed report is still worth
+    function polAnswer(k) {
+      const R = scnRT, s = R && !R.done && R.steps[R.i]; if (!s || s.t !== 'ask' || !s.open) return; const v = s.opts[k], want = s.key === 'dir' ? s.opts[R.rp.dir] : R.rp[s.key]; if (v === undefined) return;
+      const q = polQ(s, R.t), tm = s.fast ? `דווח אחרי ${Math.round(R.t)} שנ׳` : '';
+      if (v === want) { scnStepDone(true, ['נכון: ' + want, tm].filter(Boolean).join(' · ')); s.res.q = q; }
+      else if (s.key === 'cnt' && Math.abs(v - want) === 1) { scnStepDone(true, [`דווח ${v}, בפועל ${want}`, tm].filter(Boolean).join(' · ')); s.res.q = q * 0.5; showToast(`כמעט: היו ${want}. חצי מהנקודות`); }
+      else scnStepDone(false, `דווח ${v}, בפועל ${want}`);
+    }
+    ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach(n => document.addEventListener(n, e => { const b = e.target && e.target.closest && e.target.closest('[data-polans]'); if (!b) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (n === 'pointerdown') polAnswer(+b.dataset.polans); }, { capture: true, passive: false }));
+    const _polP = new THREE.Vector3();
+    const polView = (s, d) => (state.view === 'gimbal' || gfx.pip) && scnInFrame({ x: s.x, y: (s.gyc || 0) + 1.5, z: s.z }, d) && mx4Los(gimbalCam.position, _polP.set(s.x, (s.gyc || 0) + (s.ly || 1.5), s.z));   // a building in between hides the scene
+    function polStep(R, s, dt, air) {
+      if (s.t === 'orbit') {
+        s.sd = s.sd || [0, 0, 0, 0]; if (air && polView(s, s.dist)) { const dx = craft.pos.x - s.x, dz = craft.pos.z - s.z; if (Math.hypot(dx, dz) > 25) { const k = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0), b = s.sd[k]; s.sd[k] = Math.min(s.sec, b + dt); if (b < s.sec && s.sd[k] >= s.sec) { playTone(880, 0.1); } } }
+        if (s.sd.every(v => v >= s.sec)) scnStepDone(true);
+      } else if (s.t === 'ask') {
+        if (!s.open) { if (!s.sec) s.open = 1; else if (air && polView(s, s.dist)) { R.hold += dt; if (R.hold >= s.sec) { s.open = 1; playTone(880, 0.12); } } }
+      } else if (s.t === 'call') {
+        const r = scnSpkRange(); if (r > 0 && Math.hypot(craft.pos.x - s.x, craft.pos.y - (s.gyc || 0), craft.pos.z - s.z) < r) { R.hold += dt; if (R.hold >= s.sec) { R.giveUp = 1; scnStepDone(true, 'החמושים מניחים את הנשק'); } }
+      } else if (s.t === 'track') {
+        if (polView(s, s.dist)) { R.hold += dt; if (R.hold >= s.sec) scnStepDone(true); } else R.hold = Math.max(0, R.hold - dt * 0.5);
+      }
+    }
+    function polHud(R, st) {
+      const bar = v => `<div class="ex-bar"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div>`;
+      if (st.t === 'orbit') { const N = ['צפון', 'מזרח', 'דרום', 'מערב']; return `<div class="ex-m">${N.map((n, k) => `<span style="color:${st.sd && st.sd[k] >= st.sec ? '#4ade80' : '#94a3b8'}">${st.sd && st.sd[k] >= st.sec ? '✓' : '○'} ${n}</span>`).join(' &nbsp; ')}</div>`; }
+      if (st.t === 'call' || st.t === 'track') return bar(R.hold / st.sec);
+      if (st.t === 'ask') return st.open ? `<div style="display:flex;gap:8px;justify-content:center;margin-top:7px;pointer-events:auto">${st.opts.map((o, k) => `<button data-polans="${k}" style="min-width:46px;min-height:38px;padding:4px 12px;border-radius:9px;background:#0ea5e9;color:#04121c;font-weight:800;font-size:17px;cursor:pointer;pointer-events:auto">${o}</button>`).join('')}</div>` : bar(R.hold / st.sec);
+      return '';
+    }
     function fcmtnForces(g, s, gy) {   // FCMTN1: the forces on the ridge: four soldiers, a pickup, green signal smoke
       [[1.6, 0.8], [-1.4, 1.8], [0.3, -1.9], [-2.2, -0.9]].forEach(([x, z]) => { const p = personMesh(0x4b5320); p.position.set(x, scnGY(s.x + x, s.z + z) - gy, z); p.rotation.y = Math.random() * 6.28; g.add(p); });
       const v = carMesh('pickup', 0x4b5320); v.position.set(7, scnGY(s.x + 7, s.z - 3) - gy, -3); v.rotation.y = 0.6; g.add(v);
@@ -22443,12 +22560,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         R.fx.push(() => { const F = fcS(); if (!R.fcI && state.droneId === 'fc100' && F.sw && F.crate && !state.inHub) { R.fcI = 1; if (pick) fcmtnVictim(R, pick); F.dropped.forEach(d => { if (d.mesh.parent) d.mesh.parent.remove(d.mesh); }); F.dropped = []; fcSetCargo(aid ? aid.cargo || 'sup' : 'resc', aid ? aid.kg : undefined); F.attached = true; F.crate.visible = true; F.L = 0; } });
       } catch (e) { console.warn('fcmtnInit', e); }
     }
-    function scnRandSteps(sc, rp) { return !rp ? sc.steps : sc.steps.map(s0 => s0.at === 'hiker' ? { ...s0, x: rp.hx, z: rp.hz } : s0.at === 'area' ? { ...s0, x: rp.cx, z: rp.cz, txt: rp.txt } : s0.at === 'zone' && rp.zx !== undefined ? { ...s0, x: rp.zx, z: rp.zz } : s0); }
+    function scnRandSteps(sc, rp) { return !rp ? sc.steps : sc.steps.map(s0 => s0.at === 'force' ? { ...s0, x: rp.f0[0], z: rp.f0[1], x2: rp.f1[0], z2: rp.f1[1] } : s0.at === 'hiker' ? { ...s0, x: rp.hx, z: rp.hz } : s0.at === 'area' ? { ...s0, x: rp.cx, z: rp.cz, txt: rp.txt } : s0.at === 'zone' && rp.zx !== undefined ? { ...s0, x: rp.zx, z: rp.zz } : s0); }
     function buildScenario() {
       const sc = scnGet(state.scnId); scnRT = null; if (!sc) return;
       const R = scnRT = { sc, i: 0, t: 0, hold: 0, steps: [], pen: [], nfzIn: [], fired: new Set(), stepT0: 0, shot0: state.lastShot || 0, drops0: drops.length, done: false, altWarn: 0 };
       R.rp = scnRandPlace(sc); scnRandSteps(sc, R.rp).forEach((s0, i) => {
-        const s = { ...s0 }; if (s.x !== undefined) { const [x, z] = scnFree(s.x, s.z); s.x = x; s.z = z; }
+        const s = { ...s0 }; if (s.x !== undefined && !s.fix && !(sc.pol && s.hid)) { const [x, z] = scnFree(s.x, s.z); s.x = x; s.z = z; }
         const g = new THREE.Group(); s.g = g;
         if (s.x !== undefined) {
           const gy = isMtn(state.map) ? scnGY(s.x, s.z) : terrainHeight(s.x, s.z); s.gyc = gy; g.position.set(s.x, gy, s.z);
@@ -22469,7 +22586,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             s.N = N; s.cov = new Uint8Array(N * N); s.cv = cv; s.tex = tex; s.tot = 0; for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const cx = ((a + 0.5) / N * 2 - 1) * s.r, cz = ((b + 0.5) / N * 2 - 1) * s.r; if (Math.hypot(cx, cz) <= s.r) s.tot++; else s.cov[a * N + b] = 2; }
             s.dirty = 1; s.cnt = 0;
           }
-          if (s.x2 !== undefined) { const pts = [[s.x, s.z], ...((s.path && s.path.length ? s.path : [[s.x2, s.z2]]).map(p => scnFree(p[0], p[1])))], cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); s.mv = { pts, cum, ph: 0, dir: 1, len: Math.max(1, cum[cum.length - 1]) }; }
+          if (s.x2 !== undefined) { const pts = [[s.x, s.z], ...((s.path && s.path.length ? s.path : [[s.x2, s.z2]]).map(p => s.fix ? p : scnFree(p[0], p[1])))], cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); s.mv = { pts, cum, ph: 0, dir: 1, len: Math.max(1, cum[cum.length - 1]) }; }
           if (s.beh === 'go' && s.x2 === undefined && s.obj && s.t === 'watch') s.mv = { auto: 1, st: 'idle', t: 0, a: Math.random() * 6.28, sp: 0, x0: s.x, z0: s.z };   // TGTBEH1
           if (s.obj && !SCN_POLOBJ[s.obj]) {
             const list = s.obj === 'group' ? [0, 1, 2, 3] : [0];
@@ -22488,7 +22605,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         R.steps.push(s);
       });
       (sc.nfz || []).forEach(z => { const gy = terrainHeight(z.x, z.z), m = new THREE.Mesh(new THREE.CylinderGeometry(z.r, z.r, 160, 40, 1, true), scnMats.nfz); m.position.set(z.x, gy + 80, z.z); missionGroup.add(m); R.nfzIn.push(false); });
-      state.crashes = 0; scnMark(); fcmtnInit(R); fcfInit(R);
+      try { polScene(sc, R); } catch (e) { console.warn('polScene', e); } state.crashes = 0; scnMark(); fcmtnInit(R); fcfInit(R);
       if (!state.inHub) showToast(R.rp ? R.rp.txt : `תרחיש: ${sc.name}`);
     }
     const scnTP = (s, dy) => { const p = s.mv ? s.g.position : { x: s.x, z: s.z }; return { x: p.x, y: (!s.mv && s.gyc !== undefined ? s.gyc : terrainHeight(p.x, p.z)) + dy, z: p.z }; };
@@ -22523,9 +22640,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (person) { m.w = (m.w || 0) + dt * (m.v || 0) * 4; s.g.children.forEach((c, k) => { const L = c.userData && c.userData.limbs; if (L) { const a = moving ? Math.sin(m.w + k) * 0.6 : 0; L[0].rotation.x = a; L[1].rotation.x = -a; if (L[2]) { L[2].rotation.x = -a * 0.7; L[3].rotation.x = a * 0.7; } } }); }
     }
+    function polPatrol(s, R) {   // POLMIS1: blue and red flashing roof lights on the arriving patrol car
+      s.mv.lt = 1; const L = [scnGlow(0x2f6bff, 1.7), scnGlow(0xff2020, 1.7)]; L.forEach((q, k) => { q.position.set(k ? 0.38 : -0.38, 1.66, 0.1); s.g.add(q); });
+      let t = 0; R.fx.push(dt => { t += dt; const k = (t * 4) % 2 < 1; L[0].visible = k; L[1].visible = !k; });
+    }
     function scnMove(R, dt) {
-      R.steps.forEach((s, si) => { const m = s.mv; if (!m) return; if (m.auto) { scnAutoMove(R, s, si, m, dt); return; } const person = s.obj === 'person' || s.obj === 'group' || s.obj === 'armed' || s.obj === 'armedgrp' || s.obj === 'crowd', spd = s.spd || (person ? 1.4 : 8);
-        m.ph += m.dir * spd * dt / m.len; if (m.ph >= 1) { m.ph = 1; m.dir = -1; } else if (m.ph <= 0) { m.ph = 0; m.dir = 1; }
+      R.steps.forEach((s, si) => { const m = s.mv; if (!m) return; if (s.once) { s.g.visible = si <= R.i; if (si > R.i) return; if (!m.lt) polPatrol(s, R); if (m.ph >= 1) return; } if (m.auto) { scnAutoMove(R, s, si, m, dt); return; } const person = s.obj === 'person' || s.obj === 'group' || s.obj === 'armed' || s.obj === 'armedgrp' || s.obj === 'crowd', spd = s.spd || (person ? 1.4 : 8);
+        m.ph += m.dir * spd * dt / m.len; if (m.ph >= 1) { m.ph = 1; if (!s.once) m.dir = -1; } else if (m.ph <= 0) { m.ph = 0; m.dir = 1; }
         const dd = m.ph * m.len; let k = 1; while (k < m.pts.length - 1 && m.cum[k] < dd) k++; const pa = m.pts[k - 1], pb = m.pts[k], sl = Math.max(0.01, m.cum[k] - m.cum[k - 1]), fr = Math.min(1, Math.max(0, (dd - m.cum[k - 1]) / sl)), x = pa[0] + (pb[0] - pa[0]) * fr, z = pa[1] + (pb[1] - pa[1]) * fr, dx = (pb[0] - pa[0]) * m.dir, dz = (pb[1] - pa[1]) * m.dir;
         s.g.position.set(x, terrainHeight(x, z), z); s.g.rotation.y = person ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz);
         if (person) { m.w = (m.w || 0) + dt * spd * 4; s.g.children.forEach((c, k) => { const L = c.userData && c.userData.limbs; if (L) { const a = Math.sin(m.w + k) * 0.6; L[0].rotation.x = a; L[1].rotation.x = -a; if (L[2]) { L[2].rotation.x = -a * 0.7; L[3].rotation.x = a * 0.7; } } }); } });
@@ -22596,6 +22717,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         R.scanT = (R.scanT || 0) + dt; if (s.dirty && R.scanT > 0.2) { R.scanT = 0; scnScanPaint(s); }
         if (s.cnt / s.tot * 100 >= s.pct) { scnScanPaint(s); scnStepDone(true, `כוסה ${Math.round(s.cnt / s.tot * 100)}%`); }
       }
+      else if (SCN_STEPS[s.t] && SCN_STEPS[s.t].sys) polStep(R, s, dt, air);   // POLMIS1
       else if (s.t === 'fcfire') fcfScenStep(R, s);   // FCFIRE1
       else if (s.t === 'fcpick') { if (fcS().pax) scnStepDone(true, 'הנפגע בסל'); }   // FCMTN1
       else if (s.t === 'fcsafe') { const FR = fcS().R; if (FR && FR.vic.length && FR.vic.every(v => v.st === 'out' || v.st === 'safe')) scnStepDone(true, 'הנפגע בטוח'); }
@@ -22616,13 +22738,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const st = R.steps[R.i], pr = st.t === 'hover' ? `<div class="ex-bar"><i style="width:${Math.min(100, R.hold / st.sec * 100)}%"></i></div>` : st.t === 'scan' ? `<div class="ex-bar"><i style="width:${Math.min(100, (st.cnt || 0) / st.tot / st.pct * 10000)}%"></i></div>` : '';
         const el0 = R.t - R.stepT0, sx = st.dl && el0 < st.dl ? ` · ⏳ השלב מתחיל בעוד ${Math.ceil(st.dl - el0)} שנ׳` : st.to ? ` · ⏱ זמן לשלב: ${Math.max(0, Math.ceil(st.to + (st.dl || 0) - el0))} שנ׳` : '';
         const tl = (R.sc.timeLimit ? ` · נותרו ${Math.max(0, Math.ceil(R.sc.timeLimit - R.t))} שנ׳` : '') + sx;
-        const h = `<div class="ex-t">📋 ${esc(R.sc.name)}</div><div class="ex-i">שלב ${R.i + 1}/${R.steps.length}: ${esc(stepText(st, R.i))}${st.opt ? ' (אופציונלי)' : ''}</div><div class="ex-m">${st.x !== undefined ? `מרחק ${hd.toFixed(0)} מ׳ · ` : ''}${R.t.toFixed(0)} שנ׳${tl}${R.pen.length ? ` · <span class="bad">${R.pen.length} חריגות</span>` : ''}</div>${pr}`;
+        const h = `<div class="ex-t">📋 ${esc(R.sc.name)}</div><div class="ex-i">שלב ${R.i + 1}/${R.steps.length}: ${esc(stepText(st, R.i))}${st.opt ? ' (אופציונלי)' : ''}</div><div class="ex-m">${st.x !== undefined && !st.nd ? `מרחק ${hd.toFixed(0)} מ׳ · ` : ''}${R.t.toFixed(0)} שנ׳${tl}${R.pen.length ? ` · <span class="bad">${R.pen.length} חריגות</span>` : ''}</div>${pr}${SCN_STEPS[st.t].sys ? polHud(R, st) : ''}`;
         if (hud._h !== h) { hud._h = h; hud.innerHTML = h; } hud.classList.remove('hidden'); hud.classList.add('exam');
       }
     }
     function scnScore(R) {
       const n = R.steps.filter(s => !(s.opt && s.res && !s.res.ok)).length, ok = R.steps.filter(s => s.res && s.res.ok).length;
-      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det').length * 10;
+      let sc = Math.round(R.steps.reduce((a, s) => a + (s.res && s.res.ok ? (s.w || 1) * (s.res.q === undefined ? 1 : s.res.q) : 0), 0) / R.steps.reduce((a, s) => a + (s.opt && s.res && !s.res.ok ? 0 : (s.w || 1)), 0) * 100) - R.pen.filter(p => p.k === 'nfz').length * 10 - R.pen.filter(p => p.k === 'alt').length * 5 - R.pen.filter(p => p.k === 'det').length * 10;
       if (R.why === 'התרסקות') sc = Math.min(sc, 40);
       return { ok, n, score: Math.max(0, sc), pass: ok === n && sc >= 70 };
     }
@@ -22647,11 +22769,11 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnHubList() {
       const box = document.getElementById('hub-scn'); if (!box) return;
       box.classList.toggle('hidden', state.mission !== 'scn');
-      const lib = scnLib().filter(s => (s.published || /^((fc)?mtn|fcfire)_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
+      const lib = scnLib().filter(s => (s.published || /^((fc)?mtn|fcfire|pol)_/.test(s.id)) && accOpen('scn', s.id)), sel = document.getElementById('hub-scn-sel');
       sel.innerHTML = lib.length ? lib.map(s => `<option value="${s.id}"${s.id === state.scnId ? ' selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">אין תרחישים מפורסמים — המדריך יוצר אותם בדשבורד המנהל</option>';
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
       /* SCNAUTO1: ready-made missions (buttons, fixed map + drone) apply by themselves: no scenario dropdown, the matching drone card is marked */
-      { const fixed = !!sc && /^((fc)?mtn|fcfire)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
+      { const fixed = !!sc && /^((fc)?mtn|fcfire|pol)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
         if (fixed && sc.drone && DRONE_SPECS[sc.drone]) { state.droneId = sc.drone; try { LS.set('ui_last_drone', sc.drone); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + sc.drone + '"]'))); } }
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
     }
@@ -22899,7 +23021,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       $('se-city').innerHTML = ISR_CITIES.map(c => `<option value="${c[0]}">${c[0]}</option>`).join('');
       $('se-ev-emg').innerHTML = EMG.map(e => `<option value="${e[0]}">${e[2]} ${e[1]}</option>`).join('');
       $('sg-maps').innerHTML = Object.entries(SCN_MAPS).map(([k, v]) => `<label class="pl-chip" style="cursor:pointer"><input type="checkbox" value="${k}" ${k === 'range' ? '' : 'checked'}> ${v}</label>`).join('');
-      const TOOLS = [...Object.entries(SCN_STEPS).map(([k, d]) => [k, d.ico + ' ' + d.n]), ['nfz', '⛔ אזור אסור'], ['path', '↔ מסלול תנועה ליעד'], ['move', '✋ הזזה']];
+      const TOOLS = [...Object.entries(SCN_STEPS).filter(([, d]) => !d.sys).map(([k, d]) => [k, d.ico + ' ' + d.n]), ['nfz', '⛔ אזור אסור'], ['path', '↔ מסלול תנועה ליעד'], ['move', '✋ הזזה']];
       $('se-tools').innerHTML = TOOLS.map(([k, n]) => `<button class="se-tool" data-tool="${k}">${n}</button>`).join('');
       const styleTools = () => document.querySelectorAll('.se-tool').forEach(b => b.classList.toggle('on', ED && b.dataset.tool === ED.tool));
       document.querySelectorAll('.se-tool').forEach(b => b.addEventListener('click', () => {
@@ -25966,9 +26088,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
@@ -27112,14 +27234,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad])$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
     const accMaps = () => [...document.querySelectorAll('.map-btn[data-map]')].map(b => [b.dataset.map, b.textContent.trim()]);
     const accMis = () => MBTN.filter(([v]) => v !== 'scn').map(([v, , t]) => [v, t]);
-    const accScn = () => scnLib().filter(s => s.published || /^((fc)?mtn|fcfire)_/.test(s.id)).map(s => [s.id, s.name]);
+    const accScn = () => scnLib().filter(s => s.published || /^((fc)?mtn|fcfire|pol)_/.test(s.id)).map(s => [s.id, s.name]);
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
     function accLaunchOk(drone) {
       if (accAdmin() || window._scnTry) return true;
@@ -31724,7 +31846,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
   const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
 
   // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10', 'dr11']], ['משימות משטרה', ['shooters', 'cache']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae', 'fcfa', 'fcfd']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
+  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10', 'dr11']], ['משימות משטרה', ['shooters', 'cache', 'plh', 'plj']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae', 'fcfa', 'fcfd']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
   function buildMissionTabs() {
     const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient' || (window.CIVIL && window.CIVIL_MIS_OFF.includes(b.dataset.mission))) { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
     const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
