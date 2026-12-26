@@ -82,6 +82,15 @@ public class MainActivity extends Activity {
     Button cc = new Button(this); cc.setText("חיבור למחשב"); cc.setTextSize(11); cc.setAlpha(0.75f);
     cc.setOnClickListener(v -> showConnectDialog());
     root.addView(cc, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END));
+    // a small corner handle hides / shows the three service buttons (remembered between runs)
+    final Button[] svc = { tg, cc, up };
+    final SharedPreferences sp = getSharedPreferences("ui", Context.MODE_PRIVATE);
+    final Button hd = new Button(this); hd.setText("⋯"); hd.setTextSize(10); hd.setAlpha(0.3f); hd.setMinWidth(0); hd.setMinimumWidth(0); hd.setPadding(8, 0, 8, 0);
+    final Runnable applySvc = () -> { boolean hide = sp.getBoolean("hideSvc", false); for (Button sb : svc) sb.setVisibility(hide ? View.GONE : View.VISIBLE); if (hide) diag.setVisibility(View.GONE); };
+    hd.setOnClickListener(v -> { sp.edit().putBoolean("hideSvc", !sp.getBoolean("hideSvc", false)).apply(); applySvc.run(); });
+    root.addView(hd, new FrameLayout.LayoutParams(-2, 56, Gravity.BOTTOM | Gravity.START));
+    ((FrameLayout.LayoutParams) tg.getLayoutParams()).leftMargin = 80;
+    applySvc.run();
     setContentView(root);
     web.requestFocus();
     final TextView boot = new TextView(this); boot.setTextColor(Color.WHITE); boot.setTextSize(18); boot.setGravity(Gravity.CENTER); boot.setBackgroundColor(0xFF0B1220);
