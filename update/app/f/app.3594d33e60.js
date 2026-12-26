@@ -18707,7 +18707,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const at = (brg, r, f) => { const q = (brg + rot) * D; g.save(); g.translate(cx + Math.sin(q) * r, cy - Math.cos(q) * r); f(q); g.restore(); };
       // wind (where it comes from), camera direction, home, aircraft heading
       if ((state.windNow || 0) > 0.2) at(state.windDirNow || 0, 103, () => { g.strokeStyle = '#111'; g.lineWidth = 6; const p = () => { g.beginPath(); g.moveTo(-15, -4); g.lineTo(6, -4); g.arc(6, -9, 5, Math.PI / 2, -Math.PI, true); g.moveTo(-15, 3); g.lineTo(12, 3); g.arc(12, 8, 5, -Math.PI / 2, Math.PI, false); g.stroke(); }; p(); g.strokeStyle = '#7fe9f2'; g.lineWidth = 3; p(); });
-      hxVel(g, cx, cy, -rot * D, 30, 76, 15, '#fff', 4);
+      hxVel(g, cx, cy, -rot * D, 30, 76, 15, '#111', 7); hxVel(g, cx, cy, -rot * D, 30, 76, 15, '#fff', 4);
       at(hdg + pan, 122, q => { g.rotate(q); g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-7, -5); g.lineTo(7, -5); g.lineTo(0, 7); g.closePath(); g.fill(); g.stroke(); });
       if (dist > 2) at(Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) / D, 97, () => { g.fillStyle = '#191510'; g.strokeStyle = YL; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -12); g.lineTo(12, -1); g.lineTo(9, -1); g.lineTo(9, 10); g.lineTo(-9, 10); g.lineTo(-9, -1); g.lineTo(-12, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = YL; g.fillRect(-3, 3, 6, 7); });
       at(hdg, 82, q => { g.rotate(q); hgArrow(g, 0.62); });

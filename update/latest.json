@@ -1,15 +1,15 @@
 {
- "version": "1.9.398",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.398.html",
- "sha256": "033122d62a4a556d1e7c494e8927cbdbc32fef0991dccf92c9923c90a7914f4e",
- "size": 129105001,
- "notes": "מצפן: מניפה כחולה של כיוון הגימבל (נפרדת מהאף) וקו כיוון טיסה בכל המצפנים; תיקון כיוון הגימבל ב-Autel",
+ "version": "1.9.399",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.399.html",
+ "sha256": "446025cb5d30178c523aca83a5c1a9013003aa0f17b386521c0ec6f85115c50c",
+ "size": 129105052,
+ "notes": "מצפן G3: קו כיוון הטיסה עם מסגרת כהה, נראה על רקע הכדור",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "8440e05a74b1d97607fda90361a1e3d0127692e2bf852c03c98bdacf542c0be9",
+    "sha256": "695bd3811da81cb32b52429169f1575a068dc6f197999113c2c896c19c559624",
     "size": 313798
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.65ecde7aa3.js",
-    "sha256": "65ecde7aa344c949a8ecffdf695dee7607e51967396e8467204f3a28144e5127",
-    "size": 4335236
+    "p": "f/app.3594d33e60.js",
+    "sha256": "3594d33e604ded59f851c4724a1599f14bdc1d5bd27b528ca67856d438a47a52",
+    "size": 4335287
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
