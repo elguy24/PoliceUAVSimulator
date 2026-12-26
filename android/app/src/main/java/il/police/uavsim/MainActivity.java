@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
   private float[] axes = new float[0];
   private int[] axisIds = new int[0];
   private String devName = "";
+  private volatile String appUpd = "";
   private volatile String updStatus = "בודק עדכונים…";
   private long lastInput = 0;
   private String lastKeys = "";
@@ -73,6 +74,9 @@ public class MainActivity extends Activity {
     Button tg = new Button(this); tg.setText("בדיקת שלט"); tg.setTextSize(11); tg.setAlpha(0.75f);
     tg.setOnClickListener(v -> diag.setVisibility(diag.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     root.addView(tg, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+    Button up = new Button(this); up.setText("עדכון האפליקציה"); up.setTextSize(11); up.setAlpha(0.75f);
+    up.setOnClickListener(v -> { diag.setVisibility(View.VISIBLE); new Thread(() -> ApkUpdater.run(this, m -> { appUpd = m; runOnUiThread(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show()); })).start(); });
+    root.addView(up, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
     relay = new RelayClient((status, connected) -> relayStatus = status);
     Button cc = new Button(this); cc.setText("חיבור למחשב"); cc.setTextSize(11); cc.setAlpha(0.75f);
     cc.setOnClickListener(v -> showConnectDialog());
@@ -152,6 +156,7 @@ public class MainActivity extends Activity {
   private String diagText(long now) {
     StringBuilder t = new StringBuilder("בדיקת שלט — הזז מקלות ולחץ על כפתורים\n");
     t.append("עדכון הסימולטור: ").append(updStatus).append('\n');
+    if (!appUpd.isEmpty()) t.append("עדכון האפליקציה: ").append(appUpd).append('\n');
     t.append("חיבור למחשב: ").append(relayStatus).append('\n');
     t.append("DJI SDK: ").append(dji.status).append(dji.trail).append('\n');
     if (dji.ok) {
