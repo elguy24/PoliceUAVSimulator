@@ -86,7 +86,8 @@ function drawDrone(){
   $('ax-s').querySelector('.pv img').src=IMG(id);
 }
 function buildTiles(){
-  const ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM.front[i]&&!/_nk$/.test(i)); if(!ids.length)return false;
+  let ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM.front[i]&&!/_nk$/.test(i)); if(!ids.length)return false;
+  { const ok=window.missionDrones&&window.missionDrones(); if(ok){const f=ids.filter(i=>ok.includes(i)); if(f.length)ids=f} }
   $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+TQ(i)+'"><span>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
   return true;
 }
@@ -171,7 +172,7 @@ function updTop(){
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
-  if(v==='drone'||v==='settings')drawDrone(); if(v==='mission'){vals();drawMission()}}
+  {const ok=window.missionDrones&&window.missionDrones(); if(ok&&!ok.includes(cur)){cur=window.missionDrone(); if(v==='hub')drawDrone()}} if(v==='drone')buildTiles(); if(v==='drone'||v==='settings')drawDrone(); if(v==='mission'){vals();drawMission()}}
 function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
 const act={go,hub:()=>show('hub'),mission:()=>show('mission'),drone:()=>show('drone'),settings:()=>show('settings'),exit:()=>$('hub-exit')&&$('hub-exit').click()};
 ax.addEventListener('click',e=>{

@@ -1,15 +1,15 @@
 {
- "version": "1.9.402",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.402.html",
- "sha256": "9d85f8a39352d24952d24782d3db5951217437345f9961db5c67a9b8cb9f6cd6",
- "size": 129122042,
- "notes": "שתי משימות משטרה חדשות: חוליית חמושים בבית (הקפה, ספירה, כריזה וכניעה) ופיגוע דריסה וירי בצומת (ספירת פצועים, איתור היורה, דיווח וליווי ניידת)",
+ "version": "1.9.403",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.403.html",
+ "sha256": "bbec1f1f1cfc9a9482536fc6af88692ed3d2732cdc4f6412d5f9d4877d059b83",
+ "size": 129123490,
+ "notes": "במשימות שדורשות רחפן מסוים, מסך בחירת הרחפן מציג רק את הרחפנים המתאימים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5905b5f4f520c228d7de06552888bae16b479dcc28e8497ca2ebbc59241c3f5b",
+    "sha256": "c9ae4355d59711d8dd5aa240c502d3cfee6153a81f68ea2dadd2921e863f4eed",
     "size": 314375
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.43a69ada53.js",
-    "sha256": "43a69ada53481b25bb1278b195c6a878c993421da2f365f7837c2a165460babb",
-    "size": 4351700
+    "p": "f/app.e6b4e2a2b0.js",
+    "sha256": "e6b4e2a2b07578ac0e28cee1f3de8cb89927b63f584df70c28b73a7df498955d",
+    "size": 4352859
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.01fdae60ad.js",
-    "sha256": "01fdae60adbae5b8c4feb86632f74a73281756a92403f38db5280fd70bc59c95",
-    "size": 3424866
+    "p": "f/hubart.7d81fefa6a.js",
+    "sha256": "7d81fefa6a106624ce7b2fdb275ddc591aad7f020bc9f00864ec4156c58d689e",
+    "size": 3425155
    },
    {
     "p": "f/models.bbb2669e98.js",

@@ -16330,7 +16330,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const sc = scnGet(sel.value); const d = document.getElementById('hub-scn-d');
       /* SCNAUTO1: ready-made missions (buttons, fixed map + drone) apply by themselves: no scenario dropdown, the matching drone card is marked */
       { const fixed = !!sc && /^((fc)?mtn|fcfire|pol)_/.test(sc.id) && (() => { try { return Object.values(MSCN).includes(sc.id); } catch (e) { return false; } })(); sel.style.display = fixed ? 'none' : ''; const lab = sel.previousElementSibling; if (lab) lab.style.display = fixed ? 'none' : '';
-        if (fixed && sc.drone && DRONE_SPECS[sc.drone]) { state.droneId = sc.drone; try { LS.set('ui_last_drone', sc.drone); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + sc.drone + '"]'))); } }
+        const ok = fixed && window.missionDrones(); if (ok && !ok.includes(state.droneId)) { const p = window.missionDrone(); state.droneId = p; try { LS.set('ui_last_drone', p); } catch (e) {} document.querySelectorAll('#hub-cards .hub-card').forEach(c => c.classList.toggle('sel', !!c.querySelector('[data-launch="' + p + '"]'))); } }
       d.textContent = sc ? `${SCN_MAPS[sc.map]}${sc.isr ? ' (' + sc.isr.name + ')' : ''} · ${sc.steps.length} שלבים · ${SCN_WX[sc.weather] || ''} · ${String(sc.hour).padStart(2, '0')}:00${sc.timeLimit ? ' · ' + Math.round(sc.timeLimit / 60) + ' דק׳' : ''}${sc.drone ? ' · ' + DRONE_SPECS[sc.drone].name : ''}${sc.events.length ? ' · ' + sc.events.length + ' תקלות' : ''} — ${sc.brief || ''}` : '';
     }
 
@@ -16530,7 +16530,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function scnEdSaveFrom() {
       const sc = ED.sc, $ = id => document.getElementById(id);
-      sc.name = $('se-name').value.trim() || 'תרחיש ללא שם'; sc.brief = $('se-brief').value.trim(); sc.drone = $('se-drone').value; sc.weather = $('se-wx').value; sc.hour = +$('se-hour').value;
+      sc.name = $('se-name').value.trim() || 'תרחיש ללא שם'; sc.brief = $('se-brief').value.trim(); sc.drone = $('se-drone').value; if (sc.drones && sc.drone && !sc.drones.includes(sc.drone)) delete sc.drones; sc.weather = $('se-wx').value; sc.hour = +$('se-hour').value;
       sc.wind = { dir: +$('se-wdir').value, kn: +$('se-wkn').value, gust: +$('se-wg').value }; sc.timeLimit = Math.round(+$('se-tl').value * 60); sc.maxAlt = +$('se-alt').value || 120; sc.published = $('se-pub').checked;
       const miss = sc.steps.findIndex(s => SCN_STEPS[s.t].loc && s.x === undefined); if (miss >= 0) { showToast(`שלב ${miss + 1} עוד לא מוקם על המפה`); return false; }
       if (!sc.steps.length) { showToast('הוסף לפחות שלב אחד'); return false; }
@@ -17253,6 +17253,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // ==================== RESCUE DROPS: lifebuoy to a person in the water · night thermal search & kit drop (Matrice 400) ====================
     const DROP_MISSIONS = ['rescue', 'buoy', 'night'];
+    /* MDRONES1: drones a mission can be flown with (null = any); the drone select screen shows only these. A scenario lists them in sc.drones (sc.drone stays the recommended one);
+       without it: sc.drone alone, or drop steps = dropper drones, FlyCart steps = fc100. SCN_DRONES covers ready missions that are already saved in the browser. */
+    const SCN_DRONES = { pol_house: ['m4t', 'm5t', 'm30', 'evo4n'] /* need a loudspeaker: AS1, AS2, LP12, DU4 */, pol_junction: d => d.hasZoom };
+    window.missionDrones = function () { try { const all = Object.keys(DRONE_SPECS), where = f => all.filter(i => f(DRONE_SPECS[i])); let ids = null;
+      if (DROP_MISSIONS.includes(state.mission)) ids = where(d => d.dropper);
+      else if (state.mission === 'scn') { const sc = scnGet(state.scnId); if (sc) { const r = sc.drones || SCN_DRONES[sc.id];
+          if (r) ids = typeof r === 'function' ? where(r) : r.filter(i => DRONE_SPECS[i]); else if (sc.drone && DRONE_SPECS[sc.drone]) ids = [sc.drone];
+          else if (sc.steps.some(x => x.t === 'drop')) ids = where(d => d.dropper); else if (sc.steps.some(x => /^fc(pick|safe|aid|fire)$/.test(x.t))) ids = ['fc100']; } }
+      return ids && ids.length ? ids : null; } catch (e) { return null; } };
+    window.missionDrone = function () { const ok = window.missionDrones(); if (!ok) return null; const sc = state.mission === 'scn' && scnGet(state.scnId), p = sc && sc.drone || 'm400'; return ok.includes(p) ? p : ok[0]; };
     let buoyM = null, nightM = null;
     const buoyGeo = new THREE.TorusGeometry(0.3, 0.085, 10, 28), buoyMatO = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.55 }), buoyMatW = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
     function buoyMesh() {
@@ -19766,10 +19776,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.querySelectorAll('[data-launch]').forEach(b => b.addEventListener('click', () => {
       initAudio(); state.inHub = false; document.body.classList.remove('in-hub'); applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
-      let id = b.dataset.launch; { const sc = state.mission === 'scn' && scnGet(state.scnId); if (sc && sc.drone && sc.drone !== id) { id = sc.drone; setTimeout(() => showToast(`בתרחיש הזה טסים ב-${DRONE_SPECS[id].name} — הרחפן הוחלף`), 300); } else if (sc && sc.steps.some(x => x.t === 'drop') && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('בתרחיש יש הטלה — הרחפן הוחלף ל-Matrice 400'), 300); } }
+      let id = b.dataset.launch; { const ok = window.missionDrones(); if (ok && !ok.includes(id)) { id = window.missionDrone(); setTimeout(() => showToast(`המשימה הזו לא מתאימה לרחפן שנבחר — הרחפן הוחלף ל-${DRONE_SPECS[id].name}`), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
       try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); state.m5p = {}; state.m5pJob = null; state.as1 = false; state.as1Job = null; } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
-      if (DROP_MISSIONS.includes(state.mission) && !DRONE_SPECS[id].dropper) { id = 'm400'; setTimeout(() => showToast('משימות ההטלה זמינות רק ב-Matrice 400 וב-Sentinel G3 — הרחפן הוחלף ל-Matrice 400'), 300); }
       selectDrone(id);
     }));
     document.querySelectorAll('.map-btn[data-map]').forEach(b => b.addEventListener('click', () => {

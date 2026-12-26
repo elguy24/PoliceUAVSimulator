@@ -907,6 +907,15 @@ async function suiteHub(b) {
     window.flightDebrief(); await new Promise(r => setTimeout(r, 300)); const db = !!document.querySelector('#db-panel:not(.hidden), [id^="db-"][style*="display: block"]:not(#db-offer)');
     R.mission = m0; S.inHub = i0; return { shown, db }; });
   check('hub: no debrief offer or debrief in the screening test', scr.shown === 'none', JSON.stringify(scr));
+  { // MDRONES1: a mission that needs specific drones leaves only those on the drone select screen
+    const r = await p.evaluate(async () => { const S = window.__state, m0 = S.mission, i0 = S.scnId, w = () => new Promise(r => setTimeout(r, 300));
+      const tiles = async () => { document.querySelector('#ax-h [data-a="drone"]').click(); await w(); const t = [...document.querySelectorAll('#ax-d .tile')].map(x => x.dataset.id), sel = (document.querySelector('#ax-d .tile.sel') || { dataset: {} }).dataset.id; document.querySelector('#ax-d [data-a="hub"]')?.click(); return { t, sel }; };
+      const out = {}; try { S.mission = 'rescue'; out.drop = await tiles(); S.mission = 'scn'; document.getElementById('hub-scn-sel'); window.__scnPick && window.__scnPick('pol_house'); S.scnId = 'pol_house'; out.house = await tiles();
+        S.scnId = 'pol_junction'; out.junction = window.missionDrones(); S.mission = 'free'; out.free = await tiles(); } finally { S.mission = m0; S.scnId = i0; } return out; });
+    check('hub: drop missions show only dropper drones', r.drop.t.length >= 2 && r.drop.t.includes('m400') && !r.drop.t.includes('m30') && r.drop.t.includes(r.drop.sel), JSON.stringify(r.drop));
+    check('hub: armed-house mission shows only loudspeaker drones', r.house.t.length === 4 && ['m4t', 'm5t', 'm30', 'evo4n'].every(i => r.house.t.includes(i)) && r.house.t.includes(r.house.sel), JSON.stringify(r.house));
+    check('hub: junction mission needs a zoom camera; free flight shows all', !!r.junction && !r.junction.includes('avata') && r.junction.includes('m30') && r.free.t.length > r.junction.length, JSON.stringify([r.junction, r.free.t]));
+  }
   noErrors('hub', errors); await ctx.close();
 }
 
