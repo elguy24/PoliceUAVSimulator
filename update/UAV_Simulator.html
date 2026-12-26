@@ -32748,7 +32748,7 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 #ax .back.bk2{top:auto;bottom:calc(var(--p)*34);left:auto;right:calc(var(--p)*56);width:calc(var(--p)*240);height:calc(var(--p)*64)}
 #ax-m .h2s{top:calc(var(--p)*388);font-size:calc(var(--p)*38)}#ax-m .h2s span{font-size:calc(var(--p)*32)}
 #ax-m .mgrid{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*466);display:grid;grid-template-columns:repeat(3,calc(var(--p)*230));gap:calc(var(--p)*14);z-index:3}
-#ax-m .mmap{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);display:grid;grid-auto-flow:column;grid-auto-columns:calc(var(--p)*128);gap:calc(var(--p)*9);z-index:3}
+#ax-m .mmap{position:absolute;right:calc(var(--p)*56);top:calc(var(--p)*190);display:grid;grid-auto-flow:column;grid-auto-columns:calc(var(--p)*112);gap:calc(var(--p)*8);z-index:3}
 #ax-m .mt{position:relative;height:calc(var(--p)*130);padding:calc(var(--p)*22);background:linear-gradient(160deg,#16213a,#0d1424);border:2px solid #2a3a5c;transform:skewX(-8deg);overflow:hidden;cursor:pointer;transition:transform .1s,border-color .1s}
 #ax-m .mt>*{transform:skewX(8deg)}#ax-m .mt:hover{transform:skewX(-8deg) translateY(-4px)}
 #ax-m .mt.sel{border-color:var(--y);background:linear-gradient(160deg,#3a2b0a,#1a1408)}
@@ -33434,7 +33434,7 @@ const tools=ov.querySelector('.hub-tools'); if(tools)ax.querySelector('.ax-top')
 // the original mission panel moves into the mission screen (all its logic and ids stay)
 // conditional parts of the original panel (Israel location, scenario picker) live in the briefing panel
 [['isr-panel','.bi'],['hub-scn','.bx']].forEach(([id,q])=>{const e=$(id); if(e)ax.querySelector('#ax-m '+q).appendChild(e)});
-const MAPSUB={airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
+const MAPSUB={galil:'רחובות, מסגדים והר',airfield:'מסלול, האנגר ובסיס',urban:'בניינים ורחובות',desert:'דיונות ושטח פתוח',israel:'מיקום אמיתי בישראל',range:'משטח בטון לתרגול'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function mTabs(){return [...ov.querySelectorAll('#hub-mbtns .mg-tabs .mg-tab')].filter(t=>t.style.display!=='none')}
 function mGrids(){return [...ov.querySelectorAll('#hub-mbtns .mg-grid')]}
