@@ -18707,6 +18707,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const at = (brg, r, f) => { const q = (brg + rot) * D; g.save(); g.translate(cx + Math.sin(q) * r, cy - Math.cos(q) * r); f(q); g.restore(); };
       // wind (where it comes from), camera direction, home, aircraft heading
       if ((state.windNow || 0) > 0.2) at(state.windDirNow || 0, 103, () => { g.strokeStyle = '#111'; g.lineWidth = 6; const p = () => { g.beginPath(); g.moveTo(-15, -4); g.lineTo(6, -4); g.arc(6, -9, 5, Math.PI / 2, -Math.PI, true); g.moveTo(-15, 3); g.lineTo(12, 3); g.arc(12, 8, 5, -Math.PI / 2, Math.PI, false); g.stroke(); }; p(); g.strokeStyle = '#7fe9f2'; g.lineWidth = 3; p(); });
+      hxVel(g, cx, cy, -rot * D, 30, 76, 15, '#111', 7); hxVel(g, cx, cy, -rot * D, 30, 76, 15, '#fff', 4);
       at(hdg + pan, 122, q => { g.rotate(q); g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-7, -5); g.lineTo(7, -5); g.lineTo(0, 7); g.closePath(); g.fill(); g.stroke(); });
       if (dist > 2) at(Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) / D, 97, () => { g.fillStyle = '#191510'; g.strokeStyle = YL; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -12); g.lineTo(12, -1); g.lineTo(9, -1); g.lineTo(9, 10); g.lineTo(-9, 10); g.lineTo(-9, -1); g.lineTo(-12, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = YL; g.fillRect(-3, 3, 6, 7); });
       at(hdg, 82, q => { g.rotate(q); hgArrow(g, 0.62); });
@@ -18898,6 +18899,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     const hxTxt = (g, s, x, y, z, c, a = 'left', w = 700) => { g.font = `${w} ${z}px "Roboto Condensed", Heebo, Arial`; g.textAlign = a; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
     const hxH = (g, x, y, r) => { g.fillStyle = HXC.Y; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `800 ${Math.round(r * 1.45)}px "Roboto Condensed", Arial`; g.textAlign = 'center'; g.fillText('H', x, y + r * 0.52); };
+    // GIMCMP1: compass helpers. The blue fan is where the camera looks (separate from the nose; its width is the lens field of view), the white line is where the aircraft moves
+    function hxGimFan(g, cx, cy, R, yawDeg) {
+      const hf = Math.max(.1, Math.min(1.2, Math.atan(Math.tan(gimbalCam.fov * Math.PI / 360) * (gimbalCam.aspect || 1.78))));
+      g.save(); g.translate(cx, cy); g.rotate(-(yawDeg || 0) * Math.PI / 180);   // gimbalYaw > 0 = camera turned left of the nose
+      const q = g.createRadialGradient(0, 0, R * 0.1, 0, 0, R); q.addColorStop(0, 'rgba(47,140,255,.85)'); q.addColorStop(1, 'rgba(47,140,255,.18)');
+      g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, -Math.PI / 2 - hf, -Math.PI / 2 + hf); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(140,200,255,.95)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke(); g.restore();
+    }
+    function hxVel(g, cx, cy, upRad, r0, r1, vmax, col, lw) {   // upRad = the direction that points up on this compass (heading in rad, 0 when north is up)
+      const sH = Math.hypot(craft.vel.x, craft.vel.z); if (sH < 0.3) return;
+      const a = Math.atan2(craft.vel.x, -craft.vel.z) - upRad, r = r0 + Math.min(1, sH / vmax) * (r1 - r0);
+      g.save(); g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(cx + Math.sin(a) * r0 * 0.5, cy - Math.cos(a) * r0 * 0.5); g.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); g.stroke(); g.restore();
+    }
     // Navigation Display + the speed / altitude figures beside it, drawn in controller pixels (700 x 310 above the bottom edge)
     function hxCompass(hdg, eu, dist, hs, vs, alt, asl) {
       const cv = document.getElementById('hx-cmp'), dpr = Math.min(2, devicePixelRatio || 1), k = Math.max(0.5, HX.u * dpr), w = Math.round(700 * k), h = Math.round(310 * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -18915,6 +18929,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       { g.save(); g.beginPath(); g.arc(cx, cy, 88, 0, 7); g.clip(); g.translate(cx, cy); g.rotate(eu.z); const y = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(eu.x) * 1.6, -80, 80); line(-88, y, 88, y, 'rgba(255,255,255,.35)', 1.5); g.restore(); }
       for (let a = 0; a < 360; a += 30) { const n = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[a] || String(a / 10); g.save(); g.translate(cx, cy); g.rotate((a - hdg) * D); line(0, -112, 0, -105, '#ddd', 2); g.font = `700 ${isNaN(n) ? 21 : 15}px "Roboto Condensed", Arial`; g.textAlign = 'center'; g.fillStyle = a === 0 ? '#fff' : isNaN(n) ? '#fff' : '#ccc'; g.fillText(n, 0, -91); g.restore(); }
       line(cx, cy - 112, cx, cy - 124, G, 4); hxTxt(g, String(hdg).padStart(3, '0'), cx, 34, 29, G, 'center');
+      hxGimFan(g, cx, cy, 86, state.gimbalYaw);
       // speed vector (where the aircraft moves, relative to the nose)
       const sH = Math.hypot(craft.vel.x, craft.vel.z); if (sH > 0.2) { const a = Math.atan2(craft.vel.x, -craft.vel.z) - hdg * D, r = 14 + Math.min(1, sH / 15) * 70; line(cx, cy, cx + Math.sin(a) * r, cy - Math.cos(a) * r, '#fff', 4); }
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx, cy - 14); g.lineTo(cx + 14, cy + 14); g.lineTo(cx, cy + 7); g.lineTo(cx - 14, cy + 14); g.closePath(); g.fill();
@@ -19131,9 +19146,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // home direction (blue H) and the aircraft in the centre
       const br = Math.atan2(-dx, dz) - hdg * D;   // bearing aircraft -> home, heading-up
       if (dist > 1) { const hx = C + Math.sin(br) * (R - 58) * Math.min(1, 0.35 + dist / 300), hy = C - Math.cos(br) * (R - 58) * Math.min(1, 0.35 + dist / 300); g.fillStyle = '#2f7bff'; g.beginPath(); g.arc(hx, hy, 14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 17px Arial'; g.fillText('H', hx, hy + 1); }
-      g.save(); g.translate(C, C); g.rotate((state.gimbalYaw || 0) * D);
+      g.save(); g.translate(C, C); g.rotate(-(state.gimbalYaw || 0) * D);   // GIMCMP1: positive yaw = left
       const gr = g.createLinearGradient(0, 0, 0, -74); gr.addColorStop(0, 'rgba(62,224,138,0.6)'); gr.addColorStop(1, 'rgba(62,224,138,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(-26, -70); g.lineTo(26, -70); g.closePath(); g.fill();
       g.restore();
+      hxVel(g, C, C, hdg * D, 40, R - 50, 15, '#fff', 5);
       g.fillStyle = '#3b82f6'; g.beginPath(); g.arc(C, C, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(C, C - 10); g.lineTo(C + 8, C + 8); g.lineTo(C, C + 4); g.lineTo(C - 8, C + 8); g.closePath(); g.fill();
       g.shadowColor = '#000'; g.shadowBlur = 5; g.fillStyle = '#fff'; g.textAlign = 'center';
@@ -19262,6 +19278,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const hb = Math.atan2(HOME.x - craft.pos.x, -(HOME.z - craft.pos.z)) * 180 / Math.PI, rel = (hb - hdg) * Math.PI / 180, hr = Math.min(R - 28, 30 + dist * 0.8);
       c.fillStyle = '#f6b73c'; c.beginPath(); c.arc(Math.sin(rel) * hr, -Math.cos(rel) * hr, 14, 0, 7); c.fill(); c.fillStyle = '#111'; c.font = 'bold 18px Roboto Condensed'; c.fillText('H', Math.sin(rel) * hr, -Math.cos(rel) * hr + 1);
       try { m5Pfd(c, hdg, R); } catch (e) {}
+      hxGimFan(c, 0, 0, R - 36, state.gimbalYaw); hxVel(c, 0, 0, hdg * Math.PI / 180, 34, R - 40, 15, '#fff', 5);
       // aircraft
       c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -28); c.lineTo(18, 22); c.lineTo(0, 12); c.lineTo(-18, 22); c.closePath(); c.fill();
       c.restore();
@@ -20471,7 +20488,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!base) throw Object.assign(new Error('לא הוגדרה כתובת שרת — פתח "הגדרות חיבור"'), { net: true });
         if (!/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw new Error('החיבור לשרת חייב להיות מוצפן (https://)');
         let r;
-        try { r = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }   // SRVDOWN2: a paused database leaves requests hanging with no answer
+        try { r = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: (AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined) });   // OLDWV1: the controller's old Android WebView has no AbortSignal.timeout, which made every server call look like 'no connection'
+        }   // SRVDOWN2: a paused database leaves requests hanging with no answer
         catch (e) { if (e && e.name === 'TimeoutError') throw Object.assign(new Error('השרת לא עונה. נסה שוב מאוחר יותר.'), { status: 504 }); throw Object.assign(new Error('אין חיבור לשרת. בדוק את החיבור לרשת ונסה שוב.'), { net: true }); }
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(j.error || ('שגיאת שרת ' + r.status)), { status: r.status, info: j });

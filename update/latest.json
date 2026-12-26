@@ -1,16 +1,16 @@
 {
- "version": "1.9.396",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.396.html",
- "sha256": "838ff4fd2a56e3b301e1ef406f839791db69ab7556e245df67af239a93958fd0",
- "size": 129101989,
- "notes": "המצלמה מסתובבת על צירי הגימבל האמיתיים בכל הרחפנים: רואים מבחוץ את הצידוד ואת ההטיה (Avata 2 ו-FlyCart 100: הטיה בלבד, כמו במציאות). החוגה הימנית מצדדת גם את מצלמת ה-Mavic 3T",
+ "version": "1.9.400",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.400.html",
+ "sha256": "776adfd0bb3cce3437e063de320e19256fc25c8f8964fb1c32cd7853a59162f3",
+ "size": 129105229,
+ "notes": "שלט RC: ההתחברות לשרת עובדת גם ב-WebView הישן של השלט (תיקון AbortSignal.timeout)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c71a0c09a64fea82b1a4f742b75ef8aa20d48d463387e892b19f046d9143de16",
-    "size": 312592
+    "sha256": "409dae546d71683ce525978670c03273599be8d46acfde62a1e533c1b643b952",
+    "size": 313798
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.95b8e98db3.js",
-    "sha256": "95b8e98db39102c841a91c56df31be5382ff55ce51c0c2aff0b64d5368def95a",
-    "size": 4333430
+    "p": "f/app.764a4dc255.js",
+    "sha256": "764a4dc2559188623a1b0a8f962526ca9a20c12ac2857872c852efda67c691e6",
+    "size": 4335464
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
