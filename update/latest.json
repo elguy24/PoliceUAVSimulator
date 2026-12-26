@@ -1,16 +1,16 @@
 {
- "version": "1.9.400",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.400.html",
- "sha256": "776adfd0bb3cce3437e063de320e19256fc25c8f8964fb1c32cd7853a59162f3",
- "size": 129105229,
- "notes": "שלט RC: ההתחברות לשרת עובדת גם ב-WebView הישן של השלט (תיקון AbortSignal.timeout)",
+ "version": "1.9.401",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.401.html",
+ "sha256": "f1720ad79ec70e6bf8e655de13d9d4119527b8106ed7fe7fcabfcf973c98a29d",
+ "size": 129105780,
+ "notes": "שלט RC: מסך הטיסה בפריסת המחשב (כולל מסך ה-G3 החדש) במקום הפריסה הישנה למסכים קטנים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "409dae546d71683ce525978670c03273599be8d46acfde62a1e533c1b643b952",
-    "size": 313798
+    "sha256": "9227ee7bb649372d4efefb7c0658f3c263db02768b5658aeb78146fddc83f743",
+    "size": 314349
    },
    {
     "p": "f/animals.68338b64b4.js",

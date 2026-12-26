@@ -163,6 +163,8 @@
 (function () {
   try {
     if (window.AndroidApk || window.__MOBILE || !/Android/.test(navigator.userAgent) || !(navigator.maxTouchPoints > 0)) return;
+    // RCVIEW1: the controller's WebView reports a small CSS screen (under 900 px wide), which switches the flight screens to the old small-screen layout; lay the page out as a 1280-px-wide window like the computer's
+    if (/; wv\)/.test(navigator.userAgent)) { const fixVp = () => { let m = document.querySelector('meta[name=viewport]'); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); } m.content = 'width=1280, user-scalable=no'; }; fixVp(); document.addEventListener('DOMContentLoaded', fixVp); }
     const st = document.createElement('style'); st.id = 'rcscroll-css';
     st.textContent = `
   .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
