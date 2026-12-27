@@ -1,16 +1,16 @@
 {
- "version": "1.9.413",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.413.html",
- "sha256": "351c1f0b3b3ac9338b5c2a2f6b7eeeb7f7e2edee37ef658521121eb09b863be5",
- "size": 129407967,
- "notes": "מבחן טיסה חדש בשלוש רמות: ריחוף ברוח, מסלול, צילום מטרה, תקלה פתאומית ונחיתה מדויקת. נחיתה אוטומטית ברוח שומרת על המקום",
+ "version": "1.9.414",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.414.html",
+ "sha256": "5bee655a22397883ffc243b160574760432def76f456a04022bee31ea2ddc40a",
+ "size": 134789136,
+ "notes": "רחפן חדש: Skydio X10, עם מסך הטיסה המקורי, מעקב, הקפה, נקודות ציון, כלי מדידה תרמיים וטיסה בלי GPS לפי המצלמות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b73580eac007b912860511008104c57fabd7e875b01d3628b1348342bea36973",
-    "size": 314842
+    "sha256": "f2cd1949bef7645e2c54e9653228033d462f0fca55f9de451b87204bcdd59030",
+    "size": 319736
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c1718a6c67.js",
-    "sha256": "c1718a6c67dd9969c018c6fcd7196207597e338543f0885792e3c8222cf9e04b",
-    "size": 4636680
+    "p": "f/app.a91ce2456c.js",
+    "sha256": "a91ce2456ce4a1f517cd60609d23c8003323052ab398e44d652c507874f77a49",
+    "size": 4709319
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.e3e662ef8d.js",
-    "sha256": "e3e662ef8db16c239816c136ae2f1bad12e43219d4dc6b510a51ba683de7305b",
-    "size": 3425276
+    "p": "f/hubart.cb01a0007d.js",
+    "sha256": "cb01a0007d05922043ff0401e4faeaaf8177d814b318b7bf139fa294fc46fff1",
+    "size": 3535786
    },
    {
-    "p": "f/models.bbb2669e98.js",
-    "sha256": "bbb2669e98f56c6c7834019357f7130cad6bb240cb74eaaaf7d4e14fd97976d4",
-    "size": 65537816
+    "p": "f/models.34c028f2eb.js",
+    "sha256": "34c028f2eb389fd3a9f00eeab1ae0e58bf24af86851d001877de4c1a78d04384",
+    "size": 70709157
    },
    {
     "p": "f/people.6dab62b129.js",
@@ -103,9 +103,9 @@
     "size": 604658
    },
    {
-    "p": "f/ui.41b39fbeba.css",
-    "sha256": "41b39fbeba522f3d9045c112677ac05121bac27f24810b0d6c3872a2bc6e372b",
-    "size": 102848
+    "p": "f/ui.10f56aa863.css",
+    "sha256": "10f56aa8630373126dd4a10d76359325bc9c07ea45b244dc7a28b7e3f7c07673",
+    "size": 124633
    },
    {
     "p": "f/voice.1786d37763.js",
