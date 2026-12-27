@@ -19605,7 +19605,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (state.rthPhase === 'cruise') {
           out.yawTo = Math.atan2(-dx, -dz); out.vy = 0;
           const v = Math.min(skRthV(spec.maxSpeed.N * 0.8), Math.max(0.6, dist * 0.35));
-          if (dist > 0.6) { out.vel.set(dx / dist * v, 0, dz / dist * v); if (SHP && shipActive()) out.vel.add(shipFF()); } else state.rthPhase = 'land';
+          if (dist > (SHP && SHP.assist && shipActive() ? 5 : 0.6)) { out.vel.set(dx / dist * v, 0, dz / dist * v); if (SHP && shipActive()) out.vel.add(shipFF()); }   /* over a sailing boat the wind can hold the aircraft 1-4 m off for ever: shipRthLand takes over from 5 m and closes the gap */ else state.rthPhase = 'land';
         }
         if (state.rthPhase === 'land' && SHP && shipActive() && shipRthLand(out, dx, dz)) { /* SHIPDR1 */ } else if (state.rthPhase === 'land') { out.vel.set(dx * 0.8, 0, dz * 0.8); out.vy = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.5 : -0.5; }
         const RI = state._rthI || (state._rthI = { x: 0, z: 0 });   // RTHWIND1: steady wind pushes the aircraft off the home point; an integral term takes the offset out
