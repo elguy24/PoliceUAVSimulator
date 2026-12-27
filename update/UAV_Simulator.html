@@ -22039,9 +22039,31 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           +texture2D(tSrc,vUv+uPx).rgb+texture2D(tSrc,vUv-uPx).rgb+texture2D(tSrc,vUv+vec2(uPx.x,-uPx.y)).rgb+texture2D(tSrc,vUv+vec2(-uPx.x,uPx.y)).rgb;
         gl_FragColor=vec4(c/16.0,1.0);
       }`, { tSrc: pxU(null), uPx: pxU(new THREE.Vector2()) }, { blending: THREE.AdditiveBlending, transparent: true });
+    /*GRADE1*/ // Colour grading by hour and weather, the last colour step of both post-processing composites (display space).
+    // Order: white balance, saturation, contrast, then a tint for shadows and one for highlights. Pure black stays black, and at night bright lamps keep their own colour (uGrN).
+    const GRADE_GL = `vec3 grade(vec3 c){
+        c=clamp(c,0.0,1.0); float keep=uGrN*smoothstep(0.2,0.55,max(c.r,max(c.g,c.b)));
+        c=min(c*mix(uGrW,vec3(1.0),keep),1.0); float l=dot(c,vec3(0.2126,0.7152,0.0722));
+        c=clamp(l+(c-l)*mix(uGrG,1.0,keep),0.0,1.0); c=mix(c,c*c*(3.0-2.0*c),uGrC);
+        return clamp(c+uGrS*smoothstep(0.0,0.12,l)*(1.0-smoothstep(0.12,0.6,l))+uGrH*smoothstep(0.4,1.0,l),0.0,1.0); }`;
+    const GRADES = {   // white balance rgb, shadow tint rgb, highlight tint rgb, saturation, contrast
+      day: [0.985, 1, 1.045, -0.015, 0, 0.02, 0.01, 0.004, -0.01, 0.86, 0.2],
+      gold: [1.055, 1, 0.905, -0.02, -0.004, 0.035, 0.03, 0.01, -0.034, 0.94, 0.22],
+      night: [0.89, 0.98, 1.13, -0.006, 0, 0.012, 0, 0, 0, 0.76, 0],
+      overcast: [0.955, 1, 1.07, -0.008, 0, 0.01, 0, 0, 0, 0.68, 0.06],
+      fog: [0.97, 1, 1.04, 0, 0, 0.004, 0, 0, 0, 0.66, 0],
+      dust: [1.02, 1, 0.97, 0.008, 0.002, -0.008, 0.01, 0.004, -0.01, 0.86, 0.08]
+    };
+    const GRD = { v: GRADES.day.slice(), t: 0 };
+    function gradeApply(U) {
+      const w = state.weather, day = sst(sunElev, -0.12, 0.1), gold = 1 - sst(sunElev, 0.05, 0.35), now = performance.now(), dt = (now - GRD.t) / 1000, a = dt > 1 ? 1 : 1 - Math.exp(-dt / 1.2);   // eased: a weather change never jumps
+      const W = GRADES[w === 'dust' || w === 'fog' ? w : 'overcast'], wk = w === 'dust' || w === 'fog' ? 1 : sst(+skyU.uCloud.value, 0.55, 0.92), v = GRD.v; GRD.t = now;
+      for (let i = 0; i < v.length; i++) { let x = GRADES.day[i] + (GRADES.gold[i] - GRADES.day[i]) * gold; x += (W[i] - x) * wk; x = GRADES.night[i] + (x - GRADES.night[i]) * day; v[i] += (x - v[i]) * a; }
+      U.uGrW.value.set(v[0], v[1], v[2]); U.uGrS.value.set(v[3], v[4], v[5]); U.uGrH.value.set(v[6], v[7], v[8]); U.uGrG.value = v[9]; U.uGrC.value = v[10]; U.uGrN.value = 1 - day;
+    }
     const pxComp = pxMat(PX_LIN + `uniform sampler2D tScene,tDepth,tAO,tBloom,tFocus;
       uniform vec2 uRes,uAOpx,uSunUV,uShake; uniform vec3 uSunV,uFogCol,uSunCol;
-      uniform float uTan,uAsp,uDist,uCA,uGrain,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix;
+      uniform float uTan,uAsp,uDist,uCA,uGrain,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix; uniform vec3 uGrW,uGrS,uGrH; uniform float uGrG,uGrC,uGrN;
       float luma(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
       float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       vec3 T(vec2 uv){ return texture2D(tScene,uv).rgb; }
@@ -22055,6 +22077,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         vec3 b=a*0.5+0.25*(T(uv-dir*0.5)+T(uv+dir*0.5)); float lb=luma(b);
         return (lb<mn||lb>mx)?a:b;
       }
+      ${GRADE_GL}
       void main(){
         vec2 c0=vUv-0.5; vec2 ca=vec2(c0.x*uAsp,c0.y); float r2=dot(ca,ca);
         float sc=mix(1.0,0.9,step(0.001,uDist));
@@ -22086,11 +22109,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         col=mix(col*12.92,1.055*pow(col,vec3(1.0/2.4))-0.055,step(0.0031308,col));
         col=(col-0.5)*uCon+0.5;
         col*=mix(1.0,smoothstep(1.25,0.45,length(ca*vec2(0.85,1.0)*1.25)),uVig);
+        col=grade(col);
         col+=(hs(vUv*uRes+uTime*61.0)-0.5)*uGrain;
         gl_FragColor=vec4(col,1.0);
       }`, { tScene: pxU(null), tDepth: pxU(null), tAO: pxU(null), tBloom: pxU(null), tFocus: pxU(null), uRes: pxU(new THREE.Vector2()), uAOpx: pxU(new THREE.Vector2()), uSunUV: pxU(new THREE.Vector2()), uShake: pxU(new THREE.Vector2()),
       uSunV: pxU(new THREE.Vector3()), uFogCol: pxU(new THREE.Vector3()), uSunCol: pxU(new THREE.Vector3()), uNear: pxU(0.1), uFar: pxU(2600), uTan: pxU(1), uAsp: pxU(1), uDist: pxU(0), uCA: pxU(0), uGrain: pxU(0), uVig: pxU(0), uTime: pxU(0),
-      uBloom: pxU(0.3), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0.0004), uAO: pxU(0.7), uSat: pxU(1.05), uCon: pxU(1.04), uSunK: pxU(0.2), uPix: pxU(2), uPixMix: pxU(0) });
+      uBloom: pxU(0.3), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0.0004), uAO: pxU(0.7), uSat: pxU(1.05), uCon: pxU(1.04), uSunK: pxU(0.2), uPix: pxU(2), uPixMix: pxU(0), uGrW: pxU(new THREE.Vector3(1, 1, 1)), uGrS: pxU(new THREE.Vector3()), uGrH: pxU(new THREE.Vector3()), uGrG: pxU(1), uGrC: pxU(0), uGrN: pxU(0) });
     function pxPass(mat, rt, keep) {
       pxQuad.material = mat; renderer.setRenderTarget(rt);
       if (keep) { const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(pxScene, pxCam); renderer.autoClear = ac; } else renderer.render(pxScene, pxCam);
@@ -22159,6 +22183,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         U.uShake.value.set((Math.sin(t * 37.1) + 0.6 * Math.sin(t * 91.7 + 1.3) + (Math.random() - 0.5) * 0.8) * amp, (Math.sin(t * 41.3 + 2.0) + 0.6 * Math.sin(t * 83.9) + (Math.random() - 0.5) * 0.8) * amp);
         if (!gfx.pSsao) U.uAO.value = 0; if (!gfx.pBloom) U.uBloom.value = 0; if (!gfx.pDof) U.uDOF.value = 0; if (!gfx.pRays) U.uRays.value = 0;
         if (!gfx.pHaze) { U.uFog.value = 0; U.uSunK.value = 0; } if (!gfx.pLens) { U.uCA.value = 0; U.uGrain.value = 0; U.uVig.value = 0; U.uDist.value = 0; }   // separate effect switches
+        gradeApply(U);
         if (window.__pxo) for (const k in window.__pxo) U[k].value = window.__pxo[k];   // debug override
         pxPass(pxComp, null);
         P.init = false;
@@ -22209,7 +22234,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         float v=exp(s/w), p=texture2D(tPrev,vec2(0.5)).r; gl_FragColor=vec4((uInit>0.5||!(p>0.0))?v:mix(p,v,uK),0.0,0.0,1.0); }`, { tSrc: pxU(null), tPrev: pxU(null), uInit: pxU(1), uK: pxU(0.03) });
     const hqComp = pxMat(HQ_COM + `uniform sampler2D tScene,tDepth,tAO,tBloom,tFocus,tEye;
       uniform vec2 uRes,uAOpx,uSunUV; uniform vec3 uSunV,uFogCol,uSunCol,uSunW; uniform mat4 uCamW;
-      uniform float uDist,uCA,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix,uExp,uNightK,uClS,uClK,uKey;
+      uniform float uDist,uCA,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix,uExp,uNightK,uClS,uClK,uKey; uniform vec3 uGrW,uGrS,uGrH; uniform float uGrG,uGrC,uGrN;
       float luma(vec3 c){ return dot(c,vec3(0.2126,0.7152,0.0722)); }
       float h2(vec2 p){ p=fract(p*vec2(0.1031,0.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),f.x),mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),f.x),f.y); }
@@ -22223,6 +22248,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+0.4298*x2+0.1191*c-0.00232;
         c=pow(max(c,0.0),vec3(uCon)); float l=luma(c); c=l+(c-l)*uSat;
         c=O*c; return clamp(B*pow(max(c,0.0),vec3(2.2)),0.0,1.0); }
+      ${GRADE_GL}
       void main(){
         vec2 c0=vUv-0.5; vec2 ca=vec2(c0.x*uAsp,c0.y); float r2=dot(ca,ca), rnd=ign(gl_FragCoord.xy);
         vec2 uv=0.5+c0*(1.0+uDist*r2)*mix(1.0,0.9,step(0.001,uDist));
@@ -22256,9 +22282,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         col*=mix(1.0,smoothstep(1.25,0.45,length(ca*vec2(0.85,1.0)*1.25)),uVig);
         col=agx(max(col,0.0));
         col=mix(col*12.92,1.055*pow(max(col,vec3(1e-6)),vec3(1.0/2.4))-0.055,step(0.0031308,col));
+        col=grade(col);
         gl_FragColor=vec4(col,luma(col));
       }`.replace('void main(){', 'vec3 cameraPosWorld(mat4 m){ return m[3].xyz; }\n      void main(){'), hqU({ tScene: pxU(null), tAO: pxU(null), tBloom: pxU(null), tFocus: pxU(null), tEye: pxU(null), uRes: pxU(new THREE.Vector2()), uAOpx: pxU(new THREE.Vector2()), uSunUV: pxU(new THREE.Vector2()), uSunV: pxU(new THREE.Vector3()), uSunW: pxU(new THREE.Vector3()),
-      uFogCol: pxU(new THREE.Vector3()), uSunCol: pxU(new THREE.Vector3()), uCamW: pxU(new THREE.Matrix4()), uDist: pxU(0), uCA: pxU(0), uVig: pxU(0), uTime: pxU(0), uBloom: pxU(0), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0), uAO: pxU(1), uSat: pxU(1.3), uCon: pxU(1.55), uSunK: pxU(0), uPix: pxU(2), uPixMix: pxU(0), uExp: pxU(1), uNightK: pxU(0), uClS: pxU(0), uClK: pxU(0), uKey: pxU(0.2) }));
+      uFogCol: pxU(new THREE.Vector3()), uSunCol: pxU(new THREE.Vector3()), uCamW: pxU(new THREE.Matrix4()), uDist: pxU(0), uCA: pxU(0), uVig: pxU(0), uTime: pxU(0), uBloom: pxU(0), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0), uAO: pxU(1), uSat: pxU(1.3), uCon: pxU(1.55), uSunK: pxU(0), uPix: pxU(2), uPixMix: pxU(0), uExp: pxU(1), uNightK: pxU(0), uClS: pxU(0), uClK: pxU(0), uKey: pxU(0.2), uGrW: pxU(new THREE.Vector3(1, 1, 1)), uGrS: pxU(new THREE.Vector3()), uGrH: pxU(new THREE.Vector3()), uGrG: pxU(1), uGrC: pxU(0), uGrN: pxU(0) }));
     // last pass: smooths what multisampling cannot (alpha-cut leaves, wires), sharpens the rest, grain / dither
     const hqOut = pxMat(`uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp,uGrain,uTime;
       float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -22367,7 +22394,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         U.uDist.value = gfx.pLens && fpv ? 0.14 : 0; U.uCA.value = 0; U.uVig.value = gfx.pLens ? (fpv ? 0.36 : onb ? 0.2 : 0.12) : 0;
         const zm = view === 'gimbal' && state.lens === 'zoom' ? curZoom() : 1; U.uDOF.value = gfx.pDof ? (fpv ? 2.0 : view === 'gimbal' ? 2.0 / Math.sqrt(Math.max(1, zm)) : view === 'los' ? 1.6 : 2.2) : 0; U.uFocD.value = view === 'chase' || view === 'los' ? Math.max(1.5, cam.position.distanceTo(craft.pos)) : 0;
         const zmax = Math.max(8, ...(DRONE_SPECS[state.droneId].zoomLevels || [1])); U.uPix.value = 2 + Math.min(1, Math.max(0, (zm - 40) / 160)); U.uPixMix.value = zm > 3 ? Math.min(1, Math.max(0, (zm - 3) / (Math.min(zmax, 100) - 3))) * 0.7 : 0;
-        pxPass(hqComp, HQ.ld);
+        gradeApply(U); pxPass(hqComp, HQ.ld);
         { const O = hqOut.uniforms; O.tSrc.value = HQ.ld.texture; O.uPx.value.set(1 / w, 1 / h); O.uGrain.value = gfx.pLens ? (fpv ? 0.03 : onb ? 0.012 : 0) : 0; O.uTime.value = t; pxPass(hqOut, null); }
         HQ.init = false; HQ.last = true; return true;
       } catch (e) { HQ.bad = true; HQ.last = false; gfx.hq = false; renderer.toneMapping = tm; try { renderer.setRenderTarget(null); } catch (e2) {} hqFree(); try { applyGfx(false); } catch (e3) {} console.warn('HQ renderer disabled:', e && e.message); showToast('רמת HIGH END לא נתמכת בכרטיס המסך הזה: הגרפיקה חזרה למנוע הרגיל'); return false; }

@@ -8,7 +8,9 @@ const HOOK = '    window.flightDebrief = dbOpen;\n';
 const ADD = '    window.__B = { state, craft, scene, renderer, gfx, applyGfx, setView, sun, worldGroup, decoGroup, moverGroup, droneGroup, LIDAR, RM, THREE, HQ, DSH, presets: GFX_PRESETS };\n';
 fs.mkdirSync(path.join(OUT, 'cache'), { recursive: true });
 const log = (...a) => { const s = a.join(' '); console.log(s); fs.appendFileSync(path.join(OUT, 'result.txt'), s + '\n'); };
+// OVERLAY=<dir>: files found there (index.html, f/...) win over the source, to measure an unreleased build: python3 tools/build_split.py update/UAV_Simulator.html <dir>, keep only the files that changed
 async function file(p) {
+  if (process.env.OVERLAY) { const o = path.join(process.env.OVERLAY, p); if (fs.existsSync(o)) return fs.promises.readFile(o); }
   if (SRC !== 'github') return fs.promises.readFile(path.join(SRC, p));
   const c = path.join(OUT, 'cache', p.replace(/\//g, '_')); if (fs.existsSync(c) && p !== 'index.html') return fs.promises.readFile(c);
   const r = await fetch(RAW + p); if (!r.ok) throw new Error(p + ' ' + r.status); const b = Buffer.from(await r.arrayBuffer()); fs.writeFileSync(c, b); return b;
