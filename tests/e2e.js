@@ -1006,7 +1006,7 @@ async function suiteHub(b) {
       const out = {}; try { S.mission = 'rescue'; out.drop = await tiles(); S.mission = 'scn'; document.getElementById('hub-scn-sel'); window.__scnPick && window.__scnPick('pol_house'); S.scnId = 'pol_house'; out.house = await tiles();
         S.scnId = 'pol_junction'; out.junction = window.missionDrones(); S.mission = 'free'; out.free = await tiles(); } finally { S.mission = m0; S.scnId = i0; } return out; });
     check('hub: drop missions show only dropper drones', r.drop.t.length >= 2 && r.drop.t.includes('m400') && !r.drop.t.includes('m30') && r.drop.t.includes(r.drop.sel), JSON.stringify(r.drop));
-    check('hub: armed-house mission shows only loudspeaker drones', r.house.t.length === 4 && ['m4t', 'm5t', 'm30', 'evo4n'].every(i => r.house.t.includes(i)) && r.house.t.includes(r.house.sel), JSON.stringify(r.house));
+    check('hub: armed-house mission shows only loudspeaker drones', r.house.t.length === 5 && ['m4t', 'm5t', 'm30', 'evo4n', 'x10'].every(i => r.house.t.includes(i)) && r.house.t.includes(r.house.sel), JSON.stringify(r.house));
     check('hub: junction mission needs a zoom camera; free flight shows all', !!r.junction && !r.junction.includes('avata') && r.junction.includes('m30') && r.free.t.length > r.junction.length, JSON.stringify([r.junction, r.free.t]));
   }
   noErrors('hub', errors); await ctx.close();
