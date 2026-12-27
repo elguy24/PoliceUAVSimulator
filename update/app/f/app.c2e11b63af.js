@@ -3023,7 +3023,9 @@
     }
     const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     const CYL = (rt, rb, h, s = 16) => new THREE.CylinderGeometry(rt, rb, h, s);
-    const groundY = (x, z) => terrainHeight(x, z);
+    const MPLAT = []; let FLOOD = null;   // POLMIS8: raised surfaces of a mission {x, z, r, hx, hz, y}; the water of a flooded wadi
+    const mplatAt = (x, z) => MPLAT.find(p => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.r), q = Math.sin(p.r); return Math.abs(dx * c - dz * q) <= p.hx && Math.abs(dx * q + dz * c) <= p.hz; });
+    const groundY = (x, z) => { const p = MPLAT.length ? mplatAt(x, z) : null; return p ? p.y : terrainHeight(x, z); };
     const farFromHome = (x, z, r) => Math.hypot(x, z - 12) > 28 + r && KEEP.every(([kx, kz]) => Math.hypot(x - kx, z - kz) > 10 + r);
     function freeSpot(x, z, r) { return !(galOn() && galNear(x, z, r).some(b => rmPip(b.p, x, z) || rmEdge(b, x, z)[0] < r)) && farFromHome(x, z, r) && !nearRoad2(x, z, r + 1.2) && !inWater(x, z, r + 2) && !colliders.some(c => c.type === 'box' ? Math.abs(x - c.x) < c.hx + r + 1 && Math.abs(z - c.z) < c.hz + r + 1 : Math.hypot(x - c.x, z - c.z) < c.r + r + 1); }
     // place a group (local Y up) at x,z,ry on the ground and register it
@@ -11612,6 +11614,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       tutReset(); sqReset();
       { const rb = document.getElementById('btn-mreset'); if (rb) rb.classList.toggle('hidden', state.mission === 'free'); }
       for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].mission) colliders.splice(i, 1);
+      MPLAT.length = 0; FLOOD = null;
       document.getElementById('crs-hud').classList.add('hidden'); document.getElementById('crs-hud').classList.remove('exam'); document.querySelectorAll('.msgc').forEach(m => { m.style.top = ''; });
       if (isCourse()) buildCourse();
       if (isDrill()) buildDrill();
@@ -12244,7 +12247,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const homePos = () => new THREE.Vector3(HOME.x, 0, HOME.z);
     const isWaterAt = (x, z) => shipActive() ? !shipOver(x, z) : state.map === 'israel' ? (isrWaterAt(x, z) !== null && rawHeight(x, z) < isrWaterAt(x, z)) : (inWater(x, z, 0) && rawHeight(x, z) < WATER_Y);
     // water surface height at x,z (null on land) — the aircraft must hit the surface, not fly down to the lake bed or sit on top of the sea
-    const waterLevelAt = (x, z) => { if (shipActive()) return shipOver(x, z) ? null : SHPD.seaY; if (state.map === 'israel') { const wl = isrWaterAt(x, z); return wl !== null && rawHeight(x, z) < wl ? wl : null; } return inWater(x, z, 0) && rawHeight(x, z) < WATER_Y ? WATER_Y : null; };
+    const waterLevelAt = (x, z) => { if (FLOOD) { const w = FLOOD.at(x, z); if (w !== null) return w; } if (shipActive()) return shipOver(x, z) ? null : SHPD.seaY; if (state.map === 'israel') { const wl = isrWaterAt(x, z); return wl !== null && rawHeight(x, z) < wl ? wl : null; } return inWater(x, z, 0) && rawHeight(x, z) < WATER_Y ? WATER_Y : null; };
     const waterBedAt = (x, z) => state.map === 'israel' ? rawHeight(x, z) : surfaceHeight(x, z);
     _wlHook = waterLevelAt;
     function splashAt(p, n = 14) { for (let k = 0; k < n; k++) emitSmoke(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, Math.random() * 0.3, (Math.random() - 0.5) * 1.2)), 0.92); }
@@ -12896,7 +12899,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const g = v.g;
         if (v.st === 'wait' || v.st === 'go') {   // waves at the aircraft; walks to the basket once it is down near them
           g.getWorldPosition(_rsA); const d = Math.hypot(_rsA.x - cw.x, _rsA.z - cw.z);
-          if (FC.type === 'resc' && FC.attached && !FC.pax && onGround && d < 7) {
+          if (FC.type === 'resc' && FC.attached && !FC.pax && onGround && d < 7 && (!v.pl || mplatAt(cw.x, cw.z))) {
             v.st = 'go'; g.userData.actor.pose = ''; if (walkTo(v, cw.x, cw.z + 0.0, 1.3) || d < 0.7) { v.st = 'in'; FC.pax = v; scene.remove(g); FC.crate.add(g); g.position.set(0, -FC.g.ch / 2 + 0.03, 0.02); g.rotation.set(0, 0, 0); g.userData.actor.pose = 'crouch'; FC.kg = fcT('resc').kg + v.kg; showToast('הנפגע עלה לסל. הרם בעדינות וטוס לאזור הבטוח'); }
           } else if (v.st === 'go') { v.st = 'wait'; g.userData.actor.pose = 'shout'; }
           else { const dx = craft.pos.x - _rsA.x, dz = craft.pos.z - _rsA.z; g.rotation.y = Math.atan2(-dx, -dz); }
@@ -16485,7 +16488,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function scnSeedPol() {
       if (scnSeedPol.done) return; scnSeedPol.done = true;
       try {
-        if (LS.get('dji_scn_seed_pol', 0) >= 7) return;
+        if (LS.get('dji_scn_seed_pol', 0) >= 8) return;
         const lib = LS.get('dji_scn_lib', []); const L = (Array.isArray(lib) ? lib : []).filter(x => !(x && /^pol_/.test(x.id)));
         const mk = (id, pol, name, map, hour, drone, timeLimit, brief, steps) => ({ id, pol, name, brief, map, isr: null, drone, weather: 'clear', hour, wind: { dir: 270, kn: 6, gust: 3 }, timeLimit, maxAlt: 120, diff: 2, published: false, events: [], nfz: [], steps });
         const HX = 147, HZ = -44, JX = 180, JZ = -60;
@@ -16563,7 +16566,24 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'track', tg: 1, ...Q, dist: 170, sec: 4, rgb: 1, w: 3, txt: 'דווח על ילדה אבודה: כבת 7, חולצה ומכנסיים אדומים, עומדת לבד. מצא אותה והחזק אותה במרכז התמונה' },
           { t: 'track', tg: 1, ...Q, dist: 200, sec: 4, until: 'hand', w: 1, txt: 'שוטר בדרך אל הילדה: שמור אותה בתמונה עד שהוא מגיע' },
           { t: 'rth' }]), { drones: ['m4t', 'mavic3t'], isr: { lat: 32.981148, lon: 35.439765, name: 'מירון' } }));
-        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 7);
+        // POLMIS8: FlyCart 100: a hiker on a cliff ledge, and two people on the roof of a jeep in a flash flood
+        const V = { x: 0, z: 0, at: 'hiker', fix: 1, hid: 1, nd: 1 }, VZ = { x: 30, z: 50, at: 'med', fix: 1 };
+        L.push(Object.assign(mk('pol_cliff', 'cliff', 'חילוץ מטייל ממצוק', 'eilat', 12, 'fc100', 1800, 'מצא את המטייל על מדף הסלע, הורד לו ערכת רפואה וחלץ אותו בסל.', [
+          { t: 'takeoff', alt: 40 },
+          { t: 'track', tg: 1, ...V, dist: 190, sec: 3, w: 2, txt: '' },
+          { t: 'fcaid', ...V, hid: 0, r: 2.8, cargo: 'med', w: 4, txt: 'הורד את ערכת הרפואה והקשר אל מדף הסלע ושחרר אותה בתוך הטבעת. שמור לפחות 10 מ׳ מעל המטייל' },
+          { t: 'fcpick', w: 4, txt: 'חזור לנקודת ההמראה ונחת: סל החילוץ יחובר. הורד אותו אל המדף והמתן שהמטייל ייכנס' },
+          { t: 'fcsafe', ...VZ, w: 3, txt: 'הבא את המטייל לאזור הבטוח הירוק והנח את הסל בעדינות' },
+          { t: 'rth' }]), { maxAlt: 200, wind: { dir: 330, kn: 8, gust: 6 } }));
+        L.push(Object.assign(mk('pol_wadi', 'wadi', 'חילוץ משיטפון בנחל', 'eilat', 15, 'fc100', 1080, 'חלץ בסל את שני האנשים מגג הרכב שנתקע בשיטפון, לפני שהמים מכסים אותו.', [
+          { t: 'takeoff', alt: 40 },
+          { t: 'track', tg: 1, ...V, dist: 190, sec: 3, w: 2, txt: '' },
+          { t: 'fcpick', w: 4, txt: 'הורד את הסל על גג הרכב והמתן שהראשון ייכנס. שמור לפחות 10 מ׳ מעל האנשים' },
+          { t: 'fcsafe', ...VZ, n: 1, w: 3, txt: 'הבא אותו לאזור הבטוח הירוק והנח את הסל' },
+          { t: 'fcpick', w: 4, txt: 'המים עולים: חזור לרכב והורד את הסל אל האדם השני' },
+          { t: 'fcsafe', ...VZ, n: 2, w: 3, txt: 'הבא גם אותו לאזור הבטוח' },
+          { t: 'rth' }]), { wind: { dir: 300, kn: 6, gust: 5 } }));
+        LS.set('dji_scn_lib', L); LS.set('dji_scn_seed_pol', 8);
       } catch (e) { console.warn('scnSeedPol', e); }
     }
     const POL_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
@@ -16572,6 +16592,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (sc.pol === 'house') return { cnt: ri(3, 5) };
       if (sc.pol === 'chase') return {};
       if (sc.pol === 'mass') return polMassPlace(sc, ri);
+      if (sc.pol === 'cliff' || sc.pol === 'wadi') return polHoistPlace(sc, ri);
       if (sc.pol === 'crash') return polCrashPlace(sc, ri);
       if (sc.pol === 'smoke') { const [ox, oz] = lmXZ(OCLL[0], OCLL[1]); return { ex: ['צפון', 'דרום-מזרח'][ri(0, 1)], hx: ox + 432, hz: oz - 14 }; }
       if (sc.pol === 'bag') { const z = [-146, -102, -80, 96, 118, 162][ri(0, 5)], sd = Math.random() < 0.5 ? -1 : 1; return { cnt: ri(1, 3), sd, hx: sd * 9.3, hz: z + (Math.random() < 0.5 ? 1.5 : -1.5) }; }
@@ -16955,9 +16976,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return car;
     }
     let polVsM = null;
-    function polVest(a) {   // a medic's red vest with reflective bands, carried by the chest bone
+    let polVsO = null; function polVest(a, life) {   // a medic's red vest with reflective bands, carried by the chest bone
       if (!polVsM) { const t = toTex(cnv(128, 128, (c, w) => { c.fillStyle = '#d42a1c'; c.fillRect(0, 0, w, w); c.fillStyle = '#e9ecef'; c.fillRect(0, 74, w, 13); c.fillRect(0, 100, w, 13); [22, 50, 86, 114].forEach(x => c.fillRect(x - 3, 0, 7, 74)); }), true); t.userData = { keep: 1 }; polVsM = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, side: THREE.DoubleSide }); }
-      const H = a.g.userData.real, b = H && (H.root.getObjectByName('Spine02') || H.root.getObjectByName('Spine2') || H.root.getObjectByName('Spine1') || H.root.getObjectByName('Spine')), v = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.5, 20, 1, true).scale(1.02, 1, 0.92), polVsM); v.castShadow = true;
+      const H = a.g.userData.real, b = H && (H.root.getObjectByName('Spine02') || H.root.getObjectByName('Spine2') || H.root.getObjectByName('Spine1') || H.root.getObjectByName('Spine')), v = new THREE.Mesh(life ? new THREE.CylinderGeometry(0.2, 0.22, 0.46, 20, 1, true).scale(1.06, 1, 1.05) : new THREE.CylinderGeometry(0.18, 0.2, 0.5, 20, 1, true).scale(1.02, 1, 0.92), life ? polVsO || (polVsO = new THREE.MeshStandardMaterial({ color: lin(0xff5a0a), roughness: 0.75, side: THREE.DoubleSide })) : polVsM); v.castShadow = true;
       if (b) { a.g.updateMatrixWorld(true); const m = new THREE.Matrix4(), p = new THREE.Vector3(); a.g.getWorldPosition(p); b.getWorldPosition(_polP); m.compose(new THREE.Vector3(_polP.x, p.y + 1.2, _polP.z), a.g.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1)); m.multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.05)); m.premultiply(new THREE.Matrix4().copy(b.matrixWorld).invert()); v.applyMatrix4(m); b.add(v); } else { v.position.y = 1.2; a.body.add(v); }
     }
     function polTilt(o) {   // lays a decal or a wreck along the slope of the road
@@ -17078,6 +17099,121 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           if (!of.step(dt, 1.8)) { R.hand = 1; ch.pose = ''; of.a.pose = 'crouch'; ch.g.rotation.y = Math.atan2(-(of.x - cp.x), -(of.z - cp.z)); showToast('השוטר הגיע אל הילדה'); logEvent('הילדה האבודה נמצאה', 'ok'); } }
       });
     }
+    // ---- POLMIS8: FlyCart rescues in the Eilat mountains ----
+    const CLIFFS = [[169, 375], [-292, 76], [-96, -325]];   // steep flanks, 60-90 m above the pad
+    const WADIS = [   // canyon beds: coarse line, upstream first; the bed itself is found in the drawn ground
+      { a: [-640, -20], b: [-134, 261], at: [330, 420] }, { a: [600, 172], b: [150, 0], at: [230, 330] }];
+    const MDIRS = ['צפון', 'צפון-מזרח', 'מזרח', 'דרום-מזרח', 'דרום', 'דרום-מערב', 'מערב', 'צפון-מערב'];
+    const mdir = (x, z) => MDIRS[Math.round(((Math.atan2(x - HOME.x, -(z - HOME.z)) * 180 / Math.PI + 360) % 360) / 45) % 8];
+    function wadiLine(w) {   // stations every 5 m: lowest point across, smoothed, with a water level that only falls downstream
+      const [ax, az] = w.a, L = Math.hypot(w.b[0] - ax, w.b[1] - az), ux = (w.b[0] - ax) / L, uz = (w.b[1] - az) / L, P = [], n = Math.floor(L / 5);
+      for (let i = 0; i <= n; i++) { let m = null; const s = i * 5, pv = P.length ? P[P.length - 1].v : null; for (let v = pv === null ? -60 : pv - 5; v <= (pv === null ? 60 : pv + 5); v += 1) { const h = meshHeight(ax + ux * s - uz * v, az + uz * s + ux * v); if (!m || h < m.h) m = { h, v }; } P.push(m); }
+      for (let k = 0; k < 3; k++) for (let i = 1; i < P.length - 1; i++) P[i].v = (P[i - 1].v + 2 * P[i].v + P[i + 1].v) / 4;
+      P.forEach((p, i) => { p.x = ax + ux * i * 5 - uz * p.v; p.z = az + uz * i * 5 + ux * p.v; p.h = meshHeight(p.x, p.z); });
+      for (let i = P.length - 1, l = -1e9; i >= 0; i--) { const e = Math.min(1, (P.length - 1 - i) / 12); l = Math.max(l + 0.03, P[i].h + 0.25 + 1.35 * e); P[i].w = l; }
+      P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z); p.tx = (b.x - a.x) / d; p.tz = (b.z - a.z) / d; });
+      return P;
+    }
+    function polHoistPlace(sc, ri) {
+      const rp = {}; for (let t = 0; t < 300; t++) { const a = Math.random() * 6.283, d = 34 + Math.random() * 26; rp.mx = Math.round(HOME.x + Math.cos(a) * d); rp.mz = Math.round(HOME.z + Math.sin(a) * d); if (freeSpot(rp.mx, rp.mz, t < 200 ? 15 : 9) && slopeAt(rp.mx, rp.mz) < (t < 150 ? 0.05 : 0.15)) break; }
+      if (sc.pol === 'cliff') {
+        const [x, z] = CLIFFS[ri(0, CLIFFS.length - 1)], gx = meshHeight(x + 8, z) - meshHeight(x - 8, z), gz = meshHeight(x, z + 8) - meshHeight(x, z - 8), g = Math.hypot(gx, gz);
+        return Object.assign(rp, { cx: x, cz: z, dx: -gx / g, dz: -gz / g, hx: x - gx / g * 4, hz: z - gz / g * 4, y: meshHeight(x, z) + 6.5 });
+      }
+      const w = ri(0, WADIS.length - 1), P = wadiLine(WADIS[w]), k = Math.round((WADIS[w].at[0] + Math.random() * (WADIS[w].at[1] - WADIS[w].at[0])) / 5), p = P[Math.min(P.length - 4, k)];
+      return Object.assign(rp, { w, k, hx: p.x, hz: p.z, y: p.w + 0.78 });
+    }
+    function polCrag(rp) {   // a buttress of layered rock on the flank with a ledge cut into it: u = along the slope, t = downhill from (cx, cz)
+      const { cx, cz, dx, dz, y: y0 } = rp, W = (u, t) => [cx + dx * t - dz * u, cz + dz * t + dx * u], N = (a, b) => fbm2(a + cx, b + cz, 3) - 0.5;
+      const top = (u, t) => {
+        const a = Math.abs(u), e = N(u * 0.3, t * 0.3) * 3, w = 8.5 + N(t * 0.22 + 9, u * 0.05) * 7; let h;
+        if (t < 1.9 + N(u * 0.7, 3) * 0.9 || a > 4.6 + N(7, t * 0.8) * 1.2) { h = y0 + 5.2 + N(u * 0.18, t * 0.18 + 5) * 9 - Math.max(0, t - 2) * 2.2; const S = 1.5, q = h / S, f = q - Math.floor(q); h = (Math.floor(q) + Math.min(1, f * 5)) * S; if (t > 1.9) h = Math.min(h, y0 + 2.4 - (a - 4.6) * 1.6 - (t - 1.9) * 0.9); } else h = y0;
+        const fr = 6.4 + N(u * 0.35, 11) * 1.8; if (t > fr) { const d = t - fr; h = Math.min(h, y0 - d * 5 - (d > 1.2 ? 2.2 : 0)); }
+        if (h !== y0) h -= a * a * 0.035; if (a > w) h -= (a - w) * 4.5; return h + (h === y0 ? 0 : e * 0.25);
+      };
+      const nu = 74, nt = 62, u0 = -18.5, t0 = -20, st = 0.5, pos = [], idx = [], H = [];
+      for (let j = 0; j <= nt; j++) for (let i = 0; i <= nu; i++) { const u = u0 + i * st, t = t0 + j * st, [x, z] = W(u, t), m = meshHeight(x, z), h = top(u, t), ed = i === 0 || j === 0 || i === nu || j === nt; const y = ed ? m - 1.5 : Math.max(h, m - 1.5), jx = h > m && h !== y0 ? 1 : 0; pos.push(x + N(x * 0.9, z * 0.9 + 40) * 0.5 * jx, y, z + N(x * 0.9 + 80, z * 0.9) * 0.5 * jx); H.push(y - m); }
+      for (let j = 0; j < nt; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (Math.max(H[a], H[b], H[c], H[d]) < 0) continue; idx.push(a, b, c, b, d, c); }
+      let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals(); { const n = g.attributes.normal, q = g.attributes.position; if (n.getY(0) < 0 && q.count) { for (let i = 0; i < q.count; i += 3) { const v = [q.getX(i + 1), q.getY(i + 1), q.getZ(i + 1)]; q.setXYZ(i + 1, q.getX(i + 2), q.getY(i + 2), q.getZ(i + 2)); q.setXYZ(i + 2, ...v); } g.computeVertexNormals(); } }
+      const m = new THREE.Mesh(g, triMat(TX.sandstone, 0.16, 0xc79a80, 0.95)); m.castShadow = m.receiveShadow = true; missionGroup.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 0.4 });
+      for (let t = -14; t <= 10; t += 2) for (let u = -12; u <= 12; u += 2) { const [x, z] = W(u, t), h = top(u, t); if (h > meshHeight(x, z) + 0.8 && (h > y0 + 1 || t > 7.5 || Math.abs(u) > 5.6)) colliders.push({ type: 'cyl', x, z, r: 1.15, topY: h, mission: true }); }
+      const r = Math.atan2(-dz, dx) + Math.PI / 2; rp.pl = { x: cx + dx * 4.1, z: cz + dz * 4.1, r, hx: 4.4, hz: 2.2, y: y0 }; MPLAT.push(rp.pl); colliders.push({ type: 'deck', x: rp.pl.x, z: rp.pl.z, r, hx: 4.4, hz: 2.2, topY: y0, mission: true });
+    }
+    function floodMat() {   // silt-laden flood water: tan, opaque, streaks and foam that run with the current
+      const U = { uT: { value: 0 }, uR: { value: 0 }, uC: { value: new THREE.Vector2(-999, 0) } }, m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0, transparent: true });
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, U); const ns = 'float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat fn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y); }\nfloat ff(vec2 p){ return fn(p) * 0.55 + fn(p * 2.1 + 7.0) * 0.3 + fn(p * 4.3 + 3.0) * 0.15; }\n';
+        sh.vertexShader = 'uniform float uT, uR;\nattribute vec3 aF;\nvarying vec3 vF;\n' + ns + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; vF = vec3(aF.xy, aF.z + uR); transformed.y += (ff(vec2(aF.x * 0.22 - uT * 0.75, aF.y * 0.3)) - 0.5) * 0.5 * smoothstep(0.2, 1.4, vF.z);');
+        sh.fragmentShader = 'uniform float uT; uniform vec2 uC;\nvarying vec3 vF;\n' + ns + sh.fragmentShader
+          .replace('#include <color_fragment>', `
+            float sp = 3.6, warp = ff(vec2(vF.x * 0.12 - uT * 0.3, vF.y * 0.25)) * 3.0; vec2 q = vec2(vF.x - uT * sp, vF.y + warp);
+            float w1 = ff(q * vec2(0.16, 0.8)), w2 = ff(q * vec2(0.55, 1.7) + 11.0), edge = 1.0 - smoothstep(0.05, 0.75, vF.z);
+            vec2 d = vF.xy - uC; float wk = 0.0;
+            if (d.x > -5.0 && d.x < 30.0) { float hw = 1.6 + max(0.0, d.x) * 0.17; wk = (1.0 - smoothstep(0.1, 0.9, abs(abs(d.y) - hw))) * exp(-max(0.0, d.x) * 0.09) * smoothstep(-2.4, -0.6, d.x) * 0.75 + (1.0 - smoothstep(0.0, 1.5, abs(d.x + 2.2))) * (1.0 - smoothstep(1.0, 2.6, abs(d.y))) * 0.8 + (1.0 - smoothstep(0.2, hw, abs(d.y))) * exp(-max(0.0, d.x) * 0.2) * 0.35 * smoothstep(0.0, 2.0, d.x); }
+            float foam = smoothstep(0.6, 0.78, w1 * 0.62 + w2 * 0.42 + edge * 0.16 + wk * 0.42);
+            vec3 mud = mix(vec3(0.075, 0.044, 0.024), vec3(0.2, 0.124, 0.07), w1 * 0.8 + w2 * 0.4 - 0.1); mud = mix(mud, vec3(0.15, 0.095, 0.055), edge * 0.5);
+            diffuseColor.rgb = mix(mud, vec3(0.42, 0.34, 0.26), foam * 0.72); diffuseColor.a = smoothstep(0.0, 0.16, vF.z) * min(1.0, 0.86 + vF.z);`)
+          .replace('#include <normal_fragment_maps>', `{ vec2 e = vec2(0.35, 0.0), k = vec2(0.45, 1.1); float a0 = ff(q * k), ax = ff((q + e.xy) * k), ay = ff((q + e.yx) * k); vec3 nw = normalize(vec3((a0 - ax) * 1.5, 1.0, (a0 - ay) * 1.5)); normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
+      };
+      m.userData.U = U; return m;
+    }
+    function polFlood(R, rp) {
+      const P = wadiLine(WADIS[rp.w]), NV = 22, pos = [], af = [], idx = []; let sd = 0;
+      P.forEach((p, i) => { if (i) sd += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.s = sd; });
+      const S = []; P.forEach((p, i) => { const b = P[i + 1]; for (let k = 0; k < (b ? 3 : 1); k++) { const f = k / 3, l = (a, c) => a + ((c === undefined ? a : c) - a) * f; S.push({ x: l(p.x, b && b.x), z: l(p.z, b && b.z), tx: l(p.tx, b && b.tx), tz: l(p.tz, b && b.tz), w: l(p.w, b && b.w), s: l(p.s, b && b.s) }); } });
+      S.forEach((p, i) => { for (let j = 0; j <= NV; j++) { const v = (j / NV - 0.5) * 44, x = p.x - p.tz * v, z = p.z + p.tx * v; pos.push(x, p.w, z); af.push(p.s, v, (p.w - meshHeight(x, z)) - Math.max(0, i - S.length + 14) * 0.12); if (i && j) { const a = (i - 1) * (NV + 1) + j - 1, c = i * (NV + 1) + j - 1; idx.push(a, a + 1, c, a + 1, c + 1, c); } } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(af, 3)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(20) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
+      const mat = floodMat(), m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 1; missionGroup.add(m); thermalObjects.push({ mesh: m, origMat: mat, heat: 0.1 });
+      const U = mat.userData.U, at = (x, z) => { let b = null, bd = 900; for (const p of P) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; b = p; } } if (!b) return null; const w = b.w + U.uR.value; return w > meshHeight(x, z) + 0.05 ? w : null; };
+      const F = FLOOD = { P, S, U, m, at, rise: 0 };
+      // driftwood and brush on the current
+      const dk = polMat(0x4a3626), logs = Array.from({ length: 11 }, (_, k) => { const q = new THREE.Group(), L = 1.2 + Math.random() * 2.4; const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, L, 6).rotateZ(Math.PI / 2), dk); q.add(t); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.035, 0.8, 4), dk); b.position.set((Math.random() - 0.5) * L * 0.8, 0.2, 0); b.rotation.set(Math.random() * 2 - 1, 0, Math.random() * 2 - 1); q.add(b); } q.children.forEach(o => { o.castShadow = true; }); missionGroup.add(q); return { q, s: Math.random() * sd, v: (Math.random() - 0.5) * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.6 }; });
+      const pick = s => { let i = Math.min(S.length - 1, Math.max(0, Math.round(s / sd * (S.length - 1)))); while (i < S.length - 1 && S[i].s < s) i++; while (i > 0 && S[i].s > s) i--; return S[i]; };
+      F.step = dt => { U.uT.value += dt; U.uR.value = F.rise; m.position.y = F.rise;
+        logs.forEach((o, k) => { o.s += dt * 3.5; if (o.s > sd - 45) { o.s = 0; o.v = (Math.random() - 0.5) * 5; } const c = o.s - F.cs, side = c > -8 && c < 3 ? (o.v < 0 ? -3.4 : 3.4) : o.v; o.cv = o.cv === undefined ? side : o.cv + (side - o.cv) * Math.min(1, dt * 1.6); const p = pick(o.s), h = p.s < o.s ? 0 : 0; o.r += o.vr * dt; const k2 = o.s - p.s; o.q.position.set(p.x + p.tx * k2 - p.tz * o.cv, p.w + F.rise + 0.02 + h, p.z + p.tz * k2 + p.tx * o.cv); o.q.rotation.y = o.r; o.q.rotation.z = Math.sin(o.r * 3 + o.s) * 0.06; }); };
+      return F;
+    }
+    function polHoist(sc, R) {
+      const rp = R.rp; if (!isMtn(state.map) || rp.hx === undefined) return; const cliff = sc.pol === 'cliff', rnd = (a, b) => a + Math.random() * (b - a), find = R.steps[1]; let car = null, fl = null;
+      if (cliff) polCrag(rp);
+      else {
+        fl = polFlood(R, rp); const p = fl.P[rp.k]; fl.cs = p.s; fl.U.uC.value.set(p.s, 0); car = carMesh('suv', 0x8f2f1c); const ry = Math.atan2(-p.tx, -p.tz) + rnd(0.5, 0.9) * (Math.random() < 0.5 ? 1 : -1); car.position.set(p.x, p.w - 0.95, p.z); car.rotation.order = 'YXZ'; car.rotation.set(0.05, ry, 0.045); missionGroup.add(car); car.updateMatrixWorld(true); const bx = Math.sin(ry) * 0.5, bz = Math.cos(ry) * 0.5;   // the roof is behind the middle of the car
+        const bb = new THREE.Raycaster(new THREE.Vector3(p.x + bx, p.w + 9, p.z + bz), new THREE.Vector3(0, -1, 0)); let top = p.w + 0.78; const hit = bb.intersectObject(car, true)[0]; if (hit) top = hit.point.y; rp.y = top; rp.ry = ry;
+        rp.pl = { x: p.x + bx, z: p.z + bz, r: ry, hx: 1.05, hz: 1.6, y: top }; MPLAT.push(rp.pl); colliders.push({ type: 'deck', x: p.x, z: p.z, r: ry, hx: 0.95, hz: 2.2, topY: top, mission: true });
+      }
+      const vx = rp.pl.x, vz = rp.pl.z, vy = rp.pl.y; R.tg = new THREE.Vector3(vx, vy, vz); R.steps.forEach(s => { if (s.hid !== undefined) { s.gyc = vy; s.x = vx; s.z = vz; if (s.g) s.g.position.set(vx, vy, vz); } });
+      const far = Math.round(Math.hypot(vx - HOME.x, vz - HOME.z) / 50) * 50, dir = mdir(vx, vz); find.txt = cliff ? `טוס ל${dir}, כ-${far} מ׳, אל צלע ההר. מצא את המטייל על מדף סלע (מסמן בעשן כתום) והחזק אותו במרכז התמונה` : `טוס ל${dir}, כ-${far} מ׳, אל הנחל המוצף. מצא את הרכב שנתקע במים והחזק אותו במרכז התמונה`;
+      // orange signal smoke from the ledge
+      const sm = cliff ? Array.from({ length: 26 }, (_, k) => { const q = fcfSprite(fcfPuffTex, 0xff4a00, false); missionGroup.add(q); return { q, p: k / 26, a: rnd(0, 6) }; }) : [];
+      // the collection point: an intensive care ambulance and rescue volunteers in orange shirts
+      { const e = polEmv('natan'), a = Math.atan2(rp.mz - HOME.z, rp.mx - HOME.x), x = rp.mx + Math.cos(a) * 13, z = rp.mz + Math.sin(a) * 13; e.position.set(x, scnGY(x, z), z); e.rotation.y = -a; missionGroup.add(e); colliders.push({ type: 'cyl', x, z, r: 2.4, topY: e.position.y + 2.7, mission: true });
+        [[2.4, -8.6], [-3.4, -9], [8.4, 5]].forEach(([u, v]) => { const m = polActor(0xf97316, { nm: 'The_Road_Worker' }); m.g.position.set(rp.mx + u, groundY(rp.mx + u, rp.mz + v), rp.mz + v); m.g.rotation.y = Math.atan2(u, v); }); }
+      const load = (id, txt) => { const F = fcS(); F.dropped.forEach(d => { if (d.type !== 'hook' && !d.keep && d.mesh.parent) d.mesh.parent.remove(d.mesh); }); F.dropped = F.dropped.filter(d => d.keep); fcSetCargo(id); F.attached = true; F.crate.visible = true; F.L = 0; if (txt) { showToast(txt); playTone(880, 0.12); } };
+      const home = () => state.phase !== 'air' && Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z) < 14, aid = R.steps.find(s => s.t === 'fcaid'); let low = 0, msg = 0, wst = 0;
+      R.fx.push(dt => {
+        const F = fcS(); if (!F.sw || !F.crate || state.inHub) return;
+        if (!R.fcI) {
+          R.fcI = 1; fcRescueEnd(); load(cliff ? 'med' : 'resc');
+        }
+        if (!R.vicI && (HUM.st === 2 || R.i >= 1)) {
+          R.vicI = 1; const who = [['Athletic_man', 'Teen'], ['Athletic_woman', 'Athletic_man']][Math.random() < 0.5 ? 0 : 1], c = Math.cos(rp.pl.r), q = Math.sin(rp.pl.r), at = v => [vx + q * v, vz + c * v];
+          const vic = (cliff ? [0] : [-0.55, 0.75]).map((v, k) => { const [x, z] = cliff ? [vx + c * 2.2, vz - q * 2.2] : at(v), g = HUM.st === 2 ? realPerson({ nm: who[k] }) : personMesh(0x2563eb, true); g.position.set(x, vy, z); g.userData.actor = { pose: 'shout' }; scene.add(g); return { g, beam: new THREE.Object3D(), st: 'wait', kg: 62 + Math.round(Math.random() * 22), t: 0, pl: 1, ph: rnd(0, 9) }; });
+          F.R = { vic, zone: fcZoneMesh(rp.mx, rp.mz), saved: 0, t0: state.flightTime || 0, done: false, scn: 1, found: false }; vic.forEach(v => { v.beam.material = { opacity: 0 }; });
+        }
+        const V = F.R; if (!V) return; if (R.i >= 2) V.found = true; const cur = R.steps[R.i];
+        if (sm.length) sm.forEach(o => { o.p += dt * 0.11; if (o.p > 1) { o.p -= 1; o.a = rnd(0, 6); } const k = o.p, on = R.i < 4; o.q.position.set(vx + Math.cos(o.a) * k * 1.6 - rp.dz * 3.4 + k * 5, vy + 0.2 + k * 15, vz + Math.sin(o.a) * k * 1.6 + rp.dx * 3.4 + k * 3); o.q.scale.setScalar(0.5 + k * 3.6); o.q.material.opacity = on ? 0.95 * (1 - k) * Math.min(1, k * 8) : 0; });
+        if (fl) { fl.rise = Math.min(0.72, R.t / (sc.timeLimit || 1080) * 0.72); fl.step(dt); const w = V.vic.filter(v => v.st === 'wait' || v.st === 'go').length; if (w && fl.rise > 0.24 * (wst + 1) && wst < 2) { wst++; showToast(wst > 1 ? '⚠ המים כמעט בגובה הגג' : '⚠ המים עולים: הגיעו לחלונות הרכב'); logEvent('מפלס המים עולה', 'warn'); playTone(300, 0.3); }
+          if (!R.vst && V.vic.some(v => v.st === 'in')) { R.vst = 1; V.vic.forEach(v => { if (v.st !== 'in') polVest({ g: v.g, body: v.g.children[0] }, 1); }); logEvent('אפוד הצלה נמסר לאדם השני', 'ok'); } }
+        if (cliff) {   // the kit first, then the basket; both are clipped on at the pad
+          if (cur === aid && !F.attached && home()) load('med', 'ערכה חדשה מחוברת לכבל');
+          if (cur && cur.t === 'fcpick' && !R.bsk) { if (aid.res && !R.kit) { R.kit = 1; F.dropped.forEach(d => { d.keep = 1; }); const v = V.vic[0]; v.g.userData.actor.pose = 'crouch'; } if (home()) { R.bsk = 1; load('resc', 'סל החילוץ מחובר. המרא אל המטייל'); } }
+        }
+        if (F.type === 'resc' && !F.attached && home()) load('resc', 'סל החילוץ חובר מחדש');
+        // the rotor wash knocks people over when the aircraft hovers low above them
+        const near = V.vic.some(v => (v.st === 'wait' || v.st === 'go') && Math.hypot(v.g.position.x - craft.pos.x, v.g.position.z - craft.pos.z) < 6 && craft.pos.y - v.g.position.y < 9); low = near ? low + dt : Math.max(0, low - dt); msg -= dt;
+        if (low > 1.5 && msg <= 0) { msg = 15; low = 0; R.pen.push({ k: 'drop', n: 'זרם אוויר מהרוטורים על הנפגעים', t: +R.t.toFixed(0) }); showToast('⚠ נמוך מדי: זרם האוויר מסכן אותם. עלה והארך את הכבל'); playTone(240, 0.25); }
+      });
+    }
     function polForce(R, at, n, okAt) {   // a border police pickup drives in, the men get out, surround the group and arrest it
       const [cx, cz] = at(); let path = null; for (let t = 0; t < 80 && !path; t++) { const a = Math.random() * 6.28, d = 105 + Math.random() * 35, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if ((okAt && !okAt(x, z)) || footBlocked(x, z, 3) || slopeAt(x, z) > 0.35) continue; const r = footRoute(x, z, cx, cz, 2); if (r.length > 1 || footLegClear(x, z, cx, cz, 1.6)) path = [[x, z], ...r]; }
       if (!path) path = [[cx + 60, cz + 40], [cx, cz]];
@@ -17122,7 +17258,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const rp = R.rp; if (!rp || !sc.pol) return; for (let k = POLA.length - 1; k >= 0; k--) { let q = POLA[k].g; while (q.parent) q = q.parent; if (q !== scene) POLA.splice(k, 1); }   // figures of the previous build
       const g = new THREE.Group(); missionGroup.add(g); const Y = (x, z) => surfaceHeight(x, z);
       R.fx = R.fx || []; if (HUM.st !== 2) { let wt = 1; R.fx.push(() => { if (wt && HUM.st === 2 && R === scnRT && R.i === 0 && !state.armed) { wt = 0; setTimeout(() => { if (R === scnRT && !state.armed) buildMission(); }, 0); } }); }   // POLMIS5
-      if (sc.pol === 'chase') polChase(sc, R); if (sc.pol === 'border') polBorder(sc, R); if (sc.pol === 'bag') polBag(sc, R); if (sc.pol === 'smoke') polSmoke(sc, R); if (sc.pol === 'crash') polCrash(sc, R); if (sc.pol === 'mass') polMass(sc, R);   // POLMIS2
+      if (sc.pol === 'chase') polChase(sc, R); if (sc.pol === 'border') polBorder(sc, R); if (sc.pol === 'bag') polBag(sc, R); if (sc.pol === 'smoke') polSmoke(sc, R); if (sc.pol === 'crash') polCrash(sc, R); if (sc.pol === 'mass') polMass(sc, R); if (sc.pol === 'cliff' || sc.pol === 'wadi') polHoist(sc, R);   // POLMIS2
       if (sc.pol === 'house') {
         const c = sc.steps[1], sh = {}, spots = [[-4.2, 0.12, 9, Math.PI], [3.6, 0.12, 15.5, 2.6], [4.4, 3.32, -0.6, 2.2], [-5.95, 0.12, 1.2, 1.6], [0.6, 0.12, 21, Math.PI], [5.7, 0.12, 7.4, 4.4], [2.4, 0.12, 6.6, 3.5]];
         g.position.set(c.x, terrainHeight(c.x, c.z), c.z); for (let k = spots.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [spots[k], spots[j]] = [spots[j], spots[k]]; }
@@ -17370,7 +17506,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else if (SCN_STEPS[s.t] && SCN_STEPS[s.t].sys) pmStep(R, s, dt, air);   // POLMIS1
       else if (s.t === 'fcfire') fcfScenStep(R, s);   // FCFIRE1
       else if (s.t === 'fcpick') { if (fcS().pax) scnStepDone(true, 'הנפגע בסל'); }   // FCMTN1
-      else if (s.t === 'fcsafe') { const FR = fcS().R; if (FR && FR.vic.length && FR.vic.every(v => v.st === 'out' || v.st === 'safe')) scnStepDone(true, 'הנפגע בטוח'); }
+      else if (s.t === 'fcsafe') { const FR = fcS().R; if (FR && FR.vic.length && (s.n ? FR.vic.filter(v => v.st === 'out' || v.st === 'safe').length >= s.n : FR.vic.every(v => v.st === 'out' || v.st === 'safe'))) scnStepDone(true, 'הנפגע בטוח'); }
       else if (s.t === 'fcaid') {
         const F = fcS(); (F.dropped || []).forEach(d => {
           if (d.scn || d.type === 'resc' || R.steps[R.i] !== s) return; const gy = groundY(d.mesh.position.x, d.mesh.position.z) + (d.ch || 0.3) / 2; if (d.mesh.position.y > gy + 0.05 || d.vy) return;
@@ -20753,9 +20889,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
     const icoLabel = (k, t) => `${ico(k)}<span>${t}</span>`;
     // mission picker as icon buttons (same look as the map picker); the hidden <select> stays the single source of truth
-    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['plb', 'mPolice', 'חדירה בגבול בלילה · הדיה / G3'], ['plo', 'mPolice', 'חפץ חשוד ופינוי · M5T'], ['pls', 'mPolice', 'הפרת סדר בהר הבית · רימוני עשן · M400 / G3'], ['plm', 'mPolice', 'אירוע המוני במירון · M4T / Mavic 3T'], ['plk', 'mPolice', 'תאונה רבת נפגעים: תמונת מצב · M30T'], ['plf', 'mPolice', 'תאונה רבת נפגעים: כיבוי וציוד · FlyCart'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
+    const MBTN = [['free', 'mFree', 'טיסה חופשית וסיור'], ['tut', 'mFree', 'טיסת היכרות מודרכת'], ['scn', 'mSearch', 'תרחישים שהמדריך בנה'], ['shooters', 'mPolice', 'איתור חמושים יורים'], ['cache', 'mPolice', 'מעקב אחר הטמנת נשק'], ['plh', 'mPolice', 'חוליית חמושים בבית · M4T'], ['plj', 'mPolice', 'פיגוע דריסה וירי בצומת · M30T'], ['plc', 'mPolice', 'מרדף אחרי חשוד רגלי · M30T'], ['plb', 'mPolice', 'חדירה בגבול בלילה · הדיה / G3'], ['plo', 'mPolice', 'חפץ חשוד ופינוי · M5T'], ['pls', 'mPolice', 'הפרת סדר בהר הבית · רימוני עשן · M400 / G3'], ['plm', 'mPolice', 'אירוע המוני במירון · M4T / Mavic 3T'], ['plr', 'mPolice', 'חילוץ מטייל ממצוק · FlyCart'], ['plw', 'mPolice', 'חילוץ משיטפון בנחל · FlyCart'], ['plk', 'mPolice', 'תאונה רבת נפגעים: תמונת מצב · M30T'], ['plf', 'mPolice', 'תאונה רבת נפגעים: כיבוי וציוד · FlyCart'], ['screen', 'mScreen', 'מבחן מיון'], ['orient', 'mScreen', 'מבחן תצ"א'], ['course1', 'mCourse', 'חישוקים · רמה 1'], ['course2', 'mCourse', 'חישוקים · רמה 2'], ['course3', 'mCourse', 'חישוקים · רמה 3'], ['course4', 'mCourse', 'חישוקים · רמה 4'], ['dr1', 'mCourse', 'סלאלום עמודים'], ['dr2', 'mCourse', 'ריבוע ושמינייה — אף בכיוון הטיסה'], ['dr3', 'mCourse', 'מסלול נוז-אין'], ['dr4', 'mCourse', 'הקפה סביב נקודה'], ['dr5', 'mCourse', 'ריחוף מדויק ונחיתה'], ['dr6', 'mCourse', 'חיפוש בבית דו-קומתי'], ['dr7', 'mCourse', 'מסלול נגד הרוח'], ['dr8', 'mCourse', 'טיסה במצלמה בלבד'], ['dr9', 'mCourse', 'מסלול לילה'], ['dr10', 'mCourse', 'מסלול אקראי'], ['dr11', 'mBuoy', 'המראה ונחיתה על ספינה'], ['search', 'mSearch', 'חיפוש תרמי: אתר 3 מטרות'], ['mtnj', 'mSearch', 'חיפוש נעדר בהרי יהודה'], ['mtne', 'mSearch', 'חיפוש נעדר בהרי אילת'], ['fcrj', 'mRescue', 'חילוץ פצוע בסל בהרי יהודה · FlyCart'], ['fcre', 'mRescue', 'חילוץ פצוע בסל בהרי אילת · FlyCart'], ['fcaj', 'mRescue', 'ציוד רפואי לכוחות בהרי יהודה · FlyCart'], ['fcae', 'mRescue', 'מים ומזון לכוחות בהרי אילת · FlyCart'], ['fcfa', 'mRescue', 'כיבוי שריפות בעמק · FlyCart'], ['fcfd', 'mRescue', 'כיבוי שריפות בדיונות · FlyCart'], ['rescue', 'mRescue', 'הטלת ערכות חילוץ · M400 / G3'], ['buoy', 'mBuoy', 'גלגל הצלה לטובע · M400 / G3'], ['night', 'mNight', 'חילוץ לילי בתרמית · M400 / G3']];
     document.getElementById('hub-mbtns').innerHTML = MBTN.map(([v, k, t]) => `<button data-mission="${v}" class="map-btn">${ico(k)}<span>${t}</span></button>`).join('');
-    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase', plb: 'pol_border', plo: 'pol_bag', pls: 'pol_smoke', plk: 'pol_crash', plf: 'pol_crashfc', plm: 'pol_mass' };   // FCMTNBTN1: mission buttons that open a ready scenario
+    const MSCN = { mtnj: 'mtn_judea_1', mtne: 'mtn_eilat_1', fcrj: 'fcmtn_resc_judea', fcre: 'fcmtn_resc_eilat', fcaj: 'fcmtn_aid_judea', fcae: 'fcmtn_aid_eilat', fcfa: 'fcfire_airfield', fcfd: 'fcfire_desert', plh: 'pol_house', plj: 'pol_junction', plc: 'pol_chase', plb: 'pol_border', plo: 'pol_bag', pls: 'pol_smoke', plk: 'pol_crash', plf: 'pol_crashfc', plm: 'pol_mass', plr: 'pol_cliff', plw: 'pol_wadi' };   // FCMTNBTN1: mission buttons that open a ready scenario
     function styleMissionBtns() { const cur0 = document.getElementById('hub-mission').value, sv = (document.getElementById('hub-scn-sel') || {}).value, cur = (cur0 === 'scn' && Object.keys(MSCN).find(k => MSCN[k] === sv)) || cur0; document.querySelectorAll('[data-mission]').forEach(b => { b.className = 'map-btn ' + (b.dataset.mission === cur ? 'bg-sky-500 text-slate-950 border-sky-300' : 'bg-slate-800/70 text-slate-200 hover:bg-slate-700'); }); setTimeout(isrStartUI, 0); }
     styleMissionBtns();
     document.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('hub-mission');
@@ -21898,7 +22034,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo|pls|plk|plf|plm)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo|pls|plk|plf|plm|plr|plw)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
         return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
