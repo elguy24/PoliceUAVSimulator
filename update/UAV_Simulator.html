@@ -8262,13 +8262,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         n++; }
       P.count = n * 2; H.count = n * 4; P.visible = H.visible = n > 0; [P.instanceMatrix, H.instanceMatrix, pc, hc].forEach(a => { a.needsUpdate = true; });
     }
-    // HIGH END: real light from the lamps nearest to the camera. The number of lights never changes in flight (a change would recompile every shader); a light fades out before it moves to another lamp.
-    const EML = { L: [], t: 0, set: [] }; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffc27a, 0, 24, 2); l.visible = false; l.userData.p = null; scene.add(l); EML.L.push(l); }
-    function emitStep(dt) {
-      if (!EML.L[0].visible) return; const n = EMU.uN.value; if (n < 0.02 || state.inHub) { EML.L.forEach(l => { l.intensity = 0; l.userData.p = null; }); return; }
-      if ((EML.t -= dt) <= 0) { EML.t = 0.25; const c = camera.position; EML.set = glrLamps().map(q => [q, (q[0] - c.x) ** 2 + (q[2] - c.z) ** 2 + (q[1] - c.y) ** 2]).filter(a => a[1] < 14400).sort((a, b) => a[1] - b[1]).slice(0, EML.L.length).map(a => a[0]); }
-      EML.L.forEach(l => { const u = l.userData; if (u.p && EML.set.includes(u.p)) l.intensity = Math.min(0.5 * n, l.intensity + dt); else { l.intensity = Math.max(0, l.intensity - dt * 1.5); if (l.intensity === 0) { u.p = EML.set.find(p => !EML.L.some(o => o.userData.p === p)) || null; if (u.p) l.position.set(u.p[0], u.p[1] - 0.25, u.p[2]); } } });
-    }
+    // No real lights here on purpose: with four PointLights, every shader rebuild (a graphics setting changed in flight) froze the picture for many seconds on Guy's PC.
     // place a model at each matrix; fb builds the old prop that stands in until the pack has loaded (and is removed then)
     function gaPlace(key, mats, o = {}, fb) {
       if (!mats.length) { if (fb) fb(); return; }
@@ -17924,7 +17918,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (envRT) scene.environment = gfx.env ? envRT.texture : null; SKYR.value = gfx.env && envRT ? 0.3 : 1; droneEnv();
       { const nv = gfx.env ? 0 : 0.3; hemi.intensity += nv - hemiEnvAdd; hemiEnvAdd = nv; }   // no IBL ambient: the hemisphere light makes up for it
       if (typeof aoGroup !== 'undefined') aoGroup.visible = gfx.ao;
-      EML.L.forEach(l => { l.visible = !!gfx.hq; });
       document.getElementById('fps').classList.toggle('hidden', !gfx.fps);
       hqApply();
       scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
@@ -30021,7 +30014,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       craft.pos.set(o[1], o[2], o[3]); craft.quat.set(o[4], o[5], o[6], o[7]).normalize(); craft.vel.set(o[13], o[14], o[15]);
       state.gimbalPitch = o[8]; state.gimbalYaw = o[9]; state.agl = o[10]; ghStep();
       droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
-      updateMovers(dt); emitCars(); emitStep(dt); realPeopleStep(dt); updateCams(dt);
+      updateMovers(dt); emitCars(); realPeopleStep(dt); updateCams(dt);
       try { updateHud(dt); } catch (e) {}
       updateRotorSound(null, camera.position, dt);
       repBarSync(); repTick();
@@ -30377,7 +30370,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         updateRotorSound(null, camera.position, dt); fcStep(dt); stepPilot(dt);
       } else if (PH.on) { phStep(dt); } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
-        updateMovers(dt); emitCars(); emitStep(dt); realPeopleStep(dt);
+        updateMovers(dt); emitCars(); realPeopleStep(dt);
         stepDrops(dt); th4Step(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
         { const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n; for (PHYS.i = 0; PHYS.i < n; PHYS.i++) stepPhysics(h); PHYS.i = 0; }   // same flight behaviour at 30, 60 or 144 fps
