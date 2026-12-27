@@ -1,15 +1,15 @@
 {
- "version": "1.9.415",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.415.html",
- "sha256": "063d0627a7bdc583bb175f390f7b4ab89a3d6796cd522ffb512805d4602f3676",
- "size": 135361483,
- "notes": "Skydio X10: הצללה עמוקה ומדויקת על כל הרחפן, גוון אפור נכון יותר בשמש, ובלי כתמים בחזית המצלמה",
+ "version": "1.9.416",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.416.html",
+ "sha256": "0b0d06c48d28a6ead2bfcc6672325acbeae467ab73a0a525805846ec2fcfeb64",
+ "size": 135726504,
+ "notes": "רכבים: מודלים נקיים מרחוק ובזום, לוחיות רישוי בפקק, והרכבים יושבים נכון על כביש משופע",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "5938ebd1ab9653667910f1c5138c380ae8db33922398e38013ab01a25edb4772",
+    "sha256": "4e1a72b798c0477e1451e12400caf33ebfe5b75b57e302ae2a465fc610447786",
     "size": 319736
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8f1b05867c.js",
-    "sha256": "8f1b05867c69d68d348d586c2bc7e5a28ddf42a23e2bbd5af19fb805e6da0208",
-    "size": 4709562
+    "p": "f/app.3b98ba77bf.js",
+    "sha256": "3b98ba77bfb5e7c95d6f75c9ee65dbf49a158418af5d45eb2a72ea2a055646e5",
+    "size": 4713129
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -38,9 +38,9 @@
     "size": 139556
    },
    {
-    "p": "f/cars.ebe5277b90.js",
-    "sha256": "ebe5277b90f62a31ed0917fceb00efca588cd03bbf3d49835969aef49a2dcd20",
-    "size": 7686141
+    "p": "f/cars.e373d9d7da.js",
+    "sha256": "e373d9d7da272def35761fa7331c3ecb4dd3d2b74e4bba2be86d39740ccbcfcd",
+    "size": 8047595
    },
    {
     "p": "f/fc100.b4575dbbab.js",

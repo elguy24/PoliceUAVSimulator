@@ -1549,9 +1549,11 @@
       if (!(envDF++ % 90)) droneEnv();
       // (the drone spot / aux lights stay in the scene even when off: toggling them changes the light count, which recompiles every PBR shader = a freeze on Windows)
         // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
-      if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position;
+      if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position, mc = state.inHub ? camera : state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera, mk = camPx(mc), mp = mc.position;
       const far = 380 * Math.max(0.6, gfx.view) * (WEAK_GPU ? 0.75 : 1), near = WEAK_GPU ? 40 : 60;   // weak GPU: cheap geometry from 40 m, far cells cut at ~3 px   // PERF: a whole cell whose nearest object is under ~2 px on screen is skipped (camera, shadow and PiP passes)
-      for (const e of lodCells) { const d = hyp(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > (e.near || near) ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
+      for (const e of lodCells) {
+        if (e.mid) { const d = hyp(e.c.x - mp.x, e.c.y - mp.y, e.c.z - mp.z) - e.R, q = d > 0.1 ? mk / d : 1e9, g = [e.hi, e.mid, e.lo][carLevel(q)]; if (e.im.geometry !== g) e.im.geometry = g; const v = q * e.sz > 1.5; if (e.im.visible !== v) e.im.visible = v; continue; }   // CARLOD1
+        const d = hyp(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > (e.near || near) ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
     }
     function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors, geoLo) {
       if (!mats.length) return null;
@@ -1573,7 +1575,7 @@
           im.castShadow = castShadow; im.receiveShadow = true; im.matrixAutoUpdate = false; im.frustumCulled = true;
           if (geoLo) {   // PERF: far cells swap to the low-detail geometry (see lodCells)
             const g3 = new THREE.BufferGeometry(); g3.userData.src = geoLo; g3.index = geoLo.index; for (const k in geoLo.attributes) g3.setAttribute(k, geoLo.attributes[k]); g3.groups = geoLo.groups;
-            g3.boundingSphere = g2.boundingSphere; g3.boundingBox = null; let sz = 0; idx.forEach(i => { const e = mats[i].elements; sz = Math.max(sz, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])); }); lodCells.push({ im, hi: g2, lo: g3, c: g2.boundingSphere.center, R: g2.boundingSphere.radius, sz: sz * gb.radius });
+            g3.boundingSphere = g2.boundingSphere; g3.boundingBox = null; let sz = 0; idx.forEach(i => { const e = mats[i].elements; sz = Math.max(sz, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])); }); const gm = geoLo.userData.mid; let g4 = null; if (gm) { g4 = new THREE.BufferGeometry(); g4.userData.src = gm; g4.index = gm.index; for (const k in gm.attributes) g4.setAttribute(k, gm.attributes[k]); g4.boundingSphere = g2.boundingSphere; g4.boundingBox = null; } lodCells.push({ im, hi: g2, mid: g4, lo: g3, c: g2.boundingSphere.center, R: g2.boundingSphere.radius, sz: sz * gb.radius });
           }
           group.add(im);
           if (heat !== null && group === worldGroup) thermalObjects.push({ mesh: im, origMat: mat, heat });
@@ -1947,7 +1949,7 @@
     function carPartsJ(kind) {
       const J = typeof kind === 'string' ? window.CARS_J[kind] : kind, out = {}, b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
       for (const cat in J) {
-        if (cat === 'meta' || cat === 'lo') continue;
+        if (cat === 'meta' || cat === 'lod') continue;
         const e = J[cat], n = e.n, p16 = new Int16Array(b64(e.p).buffer, 0, n * 3), n8 = new Int8Array(b64(e.nr).buffer, 0, n * 3), ib = b64(e.i).buffer;
         const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
         const sc = (e.s || 3) / 32767;
@@ -1976,11 +1978,28 @@
     const VCM = new Map();
     function vcMat(m, geo, cat) {
       if (!m || !geo.attributes.color || m.vertexColors) return m;
-      let c = VCM.get(m); if (!c) { c = m.clone(); c.vertexColors = true; if (m.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } c.userData = Object.assign({}, m.userData, { carCat: cat }); VCM.set(m, c); } return c;
+      let c = VCM.get(m); if (!c) { c = m.clone(); c.vertexColors = true; if (cat === 'dark') c.side = THREE.DoubleSide; if (m.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } c.userData = Object.assign({}, m.userData, { carCat: cat }); VCM.set(m, c); } return c;
     }
     const carMat = (cat, geo) => vcMat(carMats[cat], geo, cat);
     const CARPL = {}, EMPTYG = new THREE.BufferGeometry(); EMPTYG.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); EMPTYG.setIndex([]);
-    const carPartsLo = kind => CARPL[kind] !== undefined ? CARPL[kind] : (CARPL[kind] = window.CARS_J && window.CARS_J[kind] && window.CARS_J[kind].lo ? carPartsJ(window.CARS_J[kind].lo) : null);
+    // CARLOD1: the cheaper levels are index lists over the full model's own vertices, so they keep its exact shape, glass and lights. { mid: parts, lo: parts }
+    const CARPH = {}, carFull = kind => CARPH[kind] || (CARPH[kind] = carPartsJ(kind));
+    const carLod = kind => {
+      if (CARPL[kind] !== undefined) return CARPL[kind];
+      const J = window.CARS_J && window.CARS_J[kind] && window.CARS_J[kind].lod; if (!J) return CARPL[kind] = null;
+      const P = carFull(kind), out = { mid: {}, lo: {} };
+      for (const cat in J) J[cat].forEach((s, i) => {
+        const g = new THREE.BufferGeometry(), src = P[cat]; for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), 1)); g.boundingSphere = src.boundingSphere; out[i ? 'lo' : 'mid'][cat] = g; });
+      return CARPL[kind] = out;
+    };
+    // level for a car seen at q pixels per metre: full from 70 (a car ~320 px long), clean middle level down to 9, small one below
+    const carLevel = q => q >= (WEAK_GPU ? 110 : 70) ? 0 : q >= (WEAK_GPU ? 14 : 9) ? 1 : 2;
+    const camPx = cam => cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2, _clA = new THREE.Vector3(), _clB = new THREE.Vector3();
+    function carLodUpdate(cam) {   // replaces THREE.LOD.update, which only knows the distance, not the zoom
+      const k = CULL.k || camPx(cam), d = _clA.setFromMatrixPosition(cam.matrixWorld).distanceTo(_clB.setFromMatrixPosition(this.matrixWorld));
+      const n = carLevel(cam.isPerspectiveCamera ? k / Math.max(0.1, d - 2) : k); this.levels.forEach((l, i) => { l.object.visible = i === n; });
+    }
     function bodyProfile(S) {
       const s = new THREE.Shape(), L2 = S.L / 2, ar = S.R + 0.07, gY = S.R + 0.02, r0 = S.ride;
       s.moveTo(-L2 + 0.16, r0 + 0.02);
@@ -2018,7 +2037,7 @@
       return { tyre, rim, face, w, ri };
     }
     function carParts(kind) {
-      if (window.CARS_J && window.CARS_J[kind]) return carPartsJ(kind);
+      if (window.CARS_J && window.CARS_J[kind]) return window.CARS_J[kind].lod ? carFull(kind) : carPartsJ(kind);
       const S = carDim(kind), P = { paint: [], glass: [], dark: [], light: [], rim: [] }, L2 = S.L / 2, W2 = S.W / 2;
       const add = (k, geo, m, c) => P[k].push({ geo, m, c });
       const at = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(x, y, z, ry, rx, rz);
@@ -2180,14 +2199,16 @@
       if (PM) return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, PM.pf[0], PM.pf[1] - 0.006, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, PM.pr[0], PM.pr[1] + 0.006, 0)) }];
       return [{ geo: g, num: PLATE_NUMS[i], m: carM.clone().multiply(M4(0, (S.ride + 0.16 + S.nose) / 2 - 0.04, -S.L / 2 - 0.035, Math.PI)) }, { geo: g, rear: true, m: carM.clone().multiply(M4(0, S.ride + 0.33, plateZ(kind) + 0.03, 0)) }];
     }
+    // far geometry per part for instanced(), with the middle level attached (userData.mid)
+    const carFar = LV => LV.far || (LV.far = Object.fromEntries(Object.keys(LV.mid).map(cat => { const s = LV.lo[cat] || EMPTYG, g = new THREE.BufferGeometry(); g.index = s.index; for (const a in s.attributes) g.setAttribute(a, s.attributes[a]); g.userData.mid = LV.mid[cat]; return [cat, g]; })));
     function placeCars(list, cheap) {
       if (window.CIVIL) list = list.map(c => c.kind === 'police' ? Object.assign({}, c, { kind: 'car', color: 0xb8bcc2 }) : c);
       const by = {}; list.forEach((c, i) => { if (c.kind === 'car') c.kind = ['car', 'hatch', 'suv', 'car', 'hatch', 'suv', 'car'][i % 7]; (by[c.kind] = by[c.kind] || []).push(c); });
       for (const k in by) {
-        const parts = (cheap && carPartsLo(k)) || carParts(k), arr = by[k];
+        const LV = carLod(k), parts = (cheap && LV && LV.mid) || carParts(k), arr = by[k];
         const mats = arr.map(c => M4(c.x, c.y !== undefined ? c.y : terrainHeight(c.x, c.z), c.z, c.ry));
         const cols = arr.map(c => lin(c.color));
-        const lo = cheap ? null : carPartsLo(k);
+        const lo = LV ? carFar(LV) : null;
         for (const cat in parts) instanced(parts[cat], carMat(cat, parts[cat]), mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined);
         arr.forEach(c => aoAdd(c.x, c.z, 2.6, 5.4, c.ry));
         if (k === 'police') ['bcnB', 'bcnR'].forEach(b => { const G = parts[b]; if (!G) return; G.computeBoundingBox(); const ce = G.boundingBox.getCenter(new THREE.Vector3());   // light-bar glow on parked patrol cars too
@@ -5533,14 +5554,15 @@
     // ==================== MOVING TARGETS + DJI SMART TRACK ====================
     const movers = [], moverGroup = new THREE.Group(); scene.add(moverGroup);
     const CARP = {};
+    function carSeat(kind, color) { const g = carMesh(kind, color); g.children.forEach(c => { c.position.y += 0.06; }); return g; }   // for cars driving on roads: the asphalt is drawn ~5 cm above surfaceHeight()
     function carMesh(kind, color) {
       const parts = CARP[kind] || (CARP[kind] = carParts(kind)), g = new THREE.Group(), paint = skyRefl(carMats.paint.clone(), 0.05, 0.75, 'paint'); paint.color = lin(color);
       plateItems(kind, new THREE.Matrix4()).forEach(p => { const m = new THREE.Mesh(p.geo, p.rear ? plateMatR : plateMat); m.applyMatrix4(p.m); g.add(m); if (p.num) g.userData.plate = p.num; });
-      const lo = carPartsLo(kind), hot = Math.random() * 12, lod = lo ? new THREE.LOD() : null, hiG = lo ? new THREE.Group() : g, loG = lo ? new THREE.Group() : null;
+      const LV = carLod(kind), hot = Math.random() * 12, lod = LV ? new THREE.LOD() : null, hiG = LV ? new THREE.Group() : g;
       if (parts.paint && parts.paint.attributes.color) paint.vertexColors = true;
       const add = (P, G) => { for (const cat in P) { if (!P[cat].index || !P[cat].index.count) continue; const m = new THREE.Mesh(P[cat], cat === 'paint' ? paint : carMat(cat, P[cat])); m.castShadow = cat !== 'light'; G.add(m); thermalObjects.push({ mesh: m, origMat: m.material, heat: 1.0, cat, hotJit: hot }); } };
       add(parts, hiG);
-      if (lo) { add(lo, loG); lod.addLevel(hiG, 0); lod.addLevel(loG, 45); g.add(lod); }
+      if (LV) { lod.addLevel(hiG, 0); [LV.mid, LV.lo].forEach((P, i) => { const G = new THREE.Group(); add(P, G); G.visible = false; lod.addLevel(G, 45 + i * 100); }); lod.update = carLodUpdate; g.add(lod); }
       // police light bar glow (additive sprites over the blue / red lenses, flashing with them; strong at night)
       ['bcnB', 'bcnR'].forEach(k => { const G = parts[k]; if (!G) return; G.computeBoundingBox(); const c = G.boundingBox.getCenter(new THREE.Vector3());
         const sp = new THREE.Sprite(k === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(c); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; g.add(sp); });
@@ -6404,7 +6426,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (window.CIVIL && kind === 'police') kind = 'car';
       const animal = !!(ANI[kind] || ANIM[kind]), home = pts.c;
       if (kind === 'person') pts = footPath(pts); else if (animal) pts = footPath(pts, 1.0); else if (opt.lane !== false && (state.map !== 'israel' || opt.laneW)) pts = lanePath(pts, opt.laneW || 1.75);
-      const g = kind === 'person' ? personMesh(color, true) : ANI[kind] ? animalMesh(kind, color) : ANIM[kind] ? animalMeshOld(kind) : carMesh(kind, color); moverGroup.add(g);
+      const g = kind === 'person' ? personMesh(color, true) : ANI[kind] ? animalMesh(kind, color) : ANIM[kind] ? animalMeshOld(kind) : carSeat(kind, color); moverGroup.add(g);
       const segs = []; let L = 0;
       for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, L0: L }); L += l; }
       const foot = kind === 'person' || animal;
@@ -6622,7 +6644,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const _roadMat = {};
     function roadMat(kind, sandy) {
       const key = kind + (sandy ? 1 : 0); if (_roadMat[key]) return _roadMat[key];
-      const as = kind === 'a', m = new THREE.MeshStandardMaterial({ map: as ? TX.asphalt : TX.sand, roughness: as ? 0.93 : 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: as ? -4 : -2, polygonOffsetUnits: as ? -8 : -4 });
+      const as = kind === 'a', m = new THREE.MeshStandardMaterial({ map: as ? TX.asphalt : TX.sand, roughness: as ? 0.93 : 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: as ? -2 : -1, polygonOffsetUnits: as ? -4 : -2 });
       m.extensions = { derivatives: true }; if (!as) { m.transparent = true; m.depthWrite = false; }
       m.onBeforeCompile = sh => {
         sh.vertexShader = 'attribute vec4 aR;\nattribute vec4 aK;\nattribute vec4 aX;\nvarying vec4 vR;\nvarying vec4 vK;\nvarying vec4 vX;\nvarying vec3 vRW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = aR; vK = aK; vX = aX; vRW = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -17282,7 +17304,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         [[7.4, 0.4, 2.6], [-8, 0.4, 2]].forEach(([u, v, r]) => { const m = put(new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2).scale(1, 1, 0.6), new THREE.MeshBasicMaterial({ map: contactTex, color: 0x000000, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -10 })), u, v, rnd(0, 3)); m.position.y += 0.05; m.userData.noTh = 1; }); }
       // the jam: on the open side one lane stays free, on the blocked side impatient drivers filled both
       { const list = []; [-1, 1].forEach(sd => { const free = rp.both || sd === opn; [0, 1].forEach(ln => { if (ln && free) return; let u = 23 + (ln ? rnd(2, 6) : 0); const n = ln ? 7 : 9; for (let k = 0; k < n; k++) { if (fc && !free && ln && k === 2) { const e = polEmv('fire'); u += 2; put(e, sd * u, sd * 1.75, sd > 0 ? Math.PI : 0); u += 8.2; continue; } const kind = pick(['car', 'hatch', 'suv', 'pickup', 'car', 'suv']), p = polRdP(rp.s + sd * u, -sd * 1.75 * (ln ? -1 : 1) + rnd(-0.15, 0.15)), dx = -sd * p.tx, dz = -sd * p.tz; list.push({ kind, x: p.x, y: p.y, z: p.z, ry: Math.atan2(-dx, -dz) + rnd(-0.03, 0.03), color: pick([0xe8e9ea, 0xe8e9ea, 0x9aa0a6, 0x2a2d31, 0x1f3f77, 0x8a1c1c, 0xc9c2b2, 0x55585c]) }); u += rnd(5.9, 7.4); } }); });
-        const by = {}; list.forEach(c => (by[c.kind] = by[c.kind] || []).push(c)); for (const k in by) { const P = CARP[k] || (CARP[k] = carParts(k)), lo = carPartsLo(k), ms = by[k].map(c => M4(c.x, c.y, c.z, c.ry)), cols = by[k].map(c => lin(c.color)); for (const cat in P) { if (!P[cat].index || !P[cat].index.count) continue; instanced(P[cat], carMat(cat, P[cat]), ms, 1.0, cat !== 'light', missionGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined); } }
+        const by = {}; list.forEach(c => (by[c.kind] = by[c.kind] || []).push(c)); for (const k in by) { const P = CARP[k] || (CARP[k] = carParts(k)), LV = carLod(k), lo = LV && carFar(LV), ms = by[k].map(c => { const o = new THREE.Object3D(); o.position.set(c.x, c.y, c.z); o.rotation.y = c.ry; polTilt(o); o.position.y += 0.06; o.updateMatrix(); return o.matrix.clone(); }), cols = by[k].map(c => lin(c.color)); [false, true].forEach(rear => { const PL = ms.flatMap(m => plateItems(k, m)).filter(p => !!p.rear === rear); if (PL.length) missionGroup.add(new THREE.Mesh(mergeGeos(PL), rear ? plateMatR : plateMat)); }); for (const cat in P) { if (!P[cat].index || !P[cat].index.count) continue; instanced(P[cat], carMat(cat, P[cat]), ms, 1.0, cat !== 'light', missionGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined); } }
         [-1, 1].forEach(sd => { for (let k = 0; k < 3; k++) { const p = polRdP(rp.s + sd * rnd(20, 30), (Math.random() < 0.5 ? -1 : 1) * rnd(4.2, 6)), a = polActor(0x64748b, {}); a.g.position.set(p.x, p.y, p.z); a.g.rotation.y = Math.atan2(-(rp.hx - p.x), -(rp.hz - p.z)) + rnd(-0.4, 0.4); } }); }
       // casualties: flat on the road and the shoulder, clear of the fire; two of them already have someone kneeling next to them
       const lay = (x, y, z, yaw) => { const w = new THREE.Group(), a = polActor([0x2563eb, 0xdc2626, 0x16a34a, 0xf59e0b, 0xf8fafc, 0x7c3aed][Math.floor(Math.random() * 6)], {}); polWarm(a); missionGroup.remove(a.g); w.add(a.g); a.g.rotation.x = Math.PI / 2; a.g.position.set(0, 0.17, 0); w.position.set(x, y, z); w.rotation.y = yaw; missionGroup.add(w); return w; };
@@ -23120,8 +23142,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const PIPL = [];
     function pipScene(pc, h, draw) {
       const k = h / 2 / Math.tan(pc.fov * Math.PI / 360) * (pc.zoom || 1); pc.updateMatrixWorld(); CULL.p.setFromMatrixPosition(pc.matrixWorld); PIPL.length = 0;
-      for (const e of lodCells) { if (!e.im.visible || e.im.geometry !== e.hi) continue; const d = Math.hypot(e.c.x - CULL.p.x, e.c.y - CULL.p.y, e.c.z - CULL.p.z) - e.R; if (d * 16 > k) { e.im.geometry = e.lo; PIPL.push(e); } }   // 16 px per metre: finer than the main view's own switch
-      const au = scene.autoUpdate; if (CULL.fresh) scene.autoUpdate = false; CULL.fresh = false; CULL.k = k; try { draw(); } finally { CULL.k = 0; scene.autoUpdate = au; for (const e of PIPL) e.im.geometry = e.hi; }
+      for (const e of lodCells) { if (!e.im.visible || !e.mid && e.im.geometry !== e.hi) continue; const d = Math.hypot(e.c.x - CULL.p.x, e.c.y - CULL.p.y, e.c.z - CULL.p.z) - e.R; e.pg = e.im.geometry; if (e.mid) { const g = [e.hi, e.mid, e.lo][carLevel(d > 0.1 ? k / d : 1e9)]; if (g !== e.pg) { e.im.geometry = g; PIPL.push(e); } } else if (d * 16 > k) { e.im.geometry = e.lo; PIPL.push(e); } }   // 16 px per metre: finer than the main view's own switch
+      const au = scene.autoUpdate; if (CULL.fresh) scene.autoUpdate = false; CULL.fresh = false; CULL.k = k; try { draw(); } finally { CULL.k = 0; scene.autoUpdate = au; for (const e of PIPL) e.im.geometry = e.pg; }
     }
     function pipDims(r) { const pr = renderer.getPixelRatio(); return [Math.max(2, Math.round(r.width * pr)), Math.max(2, Math.round(r.height * pr)), pr]; }
     function pipReuse(r, H) {
