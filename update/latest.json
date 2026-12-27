@@ -1,15 +1,15 @@
 {
- "version": "1.9.414",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.414.html",
- "sha256": "5bee655a22397883ffc243b160574760432def76f456a04022bee31ea2ddc40a",
- "size": 134789136,
- "notes": "רחפן חדש: Skydio X10, עם מסך הטיסה המקורי, מעקב, הקפה, נקודות ציון, כלי מדידה תרמיים וטיסה בלי GPS לפי המצלמות",
+ "version": "1.9.415",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.415.html",
+ "sha256": "063d0627a7bdc583bb175f390f7b4ab89a3d6796cd522ffb512805d4602f3676",
+ "size": 135361483,
+ "notes": "Skydio X10: הצללה עמוקה ומדויקת על כל הרחפן, גוון אפור נכון יותר בשמש, ובלי כתמים בחזית המצלמה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "f2cd1949bef7645e2c54e9653228033d462f0fca55f9de451b87204bcdd59030",
+    "sha256": "5938ebd1ab9653667910f1c5138c380ae8db33922398e38013ab01a25edb4772",
     "size": 319736
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a91ce2456c.js",
-    "sha256": "a91ce2456ce4a1f517cd60609d23c8003323052ab398e44d652c507874f77a49",
-    "size": 4709319
+    "p": "f/app.8f1b05867c.js",
+    "sha256": "8f1b05867c69d68d348d586c2bc7e5a28ddf42a23e2bbd5af19fb805e6da0208",
+    "size": 4709562
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -68,9 +68,9 @@
     "size": 3535786
    },
    {
-    "p": "f/models.34c028f2eb.js",
-    "sha256": "34c028f2eb389fd3a9f00eeab1ae0e58bf24af86851d001877de4c1a78d04384",
-    "size": 70709157
+    "p": "f/models.88f1c84fba.js",
+    "sha256": "88f1c84fba21c07a78eaf4c135494f44a1f37a6ef3b23e6d41759d7a6a93d3dc",
+    "size": 71281261
    },
    {
     "p": "f/people.6dab62b129.js",

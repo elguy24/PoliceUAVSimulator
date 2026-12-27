@@ -16575,6 +16575,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (/^(prop_)?m5t|^sp_al2/.test(f)) m5tFinish(g.scene);
         try { gconSplit(g.scene, f); } catch (e) { console.warn('gcon ' + f, e); }
         try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
+        if (/^(prop_)?x10/.test(f)) g.scene.traverse(o => { if (o.isMesh && o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.8; });   // X10SHADE1: light grey body: less sky fill, so its baked shading shows in daylight
         CADM[f] = g.scene; ok();
         if (spotRoot && f === 'sp_' + spotRoot.userData.k) try { spotPlace(); } catch (e) { console.warn('spot ' + f, e); }   // mounted while its model was still loading: put the real one in place now
       }).catch(no); })))).then(() => { window.CAD_GLB = null;
