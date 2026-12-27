@@ -1,15 +1,15 @@
 {
- "version": "1.9.424",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.424.html",
- "sha256": "4b6a02f813b7446e5ed452cd955659f8dcba58fc959c1637a8ce07b11fa6879f",
- "size": 136749083,
- "notes": "תיקון קונוס האור של הזרקור ברחפן: האלומה יוצאת עכשיו מהפנס אל כתם האור על הקרקע, נראית גם מקרוב, ורכה בשוליים",
+ "version": "1.9.425",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.425.html",
+ "sha256": "9dc69dc59c271ace67ba80b8e2acea35ab6d4faccf54f4177194c313e40f56e3",
+ "size": 136765025,
+ "notes": "ציור מהיר יותר של המפות: קירות וצללים מאוחדים, עצים שמאבדים פירוט בהדרגה והופכים מרחוק לתמונה קלה, והתחשבות בזום. החזרה לספינה מתחילה לנחות בכל רוח",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6d5c71dba2073da8a2835a5589a56934841d35b66b28c7881907c701ba2589c6",
+    "sha256": "6fc71e683e6cf5ea02bd570662daa4ab201987e0e7708ce311df598bd3dde582",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.bcd31682b5.js",
-    "sha256": "bcd31682b58f8b5b6c905bede14d6e0e91ee5beb2e361f43829c5ae894d669ea",
-    "size": 4751311
+    "p": "f/app.74186d1069.js",
+    "sha256": "74186d106960060109572d9afa6715d32da76cd235c5ba43856495e8be44a377",
+    "size": 4767253
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

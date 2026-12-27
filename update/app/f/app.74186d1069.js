@@ -1552,9 +1552,10 @@
         // every 8th frame: cells further than 60 m from the camera (edge to eye) use the cheap geometry
       if ((lodFrame++ & 7) || !lodCells.length) return; const cp = camera.position, mc = state.inHub ? camera : state.view === 'gimbal' ? gimbalCam : state.view === 'fpv' ? fpvCam : camera, mk = camPx(mc), mp = mc.position;
       const far = 380 * Math.max(0.6, gfx.view) * (WEAK_GPU ? 0.75 : 1), near = WEAK_GPU ? 40 : 60;   // weak GPU: cheap geometry from 40 m, far cells cut at ~3 px   // PERF: a whole cell whose nearest object is under ~2 px on screen is skipped (camera, shadow and PiP passes)
+      const zs = Math.max(1, mc.projectionMatrix.elements[5] / 1.57);   // TREELOD1: seen through a zoom lens everything keeps its detail that much further
       for (const e of lodCells) {
         if (e.mid) { const d = hyp(e.c.x - mp.x, e.c.y - mp.y, e.c.z - mp.z) - e.R, q = d > 0.1 ? mk / d : 1e9, g = [e.hi, e.mid, e.lo][carLevel(q)]; if (e.im.geometry !== g) e.im.geometry = g; const v = q * e.sz > 1.5; if (e.im.visible !== v) e.im.visible = v; continue; }   // CARLOD1
-        const d = hyp(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > (e.near || near) ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far; if (e.im.visible !== v) e.im.visible = v; }
+        const d = hyp(e.c.x - cp.x, e.c.y - cp.y, e.c.z - cp.z) - e.R, g = d > (e.near || near) * zs ? e.lo : e.hi; if (e.im.geometry !== g) e.im.geometry = g; const v = d < e.sz * far * zs; if (e.im.visible !== v) e.im.visible = v; }
     }
     function instanced(geo, mat, mats, heat, castShadow = true, group = worldGroup, colors, geoLo) {
       if (!mats.length) return null;
@@ -1831,7 +1832,7 @@
       else { T(0.2, 0.32, 8.2, 0, 0.9); cn.push(blob(0.55, 0.5, 0.55, 0.9, 8.3, 0, 12)); h = 9; r = 1.0; tint = 0x5a6b2c; }
       const yLo = h * 0.42;
       // leaf cards: alpha-cut clusters of leaves scattered over the canopy volumes break up the smooth silhouette
-      const cards = [];
+      const cards = [], lc = [];   // lc: centre of every card + its part in the gradual thinning (2 = stays and grows, 3 = shrinks away)
       if (kind !== 'palm') {
         const vols = { pine: [[3.2, 1.15, 3.2, 0.7, 7.5, 0], [2.3, 1.0, 2.0, 2.2, 6.8, 0.6], [2.4, 1.0, 2.2, -0.9, 7.0, -1.1], [2.0, 0.85, 2.0, 0.9, 8.4, -0.2]], cypress: [[1.05, 4.8, 1.05, 0, 5.4, 0]], olive: [[2.4, 1.45, 2.4, 0.3, 3.6, 0], [1.7, 1.2, 1.8, -1.2, 3.2, 0.6], [1.6, 1.1, 1.6, 1.3, 3.1, -0.8]], acacia: [[3.6, 0.5, 3.4, 0.6, 3.95, 0], [2.4, 0.42, 2.2, -1.5, 3.65, 0.8]], ficus: [[2.3, 1.9, 2.3, 0, 4.5, 0]] }[kind] || [];
         let sd = kind.length * 7 + 3; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -1842,13 +1843,16 @@
             const nx = rr * Math.cos(th), ny = u, nz = rr * Math.sin(th), cs = (kind === 'cypress' ? 0.8 : kind === 'pine' ? 1.5 : 1.35) * (0.8 + rn() * 0.5);
             const q = new THREE.PlaneGeometry(cs, cs * 0.8); q.rotateZ(rn() * 6.28); q.rotateX(rn() * 6.28); q.rotateY(rn() * 6.28);
             if (TREE_LO) { if (i % 3) continue; q.scale(1.6, 1.6, 1.6); }
+            lc.push(ox + nx * sx * k, oy + ny * sy * k, oz + nz * sz * k, i % 3 ? 3 : 2);
             q.translate(ox + nx * sx * k, oy + ny * sy * k, oz + nz * sz * k);
             const N = q.attributes.normal; for (let j = 0; j < N.count; j++) N.setXYZ(j, nx, ny * 0.8 + 0.2, nz);
             cards.push({ geo: q, c: (x, y) => { const v = 0.5 + 0.6 * sst(y, yLo, h); return [v, v, v]; } });
           }
         });
       }
-      return { cards: cards.length ? mergeGeos(cards) : null, trunk: mergeGeos(tr), canopy: mergeGeos(cn.map(geo => ({ geo, c: (x, y) => { const v = 0.42 + 0.62 * sst(y, yLo, h); return [v, v, v]; } }))), h, r, tint };
+      const cg = cards.length ? mergeGeos(cards) : null;
+      if (cg && !TREE_LO) { const n = cg.attributes.position.count, vq = n / cards.length, A = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = Math.floor(i / vq) * 4; A[i * 4] = lc[c]; A[i * 4 + 1] = lc[c + 1]; A[i * 4 + 2] = lc[c + 2]; A[i * 4 + 3] = lc[c + 3]; } cg.setAttribute('aLC', new THREE.BufferAttribute(A, 4)); }
+      return { cards: cg, trunk: mergeGeos(tr), canopy: mergeGeos(cn.map(geo => ({ geo, c: (x, y) => { const v = 0.42 + 0.62 * sst(y, yLo, h); return [v, v, v]; } }))), h, r, tint };
     }
     const frondGeo = (() => {
       const list = [];
@@ -1869,8 +1873,14 @@
     function treeLeafFx(m) {   // wind sway (stronger higher up the tree, per-tree phase) + light through the leaves when the sun is behind them
       m.onBeforeCompile = sh => {
         sh.uniforms.uTime = grassU; sh.uniforms.uTW = TREEW; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight;
-        sh.vertexShader = 'uniform float uTime; uniform float uTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        sh.uniforms.uTLs = TLOD.s; sh.uniforms.uTLd = TLOD.d; sh.uniforms.uTB = TLOD.b;
+        sh.vertexShader = 'uniform float uTime; uniform float uTW; uniform float uTLs, uTLd; uniform vec3 uTB;\n' + (m.alphaTest ? 'attribute vec4 aLC;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           #ifdef USE_INSTANCING
+            vec3 tlo = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float tld = distance(tlo, cameraPosition);
+            ${m.alphaTest ? `if (aLC.w > 1.5) { float tk = clamp((tld / uTLs - 55.0) / 50.0, 0.0, 1.0); transformed = aLC.xyz + (transformed - aLC.xyz) * (aLC.w < 2.5 ? 1.0 + 0.6 * tk : 1.0 - tk); }` : ''}
+            #ifdef TFAR
+            if (tld > uTLd && distance(tlo.xz, uTB.xy) > uTB.z) transformed = vec3(0.0);
+            #endif
             float tph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17, thk = max(0.0, transformed.y - 1.2) * 0.12;
             float tsw = (sin(uTime * 0.9 + tph) * 0.6 + sin(uTime * 2.1 + tph * 1.9) * 0.25) * uTW * thk * thk;
             transformed.x += tsw; transformed.z += tsw * 0.5;
@@ -1888,8 +1898,66 @@
           }
           #include <tonemapping_fragment>`);
       };
-      m.customProgramCacheKey = () => 'treefx2' + (m.alphaTest ? 'c' : '');
+      m.customProgramCacheKey = () => 'treefx4' + (m.alphaTest ? 'c' : '');
       return m;
+    }
+    /*TREELOD1*/ // Trees lose detail gradually and per tree, not a whole patch at once: 55-105 m leaf cards thin out while the rest grow; from 260 m (160 m on a weak GPU) a flat lit picture takes over, but never inside the sun-shadow area (TLOD.b), where 3D trees shade themselves and a picture cannot.
+    // All distances grow with the zoom of the camera that is drawing (TLOD.s, set per render in renderer.render), so a far tree seen through the zoom lens has its full detail.
+    const TLOD = { s: { value: 1 }, d: { value: 1e9 }, b: { value: new THREE.Vector3(0, 0, 0) }, k: {} }, TL_FAR = () => WEAK_GPU ? 160 : 260;
+    let treeBarkM = null;
+    function treeBark() {   // the bark of planted trees: the trunk goes together with its crown
+      if (treeBarkM) return treeBarkM; const m = treeBarkM = FM.bark.clone();
+      m.onBeforeCompile = sh => { sh.uniforms.uTLd = TLOD.d; sh.uniforms.uTB = TLOD.b; sh.vertexShader = 'uniform float uTLd; uniform vec3 uTB;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vec3 tlo = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; if (distance(tlo, cameraPosition) > uTLd && distance(tlo.xz, uTB.xy) > uTB.z) transformed = vec3(0.0);
+          #endif`); };
+      m.customProgramCacheKey = () => 'treebark2'; return m;
+    }
+    function treeBake(kind, T) {   // four views of one tree (0, 30, 60, 88 degrees from above) baked to a colour and a normal picture
+      if (TLOD.k[kind]) return TLOD.k[kind];
+      const N = 128, hc = T.h * 0.52, box = new THREE.Box3(); [T.canopy, T.trunk, T.cards].forEach(g => { if (g) { g.computeBoundingBox(); box.union(g.boundingBox); } });
+      const c = new THREE.Vector3(0, (box.min.y + box.max.y) / 2, 0), P = new THREE.Vector3(); let rb = 0; [T.canopy, T.trunk, T.cards].forEach(g => { if (!g) return; const a = g.attributes.position; for (let i = 0; i < a.count; i++) rb = Math.max(rb, P.fromBufferAttribute(a, i).distanceTo(c)); }); rb *= 1.06;
+      const mk = (map, tint, cut, nrm) => new THREE.ShaderMaterial({ uniforms: { m: { value: map }, t: { value: tint } }, side: cut ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false,
+        vertexShader: 'attribute vec3 color; varying vec2 u; varying vec3 c, n; void main() { u = uv; c = color; n = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D m; uniform vec3 t; varying vec2 u; varying vec3 c, n; void main() { vec4 q = texture2D(m, u);' + (cut ? ' if (q.a < 0.5) discard;' : '') + (nrm ? ' vec3 k = normalize(n);' + (cut ? ' if (k.z < 0.15) k = normalize(k + vec3(0.0, 0.0, 0.15 - k.z));' : '') + ' gl_FragColor = vec4(k * 0.5 + 0.5, 1.0); }' : ' gl_FragColor = vec4(q.rgb * pow(clamp(c * t, 0.0, 1.0), vec3(0.4545)), 1.0); }') });
+      const tint = lin(T.tint), parts = [[T.canopy, TX.leaf, tint, false], [T.trunk, FM.bark.map || TX.leaf, FM.bark.color, false]].concat(T.cards ? [[T.cards, leafCardTex(), tint, true]] : []);
+      const old = renderer.getRenderTarget(), oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), ac = renderer.autoClear, out = [];
+      const cam = new THREE.OrthographicCamera(-rb, rb, rb, -rb, 0.1, rb * 4 + 1), tmp = [];
+      try {
+        renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
+        [false, true].forEach(nrm => {
+          const sc = new THREE.Scene(); parts.forEach(([g, map, t, cut]) => { const me = new THREE.Mesh(g, mk(map, t, cut, nrm)); me.frustumCulled = false; tmp.push(me.material); sc.add(me); });
+          const rt = new THREE.WebGLRenderTarget(N * 4, N, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); rt.texture.userData = { keep: true }; renderer.setRenderTarget(rt); renderer.clear();
+          [0, 30, 60, 88].forEach((e, i) => { const a = e * Math.PI / 180, S = Math.sin(a), C = Math.cos(a); cam.position.set(c.x, c.y + S * (rb * 2 + 0.5), C * (rb * 2 + 0.5)); cam.up.set(0, C, -S); cam.lookAt(c); cam.updateMatrixWorld(); rt.viewport.set(i * N, 0, N, N); rt.scissor.set(i * N, 0, N, N); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(sc, cam); });
+          rt.viewport.set(0, 0, N * 4, N); rt.scissorTest = false; out.push(rt); });
+      } finally { renderer.setRenderTarget(old); renderer.setClearColor(oc, oa); renderer.autoClear = ac; tmp.forEach(m => m.dispose()); }
+      out[0].texture.encoding = THREE.sRGBEncoding;
+      const geo = new THREE.PlaneGeometry(2, 2); geo.boundingSphere = new THREE.Sphere(c.clone(), rb); geo.userData.keep = true;
+      const mat = new THREE.MeshStandardMaterial({ map: out[0].texture, roughness: 0.88, alphaTest: 0.5 }); mat.userData.keep = true;
+      mat.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, { uTLd: TLOD.d, uTB: TLOD.b, uNm: { value: out[1].texture }, uTC: { value: new THREE.Vector2(c.y, rb) }, uSkS: skyU.uSun, uSkC: skyU.uSunCol, uSkN: skyU.uNight });
+        sh.vertexShader = 'uniform float uTLd; uniform vec2 uTC; uniform vec3 uTB; varying vec3 vBx, vBy, vBz; varying vec4 vTi; varying float vTk;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+          mat4 tm = modelMatrix * instanceMatrix; vec3 tc = (tm * vec4(0.0, uTC.x, 0.0, 1.0)).xyz, tF = cameraPosition - tc; float tl = length(tF), ts = length(tm[0].xyz) * uTC.y; tF /= tl;
+          vec3 tR = normalize(vec3(tF.z, 0.0, -tF.x) + vec3(1e-4, 0.0, 0.0)), tU = cross(tF, tR); float tm2 = fract(tm[3].x * 0.37 + tm[3].z * 0.61) < 0.5 ? -1.0 : 1.0;
+          vBx = (viewMatrix * vec4(tR * tm2, 0.0)).xyz; vBy = (viewMatrix * vec4(tU, 0.0)).xyz; vBz = (viewMatrix * vec4(tF, 0.0)).xyz;
+          float te = clamp(degrees(asin(clamp(tF.y, 0.0, 1.0))) / 30.0, 0.0, 2.999), t0 = floor(te); vec2 tq = vec2((position.x * tm2 + 1.0) * 0.5, (position.y + 1.0) * 0.5);
+          vTi = vec4((t0 + tq.x) * 0.25, (t0 + 1.0 + tq.x) * 0.25, tq.y, te - t0); vTk = smoothstep(0.88, 0.99, tl / uTLd) * (uTB.z > 0.0 ? smoothstep(0.93, 0.995, distance(tc.xz, uTB.xy) / uTB.z) : 1.0);
+
+          vec4 mvPosition = viewMatrix * vec4(tc + (tR * position.x + tU * position.y) * ts, 1.0); gl_Position = vTk <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;`);
+        sh.fragmentShader = 'uniform sampler2D uNm; uniform vec3 uSkS, uSkC; uniform float uSkN; varying vec3 vBx, vBy, vBz; varying vec4 vTi; varying float vTk;\n' + sh.fragmentShader
+          .replace('#include <map_fragment>', `
+          if (vTk < 1.0 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > vTk) discard;
+          vec4 q0 = mix(texture2D(map, vTi.xz, -1.0), texture2D(map, vTi.yz, -1.0), vTi.w); q0.rgb /= max(q0.a, 0.05); q0 = mapTexelToLinear(q0); diffuseColor.rgb *= q0.rgb; diffuseColor.a = q0.a;`)
+          .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0; vec4 q1 = mix(texture2D(uNm, vTi.xz, -1.0), texture2D(uNm, vTi.yz, -1.0), vTi.w); vec3 qn = q1.rgb / max(q1.a, 0.05) * 2.0 - 1.0; vec3 normal = normalize(vBx * qn.x + vBy * qn.y + vBz * max(qn.z, 0.05)); vec3 geometryNormal = normal;`)
+          .replace('#include <tonemapping_fragment>', `{ vec3 Lv = normalize((viewMatrix * vec4(uSkS, 0.0)).xyz); float bl = pow(max(dot(-normalize(vViewPosition), Lv), 0.0), 4.0); gl_FragColor.rgb += diffuseColor.rgb * uSkC * bl * 0.9 * (1.0 - uSkN); }
+          #include <tonemapping_fragment>`);
+      };
+      mat.customProgramCacheKey = () => 'treefar2';
+      return TLOD.k[kind] = { geo, mat };
+    }
+    function treeFar(kind, F, mats, cols, near) {   // near: the 3D meshes of these trees; far: one draw for all of them
+      const im = instanced(F.geo, F.mat, mats, null, false, worldGroup, cols); im.receiveShadow = false; im.raycast = () => {}; im.lodT = 2; near.forEach(m => { m.lodT = 1; });
+        [leafMats[kind], leafMats[kind + 'C']].forEach(m => { if (m && !(m.defines && m.defines.TFAR)) { m.defines = Object.assign({}, m.defines, { TFAR: 1 }); m.needsUpdate = true; } });   // the 3D tree steps aside where its picture stands in
     }
     function plantTrees(kind, pts) {
       if (!pts.length) return;
@@ -1908,12 +1976,15 @@
         Object.keys(V).forEach(k => { if (V[k].length) { gaPlace(k, V[k], { heat: 0, shadow: true }, fb); fb = null; } });
         return;
       }
-      instanced(T.trunk, FM.bark, mats, 0, true, worldGroup, undefined, TL.trunk);
+      const nw = worldGroup.children.length, nl = lodCells.length; let far = null; try { far = treeBake(kind, T); } catch (e) { console.warn('tree pictures', e); }
+      instanced(T.trunk, far ? treeBark() : FM.bark, mats, 0, true, worldGroup, undefined, TL.trunk);
       instanced(T.canopy, leafMats[kind], mats, 0, true, worldGroup, cols, TL.canopy);
       if (T.cards) {
         if (!leafMats[kind + 'C']) leafMats[kind + 'C'] = treeLeafFx(new THREE.MeshStandardMaterial({ map: leafCardTex(), color: lin(T.tint), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 }));
         instanced(T.cards, leafMats[kind + 'C'], mats, null, true, worldGroup, cols, TL.cards);
       }
+      for (let i = nl; i < lodCells.length; i++) lodCells[i].near = 106;   // by then the thinning in the shader has reached the light version
+      if (far) treeFar(kind, far, mats, cols, worldGroup.children.slice(nw));
     }
     function scatter(n, rMin, rMax, ok, maxTry = n * 12) {
       const out = [];
@@ -2275,7 +2346,12 @@
         const mats = arr.map(c => M4(c.x, c.y !== undefined ? c.y : terrainHeight(c.x, c.z), c.z, c.ry));
         const cols = arr.map(c => lin(c.color));
         const lo = LV ? carFar(LV) : null;
-        for (const cat in parts) instanced(parts[cat], carMat(cat, parts[cat]), mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined);
+        const sh = {};   // BATCH1: all the parts of a parked car cast one shadow together
+        for (const cat in parts) { const cm = carMat(cat, parts[cat]), one = cat !== 'light' && !(cm.alphaTest > 0) && cm.side !== undefined;
+          instanced(parts[cat], cm, mats, 1.0, cat !== 'light' && !one, worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined); if (one) (sh[shSide(cm)] = sh[shSide(cm)] || []).push(cat); }
+        for (const sd in sh) { const L = sh[sd].map(c => parts[c]), far = lo ? sh[sd].map(c => lo[c]).filter(g => g && g !== EMPTYG) : null, mid = far && far.map(g => g.userData.mid).filter(Boolean);
+          const fg = far ? (far.length ? posOnly(far) : EMPTYG) : undefined; if (fg && mid.length === far.length && mid.length) fg.userData.mid = posOnly(mid);
+          const G = new THREE.Group(); instanced(posOnly(L), shadowMat(+sd), mats, null, true, G, null, fg); G.children.forEach(m => { m.fig = 3; m.raycast = () => {}; }); worldGroup.add(G); }
         arr.forEach(c => aoAdd(c.x, c.z, 2.6, 5.4, c.ry));
         if (k === 'police') ['bcnB', 'bcnR'].forEach(b => { const G = parts[b]; if (!G) return; G.computeBoundingBox(); const ce = G.boundingBox.getCenter(new THREE.Vector3());   // light-bar glow on parked patrol cars too
           mats.forEach(m => { const sp = new THREE.Sprite(b === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(ce).applyMatrix4(m); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; worldGroup.add(sp); }); });
@@ -5971,13 +6047,20 @@
     // PERF /*CROWD2*/: which version of a figure a pass draws is chosen per pass and per person (fig: 1 = the full parts, 2 = the one-draw far body, 3 = the one-draw shadow body), by the person's height on screen (zoom included).
     const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere(), fk: 0, fp: new THREE.Vector3(), far: 40 };
     { const rr = renderer.render; renderer.render = function (sc, cam) {
-      if (sc !== scene || !cam.isPerspectiveCamera || thermalOn) { const k0 = CULL.fk; CULL.fk = 0; try { return rr.call(this, sc, cam); } finally { CULL.fk = k0; } }   // the heat view keeps the full parts (skin and clothes differ there)
-      if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2; try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
+      if (sc !== scene || !cam.isPerspectiveCamera || thermalOn) { const k0 = CULL.fk; CULL.fk = 0; TLOD.d.value = 1e9; try { return rr.call(this, sc, cam); } finally { CULL.fk = k0; } }   // the heat view keeps the full parts (skin and clothes differ there)
+      if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2;
+      { const z = Math.max(1, CULL.fk * 2 / Math.max(window.innerHeight, renderer.domElement.height) / 1.57); TLOD.s.value = z; TLOD.d.value = TL_FAR() * z; TLOD.b.value.set(sun.target.position.x, sun.target.position.z, sun.castShadow && renderer.shadowMap.enabled ? SHR.r * 1.35 : 0); }
+      try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
     THREE.Frustum.prototype.intersectsObject = function (o) {
       const S = CULL.S;
       if (o.fig) {
         if ((this === sun.shadow._frustum) !== (o.fig === 3)) return false;
         if (o.fig !== 3) { const e = o.cullHip.matrixWorld.elements, d = Math.hypot(e[12] - CULL.fp.x, e[13] - CULL.fp.y, e[14] - CULL.fp.z); if ((CULL.fk > 0 && 1.8 * CULL.fk < CULL.far * d) !== (o.fig === 2)) return false; }
+      }
+      if (o.lodT) {   // TREELOD1: a patch of 3D trees that is wholly beyond the switch is not drawn (heat view: always 3D, no pictures)
+        if (this === sun.shadow._frustum) { if (o.lodT === 2) return false; }   // the 3D tree casts the shadow at any distance
+        else if (!CULL.fk) { if (o.lodT === 2) return false; }
+        else if (o.lodT === 1) { const g = o.geometry.boundingSphere; const b = TLOD.b.value; if (g && g.center.distanceTo(CULL.fp) - g.radius > TLOD.d.value && hyp(g.center.x - b.x, g.center.z - b.y) - g.radius > b.z) return false; }
       }
       if (o.cullHip) { const e = o.cullHip.matrixWorld.elements; S.center.set(e[12], e[13], e[14]); S.radius = 1.9; }
       else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
@@ -9142,7 +9225,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const SPOTCONE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false,
       uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 0.97, 0.88) } },
       vertexShader: 'varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; varying vec3 vA; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = length(mv.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vA = normalize((modelViewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; varying vec3 vA; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(max(0.0, 1.0 - vT), 1.6) * 0.75 * smoothstep(0.0, 0.95, e / (length(cross(normalize(vA), normalize(vV))) + 0.03)) * smoothstep(0.4, 2.5, vD) * smoothstep(0.0, 0.004, vT);   /* SPOTCONE4: tip at the lamp, brightest through the middle, soft rims, seen from close too */ gl_FragColor = vec4(uCol * a, a); }' });
+      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; varying vec3 vA; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float s = length(cross(normalize(vA), normalize(vV))); float a = uOp * pow(max(0.0, 1.0 - vT), 1.6) * mix(0.95, 0.75, smoothstep(0.1, 0.55, s)) * smoothstep(0.0, 0.95, e / (s + 0.03)) * smoothstep(0.4, 2.5, vD) * smoothstep(0.0, 0.004, vT);   /* SPOTCONE4: tip at the lamp, brightest through the middle, soft rims, seen from close too, stronger when looking along it (more lit air in the line of sight) */ gl_FragColor = vec4(uCol * a, a); }' });
     let SPOTCONE_GEO = null;
     function spotConeSet(d, deg, on, lvl) {
       if (!spotCone) return;
@@ -11213,49 +11296,82 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.userData = {}; o.geometry = g; o.material = m; const t = th.get(o); if (t) t.origMat = m;
       });
     }
+    // BATCH1: a shadow needs no colours or textures, so everything mergeStatic joined casts its shadow as ONE position-only mesh per 128 m cell (fig 3: drawn in the sun-shadow pass only)
+    const shadowMats = {}, shadowMat = sd => shadowMats[sd] || (shadowMats[sd] = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: sd }));
+    const shSide = m => m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : [1, 0, 2][m.side];   // the side three.js draws into the shadow map
+    function posOnly(L) {   // several geometries of one model as one, positions only
+      let nv = 0, ni = 0; L.forEach(g => { const n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; });
+      const P = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+      L.forEach(g => { const A = g.attributes.position, n = A.count, X = g.index; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) P[(vo + i) * 3 + c] = dsRead(A, i, c); const m = X ? X.count : n; for (let j = 0; j < m; j++) I[io++] = vo + (X ? X.getX(j) : j); vo += n; });
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
+    }
+    function shadowBodies(list) {
+      const C = new Map(), v = new THREE.Vector3(), grp = new THREE.Group(); grp.userData.shb = 1;
+      list.forEach(([o, x, z]) => { const m = Array.isArray(o.material) ? o.material[0] : o.material, sd = shSide(m), k = Math.floor(x / 128) + ',' + Math.floor(z / 128) + '|' + sd; let L = C.get(k); if (!L) C.set(k, L = { sd, o: [] }); L.o.push(o); });
+      C.forEach(L => {
+        let nv = 0, ni = 0; L.o.forEach(o => { const g = o.geometry, n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; });
+        const P = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+        L.o.forEach(o => { const g = o.geometry, A = g.attributes.position, n = A.count, X = g.index, m = X ? X.count : n, flip = o.matrixWorld.determinant() < 0;
+          for (let i = 0; i < n; i++) v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)).applyMatrix4(o.matrixWorld).toArray(P, (vo + i) * 3);
+          for (let j = 0; j + 2 < m; j += 3) { const a = X ? X.getX(j) : j, b = X ? X.getX(j + 1) : j + 1, c = X ? X.getX(j + 2) : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? c : b); I[io++] = vo + (flip ? b : c); } vo += n; });
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere();
+        const M = new THREE.Mesh(G, shadowMat(L.sd)); M.fig = 3; M.castShadow = true; M.matrixAutoUpdate = false; M.raycast = () => {}; grp.add(M);
+      });
+      worldGroup.add(grp);
+    }
     function mergeStatic() {   // static world meshes (buildings, fences, poles, pad equipment) → one mesh per material + heat + shadow flags in each 128 m cell
       if (gfx.merge === false) return;
       bldBake();
       const skip = new Set([pilotGroup, homePadMesh, ...windsocks, ...((typeof ANQ !== 'undefined' && ANQ.camels) || [])].filter(Boolean));
       const th = new Map(); thermalObjects.forEach(o => th.set(o.mesh, o));
-      const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere();
+      const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere(), MCELL = 256, cast = [];
+      GA.req.forEach(r => { if (!r.done && r.gen === GA.gen) r.fb.forEach(m => skip.add(m)); });   // stand-ins that a loaded model will replace must stay removable
       worldGroup.updateMatrixWorld(true);
       worldGroup.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || o.renderOrder || o.morphTargetInfluences) return;
-        const m = o.material; if (m.transparent || m.isShaderMaterial || m.alphaTest > 0 || Object.keys(o.userData).length) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.renderOrder || o.morphTargetInfluences) return;
+        const ar = Array.isArray(o.material), ms = ar ? o.material : [o.material]; if (ms.some(m => !m || m.transparent || m.isShaderMaterial || m.alphaTest > 0) || ar && !o.geometry.groups.length || Object.keys(o.userData).length) return;
         for (let a = o.parent; a && a !== worldGroup; a = a.parent) if (skip.has(a) || a.isLOD || !a.visible || Object.keys(a.userData).length) return;
         if (skip.has(o)) return;
         const t = th.get(o); if (t && Object.keys(t).length > 3) return;
         const g = o.geometry, sig = Object.keys(g.attributes).sort().join(); if (!OK.test(sig) || g.morphAttributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return;
         if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (S.radius > 40) return;
-        const k = Math.floor(S.center.x / 128) + ',' + Math.floor(S.center.z / 128) + '|' + m.id + '|' + (t ? t.heat : 'x') + '|' + o.castShadow + o.receiveShadow + '|' + sig;
-        let L = B.get(k); if (!L) B.set(k, L = []); L.push(o);
+        // BATCH1: a building box with several materials gives one part per material, so its walls join the walls next door
+        (ar ? g.groups : [null]).forEach(gr => { const m = ms[gr ? gr.materialIndex : 0]; if (!m) return;
+          const k = Math.floor(S.center.x / MCELL) + ',' + Math.floor(S.center.z / MCELL) + '|' + m.id + '|' + (t ? t.heat : 'x') + '|' + o.castShadow + o.receiveShadow + '|' + sig;
+          let L = B.get(k); if (!L) B.set(k, L = []); L.push({ o, m, gr }); });
+        if (o.castShadow) cast.push([o, S.center.x, S.center.z]);
       });
       const gone = new Set(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
       for (const [k, L] of B) {
-        if (L.length < 2) continue;
-        const attrs = Object.keys(L[0].geometry.attributes); let nv = 0, ni = 0;
-        L.forEach(o => { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-        const out = {}; attrs.forEach(n => { out[n] = new Float32Array(nv * L[0].geometry.attributes[n].itemSize); });
+        if (L.length < 2 && !L[0].gr) continue;
+        const g0 = L[0].o.geometry, attrs = Object.keys(g0.attributes); let nv = 0, ni = 0;
+        for (const e of L) {   // e.i = the vertex numbers of this part, e.vs = its vertices (null: all of them, in order)
+          const g = e.o.geometry, I = g.index, n = g.attributes.position.count, tot = I ? I.count : n, a0 = e.gr ? e.gr.start : 0, a1 = e.gr ? Math.min(tot, a0 + e.gr.count) : tot, ix = new Uint32Array(Math.max(0, a1 - a0));
+          for (let j = a0; j < a1; j++) ix[j - a0] = I ? I.getX(j) : j;
+          e.vs = null; if (e.gr) { const mp = new Map(); for (let j = 0; j < ix.length; j++) { let q = mp.get(ix[j]); if (q === undefined) mp.set(ix[j], q = mp.size); ix[j] = q; } e.vs = [...mp.keys()]; }
+          e.i = ix; e.n = e.vs ? e.vs.length : n; nv += e.n; ni += ix.length;
+        }
+        const out = {}; attrs.forEach(n => { out[n] = new Float32Array(nv * g0.attributes[n].itemSize); });
         const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
-        for (const o of L) {
-          const g = o.geometry, P = g.attributes.position, n = P.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
+        for (const e of L) {
+          const o = e.o, g = o.geometry, n = e.n, vs = e.vs, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
           for (const an of attrs) {
             const A = g.attributes[an], sz = A.itemSize, D = out[an];
-            for (let i = 0; i < n; i++) {
-              if (an === 'position' || an === 'normal') { v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)); if (an === 'position') v.applyMatrix4(o.matrixWorld); else v.applyMatrix3(nm).normalize(); D[(vo + i) * 3] = v.x; D[(vo + i) * 3 + 1] = v.y; D[(vo + i) * 3 + 2] = v.z; }
-              else for (let c = 0; c < sz; c++) D[(vo + i) * sz + c] = dsRead(A, i, c);
+            for (let q = 0; q < n; q++) { const i = vs ? vs[q] : q;
+              if (an === 'position' || an === 'normal') { v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)); if (an === 'position') v.applyMatrix4(o.matrixWorld); else v.applyMatrix3(nm).normalize(); D[(vo + q) * 3] = v.x; D[(vo + q) * 3 + 1] = v.y; D[(vo + q) * 3 + 2] = v.z; }
+              else for (let c = 0; c < sz; c++) D[(vo + q) * sz + c] = dsRead(A, i, c);
             }
           }
-          const I = g.index, m = I ? I.count : n;
-          for (let j = 0; j < m; j += 3) { const a = I ? I.getX(j) : j, b = I ? I.getX(j + 1) : j + 1, c = I ? I.getX(j + 2) : j + 2; idx[io++] = vo + a; idx[io++] = vo + (flip ? c : b); idx[io++] = vo + (flip ? b : c); }
-          vo += n; gone.add(o);
+          const I = e.i;
+          for (let j = 0; j + 2 < I.length; j += 3) { idx[io++] = vo + I[j]; idx[io++] = vo + I[j + (flip ? 2 : 1)]; idx[io++] = vo + I[j + (flip ? 1 : 2)]; }
+          vo += n; e.i = e.vs = null; gone.add(o);
         }
-        const G = new THREE.BufferGeometry(); attrs.forEach(n => G.setAttribute(n, new THREE.BufferAttribute(out[n], L[0].geometry.attributes[n].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
-        const o0 = L[0], M = new THREE.Mesh(G, o0.material); M.castShadow = o0.castShadow; M.receiveShadow = o0.receiveShadow; M.matrixAutoUpdate = false; M.updateMatrix(); worldGroup.add(M);
-        const t = th.get(o0); if (t) thermalObjects.push({ mesh: M, origMat: t.origMat, heat: t.heat });
+        const G = new THREE.BufferGeometry(); attrs.forEach(n => G.setAttribute(n, new THREE.BufferAttribute(out[n], g0.attributes[n].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
+        const o0 = L[0].o, M = new THREE.Mesh(G, L[0].m); M.castShadow = false; M.receiveShadow = o0.receiveShadow; M.matrixAutoUpdate = false; M.updateMatrix(); worldGroup.add(M);
+        const t = th.get(o0); if (t) thermalObjects.push({ mesh: M, origMat: L[0].m, heat: t.heat });
       }
       if (!gone.size) return;
+      shadowBodies(cast.filter(c => gone.has(c[0])));
       for (let i = thermalObjects.length - 1; i >= 0; i--) if (gone.has(thermalObjects[i].mesh)) thermalObjects.splice(i, 1);
       gone.forEach(o => o.parent.remove(o));
       const empty = []; worldGroup.traverse(o => { if (o !== worldGroup && !o.isMesh && o.type === 'Group' && !o.children.length && !skip.has(o) && !Object.keys(o.userData).length) empty.push(o); });
@@ -12968,7 +13084,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (state.rthPhase === 'cruise') {
           out.yawTo = Math.atan2(-dx, -dz); out.vy = 0;
           const v = Math.min(skRthV(spec.maxSpeed.N * 0.8), Math.max(0.6, dist * 0.35));
-          if (dist > 0.6) { out.vel.set(dx / dist * v, 0, dz / dist * v); if (SHP && shipActive()) out.vel.add(shipFF()); } else state.rthPhase = 'land';
+          if (dist > (SHP && SHP.assist && shipActive() ? 5 : 0.6)) { out.vel.set(dx / dist * v, 0, dz / dist * v); if (SHP && shipActive()) out.vel.add(shipFF()); }   /* over a sailing boat the wind can hold the aircraft 1-4 m off for ever: shipRthLand takes over from 5 m and closes the gap */ else state.rthPhase = 'land';
         }
         if (state.rthPhase === 'land' && SHP && shipActive() && shipRthLand(out, dx, dz)) { /* SHIPDR1 */ } else if (state.rthPhase === 'land') { out.vel.set(dx * 0.8, 0, dz * 0.8); out.vy = state.agl > 10 ? -3 : state.agl > 1.6 ? -1.5 : -0.5; }
         const RI = state._rthI || (state._rthI = { x: 0, z: 0 });   // RTHWIND1: steady wind pushes the aircraft off the home point; an integral term takes the offset out

@@ -213,12 +213,12 @@ async function suiteFlight(b) {
   { // graphics have one owner each: one shadow-casting sun, the pixel ratio comes from the one resolution controller, the shadow box leans toward the view
     const r = await p.evaluate(async () => { const X = window.__phys; const ls = []; X.scene.traverse(o => { if (o.isLight && o.castShadow) ls.push(o.type); });
       document.querySelector('[data-launch="m300"]').click(); await new Promise(r => setTimeout(r, 8000));
-      let boxes = 0, dup = 0; X.scene.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } });
-      const pr = X.renderer.getPixelRatio(), want = X.gfxPR(); return { boxes, dup, ls, sh: +X.gfx.shadow || 0, pr: +pr.toFixed(3), want: +want.toFixed(3), d: +X.SHR.d.length().toFixed(2) }; });
+      let boxes = 0, dup = 0, shb = 0; X.scene.traverse(o => { if (o.isMesh && o.fig === 3 && !o.isSkinnedMesh) shb++; if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } });
+      const pr = X.renderer.getPixelRatio(), want = X.gfxPR(); return { boxes, dup, shb, ls, sh: +X.gfx.shadow || 0, pr: +pr.toFixed(3), want: +want.toFixed(3), d: +X.SHR.d.length().toFixed(2) }; });
     check('graphics: at most one shadow-casting light (the sun, when shadows are on)', r.ls.length === (r.sh > 0 ? 1 : 0) && r.ls.every(t => t === 'DirectionalLight'), JSON.stringify(r));
     check('graphics: pixel ratio set by the one resolution controller', Math.abs(r.pr - r.want) < 0.01, JSON.stringify(r));
     check('graphics: shadow box follows the view heading in flight', r.d > 0.5, JSON.stringify(r));
-    check('graphics: building boxes draw once per material, not once per face', r.boxes > 0 && r.dup === 0, JSON.stringify(r));
+    check('graphics: building walls are joined (no box drawn once per face) and cast one shadow per cell', r.boxes < 30 && r.dup === 0 && r.shb > 0, JSON.stringify(r));
     const sc = await p.evaluate(() => window.__spotCone()); check('graphics: the spotlight shaft is narrow at the lamp and wide at the far end', sc.vis && sc.lamp < 0.01 && sc.far > 0.9 && sc.far < 1.01, JSON.stringify(sc));
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
@@ -892,7 +892,9 @@ async function suitePolice(b) {
       } else if (kind === 'bag') { const X = R.rp.hx, Z = R.rp.hz, q = { x: X, y: P.gy(X, Z) + 0.8, z: Z }; let last = 0; // look at the bag from height h and distance r, from side az or from any side with a clear view
         const fol = (sec, h, r, az) => { for (let i = 0; i < sec * 20; i++) { for (let a = 0; a < 8; a++) { const b = az === undefined ? last + a * 0.785 : az; P.craft.pos.set(X + Math.cos(b) * r, h, Z + Math.sin(b) * r); P.craft.vel.set(0, 0, 0); P.cam.position.copy(P.craft.pos); P.cam.lookAt(q.x, q.y, q.z); P.cam.updateMatrixWorld(); if (az !== undefined || P.los(q)) { last = b; break; } } S.agl = h; P.up(0.05); } };
         const say = (h, r) => { P.mx.spk.on = true; P.mx.spk.vol = 1; fol(8, h, r); P.mx.spk.on = false; }, near = () => P.pola.filter(a => Math.hypot(a.g.position.x - X, a.g.position.z - Z) < 38).length;
-        fol(5, 60, 40); o.found = R.i; for (const a of [0, 1.57, 3.14, 4.71]) fol(3, 75, 45, a); o.sides = R.i; const n0 = near(); fol(8, 60, 45); o.silent = R.i; say(60, 45); o.called = R.i; fol(50, 70, 45); o.left = near() === R.rp.cnt && n0 > R.rp.cnt;
+        fol(5, 60, 40); o.found = R.i; // the bag's place is random: where a building hides one side, climb and come closer until it is in view, as a pilot would
+        const side = a => { for (const [h, r] of [[75, 45], [95, 38], [120, 32], [150, 28]]) { P.cam.position.set(X + Math.cos(a) * r, h, Z + Math.sin(a) * r); P.cam.lookAt(q.x, q.y, q.z); P.cam.updateMatrixWorld(); P.craft.pos.copy(P.cam.position); if (P.los(q)) return [h, r]; } return [75, 45]; };
+        for (const a of [0, 1.57, 3.14, 4.71]) { const [h, r] = side(a); fol(3, h, r, a); } o.sides = R.i; const n0 = near(); fol(8, 60, 45); o.silent = R.i; say(60, 45); o.called = R.i; fol(50, 70, 45); o.left = near() === R.rp.cnt && n0 > R.rp.cnt;
         P.answer(R.steps[4].opts.indexOf(R.rp.cnt)); o.count = R.i; say(45, 35); o.again = R.i; o.pen0 = R.pen.length; fol(3, 14, 3); o.pen1 = R.pen.filter(p => p.k === 'near').length; o.safe0 = R.safe || 0; fol(40, 60, 45); o.empty = near() === 0; o.safe = R.safe; o.last = R.i;
       } else if (kind === 'smoke') { const ox = R.rp.hx - 432, oz = R.rp.hz + 14, Y = R.tg.y; // the plaza stands on a raised platform: the rounds must land on it
         const fol = sec => { for (let i = 0; i < sec * 20; i++) { const q = R.tg; P.craft.pos.set(q.x - 43, Y + 60, q.z + 26); P.craft.vel.set(0, 0, 0); P.cam.position.copy(P.craft.pos); P.cam.lookAt(q.x, Y + 1, q.z); P.cam.updateMatrixWorld(); S.agl = 60; P.up(0.05); } }, rel = (x, z) => { P.craft.pos.set(ox + x, Y + 40, oz + z); S.agl = 40; const a = P.rel(ox + x, Y + 40, oz + z); P.up(0.05); return +(a.y - Y).toFixed(1); };
