@@ -1,16 +1,16 @@
 {
- "version": "1.9.409",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.409.html",
- "sha256": "216461a27d5355a0dc3f5bde8ac0bd304ebfe0ceefe0cfda8894db7b2594a4ae",
- "size": 129319943,
- "notes": "שתי משימות משטרה חדשות: תאונה רבת נפגעים - תמונת מצב (M30T), וכיבוי וציוד רפואי (FlyCart)",
+ "version": "1.9.410",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.410.html",
+ "sha256": "f2100d85bf817fcdace487dfc84e914e46bad9e4dd2b3acd3cfcd0b6de08b8c2",
+ "size": 129358388,
+ "notes": "משימת משטרה חדשה: אירוע המוני במירון. אמבולנסים וכבאית נבנו מחדש לפי תמונות אמיתיות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ea150a0469e43ca9c43bb61736d4542bd24472b3bffdd0096d4f0ff239635549",
-    "size": 314558
+    "sha256": "0d2c51a0f5811ca354aa6428538859f0114e5007977d509c114537f8e5a9a684",
+    "size": 314571
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c20e1f640a.js",
-    "sha256": "c20e1f640ab24687d8cb93f9f7a8683bb438cfafc56da81e3b27734b8dde117d",
-    "size": 4548940
+    "p": "f/app.e9d4b4870c.js",
+    "sha256": "e9d4b4870c4dabf148067e197d27df0b6ee16e3693ae6a9c9fdc6a9bdc71a1ae",
+    "size": 4587372
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
