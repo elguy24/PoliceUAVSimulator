@@ -394,7 +394,7 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
 const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
 const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
   await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
-async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b)), suiteVoiceDu4(b)]); }
+async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b)), suiteVoiceDu4(b).then(() => suiteVoiceX10(b))]); }
 async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
   const a = await p.evaluate(async () => { const V = window.__voice, z = ms => new Promise(r => setTimeout(r, ms)), sp = document.getElementById('m4-spk'), sel = document.getElementById('m4-vox'), ta = sp.querySelector('textarea'), o = {};
@@ -415,6 +415,19 @@ async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the
   check('voice AS1: free text goes to the computer voice, ready text does not', a.sysBefore === 0 && a.free === 'טקסט חופשי לבדיקה' && a.freeOn && a.freeEnd, JSON.stringify(a));
   check('voice AS1: repeat works and stop ends it', a.rep >= 2 && a.repStop, JSON.stringify(a));
   noErrors('voice AS1', errors); await ctx.close();
+}
+async function suiteVoiceX10(b) {   // Skydio X10: Spotlight + Speaker mounted on the pad, their two buttons show only while mounted (X1ATT1)
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'x10');
+  const r = await p.evaluate(async () => { const V = window.__voice, S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), vis = s => !q(s).classList.contains('hidden'), o = {}, bs = () => [vis('#sky [data-sk=spk]'), vis('#sky [data-sk=lamp]')].join(), till = async f => { for (let i = 0; i < 160 && !f(); i++) await z(250); };
+    await till(() => vis('#btn-spotmount')); o.bare = bs(); o.kg0 = S.payloadKg || 0;
+    for (const k of ['x10l', 'x1s']) { await till(() => vis('#btn-spotmount')); q('#btn-spotmount').click(); q(`#spot-pick [data-sp="${k}"]`).click(); await z(300); (S.spotJob || S.x1Job).t = 99; await till(() => !S.spotJob && !S.x1Job); await z(900); }
+    o.on = bs(); o.kg = S.payloadKg; q('#sky [data-sk=lamp]').click(); await z(200); o.lamp = !!S.spotlight; q('#sky [data-sk=spk]').click(); o.panel = vis('#sk-sp'); o.r0 = V.range();
+    q('#sk-sp [data-x1="play:siren"]').click(); await z(300); o.siren = V.range(); q('#sk-sp [data-x1="play:siren"]').click(); o.off = V.range(); q('#sk-sp [data-x1="play:evac"]').click(); await z(700); o.evac = !!V.VOICE.src && V.range();
+    q('#sk-sp [data-x1="play:evac"]').click(); q('#sk-sp [data-x1="more:evac"]').click(); q('#sk-sp [data-x1="pre:evac"]').click(); await z(400); o.pre = V.VOICE.on && V.range() === 0; q('#sk-sp [data-x1="pre:evac"]').click();
+    q('#sk-sp .ptt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); o.ptt = V.range(); dispatchEvent(new PointerEvent('pointerup')); o.end = V.range(); return o; });
+  check('voice X10: Spotlight and Speaker mount on the pad, 215 g, buttons only while mounted', r.bare === 'false,false' && r.kg0 === 0 && r.on === 'true,true' && Math.abs(r.kg - 0.2152) < 1e-6 && r.lamp && r.panel, JSON.stringify(r));
+  check('voice X10: siren, recording and Push to Talk are heard, a preview is not', r.r0 === 0 && r.siren === 150 && r.off === 0 && r.evac === 150 && r.pre && r.ptt === 150 && r.end === 0, JSON.stringify(r));
+  noErrors('voice X10', errors); await ctx.close();
 }
 async function suiteVoiceAs2(b) {   // the Matrice 5T's AS2 shares the AS1 panel, only when it is mounted
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm5t');

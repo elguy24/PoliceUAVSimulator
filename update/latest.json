@@ -1,16 +1,16 @@
 {
- "version": "1.9.418",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.418.html",
- "sha256": "1d26304dae17d6504c04abaa40c3be4191d8f582e32958e8fd52c451d2c1852d",
- "size": 135733511,
- "notes": "צבעי תמונה לפי שעה ומזג אוויר: שקיעה חמה, לילה קריר עם חלונות חמים, יום מעונן אפור יותר, ופחות כתום בצהריים (רמות High, Ultra ו-HIGH END; לא במצלמה התרמית)",
+ "version": "1.9.419",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.419.html",
+ "sha256": "4cb1a60717b7a3a31f926f54bd9cfed13fdbd19e08524ad78dcb19720ee520b8",
+ "size": 136738890,
+ "notes": "Skydio X10: זרקור ורמקול מקוריים שמרכיבים על המנחת (מקש 9), שני הכפתורים בצד שמאל של המסך, חלון Speaker & Mic עם סירנה, הודעות מוכנות, הקלטה ודיבור חי",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "858feda35813a529a7ad1dab8e53e87d110c35e925d054dcf395a8c83cc6446b",
-    "size": 319736
+    "sha256": "c92f6aa281bd9c51ee196ca2c0a47b17d491a21abd9e6f86030ce255f37aafef",
+    "size": 320163
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.74b17d217f.js",
-    "sha256": "74b17d217ffb1be9caebe1fbef8d61582e06f9d22e1e27ddf2ae030a9f193c5b",
-    "size": 4720136
+    "p": "f/app.6cc2c9435e.js",
+    "sha256": "6cc2c9435edea3b8fbc41ae265d4bc452180b4a053f54bbc6334569557378bf0",
+    "size": 4741118
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -68,9 +68,9 @@
     "size": 3535786
    },
    {
-    "p": "f/models.88f1c84fba.js",
-    "sha256": "88f1c84fba21c07a78eaf4c135494f44a1f37a6ef3b23e6d41759d7a6a93d3dc",
-    "size": 71281261
+    "p": "f/models.792c67f857.js",
+    "sha256": "792c67f857a8374efd3620ceef65e21e0de13f5afc165df040787ef4b02cdc05",
+    "size": 72260823
    },
    {
     "p": "f/people.6dab62b129.js",
@@ -103,9 +103,9 @@
     "size": 604658
    },
    {
-    "p": "f/ui.10f56aa863.css",
-    "sha256": "10f56aa8630373126dd4a10d76359325bc9c07ea45b244dc7a28b7e3f7c07673",
-    "size": 124633
+    "p": "f/ui.d182c1e43f.css",
+    "sha256": "d182c1e43ffcbbd63e1f2bcef1f593baa24656c35dd67269b940394326b15e47",
+    "size": 129041
    },
    {
     "p": "f/voice.1786d37763.js",
