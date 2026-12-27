@@ -7260,8 +7260,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     let brChain = Promise.resolve();
     const quietDecoder = () => window.MeshoptDecoder && { supported: window.MeshoptDecoder.supported, get ready() { return (brChain = brChain.then(() => window.MeshoptDecoder.ready).then(breathe)); }, decodeGltfBuffer: window.MeshoptDecoder.decodeGltfBuffer };   // the loader waits for "ready" before each buffer: pauses fit in there
     const glbQ = []; let glbA = 0;
-    function glbNext() { while (glbQ.length && glbA < (brB > 8 ? 6 : 1)) { const q = glbQ.shift(); glbA++; b64Buf(q.t).then(b => breathe().then(() => new Promise((ok, no) => q.L.parse(b, '', ok, no)))).then(q.ok, q.no).then(breathe).then(() => { glbA--; glbNext(); }); } }
-    function glbParse(L, t) { return new Promise((ok, no) => { glbQ.push({ L, t, ok, no }); glbNext(); }); }   // one model at a time, whoever asks; up to six at once when every round trip costs a long frame
+    function glbNext() { while (glbQ.length && glbA < (brB > 8 ? 6 : 1)) { const i = glbQ.findIndex(q => q.f && cadNeed().includes(q.f)), q = glbQ.splice(Math.max(0, i), 1)[0];   /* CADFIRST1: the chosen drone goes first */
+      glbA++; b64Buf(q.t).then(b => breathe().then(() => new Promise((ok, no) => q.L.parse(b, '', ok, no)))).then(q.ok, q.no).then(breathe).then(() => { glbA--; glbNext(); }); } }
+    function glbParse(L, t, f) { return new Promise((ok, no) => { glbQ.push({ L, t, ok, no, f }); glbNext(); }); }   // one model at a time, whoever asks; up to six at once when every round trip costs a long frame
     async function inPieces(list, fn) { for (const x of list.slice()) { await breathe(); fn(x); } }
     function lazyURL(f) { return (window.LAZY && window.LAZY[f]) || f; }   // the web build serves the lazy asset files under hashed names (window.LAZY, written by tools/build_web.py)
     function texURL(f) { return (window.TEXDATA && window.TEXDATA[f]) || ('tex/' + f); }   // the single-file Chrome build carries its photos inline
@@ -16727,6 +16728,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       armParts.forEach(arr => arr.forEach(m => { m.userData.p0 = m.position.clone(); m.userData.r0 = m.rotation.clone(); }));
       gimbalPivot.userData.p0 = gimbalPivot.position.clone();
       applyDamageVisuals();
+      cadHide();
     }
 
 
@@ -16766,27 +16768,43 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     CAD.dfish = {"f": "dfish", "prop": "dfm", "props": ["dfm", "dfm", "dft", "dft"], "R": 0.3309, "Rs": [0.3309, 0.3309, 0.1431, 0.1431], "motors": [[-0.0, 0.47401, 0.09619], [-0.0, -0.47355, 0.09311], [-1.49206, 0.008, 0.11342], [1.49206, 0.008, 0.11342]], "arm": 0.11004, "aoz": 0.012, "gim": [-0.0, 0.44231, -0.12158], "evg": [-0.0, 0.44231, -0.12158], "yawAx": 0.0314, "leds": {"f": [1.49206, -0.04463, 0.00769], "r": [1.49206, -0.04463, 0.00769]}};   // DFISH1 (sim/drones/dragonfish/build)
     const CADM = {}; let cadState = 0;   // 0 idle, 1 loading, 2 ready, 3 failed
+    // CADFIRST1: the old built-in airframe is only a fallback for when the models cannot be loaded. While they load, the chosen drone's own files are read first, it is
+    // shown as soon as they are ready (not only after all ~80 models), and until then nothing is drawn in its place.
+    const CAD_FILES = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'alpha', 'alpha_gim', 'prop_alphaf', 'prop_alphar', 'x10', 'x10_gim', 'prop_x10', 'prop_x10_m', 'dfish', 'dfish_gim', 'dfish50_gim', 'prop_dfm', 'prop_dft', 'sp_al2', 'sp_du4', 'sp_x10l', 'sp_x10s', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_tz20', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
+    const cadDone = new Set();
+    function cadNeed(id = state.droneId) {   // the files one drone is built from
+      const C = CAD[id]; if (!C) return []; if (C.need) return C.need; const pr = [...new Set([C.prop, ...(C.props || [])])];
+      return (C.need = [C.f, C.f + '_gim', ...pr.map(q => 'prop_' + q), ...pr.map(q => 'prop_' + q + '_m'), ...({ m300: ['h20t'], m400: ['h30t'], mavic3t: ['m3thead'], fc100: ['fc100lift'], dfish: ['dfish50_gim'] }[id] || [])].filter(f => CAD_FILES.includes(f)));
+    }
+    const cadOk = () => cadState === 2 || cadState === 1 && cadNeed().every(f => cadDone.has(f));
+    const cadWait = () => !!CAD[state.droneId] && !!THREE.GLTFLoader && cadState < 2 && !cadOk();
+    const cadHid = new Set();   // what is hidden right now: all of it comes back, also a part that was moved out of the drone group meanwhile
+    function cadHide() {
+      if (cadWait()) droneGroup.traverse(o => { if ((o.isMesh || o.isSprite) && !cadHid.has(o)) { cadHid.add(o); o.layers.disableAll(); } });
+      else if (cadHid.size) { cadHid.forEach(o => o.layers.enable(0)); cadHid.clear(); }
+    }
     function cadLoad() {
       if (cadState || !THREE.GLTFLoader) return; cadState = 1;
       const L = new THREE.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(quietDecoder());
-      const files = ['m300', 'm400', 'm30t', 'm3e', 'm4t', 'avata', 'g3', 'prop_m300', 'prop_m400', 'prop_m30t', 'prop_m3e', 'prop_m3e_m', 'prop_m4t', 'prop_m4t_m', 'prop_avata', 'prop_g3', 'prop_g3_m', 'fc100', 'prop_fc100', 'fc100lift', 'h20t', 'h30t', 'w_m16', 'w_ak47', 'evo4n', 'evo4n_gim', 'prop_evo4n', 'prop_evo4n_m', 'm5t', 'm5t_gim', 'prop_m5t', 'alpha', 'alpha_gim', 'prop_alphaf', 'prop_alphar', 'x10', 'x10_gim', 'prop_x10', 'prop_x10_m', 'dfish', 'dfish_gim', 'dfish50_gim', 'prop_dfm', 'prop_dft', 'sp_al2', 'sp_du4', 'sp_x10l', 'sp_x10s', 'm5t_as2', 'm5t_ap1', 'sp_s1', 'sp_tz20', 'sp_gl60p', 'sp_gl60m', 'sp_lp12', 'sp_gl10', 'sp_al1', 'sp_dgc300', 'sp_dgc400', 'm3thead', 'sp_as1', 'cg_box', 'cg_med', 'cg_sup', 'cg_bag', 'cg_fire', 'cg_resc', 'sp_kit6', 'sp_kit6m', 'sp_kit6g', 'sp_capr', 'sp_caps', 'sp_th4'];
+      const files = CAD_FILES;
       // models.js (next to the page) carries the GLBs as base64: a plain <script> also works from file:// in the desktop app
       new Promise((ok, no) => { if (window.CAD_GLB) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
       .then(() => new Promise((ok, no) => { if (window.CAD_GLB.fc100) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models3.js'); sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }))   // models3.js: FC100 transport airframe, cut out of models.js by tools/build_web.py (32 MiB file limit); elsewhere it is already in models.js
       .then(() => new Promise(ok => { if (window.CAD_GLB.alpha) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models4.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models4.js: Autel Alpha, cut out of models3.js by tools/build_web.py
       .then(() => new Promise(ok => { if (window.CAD_GLB.fc100lift) return ok(); const sc = document.createElement('script'); sc.src = lazyURL('models2.js'); sc.async = true; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); }))   // models2.js: FC100 lift airframe (optional; split for the 32 MiB file limit)
-      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|alpha|x10|df|^sp_|^cg_|m3thead/.test(f) ? ok() : no(new Error('missing ' + f)); glbParse(L, window.CAD_GLB[f]).then(g => {
+      .then(() => Promise.all(files.map(f => new Promise((ok, no) => { if (!window.CAD_GLB[f]) return f === 'fc100lift' || f === 'prop_g3_m' || f === 'm400' || /evo4n|m5t|alpha|x10|df|^sp_|^cg_|m3thead/.test(f) ? (cadDone.add(f), ok()) : no(new Error('missing ' + f)); glbParse(L, window.CAD_GLB[f], f).then(g => {
         g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !/prop|h[23]0t/.test(f); o.userData.cs = true; } });
         if (/^(prop_)?m5t|^sp_al2/.test(f)) m5tFinish(g.scene);
         try { gconSplit(g.scene, f); } catch (e) { console.warn('gcon ' + f, e); }
         try { putCam(g.scene, f); } catch (e) { console.warn('lenses ' + f, e); window.__lkerr = String(e && e.stack || e); }   /* LENSKIT1 */
         if (/^(prop_|sp_)?x10/.test(f)) g.scene.traverse(o => { if (o.isMesh && o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.8; });   // X10SHADE1: light grey body: less sky fill, so its baked shading shows in daylight
-        CADM[f] = g.scene; ok();
+        CADM[f] = g.scene; cadDone.add(f); ok();
+        if (!state.inHub && cadNeed().includes(f) && cadOk()) try { buildDroneMesh(); } catch (e) { console.warn('cad ' + f, e); }   // the chosen drone is complete: show it now
         if (spotRoot && f === 'sp_' + spotRoot.userData.k) try { spotPlace(); } catch (e) { console.warn('spot ' + f, e); }   // mounted while its model was still loading: put the real one in place now
       }).catch(no); })))).then(() => { window.CAD_GLB = null;
         cadState = 2;
         makeDroneThumbs(); buildDroneMesh();   // the menu's live drone view takes the new airframes the next time it asks
-      }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); makeDroneThumbs(); });
+      }).catch(e => { cadState = 3; console.warn('CAD models unavailable, using the built-in models', e); makeDroneThumbs(); buildDroneMesh(); });
     }
     // Matrice 4T lenses (Guy's annotated gimbal photo): thermal = germanium (grey mirror), 7x / wide / vision = coated dark glass, NIR = frosted white,
     // 3x zoom = a lens in the upper-right window, which the CAD leaves empty. Islands of the CAD 'glass' / 'lensG' meshes are found once and cached.
@@ -17085,7 +17103,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function applyCad(spec) {
       if (spec.id === 'm5t') m5tPaint();   // M5TSKIN1
-      cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || cadState !== 2 || !CADM[C.f] || !CADM['prop_' + C.prop]) return; if (C.props && !CADM['prop_' + C.props[2]]) return;
+      cadLed = null; batLeds = []; const C = CAD[state.droneId]; if (!C || !cadOk() || !CADM[C.f] || !CADM['prop_' + C.prop]) return; if (C.props && !CADM['prop_' + C.props[2]]) return;
       const k = 1 / (spec.realK || 1), P = (b) => new THREE.Vector3(b[0] * k, b[2] * k, -b[1] * k);
       // drop the procedural airframe (keep the lights, the rotor groups and the gimbal pivot)
       const keep = new Set([spotlight, spotTarget, auxLight, auxTarget, gimbalPivot, ...rotors, ...(state.droneId === 'fc100' && window.FCS && window.FCS.sw ? [window.FCS.sw] : [])]);
@@ -17304,6 +17322,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // ---------- props, LEDs, beacon, auxiliary light animation ----------
     const _cw = new THREE.Vector3();
     function updateDroneLights(now, dt) {
+      if (cadHid.size || cadState < 2) cadHide();   // also parts added later (sling, crate) wait for the airframe
       const spec = DRONE_SPECS[state.droneId], t = now * 0.001;
       let spin = 0;
       if (state.armed && !state.crashed) spin = state.spoolUpTimer > 0 ? 1 - state.spoolUpTimer / 1.2 : 1;
@@ -17784,6 +17803,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function neckTo(o, n, y) { o.position.x = n.x - Math.sin(y) * n.a; o.position.z = n.z + (1 - Math.cos(y)) * n.a; }   // turn about an axis n.a behind the node's own origin
     function rebuildDroneShadow() {
       dsDirty = false; clearGrp(droneShadow); dsPairs.length = 0; dsStatic = null;
+      if (cadWait()) return;
       droneGroup.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(droneGroup.matrixWorld).invert(), dyn = new Set(rotors.filter(Boolean)); if (gimbalPivot) { dyn.add(gimbalPivot); if (gimbalPivot.userData.cam30) dyn.add(gimbalPivot.userData.cam30.yaw); } if (window.FCS && FCS.sw) dyn.add(FCS.sw);   // FC100 cable / hook / crate swing every frame
       const pos = [], mm = new THREE.Matrix4(), v3 = new THREE.Vector3(), rot = new Map(), bl = new Set(); dsRot.length = 0;
@@ -28185,7 +28205,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let id = b.dataset.launch; { const ok = window.missionDrones(); if (ok && !ok.includes(id)) { id = window.missionDrone(); setTimeout(() => showToast(`המשימה הזו לא מתאימה לרחפן שנבחר — הרחפן הוחלף ל-${DRONE_SPECS[id].name}`), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
       try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); state.m5p = {}; state.m5pJob = null; state.as1 = false; state.as1Job = null; state.x1s = false; state.x1Job = null; state.x1Ang = null; } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
-      selectDrone(id);
+      selectDrone(id); if (cadWait()) showToast(`הדגם של ${DRONE_SPECS[id].name} נטען ויופיע מיד`);
     }));
     document.querySelectorAll('.map-btn[data-map]').forEach(b => b.addEventListener('click', () => {
       state.map = b.dataset.map; styleMapBtns(); if (state.map === 'israel') setIsrael(state.isr.lat, state.isr.lon, state.isr.name);
