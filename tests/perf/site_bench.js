@@ -1,11 +1,12 @@
 // What limits the frame rate at a busy site of the Israel map (default: the Rashbi tomb, Meron)? Needs only Node 22+ and Chrome; downloads nothing but the simulator itself and the live map.
 //   node site_bench.js <chrome> [app dir | "github"] [out dir] [seconds per case]
+// MAP=urban HOUR=21 POSE='[x,z,height,heading]' measures another map or hour (outside the Israel map the height is metres above the pad).
 // Flies nowhere: the aircraft is pinned to one pose, then suspects are switched off one at a time. Per case: FPS (no vsync), main-thread ms, GPU ms, CPU ms of Chrome's GPU process.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const CHROME = process.argv[2], SRC = process.argv[3] || 'github', OUT = path.resolve(process.argv[4] || 'site-bench'), SEC = +(process.argv[5] || 3);
-const W = +(process.env.W || 2560), H = +(process.env.H || 1440), RES = +(process.env.RES || 1.5), POSE = JSON.parse(process.env.POSE || '[0,-130,827.6,275]'), RAW = 'https://raw.githubusercontent.com/elguy24/policeuavsimulator/' + (process.env.REF || 'main') + '/update/app/';
+const W = +(process.env.W || 2560), H = +(process.env.H || 1440), RES = +(process.env.RES || 1.5), POSE = JSON.parse(process.env.POSE || '[0,-130,827.6,275]'), MAP = process.env.MAP || 'israel', HOUR = process.env.HOUR, RAW = 'https://raw.githubusercontent.com/elguy24/policeuavsimulator/' + (process.env.REF || 'main') + '/update/app/';
 const HOOK = '    window.flightDebrief = dbOpen;\n';
-const ADD = '    window.__B = { state, craft, scene, renderer, gfx, applyGfx, setView, sun, worldGroup, decoGroup, moverGroup, droneGroup, LIDAR, RM, THREE, HQ, DSH, presets: GFX_PRESETS };\n';
+const ADD = '    window.__B = { state, craft, scene, renderer, gfx, applyGfx, setView, sun, worldGroup, decoGroup, moverGroup, droneGroup, LIDAR, RM, THREE, HQ, DSH, presets: GFX_PRESETS, applyEnv };\n';
 fs.mkdirSync(path.join(OUT, 'cache'), { recursive: true });
 const log = (...a) => { const s = a.join(' '); console.log(s); fs.appendFileSync(path.join(OUT, 'result.txt'), s + '\n'); };
 // OVERLAY=<dir>: files found there (index.html, f/...) win over the source, to measure an unreleased build: python3 tools/build_split.py update/UAV_Simulator.html <dir>, keep only the files that changed
@@ -31,23 +32,24 @@ server.listen(0, '127.0.0.1', async () => {
     await pg.send('Page.enable'); await pg.send('Runtime.enable'); await pg.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
     const ev = async (f, ...a) => { const r = await pg.send('Runtime.evaluate', { expression: `(${f})(...${JSON.stringify(a)})`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text); return r.result.value; };
     const until = async (f, ms, what) => { const t = Date.now(); for (;;) { if (await ev(f).catch(() => false)) return true; if (Date.now() - t > ms) { log('TIMEOUT', what); return false; } await sleep(400); } };
-    const seed = { dji_sim_users: [{ id: 'u1', name: 'T', num: '1234567' }], dji_sim_access: [{ k: 'map', i: 'israel', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }, { k: 'drone', i: 'm400', s: 'all' }], dji_net_off: true, dji_gfx_user: true };
+    const seed = { dji_sim_users: [{ id: 'u1', name: 'T', num: '1234567' }], dji_sim_access: [{ k: 'map', i: MAP, s: 'all' }, { k: 'mis', i: 'free', s: 'all' }, { k: 'drone', i: 'm400', s: 'all' }], dji_net_off: true, dji_gfx_user: true };
     await pg.send('Page.addScriptToEvaluateOnNewDocument', { source: `{const s=${JSON.stringify(seed)};for(const k in s)if(localStorage.getItem(k)===null)localStorage.setItem(k,JSON.stringify(s[k]));}` });
     await pg.send('Page.navigate', { url: `http://127.0.0.1:${port}/` }); await until(() => !!window.__B && !document.getElementById('boot'), 120000, 'boot');
-    await ev(() => { window.__B.state.isr = { lat: 32.981148, lon: 35.439765, name: 'Meron' }; const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector('.map-btn[data-map="israel"]').click(); });
-    await until(() => window.__B.RM.on && window.__B.RM.d && window.__B.RM.d.bld.length > 300, 90000, 'real map'); await sleep(2000);
+    await ev(MAP => { window.__B.state.isr = { lat: 32.981148, lon: 35.439765, name: 'Meron' }; const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); document.querySelector(`.map-btn[data-map="${MAP}"]`).click(); }, MAP);
+    if (MAP === 'israel') await until(() => window.__B.RM.on && window.__B.RM.d && window.__B.RM.d.bld.length > 300, 90000, 'real map'); await sleep(2000);
     await ev(() => { window._scnTry = true; document.querySelector('[data-launch="m400"]').click(); }); await sleep(1500);
     await ev(() => { const b = [...document.querySelectorAll('button')].find(b => /ממנחת ברירת המחדל/.test(b.textContent) && b.getClientRects().length); if (b) b.click(); }); await until(() => !window.__B.state.inHub, 30000, 'launch');
     log(await ev(([x, z, asl, hd], res) => {
       const B = window.__B, T = B.THREE, R = B.renderer, S = B.state, c = B.craft, gl = R.getContext(); Object.assign(B.gfx, B.presets.hiend, { res, dyn: false, vsync: 0, pip: 1 }); B.applyGfx(false); B.LIDAR.on = true; B.setView('chase'); S.armed = true; S.phase = 'air';
-      const y = asl - B.RM.d.h0, yaw = -hd * Math.PI / 180, pin = () => { c.pos.set(x, y, z); c.vel.set(0, 0, 0); c.yaw = yaw; c.quat.setFromEuler(new T.Euler(0, yaw, 0)); };
+      const y = B.state.map === 'israel' ? asl - B.RM.d.h0 : asl, yaw = -hd * Math.PI / 180, pin = () => { c.pos.set(x, y, z); c.vel.set(0, 0, 0); c.yaw = yaw; c.quat.setFromEuler(new T.Euler(0, yaw, 0)); };
       const M = window.__M = { on: false, n: 0, js: 0, gpu: [], q: [], calls: 0, tris: 0, busy: false, fn: null }, ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); M.ext = !!ext;
       const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { if (f.name !== 'loop' || (M.fn && f !== M.fn)) return f(t); pin(); R.info.autoReset = false; const c0 = R.info.render.calls, t0c = R.info.render.triangles; let q = null; if (M.on && ext && M.q.length < 12) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
         const t0 = performance.now(); M.seen = false; f(t); const d = performance.now() - t0; if (!M.fn && M.seen) M.fn = f; M.seen = false; if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); M.q.push(q); }
         if (M.on) { M.n++; M.js += d; }
         while (M.q.length && gl.getQueryParameter(M.q[0], gl.QUERY_RESULT_AVAILABLE)) { const k = M.q.shift(); if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) M.gpu.push(gl.getQueryParameter(k, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(k); } });
       const rr = R.render; M.draws = {}; R.render = function (sc, cam) { if (sc === B.scene && !M.fn) M.seen = true; const a = R.info.autoReset; R.info.reset(); const r = rr.call(this, sc, cam); if (M.on) { const k = sc !== B.scene ? 'post' : (cam.aspect && Math.abs(cam.aspect - innerWidth / innerHeight) > 0.05 ? 'pip' : 'main') + (R.shadowMap.autoUpdate ? '+shadow' : ''), e = M.draws[k] = M.draws[k] || [0, 0, 0]; e[0]++; e[1] += R.info.render.calls; e[2] += R.info.render.triangles; } return r; };
-      const dbg = gl.getExtension('WEBGL_debug_renderer_info'); return 'gpu ' + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) + ' | canvas ' + R.domElement.width + 'x' + R.domElement.height + ' | version ' + (window.SIM_VERSION || (document.title || '')) + ' | buildings ' + B.RM.d.bld.length; }, POSE, RES));
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info'); return 'gpu ' + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) + ' | canvas ' + R.domElement.width + 'x' + R.domElement.height + ' | version ' + (window.SIM_VERSION || (document.title || '')) + ' | buildings ' + (B.RM.d ? B.RM.d.bld.length : '-'); }, POSE, RES));
+    if (HOUR) await ev(h => { window.__B.state.hour = +h; window.__B.applyEnv(true); }, HOUR);
     await sleep(9000);
     const pids = async () => { const r = await br.send('SystemInfo.getProcessInfo'); const o = {}; for (const p of r.processInfo) o[p.type] = Math.max(o[p.type] || 0, p.cpuTime); return o; };
     const on = {   // switch off -> returns nothing; each has its undo

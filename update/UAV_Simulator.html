@@ -8190,6 +8190,75 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       instanced(GA.glow.hg, GA.glow.halo, mats.map(m => m.clone().multiply(M4(0, hy, 0, 0, 0, 0, 1.3, 1.3, 1.3))), null, false, decoGroup);
       instanced(GA.glow.pg, GA.glow.pool, mats.map(m => m.clone().multiply(M4(0, 0.07, 0, 0, 0, 0, 8, 1, 8))), null, false, decoGroup);
     }
+    /*EMIT1*/ // Light around the lamps at night, all additive and drawn in two instanced meshes per map (plus two for the traffic): a pool on the ground and a camera-facing halo.
+    // Halos grow in fog, rain and dust. By day every instance is thrown out in the vertex shader and the meshes are hidden, so they cost nothing.
+    const EMU = { uN: { value: 0 }, uH: { value: 0 }, uD: { value: 0.001 } }, emitG = new THREE.Group(); scene.add(emitG);
+    const EMQ = new THREE.PlaneGeometry(2, 2); EMQ.userData.keep = true;
+    const emitMat = pool => { const m = new THREE.ShaderMaterial({ uniforms: EMU, defines: pool ? { POOL: 1 } : {}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: pool, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
+      vertexShader: `uniform float uN,uH,uD; attribute vec4 aCol; varying vec2 vQ; varying vec3 vC; varying float vT;
+        void main(){ vQ=position.xy; vT=aCol.w; mat4 m=modelMatrix*instanceMatrix; vec4 e;
+          #ifdef POOL
+          e=viewMatrix*m*vec4(position.x,0.0,position.y,1.0);
+          #else
+          e=viewMatrix*m*vec4(0.0,0.0,0.0,1.0); e.xyz*=1.0-min(0.6/max(length(e.xyz),0.01),0.5); e.xy+=position.xy*length(m[0].xyz)*(1.0+uH);
+          #endif
+          float d=length(e.xyz)*uD; vC=aCol.rgb*uN*exp(-d*d); gl_Position=uN<0.01||dot(aCol.rgb,aCol.rgb)<1e-7?vec4(2.0,2.0,2.0,1.0):projectionMatrix*e; }`,
+      fragmentShader: `uniform float uH; varying vec2 vQ; varying vec3 vC; varying float vT;
+        void main(){ float r2=dot(vQ,vQ), r=sqrt(r2), i;
+          #ifdef POOL
+          if(vT>0.5){ float t=0.5-vQ.y*0.5, x=vQ.x/(0.3+0.7*t); i=smoothstep(0.0,0.1,t)*pow(1.0-t,1.7)*exp(-2.6*x*x)*(1.0-smoothstep(0.75,1.0,abs(vQ.x))); }   // headlight beam: starts at the bumper, widens and fades
+          else i=pow(1.0+1.6*r2,-2.0)*(1.0-smoothstep(0.5,1.0,r));                                                       // under a lamp
+          #else
+          i=(exp(-r2*70.0)+exp(-r*5.5)*0.16*(1.0+uH))*(1.0-smoothstep(0.6,1.0,r));
+          #endif
+          gl_FragColor=vec4(vC*i,1.0);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }` }); m.userData.keep = true; return m; };
+    const EMM = [emitMat(true), emitMat(false)];
+    function emitMesh(pool, n, group) {
+      const g = new THREE.BufferGeometry(); g.index = EMQ.index; for (const k in EMQ.attributes) g.setAttribute(k, EMQ.attributes[k]); g.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
+      const im = new THREE.InstancedMesh(g, EMM[pool ? 0 : 1], n); im.frustumCulled = false; im.renderOrder = pool ? 1 : 3; im.castShadow = im.receiveShadow = false; group.add(im); return im;
+    }
+    const _emM = new THREE.Matrix4(), _emB = new THREE.Matrix4(), _emX = new THREE.Vector3(), _emY = new THREE.Vector3(), _emZ = new THREE.Vector3();
+    function emitLay(x, y, z, fx, fz, sx, sz) {   // a flat pool lying on the slope of the ground, its -z side towards (fx, fz)
+      const dx = (terrainHeight(x + 3, z) - terrainHeight(x - 3, z)) / 6, dz = (terrainHeight(x, z + 3) - terrainHeight(x, z - 3)) / 6;
+      _emY.set(-dx, 1, -dz).normalize(); _emZ.set(-fx, -(fx * dx + fz * dz), -fz).normalize(); _emX.crossVectors(_emY, _emZ);
+      return _emM.makeBasis(_emX.multiplyScalar(sx), _emY, _emZ.multiplyScalar(sz)).setPosition(x, y + 0.1, z);
+    }
+    function emitLamps(heads) {   // heads: matrices of the street-lamp heads (7.7 m above the ground)
+      if (!heads.length) return; const P = emitMesh(true, heads.length, decoGroup), H = emitMesh(false, heads.length, decoGroup);
+      heads.forEach((h, i) => { const e = h.elements, x = e[12], z = e[14], k = 0.85 + gaHash(x, z, 77) * 0.3;
+        P.setMatrixAt(i, emitLay(x, e[13] - 7.7, z, 0, -1, 10, 10)); P.geometry.attributes.aCol.setXYZW(i, 0.17 * k, 0.115 * k, 0.058 * k, 0);
+        H.setMatrixAt(i, _emM.makeScale(2.4, 2.4, 2.4).setPosition(x, e[13] - 0.1, z)); H.geometry.attributes.aCol.setXYZW(i, 1.5 * k, 1.02 * k, 0.52 * k, 0); });
+    }
+    function emitShops(list) {   // lit shop windows throw warm light on the pavement in front (matrices of the shop fronts, 1.5 m above the ground)
+      if (!list.length || state.map === 'israel') return; const P = emitMesh(true, list.length, decoGroup);
+      list.forEach((m, i) => { P.setMatrixAt(i, _emM.multiplyMatrices(m, _emB.makeScale(3.4, 1, 3).setPosition(0, -1.38, 1.9))); P.geometry.attributes.aCol.setXYZW(i, 0.085, 0.06, 0.034, 0); });
+    }
+    // moving traffic: a beam on the road in front, a red glow behind, small halos at the lamps
+    const EMC = { n: 48, P: null, H: null };
+    function emitCars() {
+      const on = EMU.uN.value > 0.05; if (!on) { if (EMC.P) EMC.P.visible = EMC.H.visible = false; return; }
+      if (!EMC.P) { EMC.P = emitMesh(true, EMC.n * 2, emitG); EMC.H = emitMesh(false, EMC.n * 4, emitG); [EMC.P, EMC.H].forEach(m => { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.geometry.attributes.aCol.setUsage(THREE.DynamicDrawUsage); }); }
+      const P = EMC.P, H = EMC.H, pc = P.geometry.attributes.aCol, hc = H.geometry.attributes.aCol, c = camera.position; let n = 0;
+      for (const mv of movers) { if (n >= EMC.n) break; if (mv.foot || !mv.g.visible || !(mv.size > 4)) continue; const q = mv.g.position, dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz > 250000) continue;
+        mv.g.updateMatrix(); const m = mv.g.matrix, brake = mv.acc < -0.8 || mv.cur < 0.1 ? 2.2 : 1;
+        const put = (im, at, i, sx, sz, x, y, z, r, g, b, t) => { _emB.makeScale(sx, 1, sz).setPosition(x, y, z); im.setMatrixAt(i, _emM.multiplyMatrices(m, _emB)); at.setXYZW(i, r, g, b, t); };
+        const me = m.elements, fl = Math.hypot(me[8], me[10]) || 1, fx = -me[8] / fl, fz = -me[10] / fl;   // heading only: the body's pitch and roll must not push the light under the road
+        const lay = (i, d, sx, sz, r, g, b, t) => { const x = q.x + fx * d, z = q.z + fz * d; P.setMatrixAt(i, emitLay(x, q.y + terrainHeight(x, z) - terrainHeight(q.x, q.z), z, fx, fz, sx, sz)); pc.setXYZW(i, r, g, b, t); };
+        lay(n * 2, 10.2, 4.2, 8, 0.2, 0.19, 0.165, 1); lay(n * 2 + 1, -2.7, 2, 1.7, 0.035 * brake, 0.003, 0.0015, 0);
+        for (let k = 0; k < 4; k++) { const sg = k & 1 ? 0.62 : -0.62; if (k < 2) put(H, hc, n * 4 + k, 0.7, 0.7, sg, 0.72, -2.3, 0.9, 0.86, 0.75, 0); else put(H, hc, n * 4 + k, 0.4, 0.4, sg, 0.85, 2.3, 0.55 * brake, 0.02, 0.01, 0); }
+        n++; }
+      P.count = n * 2; H.count = n * 4; P.visible = H.visible = n > 0; [P.instanceMatrix, H.instanceMatrix, pc, hc].forEach(a => { a.needsUpdate = true; });
+    }
+    // HIGH END: real light from the lamps nearest to the camera. The number of lights never changes in flight (a change would recompile every shader); a light fades out before it moves to another lamp.
+    const EML = { L: [], t: 0, set: [] }; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffc27a, 0, 24, 2); l.visible = false; l.userData.p = null; scene.add(l); EML.L.push(l); }
+    function emitStep(dt) {
+      if (!EML.L[0].visible) return; const n = EMU.uN.value; if (n < 0.02 || state.inHub) { EML.L.forEach(l => { l.intensity = 0; l.userData.p = null; }); return; }
+      if ((EML.t -= dt) <= 0) { EML.t = 0.25; const c = camera.position; EML.set = glrLamps().map(q => [q, (q[0] - c.x) ** 2 + (q[2] - c.z) ** 2 + (q[1] - c.y) ** 2]).filter(a => a[1] < 14400).sort((a, b) => a[1] - b[1]).slice(0, EML.L.length).map(a => a[0]); }
+      EML.L.forEach(l => { const u = l.userData; if (u.p && EML.set.includes(u.p)) l.intensity = Math.min(0.5 * n, l.intensity + dt); else { l.intensity = Math.max(0, l.intensity - dt * 1.5); if (l.intensity === 0) { u.p = EML.set.find(p => !EML.L.some(o => o.userData.p === p)) || null; if (u.p) l.position.set(u.p[0], u.p[1] - 0.25, u.p[2]); } } });
+    }
     // place a model at each matrix; fb builds the old prop that stands in until the pack has loaded (and is removed then)
     function gaPlace(key, mats, o = {}, fb) {
       if (!mats.length) { if (fb) fb(); return; }
@@ -8449,7 +8518,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       c.strokeStyle = '#fff'; c.lineWidth = r * 0.09; [0, Math.PI].forEach(o => { c.beginPath(); for (let k = 0; k < 4; k++) { const a = o - Math.PI / 2 + k * 2.0944; c[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5); } c.stroke(); });
     }), true), transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
     { const glowT = toTex(cnv(64, 64, (c, W) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), true);
-      const gm = col => new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const gm = col => { const m = new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+        m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('mvPosition.xy += rotatedPosition;', 'mvPosition.xyz *= 1.0 - min(1.6 / max(length(mvPosition.xyz), 0.01), 0.5); mvPosition.xy += rotatedPosition;'); };   // drawn 1.6 m nearer: the roof no longer cuts the glow into a half dome
+        m.customProgramCacheKey = () => 'bcnglow'; return m; };
       carMats.glowB = gm(0x4a7cff); carMats.glowR = gm(0xff3020); carMats.glowB.color.multiplyScalar(2.2); carMats.glowR.color.multiplyScalar(2.2); }
     function polFlash() {   // double-flash pattern: blue twice, then red twice (0.8 s cycle)
       const t = (performance.now() / 1000) % 0.8, on = (a) => (t > a && t < a + 0.15) || (t > a + 0.2 && t < a + 0.35);
@@ -8909,7 +8980,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     function bcar(x, y, z, ry, i) { BLD.cars.push({ x, y, z, ry, kind: 'car', color: [0xf4f4f2, 0x8b8f94, 0x1d2a44, 0x7f1d1d, 0x111111, 0xd9dadc][i % 6] }); }
     const bcol = (cx, cz, w, d, top) => colliders.push({ type: 'box', x: cx, z: cz, hx: w / 2, hz: d / 2, topY: top });
     function bsign(text, cx, y, cz, w, h, bg, fg = '#ffffff', ry = 0) {
-      const k = 'sign/' + text + bg; if (!BLD.m[k]) { const t = toTex(cnv(512, 128, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.font = 'bold 76px Heebo, Arial, sans-serif'; x.fillText(text, W / 2, H / 2 + 4, W - 24); })); (t.userData || (t.userData = {})).keep = true; BLD.m[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); }
+      const k = 'sign/' + text + bg; if (!BLD.m[k]) { const t = toTex(cnv(512, 128, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.font = 'bold 76px Heebo, Arial, sans-serif'; x.fillText(text, W / 2, H / 2 + 4, W - 24); })); (t.userData || (t.userData = {})).keep = true; const sm = BLD.m[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.9 * FM.lamp.emissiveIntensity / 3.2 }); nightMats.push({ mat: sm, on: 0.9 }); }
       return addMesh(new THREE.PlaneGeometry(w, h), BLD.m[k], cx, y, cz, 0.35, ry);
     }
     function bflat(cx, y, cz, w, d, mat, heat = 0.35) { return bbox(cx, y, cz, w, 0.06, d, mat, heat); }
@@ -9231,7 +9302,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       instanced(mergeGeos([{ geo: new THREE.BoxGeometry(1.0, 2.1, 0.06), m: M4(0.6, -0.25, 1.3) }, { geo: new THREE.BoxGeometry(0.7, 0.35, 0.05), m: M4(-0.8, 0.45, 1.3) }]), FM.stairDoor, roofProps.stair, 0.45, false);
       { const glass = [], shut = [], cam = [];   // shop fronts: about a third have the roller shutter down (it replaces the glass there), a few have a CCTV camera over the door
         roofProps.shop.forEach(m => { const e = m.elements, h = gaHash(e[12], e[14], 7); (h < 0.3 ? shut : glass).push(m); if (h > 0.3 && h < 0.38) cam.push(m.clone().multiply(M4(1.05, 2.15, 0.215, 0, 0.3))); });
-        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), shopMat(), glass, 0.5, false);
+        instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), shopMat(), glass, 0.5, false); emitShops(glass);
         gaPlace('shutter_window', shut, { heat: 0.4, lo: 'shutter_window_lo', pre: M4(0, -1.3, 0.21, 0, 0, 0, 1.286, 1.405, 1) }, () => instanced(new THREE.BoxGeometry(2.7, 2.6, 0.12), FM.darkGlass, shut, 0.5, false));
         gaPlace('sec_camera', cam, { heat: 0.5 }); }
       if (roofProps.awning.length) { const cols = roofProps.awning.map(() => new THREE.Color().setHSL(rnd(), 0.45, 0.42)); instanced(awningGeo(1, 1.8), awningMat(), roofProps.awning, 0.4, true, worldGroup, cols); }
@@ -11678,7 +11749,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           plantTrees('palm', pp); propLanterns(ll); }
         lights.forEach(m => { const v = new THREE.Vector3().setFromMatrixPosition(m); const r = new THREE.Euler().setFromRotationMatrix(m); heads.push(M4(v.x + Math.sin(r.y) * 1.4, 7.7, v.z + Math.cos(r.y) * 1.4, r.y)); });
         instanced(new THREE.CylinderGeometry(0.08, 0.13, 8, 8).translate(0, 4, 0), FM.pole, lights, 0.15);
-        instanced(rbox(0.5, 0.16, 1.1, 0.05), FM.lamp, heads, 0.9, false); instanced(lampArmGeo(), FM.pole, lampArms(lights, heads), 0.15, false);
+        instanced(rbox(0.5, 0.16, 1.1, 0.05), FM.lamp, heads, 0.9, false); instanced(lampArmGeo(), FM.pole, lampArms(lights, heads), 0.15, false); emitLamps(heads);
         const cars = [];
         for (let t = 0; t < 400 && cars.length < Math.round(70 * dense + 10); t++) {
           const alongX = rnd() < 0.5, line = alongX ? X[Math.floor(rnd() * X.length)] : Z[Math.floor(rnd() * Z.length)];
@@ -11809,7 +11880,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       }
       lights.forEach(([x, z]) => { if (!inWater(x, z, 2)) { const y = terrainHeight(x, z); dummy.position.set(x, y, z); lights._m = (lights._m || []); lights._m.push(M4(x, y, z, Math.PI / 2)); heads.push(M4(x - 1.4, y + 7.7, z, Math.PI / 2)); } });
       instanced(new THREE.CylinderGeometry(0.08, 0.13, 8, 8).translate(0, 4, 0), FM.pole, lights._m || [], 0.15);
-      instanced(rbox(0.5, 0.16, 1.1, 0.05), FM.lamp, heads, 0.9, false); instanced(lampArmGeo(), FM.pole, lampArms(lights._m || [], heads), 0.15, false);
+      instanced(rbox(0.5, 0.16, 1.1, 0.05), FM.lamp, heads, 0.9, false); instanced(lampArmGeo(), FM.pole, lampArms(lights._m || [], heads), 0.15, false); emitLamps(heads);
       if (cars.length) placeCars(cars.filter(c => !inWater(c.x, c.z, 3) && clearOf(c.x, c.z, 2) && lmClear(c.x, c.z, 3)).map(c => (c.kind === 'police' ? Object.assign(c, { color: 0xf4f4f2 }) : c)));
       // Distant skyline (cheap instanced blocks) where the city continues beyond the detailed zone
       const far = { white: [], glass: [], stone: [] };
@@ -11944,7 +12015,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         thSaved = { fog: scene.fog, bg: scene.background }; scene.fog = null; g3Thermal(true);
         const skyT = ['clear', 'partly'].includes(state.weather) ? -18 : state.temp - 8, hv = (skyT + 20) / 120; TH.skyB = Math.round(hv * 255);
         scene.background = new THREE.Color(hv, hv, hv);
-        [skyDome, decoGroup, aoGroup, contact, droneShadow, rain, dust, fxGroup, birdGroup].forEach(g => { thHide.push([g, g.visible]); g.visible = false; });
+        [skyDome, decoGroup, emitG, aoGroup, contact, droneShadow, rain, dust, fxGroup, birdGroup].forEach(g => { thHide.push([g, g.visible]); g.visible = false; });
       } else {
         thermalObjects.forEach(o => { o.mesh.material = o.origMat; if (o.ic) { o.mesh.instanceColor = o.ic; o.ic = null; } });
         missionGroup.traverse(m => { if (m.userData.thOrig) { m.material = m.userData.thOrig; delete m.userData.thOrig; } });
@@ -17245,6 +17316,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       scene.fog.density = E.fog * (day < 0.5 ? 1.2 : 1) * (1 + 2.2 * mist) / gfx.view;
       if (!thermalOn) { scene.fog.color.copy(hor); scene.background.copy(hor); }
       nightMats.forEach(o => { o.mat.emissiveIntensity = (1 - day) * o.on; });
+      EMU.uN.value = 1 - day; EMU.uH.value = ({ fog: 1.6, rain: 0.8, storm: 1, dust: 0.9, overcast: 0.15 })[w] || 0; EMU.uD.value = scene.fog.density * 0.7; EMM.forEach(m => { m.visible = day < 0.99; });
       rain.visible = gfx.fx && (wv === 'rain' || wv === 'storm'); if (typeof splash !== 'undefined') splash.visible = rain.visible;
       dust.visible = gfx.fx && wv === 'dust';
       if (!TFLOW.lite || Math.abs(state.hour - TFLOW.envH) > 0.25) { TFLOW.envH = state.hour; clearTimeout(envTimer); envTimer = setTimeout(() => { updateEnvMap(); if (!gfx.env) scene.environment = null; }, force ? 0 : 160); }
@@ -17734,6 +17806,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (envRT) scene.environment = gfx.env ? envRT.texture : null; SKYR.value = gfx.env && envRT ? 0.3 : 1; droneEnv();
       { const nv = gfx.env ? 0 : 0.3; hemi.intensity += nv - hemiEnvAdd; hemiEnvAdd = nv; }   // no IBL ambient: the hemisphere light makes up for it
       if (typeof aoGroup !== 'undefined') aoGroup.visible = gfx.ao;
+      EML.L.forEach(l => { l.visible = !!gfx.hq; });
       document.getElementById('fps').classList.toggle('hidden', !gfx.fps);
       hqApply();
       scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
@@ -29829,7 +29902,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       craft.pos.set(o[1], o[2], o[3]); craft.quat.set(o[4], o[5], o[6], o[7]).normalize(); craft.vel.set(o[13], o[14], o[15]);
       state.gimbalPitch = o[8]; state.gimbalYaw = o[9]; state.agl = o[10]; ghStep();
       droneGroup.position.copy(craft.pos); droneGroup.quaternion.copy(craft.quat);
-      updateMovers(dt); realPeopleStep(dt); updateCams(dt);
+      updateMovers(dt); emitCars(); emitStep(dt); realPeopleStep(dt); updateCams(dt);
       try { updateHud(dt); } catch (e) {}
       updateRotorSound(null, camera.position, dt);
       repBarSync(); repTick();
@@ -30185,7 +30258,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         updateRotorSound(null, camera.position, dt); fcStep(dt); stepPilot(dt);
       } else if (PH.on) { phStep(dt); } else if (REP.on) { repStep(dt); } else {
         stepEmergencies(dt); stepPilot(dt);
-        updateMovers(dt); realPeopleStep(dt);
+        updateMovers(dt); emitCars(); emitStep(dt); realPeopleStep(dt);
         stepDrops(dt); th4Step(dt); stepSmoke(dt);
         stepSpoof(dt); if (state.spoof && state.spoof.lurch > 0) state.spoof.lurch -= dt;
         { const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n; for (PHYS.i = 0; PHYS.i < n; PHYS.i++) stepPhysics(h); PHYS.i = 0; }   // same flight behaviour at 30, 60 or 144 fps
