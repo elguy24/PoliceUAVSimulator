@@ -1,15 +1,15 @@
 {
- "version": "1.9.423",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.423.html",
- "sha256": "f10a6ec11472708c9623e42187072ccde9b97a2aa33deb338668e35e97171cc7",
- "size": 136748962,
- "notes": "הרחפן שנבחר נטען ראשון ומופיע מהר יותר, בלי שדגם ישן מוצג לפניו",
+ "version": "1.9.424",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.424.html",
+ "sha256": "4b6a02f813b7446e5ed452cd955659f8dcba58fc959c1637a8ce07b11fa6879f",
+ "size": 136749083,
+ "notes": "תיקון קונוס האור של הזרקור ברחפן: האלומה יוצאת עכשיו מהפנס אל כתם האור על הקרקע, נראית גם מקרוב, ורכה בשוליים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4b56b6a18a23e02447191720a5595687c30dff50bcf6ba8da6a3caa527ba8222",
+    "sha256": "6d5c71dba2073da8a2835a5589a56934841d35b66b28c7881907c701ba2589c6",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.32a4fb76de.js",
-    "sha256": "32a4fb76de1f8563fc134eb76ca3dc7e7fad2f90728d77f84b83c948d0d1f63d",
-    "size": 4751190
+    "p": "f/app.bcd31682b5.js",
+    "sha256": "bcd31682b58f8b5b6c905bede14d6e0e91ee5beb2e361f43829c5ae894d669ea",
+    "size": 4751311
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

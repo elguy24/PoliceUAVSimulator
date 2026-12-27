@@ -9141,13 +9141,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // SPOTCONE1 (Guy, Dec 21): visible light shaft, ONE additive unlit cone (1 draw call, no extra lights/shadows), only while the lamp is on; stronger at night
     const SPOTCONE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false,
       uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 0.97, 0.88) } },
-      vertexShader: 'varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = length(mv.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(1.0 - vT, 1.6) * smoothstep(0.0, 0.3, e) * mix(1.0, 0.3, smoothstep(0.55, 1.0, e)) * smoothstep(3.0, 20.0, vD) * smoothstep(0.0, 0.04, vT);   /* SPOTCONE3: soft edges (no hard wedge), fades near the camera and when the beam points at the camera */ gl_FragColor = vec4(uCol * a, a); }' });
+      vertexShader: 'varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; varying vec3 vA; void main(){ vT = clamp(-position.z, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = length(mv.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vA = normalize((modelViewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying float vT; varying float vD; varying vec3 vN; varying vec3 vV; varying vec3 vA; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = uOp * pow(max(0.0, 1.0 - vT), 1.6) * 0.75 * smoothstep(0.0, 0.95, e / (length(cross(normalize(vA), normalize(vV))) + 0.03)) * smoothstep(0.4, 2.5, vD) * smoothstep(0.0, 0.004, vT);   /* SPOTCONE4: tip at the lamp, brightest through the middle, soft rims, seen from close too */ gl_FragColor = vec4(uCol * a, a); }' });
     let SPOTCONE_GEO = null;
     function spotConeSet(d, deg, on, lvl) {
       if (!spotCone) return;
       spotCone.visible = !!on && lvl > 0.01; if (!spotCone.visible) return;
-      const rk = DRONE_SPECS[state.droneId].realK || 1, L = Math.min(d.dist, 55) * rk, r = Math.tan(THREE.MathUtils.degToRad(Math.max(deg, 5) / 2)) * L;
+      const rk = DRONE_SPECS[state.droneId].realK || 1, L = Math.min(d.dist, 110) * rk, r = Math.tan(THREE.MathUtils.degToRad(Math.max(deg, 5) / 2)) * L;
       spotCone.scale.set(r, r, L);
       const nk = typeof sunElev === 'number' ? 1 - THREE.MathUtils.smoothstep(sunElev, -0.12, 0.1) : 1;
       SPOTCONE_MAT.uniforms.uOp.value = lvl * (0.12 + 0.4 * nk);
@@ -9301,7 +9301,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const own = SPOT_MNT[state.droneId][k];   // a payload with its own seat on this airframe
       droneGroup.add(spotRoot); spotRoot.position.copy(spotAnc.pos); if (own) { spotRoot.position.set(own.p[0] / rk, own.p[1] / rk, own.p[2] / rk); spotRoot.rotation.x = own.rx || 0; } spotRoot.userData.p0 = spotRoot.position.clone();
       spotHead.add(spotlight, spotTarget); spotlight.position.set(0, 0, -0.055 * 0); spotTarget.position.set(0, 0, -30);
-      if (!SPOTCONE_GEO) { SPOTCONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true); SPOTCONE_GEO.rotateX(-Math.PI / 2); SPOTCONE_GEO.translate(0, 0, -0.5); }   // apex at origin, opens along -z
+      if (!SPOTCONE_GEO) { SPOTCONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true); SPOTCONE_GEO.rotateX(Math.PI / 2); SPOTCONE_GEO.translate(0, 0, -0.5); }   // apex at origin, opens along -z
       spotCone = new THREE.Mesh(SPOTCONE_GEO, SPOTCONE_MAT); spotCone.frustumCulled = false; spotCone.renderOrder = 5; spotCone.visible = false; spotCone.userData.noMerge = true; spotHead.add(spotCone);
       spotlight.target = spotTarget; spotBeam();
     }
