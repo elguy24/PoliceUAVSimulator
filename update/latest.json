@@ -1,15 +1,15 @@
 {
- "version": "1.9.421",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.421.html",
- "sha256": "5767cf6a4d6aa188e74ca5b6ee3f449b8baadf4d93b397e7dcdec81b9653c966",
- "size": 136746782,
- "notes": "תיקון אורות לילה: נעלם פס הנקודות הבוהקות לפני רכב נוסע, והילת אור המשטרה עדינה יותר ולא נראית כמו כדור",
+ "version": "1.9.422",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.422.html",
+ "sha256": "298abdf975d2f959df397b9eb11c0a4d0a89a2a2815b2cfead6ba7242238409b",
+ "size": 136746911,
+ "notes": "Skydio X10: הכבל של הזרקור והרמקול בחומר מט, כדי שלא יזרח בלבן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "188a16c0a0a3f53bfa03b121bf3be5ac5ccc78ab137d0dc5f93fa237fc3c37df",
+    "sha256": "92f3dc988beed756fb1291adbb534fda8ead46bf3b0ad810f369d464e72dff20",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.73a9d83ca4.js",
-    "sha256": "73a9d83ca471ac3eec50e90d9cca28503b2559c85f692c60f185150a8327d9b8",
-    "size": 4749010
+    "p": "f/app.0f8bf9772f.js",
+    "sha256": "0f8bf9772fc659c95e3837777a27488eedec428c72d996bbd2310191cdedfed1",
+    "size": 4749139
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
