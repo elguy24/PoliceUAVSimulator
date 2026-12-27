@@ -1,15 +1,15 @@
 {
- "version": "1.9.419",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.419.html",
- "sha256": "4cb1a60717b7a3a31f926f54bd9cfed13fdbd19e08524ad78dcb19720ee520b8",
- "size": 136738890,
- "notes": "Skydio X10: זרקור ורמקול מקוריים שמרכיבים על המנחת (מקש 9), שני הכפתורים בצד שמאל של המסך, חלון Speaker & Mic עם סירנה, הודעות מוכנות, הקלטה ודיבור חי",
+ "version": "1.9.420",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.420.html",
+ "sha256": "7545735fc0e57f4a3c43512b354379bc81f119bb9ba58eedbc5aa01b34b9bff0",
+ "size": 136746518,
+ "notes": "תאורת לילה: פנסי הרחוב מאירים את הכביש, אורות קדמיים ואחוריים לרכבים נוסעים, אור מחלונות הראווה ושלטים מוארים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c92f6aa281bd9c51ee196ca2c0a47b17d491a21abd9e6f86030ce255f37aafef",
+    "sha256": "67f7be7690f8d6bd6e27c4cf55bcf90a742c34b3ddf2d2ab0c88687f60b11bda",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.6cc2c9435e.js",
-    "sha256": "6cc2c9435edea3b8fbc41ae265d4bc452180b4a053f54bbc6334569557378bf0",
-    "size": 4741118
+    "p": "f/app.641661d9fb.js",
+    "sha256": "641661d9fb97bdef115a0081731425d5bc9d7c44231708aa92b1ec4877242aff",
+    "size": 4748746
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
