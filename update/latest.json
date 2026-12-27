@@ -1,15 +1,15 @@
 {
- "version": "1.9.417",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.417.html",
- "sha256": "38bbbb81944bf97544d0abd5777c37cc5e4b1dbd5a46c922f3fbc2ebed42d2b5",
- "size": 135730818,
- "notes": "הרשאות למטיס יחיד בלי קורס: נשמרות בשרת ומגיעות למטיס בכל מחשב, כפתור 🔓 הרשאות ליד כל מטיס; במצב האזרחי שום דבר לא נעול",
+ "version": "1.9.418",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.418.html",
+ "sha256": "1d26304dae17d6504c04abaa40c3be4191d8f582e32958e8fd52c451d2c1852d",
+ "size": 135733511,
+ "notes": "צבעי תמונה לפי שעה ומזג אוויר: שקיעה חמה, לילה קריר עם חלונות חמים, יום מעונן אפור יותר, ופחות כתום בצהריים (רמות High, Ultra ו-HIGH END; לא במצלמה התרמית)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "60015f9ad6b7240e494cc3c27090a0705bb0d8546b57e4589ec3044d843fe5ee",
+    "sha256": "858feda35813a529a7ad1dab8e53e87d110c35e925d054dcf395a8c83cc6446b",
     "size": 319736
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c977bcf41c.js",
-    "sha256": "c977bcf41cad185f9e963012e7e577ed7348181a359b277b01f113820787c1e3",
-    "size": 4717443
+    "p": "f/app.74b17d217f.js",
+    "sha256": "74b17d217ffb1be9caebe1fbef8d61582e06f9d22e1e27ddf2ae030a9f193c5b",
+    "size": 4720136
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
