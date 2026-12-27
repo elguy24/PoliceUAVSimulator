@@ -893,6 +893,42 @@ route("GET", /^\/api\/courses\/mine$/, async ({ S, A }) => {
   return send(200, { courses });
 }, AUTH);
 
+// ---------- per-pilot access grants (maps, missions, scenarios, drones opened for one pilot, no course needed) ----------
+// sim_access holds one row per pilot: data = [{k, i}]. Created on first use, so an old database needs no migration.
+const ACC_KINDS = ["map", "mis", "scn", "drone"];
+const accTable = (S) =>
+  S.run("CREATE TABLE IF NOT EXISTS sim_access (uid INTEGER PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL, by INTEGER)");
+const accList = (v) => (Array.isArray(v) ? v : []).filter((g) => g && ACC_KINDS.includes(g.k) && /^[A-Za-z0-9_-]{1,60}$/.test(g.i));
+
+route("GET", /^\/api\/admin\/access$/, async ({ S, A }) => {
+  await accTable(S);
+  const hidden = await S.hiddenFor(A.u), access = {};
+  for (const r of await S.all("SELECT uid, data FROM sim_access"))
+    if (!hidden.has(r.uid)) access[r.uid] = accList(parse(r.data));
+  return send(200, { access });
+}, ADMIN);
+
+route("POST", /^\/api\/admin\/access\/(\d+)$/, async ({ S, req, ip, A, m }) => {
+  const uid = Number(m[1]), b = await body(req, 60000);
+  if (!Array.isArray(b.grants) || b.grants.length > 400) return send(400, { error: "הרשאות לא תקינות" });
+  if ((await S.hiddenFor(A.u)).has(uid)) return send(404, { error: "not found" });
+  if (!(await S.one("SELECT id FROM sim_users WHERE id = ?", uid))) return send(404, { error: "not found" });
+  await accTable(S);
+  const list = accList(b.grants);
+  await S.run(
+    "INSERT INTO sim_access (uid, data, updated, by) VALUES (?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data = excluded.data, updated = excluded.updated, by = excluded.by",
+    uid, JSON.stringify(list), Date.now(), A.u.id,
+  );
+  await S.audit(A.u.id, (await S.isGhost(uid)) ? "ghost_access" : "access", uid, ip, String(list.length));
+  return send(200, { ok: true, count: list.length });
+}, ADMIN);
+
+route("GET", /^\/api\/access\/mine$/, async ({ S, A }) => {
+  await accTable(S);
+  const r = await S.one("SELECT data FROM sim_access WHERE uid = ?", A.u.id);
+  return send(200, { grants: r ? accList(parse(r.data)) : [] });
+}, AUTH);
+
 // ---------- first instructor account ----------
 // A small form for the one-time setup: it calls /api/setup-admin, which refuses once an instructor exists.
 const SETUP_PAGE = `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חשבון מדריך ראשון</title>

@@ -47,3 +47,4 @@ CREATE TABLE IF NOT EXISTS sim_pin_days (date TEXT PRIMARY KEY, salt TEXT NOT NU
 -- New accounts and flights start high, so they never collide with ids the simulator still remembers from the old server.
 INSERT INTO sqlite_sequence (name, seq) SELECT 'sim_users', 1000 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sim_users');
 INSERT INTO sqlite_sequence (name, seq) SELECT 'sim_flights', 100000 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'sim_flights');
+CREATE TABLE IF NOT EXISTS sim_access (uid INTEGER PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL, by INTEGER);

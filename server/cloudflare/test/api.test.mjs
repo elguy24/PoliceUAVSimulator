@@ -112,6 +112,19 @@ try {
   assert.equal((await ok("/api/courses/mine", { token: a.token })).courses.length, 0);
   assert.equal((await ok("/api/admin/courses", { token: owner })).courses[0].updated, 201);
 
+  // per-pilot access grants
+  assert.deepEqual((await ok("/api/access/mine", { token: a.token })).grants, []);
+  await ok(`/api/admin/access/${a.id}`, { token: owner, body: { grants: [{ k: "map", i: "judea" }, { k: "mis", i: "night" }, { k: "bad", i: "x" }, { k: "map", i: "a b" }] } });
+  await ok(`/api/admin/access/${g.id}`, { token: owner, body: { grants: [{ k: "map", i: "eilat" }] } });
+  assert.deepEqual((await ok("/api/access/mine", { token: a.token })).grants, [{ k: "map", i: "judea" }, { k: "mis", i: "night" }]);
+  assert.equal((await api(`/api/admin/access/${a.id}`, { token: a.token, body: { grants: [] } })).s, 403);
+  const acc = (await ok("/api/admin/access", { token: t.token })).access;
+  assert.deepEqual(Object.keys(acc), [String(a.id)]);
+  assert.equal((await api(`/api/admin/access/${g.id}`, { token: t.token, body: { grants: [] } })).s, 404);
+  assert.equal(Object.keys((await ok("/api/admin/access", { token: owner })).access).length, 2);
+  await ok(`/api/admin/access/${a.id}`, { token: owner, body: { grants: [] } });
+  assert.deepEqual((await ok("/api/access/mine", { token: a.token })).grants, []);
+
   // passwords
   const rc = await ok(`/api/admin/users/${a.id}/reset-code`, { token: owner, body: {} });
   await ok("/api/reset-password", { body: { id: a.num, code: rc.code, password: "newpass12" } });
