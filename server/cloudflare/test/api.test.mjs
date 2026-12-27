@@ -56,6 +56,13 @@ try {
   const a = await mk("Pilot Alpha", "20002"), g = await mk("Pilot Ghost", "30003"), t = await mk("Second Teacher", "40004");
   await ok(`/api/admin/users/${t.id}/make-admin`, { token: owner, body: {} });
   await ok(`/api/admin/users/${g.id}/ghost`, { token: owner, body: { on: true } });
+  // security: a pilot never gets the offline code hashes; an ordinary instructor cannot touch the owner, other instructors or make new ones
+  assert.equal((await api("/api/daily-code/offline", { token: a.token })).s, 403);
+  const ownerId = (await ok("/api/me", { token: owner })).user.id;
+  for (const act of ["suspend", "make-pilot", "purge", "reject", "remove"])
+    assert.equal((await api(`/api/admin/users/${ownerId}/${act}`, { token: t.token, body: {} })).s, 403, act);
+  assert.equal((await api(`/api/admin/users/${a.id}/make-admin`, { token: t.token, body: {} })).s, 403);
+  assert.equal((await api("/api/me", { token: owner })).s, 200);
   const list = await ok("/api/admin/users", { token: t.token });
   assert.ok(!list.users.some((u) => u.id === g.id) && !list.owner);
   assert.equal((await api("/api/admin/users", { token: a.token })).s, 403);
@@ -82,7 +89,7 @@ try {
   const code = (await ok("/api/admin/daily-code", { token: owner })).code;
   assert.equal((await ok("/api/daily-code/verify", { body: { code } })).ok, true);
   let days;
-  for (let i = 0; i < 7; i++) days = (await ok("/api/daily-code/offline", { token: a.token })).days;
+  for (let i = 0; i < 7; i++) days = (await ok("/api/daily-code/offline", { token: owner })).days;
   assert.equal(days.length, 7);
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(days[0].salt, "hex"), iterations: days[0].iter }, k, 256);

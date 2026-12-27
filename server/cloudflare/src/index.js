@@ -21,6 +21,7 @@ const SEC = {
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
   "Strict-Transport-Security": "max-age=31536000",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 };
 const send = (code, obj) =>
   new Response(JSON.stringify(obj), {
@@ -264,7 +265,7 @@ route("POST", /^\/api\/setup-admin$/, async ({ S, req, ip }) => {
   const b = await body(req, 4e3),
     code = S.env.ADMIN_SETUP_CODE || "";
   if (!(await S.noAdmin())) return send(403, { error: "כבר קיים חשבון מדריך" });
-  if (!code || str(b.code, 100) !== code) return send(403, { error: "קוד ההגדרה שגוי" });
+  if (!code || !sameText(str(b.code, 100), code)) return send(403, { error: "קוד ההגדרה שגוי" });
   const v = validReg({ ...b, phone: "" }, 10);
   if (v.err) return send(400, { error: v.err });
   const ex = await S.findBy(v.num);
@@ -430,7 +431,7 @@ route("POST", /^\/api\/flights$/, async ({ S, req, A }) => {
   if (await S.limited("fl:" + A.u.id, 120, 3600e3)) return send(429, { error: "rate" });
   const b = await body(req, 600e3),
     kind = ["flight", "screen", "mission"].includes(b.kind) ? b.kind : "flight",
-    s = b.summary && typeof b.summary === "object" ? b.summary : {};
+    s = b.summary && typeof b.summary === "object" && JSON.stringify(b.summary).length <= 30000 ? b.summary : {};
   const num = (v, d = null) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
   const r = await S.run(
     `INSERT INTO sim_flights (uid, kind, ts, drone, mission, map, dur, score, pass, crash, summary, track)
@@ -539,7 +540,7 @@ route("GET", /^\/api\/daily-code\/offline$/, async ({ S }) => {
     days.sort((a, b) => a.date.localeCompare(b.date));
   }
   return send(200, { days });
-}, AUTH);
+}, ADMIN);
 
 route("GET", /^\/api\/scenarios$/, async ({ S, A }) => {
   const rows = await S.all(
@@ -596,6 +597,7 @@ route("GET", /^\/api\/rtc\/config$/, async ({ S }) => {
 
 // ---------- instructor ----------
 const OWNER_ONLY_MSG = "רק בעל המערכת יכול לאפס סיסמה של מדריך";
+const OWNER_ONLY_ACT = "רק בעל המערכת יכול לשנות מדריך או למנות מדריך";
 const SELF_MSG = "לא ניתן לבצע פעולה זו על החשבון שלך";
 
 // Shared checks for the two password routes. Returns [user] or [null, response].
@@ -685,6 +687,9 @@ route("POST", /^\/api\/admin\/users\/(\d+)\/(approve|reject|suspend|remove|purge
     u = await S.userById(id);
   if (!u || (await S.hiddenFor(viewer)).has(id)) return send(404, { error: "not found" });
   if (id === viewer.id && act !== "note") return send(400, { error: SELF_MSG });
+  // The owner account and other instructors can only be changed by the owner; making someone an instructor is the owner's call too.
+  if (!(await S.isOwner(viewer)) && (act === "make-admin" || u.role === "admin" || (await S.isOwnerAccount(u))))
+    return send(403, { error: OWNER_ONLY_ACT });
   const ghost = await S.isGhost(id),
     b = await body(req, 4e3);
   if (act === "approve")
@@ -948,7 +953,10 @@ export default {
     const url = new URL(req.url),
       path = url.pathname;
     if (req.method === "GET" && path === "/setup")
-      return new Response(SETUP_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", ...SEC } });
+      {
+      const { "Content-Security-Policy": _csp, ...pageSec } = SEC; // the form needs its inline script and style
+      return new Response(SETUP_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", ...pageSec } });
+    }
     const ip = req.headers.get("cf-connecting-ip") || "?";
     const r = routes.find((x) => x.method === req.method && x.re.test(path));
     if (!r) return send(404, { error: "not found" });
