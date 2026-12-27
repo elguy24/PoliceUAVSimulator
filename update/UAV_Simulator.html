@@ -8795,7 +8795,12 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         const mats = arr.map(c => M4(c.x, c.y !== undefined ? c.y : terrainHeight(c.x, c.z), c.z, c.ry));
         const cols = arr.map(c => lin(c.color));
         const lo = LV ? carFar(LV) : null;
-        for (const cat in parts) instanced(parts[cat], carMat(cat, parts[cat]), mats, 1.0, cat !== 'light', worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined);
+        const sh = {};   // BATCH1: all the parts of a parked car cast one shadow together
+        for (const cat in parts) { const cm = carMat(cat, parts[cat]), one = cat !== 'light' && !(cm.alphaTest > 0) && cm.side !== undefined;
+          instanced(parts[cat], cm, mats, 1.0, cat !== 'light' && !one, worldGroup, cat === 'paint' ? cols : null, lo ? lo[cat] || EMPTYG : undefined); if (one) (sh[shSide(cm)] = sh[shSide(cm)] || []).push(cat); }
+        for (const sd in sh) { const L = sh[sd].map(c => parts[c]), far = lo ? sh[sd].map(c => lo[c]).filter(g => g && g !== EMPTYG) : null, mid = far && far.map(g => g.userData.mid).filter(Boolean);
+          const fg = far ? (far.length ? posOnly(far) : EMPTYG) : undefined; if (fg && mid.length === far.length && mid.length) fg.userData.mid = posOnly(mid);
+          const G = new THREE.Group(); instanced(posOnly(L), shadowMat(+sd), mats, null, true, G, null, fg); G.children.forEach(m => { m.fig = 3; m.raycast = () => {}; }); worldGroup.add(G); }
         arr.forEach(c => aoAdd(c.x, c.z, 2.6, 5.4, c.ry));
         if (k === 'police') ['bcnB', 'bcnR'].forEach(b => { const G = parts[b]; if (!G) return; G.computeBoundingBox(); const ce = G.boundingBox.getCenter(new THREE.Vector3());   // light-bar glow on parked patrol cars too
           mats.forEach(m => { const sp = new THREE.Sprite(b === 'bcnB' ? carMats.glowB : carMats.glowR); sp.position.copy(ce).applyMatrix4(m); sp.scale.set(2.4, 2.4, 1); sp.renderOrder = 3; worldGroup.add(sp); }); });
@@ -17715,49 +17720,82 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.userData = {}; o.geometry = g; o.material = m; const t = th.get(o); if (t) t.origMat = m;
       });
     }
+    // BATCH1: a shadow needs no colours or textures, so everything mergeStatic joined casts its shadow as ONE position-only mesh per 128 m cell (fig 3: drawn in the sun-shadow pass only)
+    const shadowMats = {}, shadowMat = sd => shadowMats[sd] || (shadowMats[sd] = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: sd }));
+    const shSide = m => m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : [1, 0, 2][m.side];   // the side three.js draws into the shadow map
+    function posOnly(L) {   // several geometries of one model as one, positions only
+      let nv = 0, ni = 0; L.forEach(g => { const n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; });
+      const P = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+      L.forEach(g => { const A = g.attributes.position, n = A.count, X = g.index; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) P[(vo + i) * 3 + c] = dsRead(A, i, c); const m = X ? X.count : n; for (let j = 0; j < m; j++) I[io++] = vo + (X ? X.getX(j) : j); vo += n; });
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
+    }
+    function shadowBodies(list) {
+      const C = new Map(), v = new THREE.Vector3(), grp = new THREE.Group(); grp.userData.shb = 1;
+      list.forEach(([o, x, z]) => { const m = Array.isArray(o.material) ? o.material[0] : o.material, sd = shSide(m), k = Math.floor(x / 128) + ',' + Math.floor(z / 128) + '|' + sd; let L = C.get(k); if (!L) C.set(k, L = { sd, o: [] }); L.o.push(o); });
+      C.forEach(L => {
+        let nv = 0, ni = 0; L.o.forEach(o => { const g = o.geometry, n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; });
+        const P = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+        L.o.forEach(o => { const g = o.geometry, A = g.attributes.position, n = A.count, X = g.index, m = X ? X.count : n, flip = o.matrixWorld.determinant() < 0;
+          for (let i = 0; i < n; i++) v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)).applyMatrix4(o.matrixWorld).toArray(P, (vo + i) * 3);
+          for (let j = 0; j + 2 < m; j += 3) { const a = X ? X.getX(j) : j, b = X ? X.getX(j + 1) : j + 1, c = X ? X.getX(j + 2) : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? c : b); I[io++] = vo + (flip ? b : c); } vo += n; });
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere();
+        const M = new THREE.Mesh(G, shadowMat(L.sd)); M.fig = 3; M.castShadow = true; M.matrixAutoUpdate = false; M.raycast = () => {}; grp.add(M);
+      });
+      worldGroup.add(grp);
+    }
     function mergeStatic() {   // static world meshes (buildings, fences, poles, pad equipment) → one mesh per material + heat + shadow flags in each 128 m cell
       if (gfx.merge === false) return;
       bldBake();
       const skip = new Set([pilotGroup, homePadMesh, ...windsocks, ...((typeof ANQ !== 'undefined' && ANQ.camels) || [])].filter(Boolean));
       const th = new Map(); thermalObjects.forEach(o => th.set(o.mesh, o));
-      const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere();
+      const OK = /^(color,)?normal,position(,uv)?(,uv2)?$/, B = new Map(), S = new THREE.Sphere(), MCELL = 256, cast = [];
+      GA.req.forEach(r => { if (!r.done && r.gen === GA.gen) r.fb.forEach(m => skip.add(m)); });   // stand-ins that a loaded model will replace must stay removable
       worldGroup.updateMatrixWorld(true);
       worldGroup.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || o.renderOrder || o.morphTargetInfluences) return;
-        const m = o.material; if (m.transparent || m.isShaderMaterial || m.alphaTest > 0 || Object.keys(o.userData).length) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.renderOrder || o.morphTargetInfluences) return;
+        const ar = Array.isArray(o.material), ms = ar ? o.material : [o.material]; if (ms.some(m => !m || m.transparent || m.isShaderMaterial || m.alphaTest > 0) || ar && !o.geometry.groups.length || Object.keys(o.userData).length) return;
         for (let a = o.parent; a && a !== worldGroup; a = a.parent) if (skip.has(a) || a.isLOD || !a.visible || Object.keys(a.userData).length) return;
         if (skip.has(o)) return;
         const t = th.get(o); if (t && Object.keys(t).length > 3) return;
         const g = o.geometry, sig = Object.keys(g.attributes).sort().join(); if (!OK.test(sig) || g.morphAttributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return;
         if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (S.radius > 40) return;
-        const k = Math.floor(S.center.x / 128) + ',' + Math.floor(S.center.z / 128) + '|' + m.id + '|' + (t ? t.heat : 'x') + '|' + o.castShadow + o.receiveShadow + '|' + sig;
-        let L = B.get(k); if (!L) B.set(k, L = []); L.push(o);
+        // BATCH1: a building box with several materials gives one part per material, so its walls join the walls next door
+        (ar ? g.groups : [null]).forEach(gr => { const m = ms[gr ? gr.materialIndex : 0]; if (!m) return;
+          const k = Math.floor(S.center.x / MCELL) + ',' + Math.floor(S.center.z / MCELL) + '|' + m.id + '|' + (t ? t.heat : 'x') + '|' + o.castShadow + o.receiveShadow + '|' + sig;
+          let L = B.get(k); if (!L) B.set(k, L = []); L.push({ o, m, gr }); });
+        if (o.castShadow) cast.push([o, S.center.x, S.center.z]);
       });
       const gone = new Set(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
       for (const [k, L] of B) {
-        if (L.length < 2) continue;
-        const attrs = Object.keys(L[0].geometry.attributes); let nv = 0, ni = 0;
-        L.forEach(o => { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-        const out = {}; attrs.forEach(n => { out[n] = new Float32Array(nv * L[0].geometry.attributes[n].itemSize); });
+        if (L.length < 2 && !L[0].gr) continue;
+        const g0 = L[0].o.geometry, attrs = Object.keys(g0.attributes); let nv = 0, ni = 0;
+        for (const e of L) {   // e.i = the vertex numbers of this part, e.vs = its vertices (null: all of them, in order)
+          const g = e.o.geometry, I = g.index, n = g.attributes.position.count, tot = I ? I.count : n, a0 = e.gr ? e.gr.start : 0, a1 = e.gr ? Math.min(tot, a0 + e.gr.count) : tot, ix = new Uint32Array(Math.max(0, a1 - a0));
+          for (let j = a0; j < a1; j++) ix[j - a0] = I ? I.getX(j) : j;
+          e.vs = null; if (e.gr) { const mp = new Map(); for (let j = 0; j < ix.length; j++) { let q = mp.get(ix[j]); if (q === undefined) mp.set(ix[j], q = mp.size); ix[j] = q; } e.vs = [...mp.keys()]; }
+          e.i = ix; e.n = e.vs ? e.vs.length : n; nv += e.n; ni += ix.length;
+        }
+        const out = {}; attrs.forEach(n => { out[n] = new Float32Array(nv * g0.attributes[n].itemSize); });
         const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
-        for (const o of L) {
-          const g = o.geometry, P = g.attributes.position, n = P.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
+        for (const e of L) {
+          const o = e.o, g = o.geometry, n = e.n, vs = e.vs, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld);
           for (const an of attrs) {
             const A = g.attributes[an], sz = A.itemSize, D = out[an];
-            for (let i = 0; i < n; i++) {
-              if (an === 'position' || an === 'normal') { v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)); if (an === 'position') v.applyMatrix4(o.matrixWorld); else v.applyMatrix3(nm).normalize(); D[(vo + i) * 3] = v.x; D[(vo + i) * 3 + 1] = v.y; D[(vo + i) * 3 + 2] = v.z; }
-              else for (let c = 0; c < sz; c++) D[(vo + i) * sz + c] = dsRead(A, i, c);
+            for (let q = 0; q < n; q++) { const i = vs ? vs[q] : q;
+              if (an === 'position' || an === 'normal') { v.set(dsRead(A, i, 0), dsRead(A, i, 1), dsRead(A, i, 2)); if (an === 'position') v.applyMatrix4(o.matrixWorld); else v.applyMatrix3(nm).normalize(); D[(vo + q) * 3] = v.x; D[(vo + q) * 3 + 1] = v.y; D[(vo + q) * 3 + 2] = v.z; }
+              else for (let c = 0; c < sz; c++) D[(vo + q) * sz + c] = dsRead(A, i, c);
             }
           }
-          const I = g.index, m = I ? I.count : n;
-          for (let j = 0; j < m; j += 3) { const a = I ? I.getX(j) : j, b = I ? I.getX(j + 1) : j + 1, c = I ? I.getX(j + 2) : j + 2; idx[io++] = vo + a; idx[io++] = vo + (flip ? c : b); idx[io++] = vo + (flip ? b : c); }
-          vo += n; gone.add(o);
+          const I = e.i;
+          for (let j = 0; j + 2 < I.length; j += 3) { idx[io++] = vo + I[j]; idx[io++] = vo + I[j + (flip ? 2 : 1)]; idx[io++] = vo + I[j + (flip ? 1 : 2)]; }
+          vo += n; e.i = e.vs = null; gone.add(o);
         }
-        const G = new THREE.BufferGeometry(); attrs.forEach(n => G.setAttribute(n, new THREE.BufferAttribute(out[n], L[0].geometry.attributes[n].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
-        const o0 = L[0], M = new THREE.Mesh(G, o0.material); M.castShadow = o0.castShadow; M.receiveShadow = o0.receiveShadow; M.matrixAutoUpdate = false; M.updateMatrix(); worldGroup.add(M);
-        const t = th.get(o0); if (t) thermalObjects.push({ mesh: M, origMat: t.origMat, heat: t.heat });
+        const G = new THREE.BufferGeometry(); attrs.forEach(n => G.setAttribute(n, new THREE.BufferAttribute(out[n], g0.attributes[n].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
+        const o0 = L[0].o, M = new THREE.Mesh(G, L[0].m); M.castShadow = false; M.receiveShadow = o0.receiveShadow; M.matrixAutoUpdate = false; M.updateMatrix(); worldGroup.add(M);
+        const t = th.get(o0); if (t) thermalObjects.push({ mesh: M, origMat: L[0].m, heat: t.heat });
       }
       if (!gone.size) return;
+      shadowBodies(cast.filter(c => gone.has(c[0])));
       for (let i = thermalObjects.length - 1; i >= 0; i--) if (gone.has(thermalObjects[i].mesh)) thermalObjects.splice(i, 1);
       gone.forEach(o => o.parent.remove(o));
       const empty = []; worldGroup.traverse(o => { if (o !== worldGroup && !o.isMesh && o.type === 'Group' && !o.children.length && !skip.has(o) && !Object.keys(o.userData).length) empty.push(o); });
