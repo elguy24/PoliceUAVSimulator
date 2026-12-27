@@ -1,16 +1,16 @@
 {
- "version": "1.9.411",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.411.html",
- "sha256": "69b21a3ad76c427f9c6953b07e3d7e33753b521da7ddb533a850ef2e6affdba7",
- "size": 129380343,
- "notes": "שתי משימות משטרה חדשות עם FlyCart: חילוץ מטייל ממצוק, וחילוץ משיטפון בנחל",
+ "version": "1.9.412",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.412.html",
+ "sha256": "710bd86ade95808df91920a818f722f03d10f7e6981ee6d2bd7bfaeef4470c26",
+ "size": 129392984,
+ "notes": "משימת משטרה חדשה: חילוץ שחיין מהספינה. תוקן: חזרה הביתה ברוח קבועה מגיעה בדיוק לנקודה ונוחתת",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "73e33c5c2cbed887a591b73d31a9abfa9bb560c0d8cbc69da9dbfedd6fd6b453",
-    "size": 314597
+    "sha256": "44731260fcf16dd661f8602298402c07adca5ab870f8dcb15f5b42e2b898e265",
+    "size": 314610
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c2e11b63af.js",
-    "sha256": "c2e11b63af25193d320fdbb201fc7880e623a1e43db0388fed54957202692d45",
-    "size": 4609301
+    "p": "f/app.fa979843a7.js",
+    "sha256": "fa979843a77c7e1bf774d169d11ef61a25c0fc1451490f7345657edb16bde8e1",
+    "size": 4621929
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
