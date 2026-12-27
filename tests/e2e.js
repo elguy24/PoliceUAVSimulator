@@ -213,12 +213,12 @@ async function suiteFlight(b) {
   { // graphics have one owner each: one shadow-casting sun, the pixel ratio comes from the one resolution controller, the shadow box leans toward the view
     const r = await p.evaluate(async () => { const X = window.__phys; const ls = []; X.scene.traverse(o => { if (o.isLight && o.castShadow) ls.push(o.type); });
       document.querySelector('[data-launch="m300"]').click(); await new Promise(r => setTimeout(r, 8000));
-      let boxes = 0, dup = 0; X.scene.traverse(o => { if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } });
-      const pr = X.renderer.getPixelRatio(), want = X.gfxPR(); return { boxes, dup, ls, sh: +X.gfx.shadow || 0, pr: +pr.toFixed(3), want: +want.toFixed(3), d: +X.SHR.d.length().toFixed(2) }; });
+      let boxes = 0, dup = 0, shb = 0; X.scene.traverse(o => { if (o.isMesh && o.fig === 3 && !o.isSkinnedMesh) shb++; if (o.isMesh && Array.isArray(o.material) && o.geometry.type === 'BoxGeometry') { boxes++; if (o.geometry.groups.length > new Set(o.material).size) dup++; } });
+      const pr = X.renderer.getPixelRatio(), want = X.gfxPR(); return { boxes, dup, shb, ls, sh: +X.gfx.shadow || 0, pr: +pr.toFixed(3), want: +want.toFixed(3), d: +X.SHR.d.length().toFixed(2) }; });
     check('graphics: at most one shadow-casting light (the sun, when shadows are on)', r.ls.length === (r.sh > 0 ? 1 : 0) && r.ls.every(t => t === 'DirectionalLight'), JSON.stringify(r));
     check('graphics: pixel ratio set by the one resolution controller', Math.abs(r.pr - r.want) < 0.01, JSON.stringify(r));
     check('graphics: shadow box follows the view heading in flight', r.d > 0.5, JSON.stringify(r));
-    check('graphics: building boxes draw once per material, not once per face', r.boxes > 0 && r.dup === 0, JSON.stringify(r));
+    check('graphics: building walls are joined (no box drawn once per face) and cast one shadow per cell', r.boxes < 30 && r.dup === 0 && r.shb > 0, JSON.stringify(r));
     await p.keyboard.press('Escape'); await p.waitForTimeout(1000); await p.keyboard.press('Escape'); await p.waitForTimeout(3000);
   }
   { // Matrice 400: the LiDAR read-outs are right-to-left label/value rows
