@@ -1,15 +1,15 @@
 {
- "version": "1.9.416",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.416.html",
- "sha256": "0b0d06c48d28a6ead2bfcc6672325acbeae467ab73a0a525805846ec2fcfeb64",
- "size": 135726504,
- "notes": "רכבים: מודלים נקיים מרחוק ובזום, לוחיות רישוי בפקק, והרכבים יושבים נכון על כביש משופע",
+ "version": "1.9.417",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.417.html",
+ "sha256": "38bbbb81944bf97544d0abd5777c37cc5e4b1dbd5a46c922f3fbc2ebed42d2b5",
+ "size": 135730818,
+ "notes": "הרשאות למטיס יחיד בלי קורס: נשמרות בשרת ומגיעות למטיס בכל מחשב, כפתור 🔓 הרשאות ליד כל מטיס; במצב האזרחי שום דבר לא נעול",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "4e1a72b798c0477e1451e12400caf33ebfe5b75b57e302ae2a465fc610447786",
+    "sha256": "60015f9ad6b7240e494cc3c27090a0705bb0d8546b57e4589ec3044d843fe5ee",
     "size": 319736
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.3b98ba77bf.js",
-    "sha256": "3b98ba77bfb5e7c95d6f75c9ee65dbf49a158418af5d45eb2a72ea2a055646e5",
-    "size": 4713129
+    "p": "f/app.c977bcf41c.js",
+    "sha256": "c977bcf41cad185f9e963012e7e577ed7348181a359b277b01f113820787c1e3",
+    "size": 4717443
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

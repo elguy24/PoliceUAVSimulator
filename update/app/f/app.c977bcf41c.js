@@ -22259,7 +22259,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ul = us.filter(u => !q || [u.name, u.unit, u.num, u.email].some(x => String(x).toLowerCase().includes(q)));
       document.getElementById('pl-list').innerHTML = ul.length ? ul.map(u => { const n = rs.filter(r => r.u === u.id), cr = cs.filter(c => c.members.includes(u.id)).map(c => c.name).join(', ');
         return `<div class="pl-row"><div class="min-w-0"><b>${esc(u.name)}</b>${netOwner && ghostIds().includes(u.id) ? ' <span class="text-[11px] text-violet-300 font-bold">👻 GHOST</span>' : ''} <span class="text-xs text-slate-400">${esc(u.unit)} · <span dir="ltr">${esc(u.num)}</span>${cr ? ' · ' + esc(cr) : ''}</span><div class="text-[11px] text-slate-500">${n.filter(r => r.m === 'flight').length} טיסות · ${n.filter(r => r.m !== 'flight').length} משימות${curUser && curUser.id === u.id ? ' · <span class="text-emerald-400">מחובר עכשיו</span>' : ''}</div></div>
-        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="adm-btn" style="padding:3px 8px" data-plgh="${u.id}" title="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${!u.net || (NET.isAdmin() && !(curUser && curUser.id === u.id)) ? `<button class="adm-btn" style="padding:3px 8px" data-plpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
+        <div class="flex gap-1 shrink-0">${u.net && u.status && u.status !== 'approved' ? `<span class="text-[11px] ${u.status === 'pending' ? 'text-amber-300' : 'text-rose-400'}" style="align-self:center">${({ pending: 'ממתין לאישור', suspended: 'מושעה', removed: 'הוסר', rejected: 'נדחה' })[u.status] || u.status}</span>` : u.net && u.online ? '<span class="text-[11px] text-emerald-400" style="align-self:center">● מחובר</span>' : ''}${u.net && u.status !== 'approved' && NET.isAdmin() ? `<button class="adm-btn go" style="padding:3px 8px" data-plok="${u.id}">✓ אשר</button>` : ''}${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="adm-btn" style="padding:3px 8px" data-plgh="${u.id}" title="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}<button class="adm-btn go" style="padding:3px 8px" data-plopen="${u.id}">📄 דף מטיס</button>${u.net && u.role !== 'admin' ? `<button class="adm-btn" style="padding:3px 8px" data-plac="${u.id}" title="פתיחת מפות, משימות ותרחישים למטיס הזה בלבד">🔓 הרשאות</button>` : ''}${!u.net || (NET.isAdmin() && !(curUser && curUser.id === u.id)) ? `<button class="adm-btn" style="padding:3px 8px" data-plpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}${u.net && u.role === 'admin' ? '' : `<button class="adm-btn" style="padding:3px 8px" data-pldel="${u.id}" title="${u.net ? 'הסר מהשרת' : 'מחק'}">🗑</button>`}</div></div>`; }).join('') : `<div class="text-xs text-slate-500">${us.length ? 'אין תוצאות' : 'עוד לא נרשמו מטיסים — הרשמה מתבצעת מהמסך הראשי (👤 התחברות / הרשמה)'}</div>`;
       const em = document.getElementById('as-emg'); if (!em.options.length) em.innerHTML = EMG.map(([id, n, ic]) => `<option value="${id}">${ic} ${n}</option>`).join('');
       const sc = document.getElementById('as-scope').value, tg = document.getElementById('as-target'), keep = tg.value;
       tg.innerHTML = (sc === 'user' ? us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`) : cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`)).join('') || `<option value="">${sc === 'user' ? 'אין מטיסים' : 'אין קורסים'}</option>`;
@@ -22273,6 +22273,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       root.querySelectorAll('[data-crrm]').forEach(b => b.onclick = () => { const [cid, uid] = b.dataset.crrm.split('|'), all = pCourses(), c = all.find(x => x.id === cid); if (c) { c.members = c.members.filter(m => m !== uid); LS.set('dji_sim_courses', all); } refreshPilotsAdmin(); });
       root.querySelectorAll('[data-crsel]').forEach(s => s.onchange = () => { if (!s.value) return; const all = pCourses(), c = all.find(x => x.id === s.dataset.crsel); if (c && !c.members.includes(s.value)) { c.members.push(s.value); LS.set('dji_sim_courses', all); showToast(`${uName(s.value)} נוסף לקורס ${c.name}`); } refreshPilotsAdmin(); });
       root.querySelectorAll('[data-plgh]').forEach(b => b.onclick = () => NET.setGhost(b.dataset.plgh, !ghostIds().includes(b.dataset.plgh)).then(refreshPilotsAdmin));
+      root.querySelectorAll('[data-plac]').forEach(b => b.onclick = () => window.accForUser && window.accForUser(b.dataset.plac));
       root.querySelectorAll('[data-plpw]').forEach(b => b.onclick = () => window.pwResetDialog(b.dataset.plpw));
       root.querySelectorAll('[data-plok]').forEach(b => b.onclick = () => NET.adminAct(b.dataset.plok, 'approve').then(refreshPilotsAdmin));
       root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => armDel('u' + b.dataset.pldel, b, () => {
@@ -22324,7 +22325,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         api('/api/owner/check').then(j => { if (user && user.id === u.id) netOwner = !!(j && j.owner); }).catch(() => {});
         const ab = $('hub-net-admin'); if (ab) ab.classList.toggle('hidden', u.role !== 'admin');
         showToast(`שלום ${u.name} — מחובר לשרת המדור`);
-        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {}
+        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {} try { window.accPilotSync && window.accPilotSync(); } catch (e) {}
       }
       function tab(m) {
         mode = m; $('ng-tab-in').classList.toggle('on', m === 'in'); $('ng-tab-reg').classList.toggle('on', m === 'reg');
@@ -22472,19 +22473,50 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     setInterval(() => { try { schoolGuard(); } catch (e) {} }, 500);
     let accInstr = false, accPerm = (() => { try { return localStorage.getItem('dji_sim_admstation') === '1'; } catch (e) { return false; } })();
     function accAll() { const a = LS.get('dji_sim_access', null); return Array.isArray(a) ? a : ACC_DEF.map(g => ({ ...g, id: newId('g') })); }
-    function accSave(a) { LS.set('dji_sim_access', a); accApply(); accAdm(); }
+    function accSave(a) { LS.set('dji_sim_access', a); accApply(); accAdm(); accPush(); }
+    // ACCSRV1: per-pilot grants live on the server, so what the instructor opens for one pilot reaches that pilot on any computer, with or without a course
+    const accMine = (k, i) => { const m = LS.get('dji_sim_myaccess', null); return !!(m && curUser && m.uid === curUser.id && Array.isArray(m.list) && m.list.some(g => g.k === k && g.i === i)); };
+    const accNet = () => typeof NET !== 'undefined' && NET.enabled && NET.user;
+    const accUserGrants = () => { const o = {}; accAll().forEach(g => { if (g.s === 'user' && /^n\d+$/.test(g.t || '')) (o[g.t] = o[g.t] || []).push({ k: g.k, i: g.i }); }); return o; };
+    let accSent = null, accBusy = false;
+    async function accPush() {   // instructor station: send each pilot's grants whose list changed
+      try {
+        if (!accNet() || !NET.isAdmin() || accBusy) return; accBusy = true;
+        if (accSent === null) { await accPull(true); accSent = accSent || {}; }
+        const cur = accUserGrants(), ids = new Set([...Object.keys(cur), ...Object.keys(accSent)]);
+        for (const id of ids) { const list = (cur[id] || []).slice().sort((a, b) => (a.k + a.i).localeCompare(b.k + b.i)), h = JSON.stringify(list); if (accSent[id] === h || (accSent[id] === undefined && !list.length)) continue;
+          try { await NET.api('/api/admin/access/' + id.slice(1), { grants: list }); accSent[id] = h; } catch (e) {} }
+      } catch (e) {} finally { accBusy = false; }
+    }
+    async function accPull(first) {   // instructor station: the server is the truth for pilots it already has grants for; local-only ones are sent up by accPush
+      try {
+        if (!accNet() || !NET.isAdmin()) return; const j = await NET.api('/api/admin/access'); if (!j || typeof j.access !== 'object') return;
+        const srv = j.access; accSent = accSent || {};
+        const keep = accAll().filter(g => g.s !== 'user' || !(String(g.t || '').slice(1) in srv));
+        const add = []; Object.keys(srv).forEach(x => { const list = (srv[x] || []).slice().sort((a, b) => (a.k + a.i).localeCompare(b.k + b.i)); accSent['n' + x] = JSON.stringify(list); list.forEach(g => add.push({ id: newId('g'), k: g.k, i: g.i, s: 'user', t: 'n' + x })); });
+        const next = [...keep, ...add]; if (JSON.stringify(next.map(g => [g.k, g.i, g.s, g.t]).sort()) !== JSON.stringify(accAll().map(g => [g.k, g.i, g.s, g.t]).sort())) { LS.set('dji_sim_access', next); accApply(); if (!first) accAdm(); }
+      } catch (e) {}
+    }
+    window.accPilotSync = async function () {   // pilot station: fetch my grants (login and every few minutes)
+      try { if (!accNet() || NET.isAdmin()) return; const j = await NET.api('/api/access/mine'); if (j && Array.isArray(j.grants)) { const u = 'n' + NET.user.id, old = JSON.stringify((LS.get('dji_sim_myaccess', {}) || {}).list || []); LS.set('dji_sim_myaccess', { uid: u, list: j.grants.slice(0, 400) }); if (old !== JSON.stringify(j.grants)) accApply(); } } catch (e) {}
+    };
+    setInterval(() => { if (!document.hidden) window.accPilotSync(); }, 120000);
+    window.accForUser = id => {   // the "🔓 הרשאות" button of a pilot row
+      const sec = document.querySelector('[data-sec="acc"]'); if (!sec) return; sec.open = true;
+      document.getElementById('ac-scope').value = 'user'; accAdm(); document.getElementById('ac-target').value = id; accAdm(); sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
     function accOpen(k, i) {
       try {
-        if (window.CIVIL) return k === 'map' ? !window.CIVIL_MAPS_OFF.includes(i) : k === 'mis' ? !window.CIVIL_MIS_OFF.includes(i) : false;
+        if (window.CIVIL) return k === 'map' ? !window.CIVIL_MAPS_OFF.includes(i) : k === 'mis' ? !window.CIVIL_MIS_OFF.includes(i) : true;   // CIVLOCK1: the civilian build locks nothing (drones and scenarios were closed by mistake)
         if (!accAdmin()) { const sm = schoolMine(); if (sm) {   // SCHOOL1
           const key = { map: 'maps', mis: 'mis', drone: 'drones' }[k]; if (key && sm.some(x => (x[key] || []).includes(i) || (schoolUser(x)[key] || []).includes(i))) return true;
-          const myC = crsOf(curUser.id).map(c => c.id); return accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
+          const myC = crsOf(curUser.id).map(c => c.id); return accMine(k, i) || accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
         if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo|pls|plk|plf|plm|plr|plw|ply)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
-        return accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
+        return accMine(k, i) || accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
     const accMaps = () => [...document.querySelectorAll('.map-btn[data-map]')].map(b => [b.dataset.map, b.textContent.trim()]);
@@ -22524,7 +22556,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         (items.length ? items.map(([i, n]) => `<label class="flex items-center gap-1.5 text-xs"><input type="checkbox" data-ack="${k}|${esc(i)}"${has(k, i) ? ' checked' : ''}>${esc(n)}</label>`).join('') : '<span class="text-xs text-slate-500">אין תרחישים מפורסמים</span>') + '</div></div>';
       g.innerHTML = sc !== 'all' && !t ? '' : grp('map', '🗺 מפות', accMaps()) + grp('mis', '🎯 משימות', accMis()) + grp('scn', '📋 תרחישים', accScn());
       const set = (k, i, on) => { let a = accAll().filter(x => !(x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t))); if (on) a.push({ id: newId('g'), k, i, s: sc, t }); return a; };
-      g.querySelectorAll('[data-ack]').forEach(c => c.onchange = () => { const [k, i] = c.dataset.ack.split('|'); LS.set('dji_sim_access', set(k, i, c.checked)); accApply(); accAdm(); });
+      g.querySelectorAll('[data-ack]').forEach(c => c.onchange = () => { const [k, i] = c.dataset.ack.split('|'); accSave(set(k, i, c.checked)); });
       g.querySelectorAll('[data-acall]').forEach(b => b.onclick = () => { const [k, on] = b.dataset.acall.split('|'); const items = k === 'map' ? accMaps() : k === 'mis' ? accMis() : accScn(); let a = accAll(); items.forEach(([i]) => { a = a.filter(x => !(x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t))); if (on === '1') a.push({ id: newId('g'), k, i, s: sc, t }); }); accSave(a); });
       // summary of what is open, grouped by who it is open for
       const nm = (k, i) => ((k === 'map' ? accMaps() : k === 'mis' ? accMis() : accScn()).find(x => x[0] === i) || [, '(נמחק)'])[1];
@@ -22540,7 +22572,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     window.accAdminOn = () => { accInstr = true; document.getElementById('ac-instr').checked = true; accApply(); };
     window.accAdminOff = () => { if (!accInstr) return; accInstr = false; document.getElementById('ac-instr').checked = false; accApply(); };
     document.getElementById('ac-instr').addEventListener('change', e => { accInstr = e.target.checked; accApply(); showToast(accInstr ? 'מצב מדריך: כל המפות והמשימות פתוחות בעמדה הזו' : 'מצב מדריך כבוי — ההרשאות חלות שוב'); });
-    document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) accAdm(); });
+    document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) { accAdm(); accPull().then(() => accPush()); } });
     if (!Array.isArray(LS.get('dji_sim_access', null))) LS.set('dji_sim_access', accAll());
     if (window.CIVIL) { document.querySelectorAll('.map-btn[data-map]').forEach(b => { if (window.CIVIL_MAPS_OFF.includes(b.dataset.map)) b.style.display = 'none'; }); if (window.CIVIL_MAPS_OFF.includes(state.map)) document.querySelector('.map-btn[data-map="airfield"]').click(); }
     accApply(); window.__accOn = true;
@@ -26816,7 +26848,7 @@ var qrcode = function() {
             <td>${crs.map(c => `<span class="ih-chip">🎓 ${esc(c.name)}</span>`).join('') || '<span class="ih-dim">—</span>'}</td>
             <td><b>${s.flights}</b>${s.crashes ? ` <span class="ih-dim" style="font-size:11px">(${s.crashes} התרסקויות)</span>` : ''}</td><td>${hours(s.secs)}</td>
             <td>${s.avg == null ? '<span class="ih-dim">—</span>' : `<span class="ih-badge ${s.avg >= 80 ? 'g' : s.avg >= 60 ? 'y' : 'r'}">${s.avg}</span>`}</td><td class="ih-mut">${s.last ? 'לפני ' + ago(s.last) : '—'}</td><td>${stBadge(u)}${netOwner && ghostIds().includes(u.id) ? ' <span class="ih-badge b">👻 GHOST</span>' : ''}</td>
-            <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="ih-btn sm" data-ihgh="${u.id}" data-tip="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}
+            <td><div class="ih-row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">${u.net && u.status === 'pending' && isNetAdm() ? `<button class="ih-btn sm ok" data-ihok="${u.id}">✓ אשר</button>` : ''}<button class="ih-btn sm" data-ihopen="${u.id}">📄 דף מטיס</button>${u.net && u.role !== 'admin' ? `<button class="ih-btn sm" data-ihac="${u.id}" data-tip="פתיחת מפות, משימות ותרחישים למטיס הזה בלבד, בלי קורס">🔓 הרשאות</button>` : ''}${netOwner && u.net && u.sid && !(curUser && curUser.id === u.id) ? `<button class="ih-btn sm" data-ihgh="${u.id}" data-tip="חשבון GHOST: רק אתה רואה אותו">${ghostIds().includes(u.id) ? 'בטל GHOST' : '👻 GHOST'}</button>` : ''}
               <select class="ih-in" style="padding:5px 8px;font-size:12px" data-ihadd="${u.id}"><option value="">+ לקורס</option>${cs.filter(c => !c.members.includes(u.id) && !c.closed).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
               ${!u.net || (isNetAdm() && !(curUser && curUser.id === u.id)) ? `<button class="ih-btn sm" data-ihpw="${u.id}" title="איפוס סיסמה">🔑</button>` : ''}<button class="ih-btn sm bad" data-ihdel="${u.id}" title="מחיקת מטיס">🗑</button></div></td></tr>`).join('')}</table>` : `<div class="ih-empty">${us.length ? 'אין מטיסים שמתאימים לחיפוש' : 'עוד אין מטיסים רשומים. מטיסים נרשמים מהמסך הראשי (התחברות / הרשמה) או בשרת המדור.'}</div>`}`;
       }
@@ -26933,6 +26965,7 @@ var qrcode = function() {
         const fs = $i('ih-fs'); if (fs) fs.onchange = () => { fStat = fs.value; render(); };
         const rc = $i('ih-rc'); if (rc) rc.onchange = () => { rCourse = rc.value; render(); };
         b.querySelectorAll('[data-ihopen]').forEach(x => x.onclick = () => openPilot(x.dataset.ihopen, true));
+        b.querySelectorAll('[data-ihac]').forEach(x => x.onclick = () => { close(); window.accForUser && window.accForUser(x.dataset.ihac); });
         b.querySelectorAll('[data-ihgh]').forEach(x => x.onclick = () => NET.setGhost(x.dataset.ihgh, !ghostIds().includes(x.dataset.ihgh)).then(() => pullNet(true)).then(render));
         b.querySelectorAll('[data-ihpw]').forEach(x => x.onclick = () => window.pwResetDialog(x.dataset.ihpw));
         b.querySelectorAll('[data-ihok]').forEach(x => x.onclick = () => NET.adminAct(x.dataset.ihok, 'approve').then(() => pullNet(true)).then(render));
