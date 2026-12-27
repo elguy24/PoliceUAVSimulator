@@ -8216,7 +8216,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       fragmentShader: `uniform float uH; varying vec2 vQ; varying vec3 vC; varying float vT;
         void main(){ float r2=dot(vQ,vQ), r=sqrt(r2), i;
           #ifdef POOL
-          if(vT>0.5){ float t=0.5-vQ.y*0.5, x=vQ.x/(0.3+0.7*t); i=smoothstep(0.0,0.1,t)*pow(1.0-t,1.7)*exp(-2.6*x*x)*(1.0-smoothstep(0.75,1.0,abs(vQ.x))); }   // headlight beam: starts at the bumper, widens and fades
+          if(vT>0.5){ float t=0.5-vQ.y*0.5, x=vQ.x/(0.3+0.7*t); i=smoothstep(0.0,0.1,t)*pow(max(0.0,1.0-t),1.7)*exp(-2.6*x*x)*(1.0-smoothstep(0.75,1.0,abs(vQ.x))); }   // headlight beam: starts at the bumper, widens and fades (max: with MSAA t can pass 1 at the far edge, and pow of a negative is NaN = a row of bright dots)
           else i=pow(1.0+1.6*r2,-2.0)*(1.0-smoothstep(0.5,1.0,r));                                                       // under a lamp
           #else
           i=(exp(-r2*70.0)+exp(-r*5.5)*0.16*(1.0+uH))*(1.0-smoothstep(0.6,1.0,r));
@@ -8521,7 +8521,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const cx = 32, cy = 224, r = 28; c.fillStyle = '#123a9c'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.strokeStyle = '#e2b53a'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(cx, cy, r * 0.86, 0, 7); c.stroke();
       c.strokeStyle = '#fff'; c.lineWidth = r * 0.09; [0, Math.PI].forEach(o => { c.beginPath(); for (let k = 0; k < 4; k++) { const a = o - Math.PI / 2 + k * 2.0944; c[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5); } c.stroke(); });
     }), true), transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
-    { const glowT = toTex(cnv(64, 64, (c, W) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), true);
+    { const glowT = toTex(cnv(64, 64, (c, W) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 12; i++) { const r = i / 12; gr.addColorStop(r, 'rgba(255,255,255,' + ((Math.exp(-r * r * 60) * 0.55 + Math.exp(-r * 5) * 0.45) * (1 - r) * (1 - r)).toFixed(4) + ')'); } c.fillStyle = gr; c.fillRect(0, 0, W, W); }), true);   // fades to nothing before the edge: a straight ramp looked like a glass ball round the light bar
       const gm = col => { const m = new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
         m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('mvPosition.xy += rotatedPosition;', 'mvPosition.xyz *= 1.0 - min(1.6 / max(length(mvPosition.xyz), 0.01), 0.5); mvPosition.xy += rotatedPosition;'); };   // drawn 1.6 m nearer: the roof no longer cuts the glow into a half dome
         m.customProgramCacheKey = () => 'bcnglow'; return m; };

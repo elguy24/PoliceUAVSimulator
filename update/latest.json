@@ -1,15 +1,15 @@
 {
- "version": "1.9.420",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.420.html",
- "sha256": "7545735fc0e57f4a3c43512b354379bc81f119bb9ba58eedbc5aa01b34b9bff0",
- "size": 136746518,
- "notes": "תאורת לילה: פנסי הרחוב מאירים את הכביש, אורות קדמיים ואחוריים לרכבים נוסעים, אור מחלונות הראווה ושלטים מוארים",
+ "version": "1.9.421",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.421.html",
+ "sha256": "5767cf6a4d6aa188e74ca5b6ee3f449b8baadf4d93b397e7dcdec81b9653c966",
+ "size": 136746782,
+ "notes": "תיקון אורות לילה: נעלם פס הנקודות הבוהקות לפני רכב נוסע, והילת אור המשטרה עדינה יותר ולא נראית כמו כדור",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "67f7be7690f8d6bd6e27c4cf55bcf90a742c34b3ddf2d2ab0c88687f60b11bda",
+    "sha256": "188a16c0a0a3f53bfa03b121bf3be5ac5ccc78ab137d0dc5f93fa237fc3c37df",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.641661d9fb.js",
-    "sha256": "641661d9fb97bdef115a0081731425d5bc9d7c44231708aa92b1ec4877242aff",
-    "size": 4748746
+    "p": "f/app.73a9d83ca4.js",
+    "sha256": "73a9d83ca471ac3eec50e90d9cca28503b2559c85f692c60f185150a8327d9b8",
+    "size": 4749010
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
