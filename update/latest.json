@@ -1,16 +1,16 @@
 {
- "version": "1.9.412",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.412.html",
- "sha256": "710bd86ade95808df91920a818f722f03d10f7e6981ee6d2bd7bfaeef4470c26",
- "size": 129392984,
- "notes": "משימת משטרה חדשה: חילוץ שחיין מהספינה. תוקן: חזרה הביתה ברוח קבועה מגיעה בדיוק לנקודה ונוחתת",
+ "version": "1.9.413",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.413.html",
+ "sha256": "351c1f0b3b3ac9338b5c2a2f6b7eeeb7f7e2edee37ef658521121eb09b863be5",
+ "size": 129407967,
+ "notes": "מבחן טיסה חדש בשלוש רמות: ריחוף ברוח, מסלול, צילום מטרה, תקלה פתאומית ונחיתה מדויקת. נחיתה אוטומטית ברוח שומרת על המקום",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "44731260fcf16dd661f8602298402c07adca5ab870f8dcb15f5b42e2b898e265",
-    "size": 314610
+    "sha256": "b73580eac007b912860511008104c57fabd7e875b01d3628b1348342bea36973",
+    "size": 314842
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.fa979843a7.js",
-    "sha256": "fa979843a77c7e1bf774d169d11ef61a25c0fc1451490f7345657edb16bde8e1",
-    "size": 4621929
+    "p": "f/app.c1718a6c67.js",
+    "sha256": "c1718a6c67dd9969c018c6fcd7196207597e338543f0885792e3c8222cf9e04b",
+    "size": 4636680
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
