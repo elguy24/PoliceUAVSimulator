@@ -954,13 +954,14 @@
       uTop: { value: lin(0x2c6ed8) }, uHor: { value: lin(0xb9d6ef) }, uGnd: { value: lin(0x6d6f5e) },
       uSun: { value: SUN_DIR.clone() }, uSunCol: { value: new THREE.Color(1.0, 0.9, 0.75) },
       uCloud: { value: 0.32 }, uTime: { value: 0 }, uNight: { value: 0 },
-      uMoon: { value: new THREE.Vector3(-0.4, 0.55, -0.6).normalize() }, uMoonPh: { value: 0.47 }, uSid: { value: 0 }, uStar: { value: 1 }
+      uMoon: { value: new THREE.Vector3(-0.4, 0.55, -0.6).normalize() }, uMoonPh: { value: 0.47 }, uSid: { value: 0 }, uStar: { value: 1 },
+      uVC: { value: new THREE.Vector2() }, tC0: { value: null }, tC1: { value: null }   // VCLD1: x share of the ray-marched clouds, y blend between the last two finished cloud pictures (see vcStep)
     };
     const skyMat = new THREE.ShaderMaterial({
       uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, extensions: { derivatives: true },
       vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
       fragmentShader: `
-        uniform vec3 uTop, uHor, uGnd, uSun, uSunCol, uMoon; uniform float uCloud, uTime, uNight, uMoonPh, uSid, uStar; varying vec3 vDir;
+        uniform vec3 uTop, uHor, uGnd, uSun, uSunCol, uMoon; uniform float uCloud, uTime, uNight, uMoonPh, uSid, uStar; uniform vec2 uVC; uniform sampler2D tC0, tC1; varying vec3 vDir;
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); }
@@ -1027,6 +1028,11 @@
             float cirr = smoothstep(0.5, 0.82, ci) * (0.45 + 0.35 * uCloud) * (1.0 - smoothstep(0.7, 0.95, uCloud)) * smoothstep(0.02, 0.32, y);
             vec3 cirCol = mix(uHor * 0.9, vec3(1.0, 0.985, 0.97), day) * mix(0.1, 1.0, day) + uSunCol * pow(sd, 5.0) * 0.45 * day;
             col = mix(col, cirCol, cirr * 0.6); open *= 1.0 - cirr * 0.75;
+            if (uVC.x > 0.0) {   // VCLD1: the sky picture of the ray-marched clouds (fisheye: the horizon is its rim)
+              vec2 vu = d.xz / max(length(d.xz), 1e-5) * acos(clamp(y, 0.0, 1.0)) * 0.31831 + 0.5; vec4 vc = mix(texture2D(tC0, vu), texture2D(tC1, vu), uVC.y) * uVC.x;
+              col = col * (1.0 - vc.a) + vc.rgb; open *= 1.0 - vc.a;
+            }
+            if (uVC.x < 1.0) {
             // fair-weather cumulus (≈ 1.5 km): domain-warped billows, self-shadowed towards the sun, grey flat bases
             vec2 uv = d.xz / (y + 0.09) * 0.5 + vec2(uTime * 0.006, uTime * 0.0025);
             vec2 wp = vec2(fbm4(uv * 0.55 + 1.3), fbm4(uv * 0.55 + 7.7)) * 0.9;
@@ -1042,7 +1048,8 @@
             cc += uSunCol * pow(sd, 6.0) * (1.0 - cov) * 1.4 * day;   // silver lining at thin edges near the sun
             cc += uSunCol * pow(sd, 10.0) * 0.4 * day;
             cc = mix(cc, uHor, smoothstep(0.2, 0.0, y) * 0.55);       // aerial perspective near the horizon
-            col = mix(col, cc, cov * smoothstep(0.0, 0.12, y)); open *= 1.0 - cov;
+            cov *= 1.0 - uVC.x; col = mix(col, cc, cov * smoothstep(0.0, 0.12, y)); open *= 1.0 - cov;
+            }
           }
           {
             float sv = smoothstep(0.3, 0.85, uNight) * (1.0 - uCloud * 0.92);
@@ -17130,6 +17137,71 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // so the buffers are created with a stencil here, and the flag is then cleared: three.js copies just colour + depth at the end of the pass.
       { const o = renderer.getRenderTarget(); renderer.setRenderTarget(HQ.rt); renderer.setRenderTarget(o); HQ.rt.stencilBuffer = false; }
     }
+    /*VCLD1*/ // Real clouds, the light way: a cloud layer is ray-marched into a picture of the whole sky, a small tile per frame, and the sky only reads the last two finished pictures (blended while the next one is made).
+    // Noise: a 64^3 block that repeats, kept as 8 x 8 slices in one texture: r = billowy shapes, g = fine lumps that eat away the edges.
+    const VC = { N: 2048, T: 8, k: 0, n: 0, no: false, rt: null, nz: null, m: null, key: '' };
+    function vcMats() {   // the two shaders; slow to compile on Windows, so they are started in the menu, or in the background on the first flight (see vcStep)
+      if (VC.m) return; const N3 = `float h(vec3 p,float s){ return fract(sin(dot(p,vec3(127.1,311.7,74.7))+s)*43758.5453); }
+        vec3 g3(vec3 p){ return normalize(vec3(h(p,0.0),h(p,1.7),h(p,3.1))-0.5); }
+        float pn(vec3 p,float n){ vec3 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.0-15.0)+10.0); float r[8]; for(int k=0;k<8;k++){ vec3 o=vec3(mod(float(k),2.0),mod(floor(float(k)*0.5),2.0),floor(float(k)*0.25)); r[k]=dot(g3(mod(i+o,n)),f-o); }
+          return mix(mix(mix(r[0],r[1],u.x),mix(r[2],r[3],u.x),u.y),mix(mix(r[4],r[5],u.x),mix(r[6],r[7],u.x),u.y),u.z); }
+        float wo(vec3 p,float n){ p*=n; vec3 i=floor(p),f=fract(p); float d=1.0; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 o=vec3(float(x),float(y),float(z)), c=mod(i+o,n), q=o+vec3(h(c,5.0),h(c,9.0),h(c,13.0))-f; d=min(d,dot(q,q)); } return 1.0-sqrt(d); }`;
+      VC.nm = pxMat(N3 + `void main(){ vec2 px=floor(gl_FragCoord.xy), t=floor(px/66.0), q=px-t*66.0-1.0; vec3 p=vec3((mod(q,64.0)+0.5)/64.0,(t.x+t.y*8.0+0.5)/64.0);
+        float a=pn(p*4.0,4.0)+pn(p*8.0,8.0)*0.5+pn(p*16.0,16.0)*0.25, w=wo(p,4.0)*0.625+wo(p,8.0)*0.25+wo(p,16.0)*0.125, f=wo(p,8.0)*0.625+wo(p,16.0)*0.25+wo(p,32.0)*0.125; a=clamp(a*0.75+0.5,0.0,1.0);
+        gl_FragColor=vec4(clamp(mix(a,1.0,w)*0.62+w*0.38-0.12,0.0,1.0),f,a,1.0); }`, {});
+      VC.m = pxMat(`uniform sampler2D tN; uniform vec3 uSun,uSunC,uTop,uHor,uOff; uniform float uC,uDay;
+        vec4 A(vec3 p){ p=fract(p)*64.0; float z=p.z-0.5, a=floor(z), f=z-a, b=mod(a+1.0,64.0); a=mod(a,64.0); return mix(texture2DLodEXT(tN,(vec2(mod(a,8.0),floor(a*0.125))*66.0+1.0+p.xy)/528.0,0.0),texture2DLodEXT(tN,(vec2(mod(b,8.0),floor(b*0.125))*66.0+1.0+p.xy)/528.0,0.0),f); }
+        const float B0=1100.0, B1=2700.0, ER=700000.0;
+        float den(vec3 p,float hh,bool fine){   // hh: 0 at the flat base, 1 at the highest tops
+          if(hh<0.0||hh>1.0) return 0.0; vec3 q=p+uOff;
+          float cv=A(vec3(q.xz/21000.0,0.37)).r*0.55+A(vec3(q.zx/9000.0+0.3,0.81)).r*0.45;   // where the clouds stand: large patches
+          float c=clamp((uC*1.0+0.09)+(cv-0.5)*mix(1.5,0.5,uC),0.0,1.0), top=mix(0.35,1.0,clamp(c*1.25,0.0,1.0)), g=smoothstep(0.0,0.09,hh)*(1.0-smoothstep(top*0.45,top,hh));
+          float d=A(q/4300.0).r*g; d=clamp((d-(1.0-c*0.8))/(c*0.8+0.02),0.0,1.0);
+          if(fine&&d>0.0){ float e=A(q/1150.0).g; d=clamp((d-(1.0-e)*0.34*(1.0-d))/0.8,0.0,1.0); }
+          return d; }
+        float ph(float c,float g){ return (1.0-g*g)/(12.566*pow(1.0+g*g-2.0*g*c,1.5)); }
+        void main(){
+          vec2 v=(vUv-0.5)*2.0; float r=length(v); gl_FragColor=vec4(0.0); if(r>1.02) return;
+          float th=min(r,0.9995)*1.570796; vec3 rd=vec3(v/max(r,1e-5)*sin(th),cos(th)).xzy; vec3 S=normalize(uSun);
+          float b=ER*rd.y, t0=-b+sqrt(b*b+2.0*ER*B0+B0*B0), t1=-b+sqrt(b*b+2.0*ER*B1+B1*B1); if(t0>60000.0) return; t1=min(t1,t0+11000.0);
+          const int NS=72; float st=(t1-t0)/float(NS), j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))), T=1.0, dist=0.0, dw=0.0; vec3 L=vec3(0.0);
+          float c=dot(rd,S), pf=(mix(ph(c,-0.18),ph(c,0.62),0.55)+0.35*ph(c,0.9)*step(0.0,c)*0.2)*12.566, ls=(B1-B0)*0.055;
+          for(int i=0;i<NS;i++){
+            float t=t0+(float(i)+0.25+j*0.5)*st; vec3 p=rd*t; float al=length(p+vec3(0.0,ER,0.0))-ER, hh=(al-B0)/(B1-B0), d=den(p,hh,true); if(d<0.004) continue;
+            float od=0.0, l=ls; vec3 q=p; float qh=hh; for(int k=0;k<5;k++){ q+=S*l; qh+=S.y*l/(B1-B0); od+=den(q,qh,k<2)*l; l*=1.75; }
+            float sg=0.011*mix(1.0,0.55,uC), sun=exp(-od*sg)*0.72+exp(-od*sg*0.22)*0.28, pw=1.0-0.6*exp(-d*sg*420.0);   // the second term is light that was scattered many times inside the cloud
+            vec3 amb=mix(uHor*0.62,uTop*0.5+uHor*0.5,smoothstep(0.0,0.9,hh))*(0.55+0.45*hh); vec3 E=uSunC*sun*pf*pw+amb;
+            float a=exp(-d*sg*st); L+=T*(1.0-a)*E; dw+=T*(1.0-a); dist+=T*(1.0-a)*t; T*=a; if(T<0.015){ T=0.0; break; }
+          }
+          float A0=1.0-T; if(A0<0.002) return; dist/=max(dw,1e-4); float hz=1.0-exp(-dist/26000.0); L=mix(L,uHor*A0,hz);   // distant clouds sink into the haze of the horizon
+          float ed=smoothstep(1.0,0.965,r); gl_FragColor=vec4(L,A0)*ed;
+        }`, { tN: pxU(null), uSun: skyU.uSun, uSunC: pxU(new THREE.Vector3()), uTop: skyU.uTop, uHor: skyU.uHor, uOff: pxU(new THREE.Vector3()), uC: pxU(0.3), uDay: pxU(1) });
+    }
+    function vcKick() { vcMats(); [VC.nm, VC.m].forEach(m => warmKick(renderer, pxScene, pxCam, pxQuad, m, { rt: HW.rt || (HW.rt = new THREE.WebGLRenderTarget(320, 180)), tm: renderer.toneMapping })); }
+    function vcBuild() {
+      vcMats(); const LF = THREE.LinearFilter; VC.nz = new THREE.WebGLRenderTarget(528, 528, { minFilter: LF, magFilter: LF, depthBuffer: false }); pxPass(VC.nm, VC.nz); VC.m.uniforms.tN.value = VC.nz.texture;
+      VC.rt = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(VC.N, VC.N, { minFilter: LF, magFilter: LF, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false }));
+    }
+    function vcFree() { if (VC.rt) { VC.rt.forEach(r => r.dispose()); VC.nz.dispose(); VC.rt = VC.nz = null; } VC.k = VC.n = 0; skyU.uVC.value.set(0, 0); skyU.tC0.value = skyU.tC1.value = null; }
+    function vcStep(all) {
+      const U = skyU.uVC.value, on = gfx.hq && gfx.clouds && !VC.no && (!WEAK_GPU || VC.force) && !state.inHub;
+      if (!on) { if (VC.rt && !(gfx.hq && gfx.clouds)) vcFree(); return; }
+      try {
+        if (!VC.rt) {
+          if (!all && !VC.ok) { if (!VC.fly) { const n = HW.fly.length; vcKick(); VC.fly = HW.fly.splice(n); return; } if (VC.fly.length) { if (VC.fly[0].ready()) VC.fly.shift().run(); return; } VC.ok = true; }
+          vcBuild(); if (!all) return; }
+        const M = VC.m.uniforms, T = VC.T, N = VC.N, tw = N / T, rt = VC.rt[2];
+        if (VC.k === 0) {   // a new picture: the weather, light and wind of this moment hold for all its tiles
+          const el = skyU.uSun.value.y, day = 1 - skyU.uNight.value, q = skyU.uSunCol.value, k = 1.15 * sst(el, -0.04, 0.12) * (1 - 0.8 * sst(skyU.uCloud.value, 0.7, 1)); M.uSunC.value.set(q.r * k, q.g * k, q.b * k); M.uC.value = skyU.uCloud.value; M.uDay.value = day; M.uOff.value.set(skyU.uTime.value * -9, 0, skyU.uTime.value * -4);
+        }
+        const key = state.map + state.weather + Math.round(state.hour * 4), rush = key !== VC.key, m = all ? 64 : rush || VC.n < 2 ? 4 : 1;   // after a change of weather or hour the new sky comes faster
+        for (let i = 0; i < m; i++) {
+          rt.scissorTest = true; rt.scissor.set(VC.k % T * tw, (VC.k / T | 0) * tw, tw, tw); pxPass(VC.m, rt); VC.k++;
+          if (VC.k >= T * T) { VC.k = 0; VC.n++; if (VC.rs) VC.key = VC.rs; VC.rs = key; VC.rt = [VC.rt[1], rt, VC.rt[0]]; skyU.tC0.value = VC.n > 1 ? VC.rt[0].texture : rt.texture; skyU.tC1.value = rt.texture; break; }
+        }
+        renderer.setRenderTarget(null); if (VC.n) { U.y = VC.k / (T * T); U.x = Math.min(1, U.x + (all ? 1 : 0.012)); }
+      } catch (e) { VC.no = true; vcFree(); renderer.setRenderTarget(null); console.warn('clouds', e); }
+    }
     /*MIRR1*/
     function mirStep(cam, w, h) {
       const M = MIR, U = M.u.value, V = M.v || (M.v = { f: new THREE.Frustum(), pv: new THREE.Matrix4(), s: new THREE.Sphere(), n: new THREE.Vector3(), t: new THREE.Vector3(), pl: new THREE.Plane(), p4: new THREE.Vector4(), q: new THREE.Vector4(), hid: [] });
@@ -17588,7 +17660,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fitNear(camera, state.view === 'los' ? 1.5 : 0.45); fitNear(gimbalCam, 4); fitNear(fpvCam, 0.6);
       // PERF: the sun shadow map is re-rendered every 2nd frame (static world; 60+ Hz shadow updates are indistinguishable) - saves a whole extra geometry pass per frame
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
-      if (!fgG) psFlush();
+      if (!fgG) { psFlush(); vcStep(); }
       SHF.go = !fgG && !renderer.shadowMap.autoUpdate; if (!fgG) try { GI.step(SHF.go || gfx.shadowHalf === false); } catch (e) { GI.no = true; GI.u.x = 0; console.warn('bounced light', e); }
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
@@ -24580,6 +24652,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       HW.scan = now; const vars = warmVars(), mode = [hqOn(), !!vars[0].rt, vars.length, scene.fog ? 1 : 0].join();
       droneEnv(); try { hqMats(); } catch (e) {}
       if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap(); if (+gfx.shadow >= 2048 && (!WEAK_GPU || SHF.force)) GI.warm();
+        if (hqOn() && gfx.clouds && (!WEAK_GPU || VC.force)) HW.q.push(vcKick);
         if (vars[0].rt) (hqOn() ? [hqAO, hqBlur, pxFoc, hqEye, hqBright, pxDn, pxUp, hqComp, hqOut] : [pxAO, pxFoc, pxDn, pxUp, pxComp]).forEach((m, i, a) => HW.q.push(() => warmKick(renderer, pxScene, pxCam, pxQuad, m, { rt: i === a.length - 1 ? null : HW.rt, tm: renderer.toneMapping }))); }
       warmTree(renderer, scene, camera, scene, HW.seen, HW.tex, vars); if (HW.q.length) HW.due = true;
     }

@@ -1,15 +1,15 @@
 {
- "version": "1.9.442",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.442.html",
- "sha256": "3332767441d6fde0bd82a97509057bcf1d35ff846c178e3bc18cd0d98c0fc6f3",
- "size": 141211314,
- "notes": "השתקפויות ברמת HIGH END: האגם משקף את הגבעות, העצים והמבנים שסביבו, וכבישים רטובים בגשם משקפים את הרחוב ואת האורות",
+ "version": "1.9.443",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.443.html",
+ "sha256": "ed4d49f0d15a5e9835820c059d0625dac7a3719582e254aab9b2167a5ef90f50",
+ "size": 141219787,
+ "notes": "עננים נפחיים ברמת HIGH END: עננים עם עומק, צל ואור שמש, לפי מזג האוויר והשעה. הכנתם ברקע, בלי קפיאה אחרי ההמראה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "76e440c24124a235a8a14f359790f4a154293ec05d3c91a6d1538c6c21d00723",
+    "sha256": "e3fc2dc26aafac303c22f9865fd4014689b588cadd75c603cfdb69cb00358749",
     "size": 321683
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.961741e983.js",
-    "sha256": "961741e98363debf411566dc7654d9b517c6df7dff91649e2d2f24920365f403",
-    "size": 4990792
+    "p": "f/app.536d681a8d.js",
+    "sha256": "536d681a8d057115c9ab339a041d7228fe9bf2193ba8a1b19f897b8cd87c7fac",
+    "size": 4999265
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
