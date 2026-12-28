@@ -1,15 +1,15 @@
 {
- "version": "1.9.428",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.428.html",
- "sha256": "e91ccaa5052ef2f291af8d4072f96c7490db9cd460489b790d35adb3f7d4111e",
- "size": 141062395,
- "notes": "משימת חדירה בגבול בלילה: שוב רק לדיה ול-G3",
+ "version": "1.9.429",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.429.html",
+ "sha256": "f2eadf6ab9e53b3b150a37584eb5c5d9eaf307b787af3be2b543452fdd70c97c",
+ "size": 141066218,
+ "notes": "RC Motion 3: מצב חדש (הגדרות, שליטה) שמחבר את שלט DJI RC Motion 3 דרך גשר Xbox: מצערת בשתי עצירות, הטיה לפנייה ולגימבל, כפתורי Lock/Mode/צילום לפי המדריך של DJI. כבוי כברירת מחדל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1abd926255d9f28129fec08f9efa28d9325a54ce49addacdf0ffbb520a59f482",
+    "sha256": "84bcf1792b9418d2c3f05ff069f7da8f2d5030cb0a4faea65454e272155d169a",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.b63a7a054f.js",
-    "sha256": "b63a7a054f2a43e82514d807f0744ad42e886f36aae7e31ac769b1e30e8e4f22",
-    "size": 4846746
+    "p": "f/app.5dee3ff85e.js",
+    "sha256": "5dee3ff85ece55143b59b44159dcc14a1dcd1c9339cf7b11b49aeb26e1feaec1",
+    "size": 4850569
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
