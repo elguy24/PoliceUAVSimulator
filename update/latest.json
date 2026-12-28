@@ -1,15 +1,15 @@
 {
- "version": "1.9.425",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.425.html",
- "sha256": "9dc69dc59c271ace67ba80b8e2acea35ab6d4faccf54f4177194c313e40f56e3",
- "size": 136765025,
- "notes": "ציור מהיר יותר של המפות: קירות וצללים מאוחדים, עצים שמאבדים פירוט בהדרגה והופכים מרחוק לתמונה קלה, והתחשבות בזום. החזרה לספינה מתחילה לנחות בכל רוח",
+ "version": "1.9.426",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.426.html",
+ "sha256": "dc21760b8861075296f696cf42d4a8928e2579305e77fd085d405adb50b2f91d",
+ "size": 136771826,
+ "notes": "צללים גם למרחוק: בתים, עצים וקירות מטילים צל עד כ-600 מטר מהרחפן, והצל הקרוב חד יותר (ברמות גרפיקה עם צללים באיכות 2048 ומעלה, במחשבים חזקים)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "6fc71e683e6cf5ea02bd570662daa4ab201987e0e7708ce311df598bd3dde582",
+    "sha256": "b08c95e4b0dfc5cf236d3057779e43620817a7c554b423e804ac6609cd3cc233",
     "size": 320163
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.74186d1069.js",
-    "sha256": "74186d106960060109572d9afa6715d32da76cd235c5ba43856495e8be44a377",
-    "size": 4767253
+    "p": "f/app.9d88319741.js",
+    "sha256": "9d88319741f43cbcb5cd3f638934308d3ccbb0a718a7653d19d99f30f2f96139",
+    "size": 4774054
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
