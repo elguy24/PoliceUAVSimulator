@@ -6736,7 +6736,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         windRes: 10.7, windTO: 10.7, ceiling: 5000, temp: [-10, 40], ip: null, flightMin: 23, volt: 14.76, mah: 2150, batteries: 1, batName: 'Avata 2', hotSwap: false,
         hasThermal: false, hasZoom: false, hasLRF: false, hasOA: true, sensing: 'down', oaRange: 0, hasBeacon: false, acro: true, gimbal: 'Avata', gimbalRange: [-85, 80],
         zoomLevels: [1], wideDfov: 155, irDfov: 60, irZoom: [1], lrf: null,
-        angResp: 13, accelGain: 3.4, brakeGain: 5.0, dragQuad: 0.012, dragLin: 0.08, scale: 0.55, groundClearance: 0.09, dirSpeed: [1, 1, 1],
+        angResp: 13, accelGain: 3.4, brakeGain: 5.0, brakeA: { S: 4.4 }, dragQuad: 0.012, dragLin: 0.08, scale: 0.55, groundClearance: 0.09, dirSpeed: [1, 1, 1],   // brakeA: DJI's manual asks for at least 30 m to brake in Sport (16 m/s, no wind)
         snd: { bpf: 560, blades: 3, tone: 0.35, noise: 0.6, whine: 0.35 }, propGuard: 3
       },
       fc100: {
@@ -19388,7 +19388,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         h += row(k, nm, `<select data-rcb="${k}" class="fld" style="flex:1">${opt(RCB.map[k], RCB_ACTIONS)}</select>` + (/^r/.test(k) ? `<button data-rcbdel="${k}" style="color:#f87171;background:none;border:0;cursor:pointer;font-weight:800">✕</button>` : ''));
       }
       if (rcpModel() === 'm3') {   // MOTION3: fixed functions, as in DJI's manual
-        const L = M3.learn; box.innerHTML = '<style>.m3-b{background:#334155;color:#fff;border:0;border-radius:7px;padding:3px 10px;font:700 12px Heebo,sans-serif;cursor:pointer}</style>' + hdr('RC Motion 3 (כבל USB, דרך תוכנת הגשר)') + (L ? `<div id="m3-learn" style="margin:6px 0;padding:10px;border-radius:10px;background:#7c2d12;color:#fff;font-weight:800">עכשיו: ${M3_F.find(f => f[0] === L.run[0])[1]}<div style="font-weight:400;font-size:12px">${m3Btn(L.run[0]) ? 'לחץ על הכפתור בשלט' : 'הזז עד הסוף והחזק רגע, ואז שחרר'}${L.run.length > 1 ? ' · נותרו ' + L.run.length : ''}</div><button data-m3l="skip" class="m3-b">דלג</button> <button data-m3l="stop" class="m3-b">סיום</button></div>` : M3.msg ? `<div style="margin:6px 0;color:#fbbf24">${M3.msg}</div>` : '') + M3_F.map(f => row(f[0], f[1], `<span class="rcb-t">${f[2]}</span><button data-m3l="${f[0]}" class="m3-b">למד</button>`)).join('') + '<button data-m3l="def" class="m3-b" style="margin-top:6px">החזר לברירת המחדל</button>' + `<label class="rcm-n" style="display:block">מהלך המצערת עד העצירה הראשונה: <b id="m3-stv">${Math.round(M3.stop * 100)}%</b><input id="m3-st" type="range" min="10" max="80" value="${Math.round(M3.stop * 100)}" style="width:100%"></label><p class="rcm-n">לפני טיסה: החזק את השלט זקוף ולחץ על הגלגלת שנייה, כדי למרכז את ההטיה.</p>`;
+        const L = M3.learn; box.innerHTML = '<style>.m3-b{background:#334155;color:#fff;border:0;border-radius:7px;padding:3px 10px;font:700 12px Heebo,sans-serif;cursor:pointer}</style>' + hdr('RC Motion 3 (כבל USB, דרך תוכנת הגשר)') + (L ? `<div id="m3-learn" style="margin:6px 0;padding:10px;border-radius:10px;background:#7c2d12;color:#fff;font-weight:800">עכשיו: ${M3_F.find(f => f[0] === L.run[0])[1]}<div style="font-weight:400;font-size:12px">${m3Btn(L.run[0]) ? 'לחץ על הכפתור בשלט' : 'הזז עד הסוף והחזק רגע, ואז שחרר'}${L.run.length > 1 ? ' · נותרו ' + L.run.length : ''}</div><button data-m3l="skip" class="m3-b">דלג</button> <button data-m3l="stop" class="m3-b">סיום</button></div>` : M3.msg ? `<div style="margin:6px 0;color:#fbbf24">${M3.msg}</div>` : '') + M3_F.map(f => row(f[0], f[1], `<span class="rcb-t">${f[2]}</span><button data-m3l="${f[0]}" class="m3-b">למד</button>`)).join('') + '<button data-m3l="def" class="m3-b" style="margin-top:6px">החזר לברירת המחדל</button>' + `<label class="rcm-n" style="display:block">מהלך המצערת עד העצירה הראשונה: <b id="m3-stv">${Math.round(M3.stop * 100)}%</b><input id="m3-st" type="range" min="10" max="80" value="${Math.round(M3.stop * 100)}" style="width:100%"></label>${hdr('Gain Tuning: מהירות מרבית (מ׳/ש׳)')}${M3_G.map(([k, t, n, sp]) => row('gt' + k, t, [['N', 'Normal', n], ['S', 'Sport', sp]].map(([m, l, mx]) => `<label class="rcm-n" style="flex:1;margin:0">${l} <b>${M3.gain[k + m]}</b><input type="range" data-m3g="${k + m}" min="0.5" max="${mx}" step="0.5" value="${M3.gain[k + m]}" style="width:100%"></label>`).join(''))).join('')}<p class="rcm-n">כמו Gain Tuning במשקפיים: Settings › Control › Motion Controller. ברירת המחדל כאן היא המרב של DJI.</p><p class="rcm-n">לפני טיסה: החזק את השלט זקוף ולחץ על הגלגלת שנייה, כדי למרכז את ההטיה.</p>`;
+        box.querySelectorAll('[data-m3g]').forEach(i => { i.oninput = () => { M3.gain[i.dataset.m3g] = +i.value; i.parentNode.querySelector('b').textContent = i.value; try { localStorage.setItem('dji_m3_gain', JSON.stringify(M3.gain)); } catch (e) {} }; });
         box.querySelectorAll('[data-m3l]').forEach(b => { b.onclick = () => { const a = b.dataset.m3l;
           if (a === 'def') { M3.map = { ...M3_DEF }; try { localStorage.removeItem('dji_m3_map'); } catch (e) {} RCV.seen = {}; m3Learn([]); showToast('הכפתורים חזרו לברירת המחדל'); }
           else if (a === 'stop') m3Learn([]); else if (a === 'skip') m3Learn(M3.learn ? M3.learn.run.slice(1) : []); else m3Learn([a]); }; });
@@ -19678,6 +19679,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
       if (now - L.t > 12000) { const nm = M3_F.find(f => f[0] === k)[1]; M3.learn = null; M3.msg = 'לא נקלטה תנועה עבור "' + nm + '". לחץ שוב על "למד" ונסה שוב.'; showToast(M3.msg); rcbRender(); }
     }
+    // "Gain Tuning" of the real goggles menu: top speed (m/s) forward, backward, sideways, up / down, for Normal and Sport apart. The most is the drone's own limit
+    const M3_G = [['f', 'קדימה', 8, 16], ['b', 'אחורה', 8, 16], ['s', 'לצדדים', 8, 16], ['v', 'למעלה / למטה', 6, 9]];
+    M3.gain = (() => { const o = {}; let p = {}; try { p = JSON.parse(localStorage.getItem('dji_m3_gain') || '{}') || {}; } catch (e) {} M3_G.forEach(([k, , n, sp]) => [['N', n], ['S', sp]].forEach(([m, mx]) => { const v = +p[k + m]; o[k + m] = v >= 0.5 && v <= mx ? v : mx; })); return o; })();
     const m3Inv = y => { const a = Math.min(1, Math.abs(y)); return Math.sign(y) * (Math.sqrt(0.1225 + 2.6 * a) - 0.35) / 1.3; };   // inverse of expo(): the stick value that gives this share of the top speed
     function m3Fly(gp, inp) {
       const r = m3Read(gp), spec = DRONE_SPECS[state.droneId], air = state.armed && state.phase === 'air';
@@ -19696,15 +19700,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (M3.brake) return;
       const md = spec.maxSpeed[state.flightMode] !== undefined ? state.flightMode : 'N', vm = spec.maxSpeed[md] || 8, asc = spec.ascent[md] || 5, desc = spec.descent[md] || 3;
       const a = Math.abs(r.acc), press = a <= M3.stop ? 0 : Math.min(1, (a - M3.stop) / (0.97 - M3.stop));
+      const G = k => { const v = M3.gain[k + (md === 'S' ? 'S' : 'N')]; return v || vm; }, vv = G('v');
       let fw = 0, up = 0;
       if (r.acc > 0 && press) {   // past the first stop: straight at the flight direction circle, which is where the gimbal looks
-        const g = THREE.MathUtils.degToRad(state.gimbalPitch); let v = press * vm; const sn = Math.sin(g), lim = sn >= 0 ? asc : desc;
+        const g = THREE.MathUtils.degToRad(state.gimbalPitch); let v = press * Math.min(vm, G('f')); const sn = Math.sin(g), lim = sn >= 0 ? asc : desc;
         if (Math.abs(sn) * v > lim) v = lim / Math.abs(sn);   // too steep for the climb / descent limit: slower, still on the line to the circle
         fw = v * Math.cos(g); up = v * sn;
-      } else if (r.acc < 0 && press) fw = -press * vm;   // pushed forward: backwards
+      } else if (r.acc < 0 && press) fw = -press * Math.min(vm, G('b'));   // pushed forward: backwards
       if (r.acc > 0.06) inp.yaw = -r.roll;   // pressed to the first stop or more: tilting left / right turns, faster with more tilt
-      const vy = THREE.MathUtils.clamp(up + (r.jy > 0 ? asc : desc) * r.jy * (0.35 + 0.65 * Math.abs(r.jy)), -desc, asc);
-      inp.pit = -m3Inv(fw / vm); inp.thr = m3Inv(vy / (vy >= 0 ? asc : desc)); inp.rol = -r.jx;
+      const vy = THREE.MathUtils.clamp(up + Math.min(r.jy > 0 ? asc : desc, vv) * r.jy * (0.35 + 0.65 * Math.abs(r.jy)), -desc, asc);
+      inp.pit = -m3Inv(fw / vm); inp.thr = m3Inv(vy / (vy >= 0 ? asc : desc)); inp.rol = -m3Inv(r.jx * (0.35 + 0.65 * Math.abs(r.jx)) * Math.min(vm, G('s')) / vm);
       // the bridge measures tilt from its own zero: a controller that rests at full tilt was never centred
       if (free && Math.abs(r.roll) > 0.98 && !(r.acc > 0.06)) { const t = performance.now(); M3.sat = M3.sat || t; if (t - M3.sat > 5000 && t - (M3.hint || -1e9) > 60000) { M3.hint = t; showToast('השלט מוטה עד הסוף: החזק אותו זקוף, ולחץ על הגלגלת שנייה כדי למרכז'); } } else M3.sat = 0;
     }
@@ -21464,7 +21469,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           const gain = stickFree ? spec.brakeGain : spec.accelGain;
           const sb = spoofVelBias(); if (sb) { vDes.sub(sb); }
           accel.copy(vDes).sub(velH).multiplyScalar(gain);
-          const aMax = 9.81 * Math.tan(maxTilt) * 1.15; if (accel.length() > aMax) accel.setLength(aMax);
+          const aMax = stickFree && !state.auto && spec.brakeA && spec.brakeA[md] || 9.81 * Math.tan(maxTilt) * 1.15; if (accel.length() > aMax) accel.setLength(aMax);
           velH.addScaledVector(accel, dt);
           velH.addScaledVector(tv2.copy(curWind).sub(windFilt).setY(0), 0.55 * dt * Math.min(4, 1 + 6 / spec.mass) * 0.35);
           velH.addScaledVector(AIR.gust, 0.6 * dt * Math.min(4, 1 + 6 / spec.mass) * 0.35);   // ground-effect wander
