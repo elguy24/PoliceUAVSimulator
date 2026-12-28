@@ -1,15 +1,15 @@
 {
- "version": "1.9.427",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.427.html",
- "sha256": "f73c2ba9798f67adcd82a5713c6f6c501c732d496988c078133153d16b5b7ffc",
- "size": 141062405,
- "notes": "כטב״ם חדש: BlueBird ThunderB-VTOL (תצפית) עם מסך תחנת הקרקע, מנוע דלק וסוללות הרמה",
+ "version": "1.9.428",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.428.html",
+ "sha256": "e91ccaa5052ef2f291af8d4072f96c7490db9cd460489b790d35adb3f7d4111e",
+ "size": 141062395,
+ "notes": "משימת חדירה בגבול בלילה: שוב רק לדיה ול-G3",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "c96ecbb0ed53e34369fdf2e887ab5e4cc86a8261792a7d6db3fcb06e5a52542f",
+    "sha256": "1abd926255d9f28129fec08f9efa28d9325a54ce49addacdf0ffbb520a59f482",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1c919cf8e4.js",
-    "sha256": "1c919cf8e49ca0734d6880209cc6453470b005fc78f2676a6143e28ef189999d",
-    "size": 4846756
+    "p": "f/app.b63a7a054f.js",
+    "sha256": "b63a7a054f2a43e82514d807f0744ad42e886f36aae7e31ac769b1e30e8e4f22",
+    "size": 4846746
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

@@ -17463,7 +17463,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           { t: 'ask', tg: 1, x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 380, sec: 5, key: 'cnt', opts: [2, 3, 4, 5, 6], w: 3, txt: 'החודרים כבר בפנים. אתר אותם בתרמית, ספור אותם ודווח' },
           { t: 'ask', tg: 1, x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 300, sec: 3, key: 'arm', opts: ['אין נשק', 'חמוש אחד', 'שני חמושים'], w: 2, txt: 'התקרב בזום ודווח: כמה מהם נושאים רובה?' },
           { t: 'track', tg: 1, lose: 15, until: 'caught', x: B.x, z: B.z, fix: 1, hid: 1, nd: 1, dist: 380, sec: 6, w: 3, txt: 'כוח מג״ב בדרך: שמור את החודרים בתמונה עד המעצר' },
-          { t: 'rth' }]), { drones: ['dfish', 'g3', 'tbvtol'] }));   // Guy 2026-12-26: Dragonfish Pro or G3
+          { t: 'rth' }]), { drones: ['dfish', 'g3'] }));   // Guy 2026-12-26: Dragonfish Pro or G3
         // POLMIS4: an unattended bag on the promenade
         L.push(Object.assign(mk('pol_bag', 'bag', 'חפץ חשוד ופינוי', 'urban', 11, 'm5t', 1200, 'אתר את החפץ החשוד, צלם אותו מארבעת הצדדים, פנה את האנשים בכריזה וצפה ברובוט מנטרל.', [
           { t: 'takeoff', alt: 40 },
