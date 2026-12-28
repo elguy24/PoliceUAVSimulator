@@ -7313,9 +7313,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     /*SHFAR1*/ // Second sun-shadow cascade: a wide, coarse shadow map of the standing world (houses, trees, walls) round the aircraft, used where the sharp one (SHR) ends.
-    // It is redrawn only after the aircraft moved on, the sun moved or the world changed, a slice of the objects per frame into the back half of one texture, then the halves swap: no steady cost, no hitch.
+    // It is redrawn only after the aircraft moved on, the sun moved or the world changed, a small portion of the objects at a time, on the frames that do not redraw the sharp map, into the back half of one texture; then the halves swap: no steady cost, no hitch.
     // The three values are plain objects on purpose: three.js clones vectors, matrices and textures per material, plain objects stay shared.
-    const SHF = { R: 620, M: 2048, N: 6, on: false, ok: false, k: -1, half: 0, u: { x: 0, y: 0, z: 0, w: 0 }, m: { elements: new Float32Array(16) }, fm: new THREE.Matrix4(), bm: new THREE.Matrix4(), c: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: 0, w: null, n: 0 };
+    const SHF = { R: 620, M: 2048, on: false, ok: false, k: -1, half: 0, u: { x: 0, y: 0, z: 0, w: 0 }, m: { elements: new Float32Array(16) }, fm: new THREE.Matrix4(), bm: new THREE.Matrix4(), c: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: 0, w: null, n: 0 };
     SHF.rt = new THREE.WebGLRenderTarget(SHF.M * 2, SHF.M, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); SHF.rt.texture.isTexture = false; SHF.rt.scissorTest = true; SHF.rt.texture.name = 'far sun shadow';
     ['standard', 'physical', 'phong', 'lambert', 'toon', 'shadow'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { tShF: { value: SHF.rt.texture }, uShM: { value: SHF.m }, uShF: { value: SHF.u } }); });
     THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(\tfloat getShadow\([\s\S]*?)(\t\treturn shadow;)/, (m, a, b) => `
@@ -12596,32 +12596,40 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     { const S = farSun.shadow; S.mapSize.set(SHF.M, SHF.M); S.map = SHF.rt; S._frameExtents = new THREE.Vector2(2, 1); S._viewports = [new THREE.Vector4(0, 0, 1, 1)];
       Object.assign(S.camera, { left: -SHF.R, right: SHF.R, top: SHF.R, bottom: -SHF.R, near: 1, far: 2400 }); S.camera.updateProjectionMatrix();
       const sm = renderer.shadowMap, sr = sm.render, im = new THREE.Matrix4(), tg = new THREE.Vector3(), nop = () => {};
+      const root = new THREE.Object3D(), fr = new THREE.Frustum(), sp = new THREE.Sphere(); root.matrixAutoUpdate = false;
+      const list = () => {   // everything that casts into the wide map, once per redraw; the portions below then only touch their own objects
+        const L = []; S.updateMatrices(farSun); fr.copy(S._frustum);
+        worldGroup.traverseVisible(o => { if (!(o.isMesh && o.castShadow && !o.isSkinnedMesh && !o.cullHip && o.lodT !== 2 && (!o.fig || o.fig === 3))) return; if (o.isInstancedMesh && (o.cullSz || 9) < 0.8) return;
+          for (let q = o.parent; q && q !== worldGroup; q = q.parent) if (q === moverGroup || q === droneGroup || q === missionGroup || q === decoGroup) return;
+          const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1.5 && fr.intersectsSphere(sp)) L.push(o); });
+        return L;
+      };
+      const part = all => {   // the next portion: at most ~40 draws or ~120,000 triangles
+        const C = root.children; C.length = 0; let t = 0;
+        while (SHF.k < SHF.L.length && (all || (C.length < 40 && t < 120000))) { const o = SHF.L[SHF.k++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
+      };
       sm.render = function (lights, sc, cam) {
         const due = sm.autoUpdate || sm.needsUpdate; sr.call(sm, lights, sc, cam);
-        if (!due || sc !== scene || !sm.enabled) return;
-        if (!SHF.on || !lights.length || state.inHub || thermalOn) { SHF.u.x = 0; if (!SHF.on || state.inHub) { SHF.ok = false; SHF.k = -1; SHF.c.x = 1e9; } return; }
+        if (sc !== scene || !sm.enabled || !(due || SHF.go)) return;
+        const mine = SHF.go; SHF.go = false;   // SHF.go: this frame does not redraw the sharp map, so it has time for a portion of the wide one
+        if (!SHF.on || state.inHub || thermalOn) { SHF.u.x = 0; if (!SHF.on || state.inHub) { SHF.ok = false; SHF.k = -1; SHF.c.x = 1e9; SHF.L = null; } return; }
         if (SHF.k < 0) {   // is a new one due?
           tg.copy(craft.pos).addScaledVector(SHR.d, SHF.R * 0.35); tg.y = 0; const now = performance.now();
           if (tg.distanceTo(SHF.c) > SHF.R * 0.16 || SHF.d.dot(curSunDir) < 0.99997 * curSunDir.length() || SHF.w !== worldGroup.children.length || now - SHF.t > 40000) {
-            SHF.c.copy(tg); SHF.d.copy(curSunDir).normalize(); SHF.t = now; SHF.w = worldGroup.children.length; SHF.k = 0; SHF.bh = SHF.ok ? 1 - SHF.half : 0;
+            SHF.c.copy(tg); SHF.d.copy(curSunDir).normalize(); SHF.t = now; SHF.w = worldGroup.children.length; SHF.bh = SHF.ok ? 1 - SHF.half : 0;
             farSun.target.position.copy(tg).setY(craft.pos.y - (state.agl || 0)); farSun.position.copy(farSun.target.position).addScaledVector(SHF.d, 1200); farSun.updateMatrixWorld(true); farSun.target.updateMatrixWorld(true);
-            S._viewports[0].x = SHF.bh; SHF.rt.scissor.set(SHF.bh * SHF.M, 0, SHF.M, SHF.M); } }
+            S._viewports[0].x = SHF.bh; SHF.rt.scissor.set(SHF.bh * SHF.M, 0, SHF.M, SHF.M); SHF.L = list(); SHF.k = 0; SHF.first = true; if (SHF.ok) return; } }   // collecting is this frame's portion
+        else if (!mine && gfx.shadowHalf !== false) return;
         if (SHF.k >= 0) {
-          const cl = renderer.clear, au = sm.autoUpdate; if (SHF.k) renderer.clear = nop; sm.autoUpdate = true;   // the first slice clears its half
-          const all = !SHF.ok; try { do { sr.call(sm, [farSun], sc, cam); renderer.clear = nop; SHF.k++; } while (all && SHF.k < SHF.N); } finally { renderer.clear = cl; sm.autoUpdate = au; }
-          if (SHF.k >= SHF.N) { SHF.k = -1; SHF.half = SHF.bh; SHF.fm.copy(S.matrix); SHF.ok = true; SHF.n++; }
+          const cl = renderer.clear, au = sm.autoUpdate; if (!SHF.first) renderer.clear = nop; SHF.first = false; sm.autoUpdate = true;   // the first portion clears its half
+          part(!SHF.ok); try { sr.call(sm, [farSun], root, cam); } finally { renderer.clear = cl; sm.autoUpdate = au; root.children.length = 0; }
+          if (SHF.k >= SHF.L.length) { SHF.k = -1; SHF.L = null; SHF.half = SHF.bh; SHF.fm.copy(S.matrix); SHF.ok = true; SHF.n++; }
         }
         SHF.m.elements.set(im.copy(sun.shadow.matrix).invert().premultiply(SHF.fm).elements); SHF.u.x = SHF.ok ? 1 : 0; SHF.u.y = SHF.half; SHF.u.z = 1.1 / 2399; SHF.u.w = 1 / SHF.M;
       }; }
-    function shFarCasts(o) {   // only the standing world, and only this frame's slice of it
-      if (o.id % SHF.N !== SHF.k || o.cullHip || o.isSkinnedMesh || o.lodT === 2 || (o.fig && o.fig !== 3)) return false;
-      if (o.isInstancedMesh ? (o.cullSz || 9) < 0.8 : false) return false;
-      for (let p = o.parent; p; p = p.parent) if (p === moverGroup || p === droneGroup || p === missionGroup || p === decoGroup) return false;
-      return true;
-    }
     THREE.Frustum.prototype.intersectsObject = function (o) {
       const S = CULL.S;
-      if (this === farSun.shadow._frustum) { if (!shFarCasts(o)) return false; const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); return S.radius > 1.5 && this.intersectsSphere(S); }
+      if (this === farSun.shadow._frustum) return o.fig ? o.fig === 3 : o.lodT !== 2;   // the list was culled when it was made
       if (o.fig) {
         if ((this === sun.shadow._frustum) !== (o.fig === 3)) return false;
         if (o.fig !== 3) { const e = o.cullHip.matrixWorld.elements, d = Math.hypot(e[12] - CULL.fp.x, e[13] - CULL.fp.y, e[14] - CULL.fp.z); if ((CULL.fk > 0 && 1.8 * CULL.fk < CULL.far * d) !== (o.fig === 2)) return false; }
@@ -23159,6 +23167,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fitNear(camera, state.view === 'los' ? 1.5 : 0.45); fitNear(gimbalCam, 4); fitNear(fpvCam, 0.6);
       // PERF: the sun shadow map is re-rendered every 2nd frame (static world; 60+ Hz shadow updates are indistinguishable) - saves a whole extra geometry pass per frame
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
+      SHF.go = !fgG && !renderer.shadowMap.autoUpdate;
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       const skP = skPanes(W, H, gDead);
