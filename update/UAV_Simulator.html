@@ -7778,7 +7778,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     // when the photo textures arrive (tex/), redraw the facades on them: Jerusalem stone and plaster (Poly Haven, CC0)
     [[['jstone.jpg'], ['stone']], [['plaster_w.jpg', 'plaster.jpg'], ['white', 'cream', 'grey', 'peach']]].forEach(([fs, kinds]) => { const ld = (i) => { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; kinds.forEach(k => { try { const n = facade(k, im); ['map', 'emis', 'bump'].forEach(q => { if (FTX[k][q] && n[q]) { FTX[k][q].image = n[q].image; FTX[k][q].needsUpdate = true; } }); } catch (er) {} }); }; im.onerror = () => { if (i + 1 < fs.length) ld(i + 1); }; im.src = texURL(fs[i]); }; ld(0); });   // plaster: Poly Haven white_plaster_02 (CC0)
     const nightMats = [];
-    const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, a: 0.03 }, WDRIFT = { value: new THREE.Vector2() }, WBANK = { value: new THREE.Vector4() };
+    const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, a: 0.03 }, WDRIFT = { value: new THREE.Vector2() }, WBANK = { value: new THREE.Vector4() }, WWAVE = { value: new THREE.Vector4() };   // WWAVE (WAVE1): strength of the short wind waves along three fixed headings; w = slope of all waves too small or far to draw
     const FM = {
       stone: new THREE.MeshStandardMaterial({ map: FTX.stone.map, emissiveMap: FTX.stone.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.86, bumpMap: FTX.stone.bump, bumpScale: 0.35 }),
       white: new THREE.MeshStandardMaterial({ map: FTX.white.map, emissiveMap: FTX.white.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.72, bumpMap: FTX.white.bump, bumpScale: 0.45 }),
@@ -7807,11 +7807,11 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     if (0) { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
     const WFOAM = { value: 1 };
     FM.water.onBeforeCompile = sh => {
-      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK;
+      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK; sh.uniforms.uWv = WWAVE;
       sh.uniforms.uSkT = skyU.uTop; sh.uniforms.uSkH = skyU.uHor; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight; sh.uniforms.uSkK = skyU.uCloud;
       // aDep = water depth (m) at each vertex: turquoise, see-through shallows over the bed, darker deep water, a broken foam line at the shore
       sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec2 wq = (modelMatrix * vec4(position, 1.0)).xz; float wv = sin(dot(wq, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * sin(dot(wq, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * sin(dot(wq, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk, uWv; float wHt = 0.0, wLost = 0.0; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
         // ripples in world metres: three layers of different size and heading that all drift down-wind, plus the slope of the swell
         .replace('#include <normal_fragment_maps>', `
           vec2 wp = vWXZ, wS = (texture2D(normalMap, (wp - uWD) / 11.0).xy * 2.0 - 1.0) * 0.5;
@@ -7819,6 +7819,15 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           { vec2 q = mat2(0.77, -0.64, 0.64, 0.77) * (wp - uWD * 1.5); vec2 e = texture2D(normalMap, q / 31.0).xy * 2.0 - 1.0; wS += vec2(dot(e, vec2(0.77, -0.64)), dot(e, vec2(0.64, 0.77))) * 0.38; }
           wS *= 1.75 * normalScale.x * mix(1.0, 0.5, smoothstep(40.0, 500.0, length(cameraPosition - vWP))) * smoothstep(-0.05, 0.5, vDep);
           wS -= uWA * smoothstep(0.0, 1.5, vDep) * (vec2(0.22, 0.13) * cos(dot(wp, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * vec2(-0.1, 0.27) * cos(dot(wp, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * vec2(0.41, -0.33) * cos(dot(wp, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1));
+          // WAVE1: wind waves 2 to 9 m long with sharp crests and wide troughs; each length fades out before it gets too small for the picture, and its slope then widens the reflections instead of flickering
+          { float wq = length(cameraPosition - vWP), wd0 = smoothstep(0.2, 2.5, vDep);
+            vec2 wx = wp + 0.55 * (texture2D(normalMap, wp / 57.0).xy * 2.0 - 1.0) * 3.0;   // bends the crests: no ruler-straight rows
+            for (int i = 0; i < 6; i++) {
+              float f = float(i), L = 9.3 * pow(0.74, f); int j = i - (i / 3) * 3;
+              vec2 d = j == 0 ? vec2(0.94, 0.34) : j == 1 ? vec2(-0.17, 0.985) : vec2(-0.77, 0.64); if (i > 2) d = normalize(d + vec2(-d.y, d.x) * 0.42);
+              float A = (j == 0 ? uWv.x : j == 1 ? uWv.y : uWv.z) * wd0, k = 6.2832 / L, ph = dot(d, wx) * k - uWT * sqrt(9.81 * k) + f * 2.1, e = exp(sin(ph) - 1.0), v = 1.0 - smoothstep(L * 28.0, L * 90.0, wq);
+              wS -= d * cos(ph) * e * A * 0.085 * v; wHt += (e - 0.47) * A * v * 0.33; wLost += A * A * 0.0011 * (1.0 - v);
+            } }
           normal = normalize((viewMatrix * vec4(normalize(vec3(wS.x, 1.0, wS.y)), 0.0)).xyz);`)
         .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal = normal;')
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -7828,11 +7837,13 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         .replace('#include <tonemapping_fragment>', `{
             // sky reflection (Fresnel): looking down you see into the water, towards the horizon it turns into a mirror of the sky
             vec3 Nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz), Vw = normalize(cameraPosition - vWP);
-            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), Fr = 0.02 + 0.98 * pow(1.0 - cT, 5.0);
+            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), sg = sqrt(wLost + 0.0006 * uWv.w), Fr = 0.02 + 0.98 * pow(1.0 - cT, 5.0 * exp(-2.7 * sg)) / (1.0 + 22.7 * pow(sg, 1.5));   // a rough sea mirrors less at the horizon
             vec3 R = reflect(-Vw, Nw); R.y = abs(R.y);
             vec3 skyR = mix(uSkH, uSkT, pow(R.y, 0.45));
             float sdR = max(dot(R, normalize(uSkS)), 0.0);
-            skyR += uSkC * (pow(sdR, 6.0) * 0.25 + pow(sdR, 40.0) * 0.5) * (1.0 - uSkN) * (1.0 - uSkK * 0.6);
+            float gl = mix(260.0, 36.0, clamp(sg * 7.0, 0.0, 1.0)), dayS = (1.0 - uSkN) * (1.0 - uSkK * 0.75);
+            skyR += uSkC * (pow(sdR, 6.0) * 0.22 + pow(sdR, gl) * (0.4 + gl * 0.011)) * dayS;   // the sun's glitter: sharp sparks near by, a wide path far away
+            gl_FragColor.rgb += vec3(0.05, 0.2, 0.16) * uSkC * smoothstep(0.02, 0.75, wHt) * (0.4 + 1.6 * clamp(length(Nw.xz) * 2.0, 0.0, 1.0)) * 0.5 * (0.35 + pow(max(dot(-Vw, normalize(uSkS)), 0.0), 3.0)) * dayS;   // sunlight shining through the crests
             skyR = mix(skyR, mix(uSkH, vec3(dot(uSkH, vec3(0.33))), 0.4), uSkK * 0.5);   // overcast: a duller, greyer reflection
             skyR = mix(skyR, uBk.rgb * (0.15 + 0.85 * uFL), uBk.a * (1.0 - smoothstep(0.04, 0.2, R.y)));   // the hills and banks around the lake, low on the horizon
             float wdR = smoothstep(0.1, 1.2, vDep);   // the shallows keep showing the bottom
@@ -7850,11 +7861,11 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
             foam = max(foam, (1.0 - smoothstep(0.0, 0.05 + 0.05 * c, abs(vDep - at))) * 4.0 * c * (1.0 - c) * smoothstep(0.46, 0.6, fn) * 0.8);
           }
           foam *= mix(0.25, 1.0, smoothstep(0.36, 0.58, fl)) * mix(1.0, 0.4, smoothstep(30.0, 220.0, length(cameraPosition - vWP)));   // patchy along the shore, softer from afar
-          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.64, 0.74, fn) * smoothstep(1.0, 3.0, vDep) * 0.35);   // a few whitecaps, only in a strong wind
+          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.62, 0.74, fn + clamp(wHt, -0.3, 0.5) * 0.3) * smoothstep(1.0, 3.0, vDep) * 0.5);   // a few whitecaps, only in a strong wind
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.96, 0.95) * uFL, foam * 0.9);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
-    FM.water.customProgramCacheKey = () => 'water-v6';
+    FM.water.customProgramCacheKey = () => 'water-v7';
     function waterDepth(g, ox, oz, level) {   // per-vertex depth attribute for FM.water meshes
       const P = g.attributes.position, d = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) d[i] = level - rawHeight(P.getX(i) + ox, P.getZ(i) + oz);
@@ -11978,6 +11989,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       { const w = WSM; w.x += (envWind.x - w.x) * Math.min(1, dt * 0.35); w.z += (envWind.z - w.z) * Math.min(1, dt * 0.35);
         const ws1 = Math.hypot(w.x, w.z), v = (0.14 + 0.025 * Math.min(14, ws1)) * dt / Math.max(0.5, ws1); WDRIFT.value.x += (w.x + (ws1 < 0.5 ? 0.4 : 0)) * v; WDRIFT.value.y += w.z * v;   // metres
         const bk = { airfield: [0.10, 0.13, 0.05, 0.75], desert: [0.42, 0.26, 0.13, 0.75] }[state.map] || [0, 0, 0, 0]; WBANK.value.set(bk[0], bk[1], bk[2], bk[3]);
+        { const s1 = Math.hypot(w.x, w.z), q = Math.max(0.2, Math.min(1.5, WAMP.value / 0.05)), W = WWAVE.value, al = (cx, cz) => { const c = (w.x * cx + w.z * cz) / Math.max(0.5, s1); return q * (0.25 + 0.75 * c * c); }; W.set(al(0.94, 0.34), al(-0.17, 0.985), al(-0.77, 0.64), q); }   /* the headings never turn (a turning wave train far from the origin would jump); the wind only makes them stronger or weaker */
         w.a += ((0.018 + 0.004 * Math.min(14, Math.hypot(w.x, w.z))) - w.a) * Math.min(1, dt * 0.3); WAMP.value = w.a; }
       WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1);
       { const k = Math.min(1.0, 0.4 + 0.045 * Math.hypot(WSM.x, WSM.z)); FM.water.normalScale.set(k, k); FM.water.clearcoatNormalScale.set(k * 0.7, k * 0.7); }
