@@ -1,16 +1,16 @@
 {
- "version": "1.9.426",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.426.html",
- "sha256": "dc21760b8861075296f696cf42d4a8928e2579305e77fd085d405adb50b2f91d",
- "size": 136771826,
- "notes": "צללים גם למרחוק: בתים, עצים וקירות מטילים צל עד כ-600 מטר מהרחפן, והצל הקרוב חד יותר (ברמות גרפיקה עם צללים באיכות 2048 ומעלה, במחשבים חזקים)",
+ "version": "1.9.430",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.430.html",
+ "sha256": "c309b03bcd9d5f6fe4a2ccd02f7187a7626cbcf5d2249dfb222cd5703cb4d27f",
+ "size": 141067319,
+ "notes": "RC Motion 3: חלון חי בפינה שמראה מה המצב מבין מהשלט (הטיה, מצערת, ג'ויסטיק, כפתורים), לבדיקת החיבור",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b08c95e4b0dfc5cf236d3057779e43620817a7c554b423e804ac6609cd3cc233",
-    "size": 320163
+    "sha256": "3d15631502c7b9fdc3938455cd57628de8f5b545eb2cfecd27e9228fdde6d52b",
+    "size": 321452
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9d88319741.js",
-    "sha256": "9d88319741f43cbcb5cd3f638934308d3ccbb0a718a7653d19d99f30f2f96139",
-    "size": 4774054
+    "p": "f/app.8b98359784.js",
+    "sha256": "8b9835978426ce044856812ce5dacf0903ae518c62199ca9fac081609f98afb8",
+    "size": 4851670
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.cb01a0007d.js",
-    "sha256": "cb01a0007d05922043ff0401e4faeaaf8177d814b318b7bf139fa294fc46fff1",
-    "size": 3535786
+    "p": "f/hubart.70259ab81b.js",
+    "sha256": "70259ab81ba925005a802b31f15658143d408e0edd042a025b8470bc28562987",
+    "size": 3603517
    },
    {
-    "p": "f/models.792c67f857.js",
-    "sha256": "792c67f857a8374efd3620ceef65e21e0de13f5afc165df040787ef4b02cdc05",
-    "size": 72260823
+    "p": "f/models.eac52f25a7.js",
+    "sha256": "eac52f25a794ff6ef31f9e39169e6a5ff5a23b65c4ff791f7b96b138d4b0422b",
+    "size": 76399128
    },
    {
     "p": "f/people.6dab62b129.js",
@@ -103,9 +103,9 @@
     "size": 604658
    },
    {
-    "p": "f/ui.d182c1e43f.css",
-    "sha256": "d182c1e43ffcbbd63e1f2bcef1f593baa24656c35dd67269b940394326b15e47",
-    "size": 129041
+    "p": "f/ui.5851de311f.css",
+    "sha256": "5851de311fd598abc05473a36970be10b1745672d599c29e51382fffcab0e2ce",
+    "size": 139593
    },
    {
     "p": "f/voice.1786d37763.js",
