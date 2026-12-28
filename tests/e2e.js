@@ -1158,7 +1158,7 @@ async function suiteMotion3(b) {
     go({ b: 2 }, 1.2); o.land = S.auto; go({}, 0.3); run(2.2); tap(2); o.landOff = S.auto; run(2.5); go({}, 1); tap(2); tap(2); tap(2); o.three = S.armed; tap(2); run(0.3); o.four = S.armed + '/' + S.phase;
     pad({}); performance.now = real; return o; }).catch(e => ({ err: e.message.split('\n').slice(0, 3).join(' ') }));
   console.log(JSON.stringify(r)); const J = (...k) => JSON.stringify(k.map(q => [q, r[q]]));
-  check('motion3: on the ground the accelerator and a long lock press do nothing, two lock presses start the motors, a long press takes off', !r.err && !r.gAcc && !r.gHold && !r.g1 && r.g2 && r.accStays && r.air && r.agl > 0.8, r.err || J('gAcc', 'gHold', 'g1', 'g2', 'accStays', 'air', 'agl'));
+  check('motion3: on the ground the accelerator and a long lock press do nothing, two lock presses start the motors, a long press takes off', !r.err && !r.gAcc && !r.gHold && !r.g1 && r.g2 && r.accStays && r.air && r.agl > 1 && r.agl < 1.5, r.err || J('gAcc', 'gHold', 'g1', 'g2', 'accStays', 'air', 'agl'));
   check('motion3: joystick up takes off, held down lands and stops the motors', r.joyUp === 'air/true' && /^false/.test(r.joyDown || ''), J('joyUp', 'joyDown'));
   check('motion3: joystick up / down / right / left', r.up > 4 && r.down < -4 && r.right > 5 && r.left < -5, J('up', 'down', 'right', 'left'));
   check('motion3: tilt turns only with the accelerator at the first stop, faster with more tilt, without flying off', Math.abs(r.tiltOnly) < 2 && r.turnR > 20 && r.turnR2 > r.turnR * 1.3 && r.turnL < -20 && r.drift < 1, J('tiltOnly', 'turnR', 'turnR2', 'turnL', 'drift'));

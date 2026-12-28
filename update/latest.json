@@ -1,15 +1,15 @@
 {
- "version": "1.9.432",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.432.html",
- "sha256": "bec204565c147a730d03e64478a1161036c0e49520fa761fda1d7c067aa63318",
+ "version": "1.9.433",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.433.html",
+ "sha256": "d061b991d3a2ea60f18ee3b0116eea0a7ccbd8b78cff8ab6cf08a433f2a9388b",
  "size": 141085028,
- "notes": "שלט RC Motion 3: Gain Tuning בחלון השליטה (מהירות מרבית לכל כיוון, ל-Normal ול-Sport), ובלימת Avata 2 ב-Sport לפי המדריך",
+ "notes": "ריחוף נמוך: הרחפן שומר על הגובה גם מתחת ל-1.2 מ׳ (אחרי המראה אוטומטית הוא כבר לא שוקע)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "151940bc085ffe6ba5e69d79e1232e36b2ef4fda162f89623e8dbc3d1445c544",
+    "sha256": "78d3677c27da59199a9589de43cab5ff7d2b39476fcddd34c6e39d21f6d439ba",
     "size": 321452
    },
    {
@@ -18,8 +18,8 @@
     "size": 1239521
    },
    {
-    "p": "f/app.d667538fb2.js",
-    "sha256": "d667538fb24705e4ccb5e7c409b65f35862fd33deaf993d9d3b76b524069924c",
+    "p": "f/app.0214f57d16.js",
+    "sha256": "0214f57d16d438bb08f54671bd6d068edc8e957e8e5ba09377a3c5cad299b887",
     "size": 4869379
    },
    {
