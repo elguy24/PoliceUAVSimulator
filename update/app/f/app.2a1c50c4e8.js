@@ -809,6 +809,24 @@
     // It is redrawn only after the aircraft moved on, the sun moved or the world changed, a small portion of the objects at a time, on the frames that do not redraw the sharp map, into the back half of one texture; then the halves swap: no steady cost, no hitch.
     // The three values are plain objects on purpose: three.js clones vectors, matrices and textures per material, plain objects stay shared.
     const SHF = { R: 620, M: 2048, on: false, ok: false, k: -1, half: 0, u: { x: 0, y: 0, z: 0, w: 0 }, m: { elements: new Float32Array(16) }, fm: new THREE.Matrix4(), bm: new THREE.Matrix4(), c: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: 0, w: null, n: 0 };
+    /*SCAT1*/ // Air between the eye and far things: the same amount as before (scene.fog.density), but it takes the colour of the sky behind it - bright and warm towards the sun, deeper blue at right angles to it -
+    // and blue light scatters a little sooner than red, so distant ridges separate into layers. No extra haze lies in the valleys (Guy, Dec 27). a: direction of the sun, on; b: sunlight in the air, blue shift. fgK: mist, rain and dust scatter all colours alike, so the blue part fades out in thick air.
+    const SCAT = { a: { x: 0, y: 1, z: 0, w: 0 }, b: { x: 0, y: 0, z: 0, w: 0 }, k: 1 };
+    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogDensity) Object.assign(u, { uScA: { value: SCAT.a }, uScB: { value: SCAT.b } }); }
+    THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vFogD;\n#endif\n';
+    THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\n\tvFogD = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif\n';
+    THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\n\tvarying vec3 vFogD; uniform vec4 uScA, uScB;\n#endif\n';
+    THREE.ShaderChunk.fog_fragment = `#if defined( USE_FOG ) && defined( FOG_EXP2 )
+      if (uScA.w > 0.0 && dot(vFogD, vFogD) > 0.0) {   /* three.js gives lines, points and sprites no viewMatrix: they keep the plain fog */
+        float fgL = length(vFogD), fgC = dot(vFogD / max(fgL, 1e-3), uScA.xyz), fgS = max(fgC, 0.0), fgK = min(1.0, 0.0010 / fogDensity); fgK *= fgK; vec3 fgT = exp(-fogDensity * fogDensity * fogDepth * fogDepth * mix(vec3(1.0), vec3(0.78, 1.0, 1.4), fgK));
+        vec3 fgI = fogColor * mix(vec3(1.0), vec3(0.66, 0.83, 1.06), (1.0 - fgC * fgC) * uScB.w * fgK) + uScB.rgb * mix(0.3, 1.0, fgK) * (pow(fgS, 5.0) * 0.18 + pow(fgS, 24.0) * 0.14);
+        gl_FragColor.rgb = gl_FragColor.rgb * fgT + fgI * (1.0 - fgT);
+      } else {
+      ` + THREE.ShaderChunk.fog_fragment + `
+      }
+      #else
+      ` + THREE.ShaderChunk.fog_fragment + `
+      #endif`;
     /*GIB1*/ // Global illumination, one bounce: how much sky each place sees (narrow streets and yards get less sky light than open ground) and the warm light that sunlit walls and ground throw back.
     // A height map of the standing world (seen from above) is drawn in small portions, then baked piece by piece into three layers above the ground; a lit surface only reads four texels of the result.
     // GI.rt holds two finished sets side by side (one in use, one being made), each 2 x 2 tiles: layers at GI.h[0..2] m, then the ground height. r = sky seen, g = light from walls, b = valid (outside the houses), a = light from the ground; r, g, a are multiplied by b.
@@ -11423,6 +11441,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const mist = (w === 'clear' || w === 'partly') ? sst(state.hour, 4.5, 6) * (1 - sst(state.hour, 7, 9.5)) : 0;
       scene.fog.density = E.fog * (day < 0.5 ? 1.2 : 1) * (1 + 2.2 * mist) / gfx.view;
       if (!thermalOn) { scene.fog.color.copy(hor); scene.background.copy(hor); }
+      { const A = SCAT.a, B = SCAT.b, q = skyU.uSunCol.value, k = SCAT.k * day * (1 - E.cloud * 0.8); A.x = skyU.uSun.value.x; A.y = skyU.uSun.value.y; A.z = skyU.uSun.value.z; A.w = SCAT.k; B.x = q.r * k; B.y = q.g * k; B.z = q.b * k; B.w = 0.6 * SCAT.k * day * (1 - E.cloud * 0.7); }
       nightMats.forEach(o => { o.mat.emissiveIntensity = (1 - day) * o.on; });
       EMU.uN.value = 1 - day; EMU.uH.value = ({ fog: 1.6, rain: 0.8, storm: 1, dust: 0.9, overcast: 0.15 })[w] || 0; EMU.uD.value = scene.fog.density * 0.7; EMM.forEach(m => { m.visible = day < 0.99; });
       rain.visible = gfx.fx && (wv === 'rain' || wv === 'storm'); if (typeof splash !== 'undefined') splash.visible = rain.visible;

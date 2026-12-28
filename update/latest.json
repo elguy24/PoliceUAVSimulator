@@ -1,15 +1,15 @@
 {
- "version": "1.9.435",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.435.html",
- "sha256": "c57cdae5266722a082309afb7cbcaeeb014e0aa0fe4acccbdaa2059f8b3522b1",
- "size": 141100565,
- "notes": "מבנים פתוחים (אתר בנייה, חניון, תחנת דלק): אפשר להיכנס ולטוס בין העמודים והקומות ולסרוק מבפנים",
+ "version": "1.9.436",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.436.html",
+ "sha256": "dfc1f6739f153b5cec0db98002b6042a66ab5a1f32b33f60a3f139445117ba63",
+ "size": 141102852,
+ "notes": "פיזור אור באוויר: עצמים רחוקים מקבלים את צבע השמיים שמאחוריהם, חם לכיוון השמש וכחול בצד השני, בלי להוסיף אובך",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "7278cfa332174d825acf942e5aac6b9f3431774238353ab9c8264c42495ae11c",
+    "sha256": "8a18005beaafd0f35489986703465db1f11080c304d5450143d524bbd847c50c",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.210c267323.js",
-    "sha256": "210c267323c2bbf007c489fcf1e59247c68d4cf7fd025dbb9cae695642c6747d",
-    "size": 4884916
+    "p": "f/app.2a1c50c4e8.js",
+    "sha256": "2a1c50c4e8874d4c7e8126b3695ab07059785bf601c967dfd9df6e2c3de233d2",
+    "size": 4887203
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
