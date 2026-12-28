@@ -19606,6 +19606,27 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.body.appendChild(b); setTimeout(() => { if (b.isConnected) { b.remove(); RCV.offerEl = null; } }, 30000);
     }, 2000);
 
+    // MOTION3 buttons, after DJI's RC Motion 3 manual. Xbox bridge: A = shutter/record, B = mode, X = lock, Y = dial press (wheel = D-pad up/down, already the gimbal)
+    const M3 = { b: {}, lock: [], dial: [] };
+    function m3Buttons(gp) {
+      const now = performance.now(), H = 800, air = state.armed && state.phase === 'air' && state.agl > 0.2;
+      const edge = (i, onHold, onTap) => {
+        const st = M3.b[i] || (M3.b[i] = { d: false, t: 0, h: false }), d = !!(gp.buttons[i] && gp.buttons[i].pressed);
+        if (d && !st.d) { st.t = now; st.h = false; }
+        if (d && !st.h && now - st.t >= H) { st.h = true; onHold(); }
+        if (!d && st.d && !st.h) onTap();
+        st.d = d;
+      };
+      edge(2, () => { if (!air) { if (state.armed || state.phase === 'idle') autoTakeoffLand(); } else autoTakeoffLand(); }, () => {   // lock: double press = motors on, hold = take off / land, one press in flight = brake and hover, four presses = motors stop
+        M3.lock = M3.lock.filter(t => now - t < 2000).concat([now]);
+        if (air) { if (M3.lock.length >= 4) { M3.lock = []; rcKey('Space'); } else rcPause(); }
+        else if (!state.armed && M3.lock.filter(t => now - t < 700).length >= 2) { M3.lock = []; rcKey('Space'); }
+      });
+      edge(1, () => rcKey('KeyH'), () => { if (state.auto) rcPause(); else rcKey('KeyM'); });   // mode: one press = Normal / Sport, hold = return home, a press cancels it
+      edge(0, () => { try { document.getElementById('btn-pv').click(); } catch (e) {} }, () => { try { document.getElementById('btn-shutter').click(); } catch (e) {} });   // shutter: press = photo / start-stop recording, hold = photo <-> video
+      edge(3, () => { state.gimbalYaw = 0; }, () => { M3.dial = M3.dial.filter(t => now - t < 600).concat([now]); if (M3.dial.length >= 2) { M3.dial = []; rcKey('KeyV'); } });   // dial: double press = switch view
+    }
+
     function readInputs() {
       let thr = 0, yaw = 0, pit = 0, rol = 0, gimb = 0;
       if (keys['KeyW']) thr += 1; if (keys['KeyS']) thr -= 1;
@@ -19631,11 +19652,15 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const sm = state.stickMode, LV = t, LH = y, RV = p, RH = r;
         const cT = sm === 2 ? LV : RV, cY = sm === 3 ? RH : LH, cP = sm === 2 ? RV : LV, cR = sm === 3 ? LH : RH;
         if (Math.abs(cT) > 0.05) thr = cT; if (cY) yaw = -cY; if (cP) pit = -cP; if (cR) rol = -cR;
-        if (state.motion3 && gp.axes && gp.axes.length >= 4) {   // MOTION3: DJI RC Motion 3 through the Xbox bridge (see sim/motion3): LX = twist (yaw), LY = tilt up/down, RX/RY = joystick, RT/LT = accelerator
+        if (state.motion3 && gp.axes && gp.axes.length >= 4) {   // MOTION3: DJI RC Motion 3 through the Xbox bridge (see sim/motion3), after DJI's manual: tilt left/right = turn, tilt up/down = gimbal, accelerator (two stops) = fly toward the circle
           const dz2 = v => Math.abs(v) < 0.05 ? 0 : v, B = i => gp.buttons && gp.buttons[i] ? (gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0)) : 0;
-          const trig = B(7) - B(6), ang = -dz2(gp.axes[1]) * 35 * Math.PI / 180;   // accelerator pressed = fly where the controller points (forward, climbing when tilted up); pushed = backward
-          pit = -trig * Math.cos(ang); thr = Math.max(-1, Math.min(1, -dz2(gp.axes[3]) + trig * Math.sin(ang)));
-          yaw = -dz2(gp.axes[0]); rol = -dz2(gp.axes[2]);
+          const roll = dz2(gp.axes[0]), tilt = -dz2(gp.axes[1]), trig = B(7) - B(6), T1 = 0.30, T2 = 0.85, a = Math.abs(trig), s = a < T1 ? 0 : (a - T1) / (1 - T1);   // T1 / T2 = first / second stop of the accelerator (guessed travel)
+          pit = 0; thr = -dz2(gp.axes[3]); rol = -dz2(gp.axes[2]);   // joystick: up/down = ascend/descend, left/right = fly sideways
+          if (a > 0.05) yaw = -roll;   // accelerator pressed to the first stop + tilt the top left/right = turn without flying; the rate grows with the tilt
+          if (trig > 0) { const ang = a >= T2 ? Math.max(-45, Math.min(45, tilt * 60)) * Math.PI / 180 : 0; pit = -s * Math.cos(ang); thr = Math.max(-1, Math.min(1, thr + s * Math.sin(ang))); }   // past the first stop: toward the circle; second stop + tilt up/down: climb / descend at an angle
+          else if (trig < 0) pit = s;   // pushed forward: backward
+          if (state.armed && state.phase === 'air' && !state.auto) { const gr = DRONE_SPECS[state.droneId].gimbalRange || [-90, 30], tg = Math.max(gr[0], Math.min(gr[1], tilt * 60)); gimb += Math.max(-1, Math.min(1, (tg - state.gimbalPitch) * 0.15)); }   // tilt up/down = gimbal tilt, following the controller's own angle
+          m3Buttons(gp);
         }
         if (c.modeSwBtn >= 0 && gp.buttons[c.modeSwBtn]) { const d = gp.buttons[c.modeSwBtn].pressed; if (d && !state._prevSwBtn) cycleFlightMode(); state._prevSwBtn = d; }
         if (c.modeSwAxis >= 0 && gp.axes[c.modeSwAxis] !== undefined) {
