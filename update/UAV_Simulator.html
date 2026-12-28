@@ -12649,6 +12649,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
             vec2 q = vU + dr * (a - (a / 2) * 2 == 0 ? 2.5 : 6.0) / ${R2.toFixed(1)}; vec2 hq = H(q); if (hq.g < hq.r + 0.5) gnd += lit(q, hq.r + 0.3); }
           gl_FragColor = vec4(sky / 12.0, wall / 12.0, 1.0, gnd / 12.0 * max(uS.y, 0.0)); }`);
       const draw = (mat, rt, x, y, w, h, sy, sh) => { const ac = renderer.autoClear, r0 = renderer.getRenderTarget(); renderer.autoClear = false; q.material = mat; rt.viewport.set(x, y, w, h); rt.scissorTest = true; rt.scissor.set(x, sy === undefined ? y : sy, w, sh || h); try { renderer.setRenderTarget(rt); renderer.render(sc, cam); } finally { renderer.setRenderTarget(r0); renderer.autoClear = ac; } };
+      GI.warm = () => [[prep, hr], [bake, GI.rt]].forEach(([m, rt]) => HW.q.push(() => warmKick(renderer, sc, cam, q, m, { rt, tm: THREE.NoToneMapping })));   // compiled while the pilot is in the menu: the first use in flight cost one 55 ms frame
       GI.nc = new THREE.Vector3(); let last = 0;
       GI.step = free => {   // once per drawn frame; free: this frame does not redraw the sharp shadow map, so it has time for one small piece of work
         const now = performance.now(), dt1 = Math.min(0.1, (now - last) / 1000); last = now; GI.on = SHF.on && !GI.no && !state.inHub;
@@ -12661,9 +12662,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           if (GI.s === 1) { GI.L = GI.list(); GI.i = 0; GI.first = true; GI.s = GI.L.length ? 2 : 3; if (!GI.L.length) { const r0 = renderer.getRenderTarget(), c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha(); renderer.setRenderTarget(GI.top); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setClearColor(c0, a0); renderer.setRenderTarget(r0); } }
           else if (GI.s === 3) { for (let r = 0; r < 4 && GI.i < N; r++, GI.i++) for (let j = 0; j < N; j++) D[(GI.i * N + j) * 4] = terrainHeight(GI.nc.x + (j / (N - 1) - 0.5) * R2, GI.nc.z + (GI.i / (N - 1) - 0.5) * R2) - GI.nc.y;
             if (GI.i >= N) { dt.needsUpdate = true; prep.uniforms.uM.value.copy(topSun.shadow.matrix); prep.uniforms.uC.value.set(GI.nc.x, GI.nc.z, GI.nc.y, 0); draw(prep, hr, 0, 0, T, T); GI.s = 4; GI.i = 0; } }
-          else if (GI.s === 4) { if (!GI.i) GI.sun.copy(curSunDir).normalize(); const t = GI.i >> 3, y0 = (t >> 1) * T, x0 = ((GI.ok ? 1 - GI.half : 0) * 2 + (t & 1)) * T; bake.uniforms.uS.value.copy(GI.sun); bake.uniforms.uL.value = t < 3 ? GI.h[t] : -1;
+          else if (GI.s === 4) { if (!GI.i) GI.sun.copy(curSunDir).normalize(); const t = GI.i >> 4, y0 = (t >> 1) * T, x0 = ((GI.ok ? 1 - GI.half : 0) * 2 + (t & 1)) * T; bake.uniforms.uS.value.copy(GI.sun); bake.uniforms.uL.value = t < 3 ? GI.h[t] : -1;
             if (t === 3) { draw(bake, GI.rt, x0, y0, T, T); GI.half = GI.ok ? 1 - GI.half : 0; GI.ok = true; GI.s = 0; GI.n++; GI.u.y = GI.half; GI.u.z = GI.nc.x; GI.u.w = GI.nc.z; GI.v.w = GI.nc.y; }
-            else { draw(bake, GI.rt, x0, y0, T, T, y0 + (GI.i & 7) * T / 8, T / 8); GI.i++; } } }
+            else { draw(bake, GI.rt, x0, y0, T, T, y0 + (GI.i & 15) * T / 16, T / 16); GI.i++; } } }
         GI.k = GI.ok ? Math.min(1, GI.k + dt1 / 1.5) : 0; GI.u.x = thermalOn ? 0 : GI.k * GI.amb;
         const b = Math.PI * GI.alb * sun.intensity; GI.v.x = sun.color.r * b; GI.v.y = sun.color.g * b * 0.95; GI.v.z = sun.color.b * b * 0.86;
       }; }
@@ -30244,7 +30245,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function hubScan(now) {   // what is new in the world since the last look
       HW.scan = now; const vars = warmVars(), mode = [hqOn(), !!vars[0].rt, vars.length, scene.fog ? 1 : 0].join();
       droneEnv(); try { hqMats(); } catch (e) {}
-      if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap();
+      if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap(); if (+gfx.shadow >= 2048 && (!WEAK_GPU || SHF.force)) GI.warm();
         if (vars[0].rt) (hqOn() ? [hqAO, hqBlur, pxFoc, hqEye, hqBright, pxDn, pxUp, hqComp, hqOut] : [pxAO, pxFoc, pxDn, pxUp, pxComp]).forEach((m, i, a) => HW.q.push(() => warmKick(renderer, pxScene, pxCam, pxQuad, m, { rt: i === a.length - 1 ? null : HW.rt, tm: renderer.toneMapping }))); }
       warmTree(renderer, scene, camera, scene, HW.seen, HW.tex, vars); if (HW.q.length) HW.due = true;
     }
