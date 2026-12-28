@@ -11896,7 +11896,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         const a = Math.round(_focus.dot(_sfX) / tx) * tx, b = Math.round(_focus.dot(_sfY) / tx) * tx, c = _focus.dot(_sfZ);
         sun.target.position.set(0, 0, 0).addScaledVector(_sfX, a).addScaledVector(_sfY, b).addScaledVector(_sfZ, c); }
       sun.position.copy(sun.target.position).addScaledVector(curSunDir, 320);
-      { SHF.on = +gfx.shadow >= 2048 && (!WEAK_GPU || SHF.force); const base = (+gfx.sdist || 95) * (SHF.on ? 0.65 : 1), want = state.inHub || +gfx.shadow < 2048 ? base : base * THREE.MathUtils.clamp(1 + ((state.agl || 0) - 20) / 100, 1, 1.5);
+      { SHF.on = +gfx.shadow >= 2048 && (!WEAK_GPU || SHF.force) && !SHF.no; const base = (+gfx.sdist || 95) * (SHF.on ? 0.65 : 1), want = state.inHub || +gfx.shadow < 2048 ? base : base * THREE.MathUtils.clamp(1 + ((state.agl || 0) - 20) / 100, 1, 1.5);
         if (Math.abs(want - SHR.r) > base * 0.08 || (want === base && SHR.r !== base)) { SHR.r = want; const c = sun.shadow.camera; c.left = c.bottom = -want; c.right = c.top = want; c.updateProjectionMatrix(); } }
       if (windsocks.length) {
         if (ws > 0.12) { let d = Math.atan2(-envWind.z, envWind.x) - windsockAng; d = Math.atan2(Math.sin(d), Math.cos(d)); windsockAng += d * (1 - Math.exp(-4 * dt)); }
@@ -12604,9 +12604,9 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
           const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1.5 && fr.intersectsSphere(sp)) L.push(o); });
         return L;
       };
-      const part = all => {   // the next portion: at most ~40 draws or ~120,000 triangles
+      const part = all => {   // the next portion: at most ~16 draws or ~60,000 triangles
         const C = root.children; C.length = 0; let t = 0;
-        while (SHF.k < SHF.L.length && (all || (C.length < 40 && t < 120000))) { const o = SHF.L[SHF.k++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
+        while (SHF.k < SHF.L.length && (all || (C.length < 16 && t < 60000))) { const o = SHF.L[SHF.k++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
       };
       sm.render = function (lights, sc, cam) {
         const due = sm.autoUpdate || sm.needsUpdate; sr.call(sm, lights, sc, cam);
@@ -12615,7 +12615,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         if (!SHF.on || state.inHub || thermalOn) { SHF.u.x = 0; if (!SHF.on || state.inHub) { SHF.ok = false; SHF.k = -1; SHF.c.x = 1e9; SHF.L = null; } return; }
         if (SHF.k < 0) {   // is a new one due?
           tg.copy(craft.pos).addScaledVector(SHR.d, SHF.R * 0.35); tg.y = 0; const now = performance.now();
-          if (tg.distanceTo(SHF.c) > SHF.R * 0.16 || SHF.d.dot(curSunDir) < 0.99997 * curSunDir.length() || SHF.w !== worldGroup.children.length || now - SHF.t > 40000) {
+          if (tg.distanceTo(SHF.c) > SHF.R * 0.3 || SHF.d.dot(curSunDir) < 0.99997 * curSunDir.length() || SHF.w !== worldGroup.children.length || now - SHF.t > 40000) {
             SHF.c.copy(tg); SHF.d.copy(curSunDir).normalize(); SHF.t = now; SHF.w = worldGroup.children.length; SHF.bh = SHF.ok ? 1 - SHF.half : 0;
             farSun.target.position.copy(tg).setY(craft.pos.y - (state.agl || 0)); farSun.position.copy(farSun.target.position).addScaledVector(SHF.d, 1200); farSun.updateMatrixWorld(true); farSun.target.updateMatrixWorld(true);
             S._viewports[0].x = SHF.bh; SHF.rt.scissor.set(SHF.bh * SHF.M, 0, SHF.M, SHF.M); SHF.L = list(); SHF.k = 0; SHF.first = true; if (SHF.ok) return; } }   // collecting is this frame's portion
