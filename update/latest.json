@@ -1,15 +1,15 @@
 {
- "version": "1.9.441",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.441.html",
- "sha256": "85ed66e6141ea66e53b7ef8bfda6e0593924ce6a851ebb0a46af0a3609936b47",
- "size": 141201269,
- "notes": "רחובות העיר: אבני שפה צבועות, תמרורים, עמודוני מחסום, ברזי כיבוי, פחי מיחזור ואדניות. עשן, אבק, ניצוצות וסופת חול במערכת חלקיקים חדשה",
+ "version": "1.9.442",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.442.html",
+ "sha256": "3332767441d6fde0bd82a97509057bcf1d35ff846c178e3bc18cd0d98c0fc6f3",
+ "size": 141211314,
+ "notes": "השתקפויות ברמת HIGH END: האגם משקף את הגבעות, העצים והמבנים שסביבו, וכבישים רטובים בגשם משקפים את הרחוב ואת האורות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "da8cabfb24b0d83d3c3701808bc1c98381c594b0271d2b3a29b9a5f44cdd5951",
+    "sha256": "76e440c24124a235a8a14f359790f4a154293ec05d3c91a6d1538c6c21d00723",
     "size": 321683
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1bc8ef19a5.js",
-    "sha256": "1bc8ef19a5d3d7df772ddfdfff3310143ccf1059784c244560b3694366b3c92c",
-    "size": 4980816
+    "p": "f/app.961741e983.js",
+    "sha256": "961741e98363debf411566dc7654d9b517c6df7dff91649e2d2f24920365f403",
+    "size": 4990792
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -98,9 +98,9 @@
     "size": 2827089
    },
    {
-    "p": "f/three.8098a02c64.js",
-    "sha256": "8098a02c64fc1249f8b093090445db7f35f2dcae286a57e9824a70182332d6a4",
-    "size": 604658
+    "p": "f/three.39b6e65671.js",
+    "sha256": "39b6e65671c1cfa5008ccf97f0d626c07dd8efd9a12995ad4eac4c336cde5855",
+    "size": 604727
    },
    {
     "p": "f/ui.56ba07ef30.css",

@@ -830,10 +830,11 @@
     /*PBR1*/ // Surfaces: window panes in the facades reflect the sky (mask in the facades' bump map: pure green = glass), and rain leaves everything darker and shinier, with puddles on flat ground.
     // SRF.u: x wet (0..1), y puddles (0..1), z how much of the sky they mirror (little at night: the sky light of the night scene is brighter than its sky). One uniform for the whole world, no extra shader variants.
     const SRF = { u: { x: 0, y: 0, z: 0, w: 0 }, to: 0 };
-    ['standard', 'physical'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { uSrf: { value: SRF.u } }); });
+    ['standard', 'physical'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { uSrf: { value: SRF.u }, uSsr: { value: 0 } }); });
+    // SSRW1: for the high-end renderer a wet surface leaves its share of mirror in the picture's alpha, as a NEGATIVE number (nothing else writes one); the last pass traces reflections only there. uSsr is set per material in three's refresh of the common uniforms (vendored three, search uSsr): opaque ones only, and only in the main picture (window.SSRK).
     THREE.ShaderChunk.roughnessmap_pars_fragment += `
       #ifdef STANDARD
-      uniform vec4 uSrf;
+      uniform vec4 uSrf; uniform float uSsr; float sfM = 0.0;
       float sfH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float sfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sfH(i), sfH(i + vec2(1.0, 0.0)), f.x), mix(sfH(i + vec2(0.0, 1.0)), sfH(i + vec2(1.0, 1.0)), f.x), f.y); }
       #endif
@@ -854,9 +855,10 @@
         vec3 sfW = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; vec2 sfP = (vFogD + cameraPosition).xz;
         float sfU = smoothstep(0.15, 0.8, sfW.y), sfR = smoothstep(0.12, 0.6, roughnessFactor), sfL = 1.0 - smoothstep(0.06, 0.2, (diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.01)), /* grass and leaves only darken */ sfA = uSrf.x * (0.3 + 0.7 * sfU) * sfR;
         float sfQ = uSrf.y * sfR * sfL * smoothstep(0.985, 0.998, sfW.y) * smoothstep(0.64, 0.72, sfN(sfP * 0.23) * 0.6 + sfN(sfP * 0.9 + 7.3) * 0.4);
-        diffuseColor.rgb *= 1.0 - mix(0.2, 0.48, sfL) * sfA - (0.45 - 0.25 * uSrf.z) * sfQ;
+        diffuseColor.rgb *= 1.0 - mix(0.2, 0.48, sfL) * sfA - (0.3 - 0.1 * uSrf.z) * sfQ;
         roughnessFactor = mix(mix(roughnessFactor, 0.36, sfA * 0.65 * sfL * uSrf.z), 0.06, sfQ * 0.9 * uSrf.z);
         normal = normalize(mix(normal, geometryNormal, max(sfQ, sfA * 0.35 * sfL)));
+        sfM = max(sfQ, 0.42 * sfA * sfL * smoothstep(0.93, 0.99, sfW.y));
         if (sfQ > 0.02 && uSrf.w > 0.0 && fogDepth < 45.0) {   /* PART1: rings of the drops that fall into the puddles */
           vec2 rp = vec2(0.0);
           for (int i = 0; i < 2; i++) { vec2 g = sfP * (i == 0 ? 2.6 : 4.1) + float(i) * 5.3, ci = floor(g); float t = uSrf.w * 1.4 + sfH(ci) * 9.0, ti = floor(t); t -= ti; vec2 o = g - ci - 0.5 - 0.4 * (vec2(sfH(ci + ti), sfH(ci - ti + 3.1)) - 0.5); float d = length(o), e = d - t * 0.42; rp += o / max(d, 0.02) * sin(e * 55.0) * exp(-e * e * 260.0) * (1.0 - t); }
@@ -864,6 +866,11 @@
         }
       }
       #endif
+      #endif
+`;
+    THREE.ShaderChunk.dithering_fragment += `
+      #if defined( STANDARD ) && defined( USE_FOG )
+      if (uSsr > 0.5 && sfM > 0.02) gl_FragColor.a = -sfM;
       #endif
 `;
     THREE.ShaderChunk.lights_physical_fragment += `
@@ -1304,12 +1311,14 @@
     };
     if (0) { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
     const WFOAM = { value: 1 };
+    /*MIRR1*/ // The lakes mirror what stands round them: the world is drawn once more from under the water, at half size, every second frame, only while a lake is in view and only with the high-end renderer (see mirStep).
+    const MIR = { rt: null, cam: null, L: [], n: 0, no: false, u: { value: new THREE.Vector4() }, c: { value: new THREE.Vector3() }, m: { value: new THREE.Matrix4() }, t: { value: null } };   // u: x strength, y water level; c: where the picture was taken from
     FM.water.onBeforeCompile = sh => {
-      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK; sh.uniforms.uWv = WWAVE;
+      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK; sh.uniforms.uWv = WWAVE; sh.uniforms.uMr = MIR.u; sh.uniforms.uMc = MIR.c; sh.uniforms.uMm = MIR.m; sh.uniforms.tMr = MIR.t;
       sh.uniforms.uSkT = skyU.uTop; sh.uniforms.uSkH = skyU.uHor; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight; sh.uniforms.uSkK = skyU.uCloud;
       // aDep = water depth (m) at each vertex: turquoise, see-through shallows over the bed, darker deep water, a broken foam line at the shore
       sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec2 wq = (modelMatrix * vec4(position, 1.0)).xz; float wv = sin(dot(wq, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * sin(dot(wq, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * sin(dot(wq, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk, uWv; float wHt = 0.0, wLost = 0.0; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk, uWv, uMr; uniform vec3 uMc; uniform mat4 uMm; uniform sampler2D tMr; float wHt = 0.0, wLost = 0.0; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
         // ripples in world metres: three layers of different size and heading that all drift down-wind, plus the slope of the swell
         .replace('#include <normal_fragment_maps>', `
           vec2 wp = vWXZ, wS = (texture2D(normalMap, (wp - uWD) / 11.0).xy * 2.0 - 1.0) * 0.5;
@@ -1344,6 +1353,11 @@
             gl_FragColor.rgb += vec3(0.05, 0.2, 0.16) * uSkC * smoothstep(0.02, 0.75, wHt) * (0.4 + 1.6 * clamp(length(Nw.xz) * 2.0, 0.0, 1.0)) * 0.5 * (0.35 + pow(max(dot(-Vw, normalize(uSkS)), 0.0), 3.0)) * dayS;   // sunlight shining through the crests
             skyR = mix(skyR, mix(uSkH, vec3(dot(uSkH, vec3(0.33))), 0.4), uSkK * 0.5);   // overcast: a duller, greyer reflection
             skyR = mix(skyR, uBk.rgb * (0.15 + 0.85 * uFL), uBk.a * (1.0 - smoothstep(0.04, 0.2, R.y)));   // the hills and banks around the lake, low on the horizon
+            float mK = uMr.x * (1.0 - smoothstep(0.2, 0.5, abs(vWP.y - uMr.y))) * (1.0 - smoothstep(2.0, 5.0, distance(cameraPosition, uMc)));
+            if (mK > 0.0) {   // what stands round the lake: the reflected ray is followed 25 m, that point is looked up in the mirrored picture; five samples smear it up and down as ripples do
+              vec4 mS = vec4(0.0); vec3 mF = reflect(-Vw, normalize(vec3(Nw.x * 0.6, 1.0, Nw.z * 0.6))); mF.y = abs(mF.y); for (int i = 0; i < 5; i++) { vec3 mR = mF; mR.y = mF.y * (1.0 + (float(i) - 2.0) * 0.14) + (float(i) - 2.0) * 0.008; vec4 q = uMm * vec4(vWP + mR * 25.0, 1.0); if (q.w > 0.0) mS += texture2D(tMr, clamp(q.xy / q.w, 0.002, 0.998)); }
+              mS *= 0.2; skyR = mix(skyR, min(mS.rgb / max(mS.a, 0.01), vec3(4.0)), clamp(mS.a, 0.0, 1.0) * mK);
+            }
             float wdR = smoothstep(0.1, 1.2, vDep);   // the shallows keep showing the bottom
             gl_FragColor.rgb = mix(gl_FragColor.rgb, skyR, Fr * mix(0.55, 1.0, wdR));
             gl_FragColor.a = mix(gl_FragColor.a, 1.0, Fr * wdR);
@@ -1363,7 +1377,7 @@
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.96, 0.95) * uFL, foam * 0.9);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
-    FM.water.customProgramCacheKey = () => 'water-v7';
+    FM.water.customProgramCacheKey = () => 'water-v8';
     function waterDepth(g, ox, oz, level) {   // per-vertex depth attribute for FM.water meshes
       const P = g.attributes.position, d = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) d[i] = level - rawHeight(P.getX(i) + ox, P.getZ(i) + oz);
@@ -3216,7 +3230,7 @@
     }
     function addWater(L) {
       const m = new THREE.Mesh(waterDepth(new THREE.RingGeometry(0.01, L.r * 1.3, 112, 40).rotateX(-Math.PI / 2), L.x, L.z, WATER_Y), FM.water);
-      m.position.set(L.x, WATER_Y, L.z); m.receiveShadow = true; worldGroup.add(m);
+      m.position.set(L.x, WATER_Y, L.z); m.receiveShadow = true; worldGroup.add(m); m.userData.lakeR = L.r * 1.3; MIR.L = MIR.L.filter(q => q.parent === worldGroup); MIR.L.push(m);
       thermalObjects.push({ mesh: m, origMat: FM.water, heat: 0 });
     }
 
@@ -6296,7 +6310,7 @@
     // PERF /*CROWD1*/: a skinned figure's own bounding sphere is its bind pose, so culling was off and every person on the map (~8 draw calls each) was drawn in every pass, in view or not.
     // Figures are now culled by a sphere around the animated hips (camera, PiP and shadow map each with their own frustum). While the PiP inset is drawn (CULL.k > 0) things under one of ITS pixels are skipped too.
     // PERF /*CROWD2*/: which version of a figure a pass draws is chosen per pass and per person (fig: 1 = the full parts, 2 = the one-draw far body, 3 = the one-draw shadow body), by the person's height on screen (zoom included).
-    const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere(), fk: 0, fp: new THREE.Vector3(), far: 40 };
+    const CULL = { k: 0, p: new THREE.Vector3(), S: new THREE.Sphere(), fk: 0, fp: new THREE.Vector3(), far: 40, px: 0.5, mf: null };   // px: smallest radius drawn, in pixels; mf: MIRR1, the part of the picture that the lake fills
     { const rr = renderer.render; renderer.render = function (sc, cam) {
       if (sc !== scene || !cam.isPerspectiveCamera || thermalOn) { const k0 = CULL.fk; CULL.fk = 0; TLOD.d.value = 1e9; try { return rr.call(this, sc, cam); } finally { CULL.fk = k0; } }   // the heat view keeps the full parts (skin and clothes differ there)
       if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2;
@@ -6413,8 +6427,9 @@
       if (!this.intersectsSphere(S)) return false;
       if (o.cellSz && CULL.fk > 0 && o.cellSz * CULL.fk < 0.7 * (S.center.distanceTo(CULL.fp) - S.radius)) return false;   // a merged cell of small things, each too thin to see from here (zoom counts)
       if (!CULL.k) return true;
+      if (CULL.mf && !CULL.mf.intersectsSphere(S)) return false;
       const d = S.center.distanceTo(CULL.p), r = o.cullHip ? 0.9 : o.isInstancedMesh ? (o.cullSz || 1e9) : S.radius;   // instanced cells: the size of ONE item, seen from the nearest edge of the cell
-      return r * CULL.k > 0.5 * Math.max(0.01, o.isInstancedMesh ? d - S.radius : d);
+      return r * CULL.k > CULL.px * Math.max(0.01, o.isInstancedMesh ? d - S.radius : d);
     };
     // The parts of a character (skin, shoes, shirt, badge...: 6 to 23) as single bodies: 'sh' = every triangle, for the sun-shadow pass; 'far' = the visible parts with their texture colours baked into the vertices.
     function humMerged(C, root) {
@@ -16974,7 +16989,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         float v=exp(s/w), p=texture2D(tPrev,vec2(0.5)).r; gl_FragColor=vec4((uInit>0.5||!(p>0.0))?v:mix(p,v,uK),0.0,0.0,1.0); }`, { tSrc: pxU(null), tPrev: pxU(null), uInit: pxU(1), uK: pxU(0.03) });
     const hqComp = pxMat(HQ_COM + `uniform sampler2D tScene,tDepth,tAO,tBloom,tFocus,tEye;
       uniform vec2 uRes,uAOpx,uSunUV; uniform vec3 uSunV,uFogCol,uSunCol,uSunW; uniform mat4 uCamW;
-      uniform float uDist,uCA,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix,uExp,uNightK,uClS,uClK,uKey; uniform vec3 uGrW,uGrS,uGrH; uniform float uGrG,uGrC,uGrN;
+      uniform float uDist,uCA,uVig,uTime,uBloom,uDOF,uFocD,uRays,uFog,uAO,uSat,uCon,uSunK,uPix,uPixMix,uExp,uNightK,uClS,uClK,uKey,uSsrK; uniform vec3 uGrW,uGrS,uGrH; uniform float uGrG,uGrC,uGrN;
       float luma(vec3 c){ return dot(c,vec3(0.2126,0.7152,0.0722)); }
       float h2(vec2 p){ p=fract(p*vec2(0.1031,0.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),f.x),mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),f.x),f.y); }
@@ -17010,6 +17025,17 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           col*=mix(vec3(0.40,0.46,0.58),vec3(1.0),sh);
           float hf=1.0-exp(-z*uFog*1.6*exp(-max(wp.y,0.0)/38.0));   // thin mist lying low in the valleys
           col=mix(col,uFogCol*0.9,hf*0.28);
+          float wm=uSsrK>0.5?-texture2D(tScene,uv).a:0.0;
+          if(wm>0.03){   // SSRW1: a wet road mirrors what the picture shows: the reflected ray is followed through the depth of the picture until it passes behind something
+            vec3 N=vec3(uCamW[0].y,uCamW[1].y,uCamW[2].y); vec2 nw=(vec2(n2(wp.xz*3.1),n2(wp.xz*3.1+19.7))-0.5)*mix(0.05,0.012,wm); N=normalize(N+vec3(uCamW[0].x*nw.x+uCamW[0].z*nw.y,uCamW[1].x*nw.x+uCamW[1].z*nw.y,uCamW[2].x*nw.x+uCamW[2].z*nw.y));
+            vec3 P0=vd*z, R=reflect(rd,N); float t0=0.0, t=0.12+z*0.012, hit=0.0; vec2 su=uv;
+            for(int i=0;i<30;i++){ vec3 q=P0+R*t; if(q.z>-0.1||t>600.0) break; su=q.xy/(-q.z*vec2(uAsp*uTan,uTan))*0.5+0.5; if(su.x<0.0||su.x>1.0||su.y<0.0||su.y>1.0) break;
+              float sd=texture2DLodEXT(tDepth,su,0.0).r, dz=-q.z-lin(sd); if(dz>0.0&&sd<0.99999){ if(dz<0.4+(t-t0)*1.3){ hit=1.0; break; } } t0=t; t*=1.26; }
+            if(hit>0.5){ for(int i=0;i<5;i++){ float m=(t0+t)*0.5; vec3 q=P0+R*m; vec2 u2=q.xy/(-q.z*vec2(uAsp*uTan,uTan))*0.5+0.5; if(-q.z-lin(texture2DLodEXT(tDepth,u2,0.0).r)>0.0){ t=m; su=u2; } else t0=m; }
+              vec3 a=vec3(0.0); float sp=(1.0-wm)*0.035*min(1.0,t/z*2.0)+0.002; for(int i=0;i<9;i++){ float k=float(i)-4.0+(rnd-0.5)*0.6; a+=min(texture2DLodEXT(tScene,su+vec2(sin(k*2.4)*0.0016*(1.0-wm),k*0.5*sp),0.0).rgb,vec3(8.0)); }   // a wet film without a puddle draws the reflection out, up and down
+              float F=0.04+0.96*pow(1.0-clamp(dot(-rd,N),0.0,1.0),4.0), ed=smoothstep(0.0,0.08,su.x)*smoothstep(1.0,0.92,su.x)*smoothstep(1.0,0.9,su.y);
+              col=mix(col,a/9.0,clamp(F*(0.45+0.55*wm),0.0,0.9)*smoothstep(0.03,0.2,wm)*ed); }
+          }
         }
         float dist=(sky?1500.0:z)/max(-rd.z,0.2), fa=1.0-exp(-dist*uFog); if(sky) fa*=0.35;
         float sc=max(dot(rd,uSunV),0.0);
@@ -17025,7 +17051,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         col=grade(col);
         gl_FragColor=vec4(col,luma(col));
       }`.replace('void main(){', 'vec3 cameraPosWorld(mat4 m){ return m[3].xyz; }\n      void main(){'), hqU({ tScene: pxU(null), tAO: pxU(null), tBloom: pxU(null), tFocus: pxU(null), tEye: pxU(null), uRes: pxU(new THREE.Vector2()), uAOpx: pxU(new THREE.Vector2()), uSunUV: pxU(new THREE.Vector2()), uSunV: pxU(new THREE.Vector3()), uSunW: pxU(new THREE.Vector3()),
-      uFogCol: pxU(new THREE.Vector3()), uSunCol: pxU(new THREE.Vector3()), uCamW: pxU(new THREE.Matrix4()), uDist: pxU(0), uCA: pxU(0), uVig: pxU(0), uTime: pxU(0), uBloom: pxU(0), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0), uAO: pxU(1), uSat: pxU(1.3), uCon: pxU(1.55), uSunK: pxU(0), uPix: pxU(2), uPixMix: pxU(0), uExp: pxU(1), uNightK: pxU(0), uClS: pxU(0), uClK: pxU(0), uKey: pxU(0.2), uGrW: pxU(new THREE.Vector3(1, 1, 1)), uGrS: pxU(new THREE.Vector3()), uGrH: pxU(new THREE.Vector3()), uGrG: pxU(1), uGrC: pxU(0), uGrN: pxU(0) }));
+      uFogCol: pxU(new THREE.Vector3()), uSunCol: pxU(new THREE.Vector3()), uCamW: pxU(new THREE.Matrix4()), uSsrK: pxU(0), uDist: pxU(0), uCA: pxU(0), uVig: pxU(0), uTime: pxU(0), uBloom: pxU(0), uDOF: pxU(0), uFocD: pxU(0), uRays: pxU(0), uFog: pxU(0), uAO: pxU(1), uSat: pxU(1.3), uCon: pxU(1.55), uSunK: pxU(0), uPix: pxU(2), uPixMix: pxU(0), uExp: pxU(1), uNightK: pxU(0), uClS: pxU(0), uClK: pxU(0), uKey: pxU(0.2), uGrW: pxU(new THREE.Vector3(1, 1, 1)), uGrS: pxU(new THREE.Vector3()), uGrH: pxU(new THREE.Vector3()), uGrG: pxU(1), uGrC: pxU(0), uGrN: pxU(0) }));
     // last pass: smooths what multisampling cannot (alpha-cut leaves, wires), sharpens the rest, grain / dither
     const hqOut = pxMat(`uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp,uGrain,uTime;
       float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -17104,6 +17130,37 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // so the buffers are created with a stencil here, and the flag is then cleared: three.js copies just colour + depth at the end of the pass.
       { const o = renderer.getRenderTarget(); renderer.setRenderTarget(HQ.rt); renderer.setRenderTarget(o); HQ.rt.stencilBuffer = false; }
     }
+    /*MIRR1*/
+    function mirStep(cam, w, h) {
+      const M = MIR, U = M.u.value, V = M.v || (M.v = { f: new THREE.Frustum(), pv: new THREE.Matrix4(), s: new THREE.Sphere(), n: new THREE.Vector3(), t: new THREE.Vector3(), pl: new THREE.Plane(), p4: new THREE.Vector4(), q: new THREE.Vector4(), hid: [] });
+      if (M.no || state.inHub || thermalOn || WEAK_GPU && !M.force || !M.L.length || !M.L[0].parent) { U.x = 0; if (M.rt && !(M.L.length && M.L[0].parent)) { M.rt.dispose(); M.rt = null; M.t.value = null; } return; }
+      cam.updateMatrixWorld(); V.f.setFromProjectionMatrix(V.pv.multiplyMatrices(cam.projectionMatrix, V.pv.copy(cam.matrixWorld).invert()));
+      const P = M.p || (M.p = new THREE.Vector3()); P.setFromMatrixPosition(cam.matrixWorld);
+      const L = M.L.find(o => o.visible && V.f.intersectsSphere(V.s.set(o.position, o.userData.lakeR)) && P.distanceTo(o.position) < 700); if (!L || P.y < WATER_Y + 0.25) { U.x = 0; return; }
+      const sm = renderer.shadowMap, busy = sm.autoUpdate && gfx.shadowHalf !== false; const tn = performance.now(), D = cam.matrixWorld.elements, O = V.o || (V.o = [0, 0, 0, 0]);
+      if (U.x > 0 && (busy || gfx.shadowHalf === false && shFrameN % 2 || tn - V.at < 48 && D[8] * O[0] + D[9] * O[1] + D[10] * O[2] > 0.9994 && cam.projectionMatrix.elements[5] === O[3])) return;   // not in the same frame as the shadow map, and about 20 times a second unless the camera turns or zooms; in between the last picture is looked up at its own position
+      V.at = tn; O[0] = D[8]; O[1] = D[9]; O[2] = D[10]; O[3] = cam.projectionMatrix.elements[5];
+      const mw = Math.min(1280, w >> 1), mh = Math.max(2, Math.round(mw * h / w));
+      if (!M.rt || M.rt.width !== mw || M.rt.height !== mh) { if (M.rt) M.rt.dispose(); M.rt = new THREE.WebGLRenderTarget(mw, mh, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); M.t.value = M.rt.texture; }
+      const C = M.cam || (M.cam = new THREE.PerspectiveCamera()), Y = WATER_Y, fwd = V.t.set(0, 0, -1).transformDirection(cam.matrixWorld), up = V.n.set(0, 1, 0).transformDirection(cam.matrixWorld);
+      C.position.set(P.x, 2 * Y - P.y, P.z); C.up.set(up.x, -up.y, up.z); C.lookAt(P.x + fwd.x, 2 * Y - P.y - fwd.y, P.z + fwd.z); C.fov = cam.fov; C.zoom = cam.zoom; C.near = cam.near; C.far = cam.far;
+      C.projectionMatrix.copy(cam.projectionMatrix); C.updateMatrixWorld(); C.matrixWorldInverse.copy(C.matrixWorld).invert();
+      M.m.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(C.projectionMatrix).multiply(C.matrixWorldInverse);
+      // only the part of the picture that the lake covers is needed: what is outside it is neither drawn nor cleared
+      let x0 = 1, x1 = -1, y0 = 1, y1 = -1; V.pv.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
+      for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = L.userData.lakeR, p = V.p4.set(L.position.x + Math.cos(a) * r, Y, L.position.z + Math.sin(a) * r, 1).applyMatrix4(V.pv); if (p.w < 0.5) { x0 = y0 = -1; x1 = y1 = 1; break; } x0 = Math.min(x0, p.x / p.w); x1 = Math.max(x1, p.x / p.w); y0 = Math.min(y0, p.y / p.w); y1 = Math.max(y1, p.y / p.w); }
+      x0 = Math.max(-1, x0 - 0.06); x1 = Math.min(1, x1 + 0.06); y0 = Math.max(-1, y0 - 0.12); y1 = Math.min(1, y1 + 0.12); if (x1 - x0 < 0.01 || y1 - y0 < 0.01) { U.x = 0; return; }
+      V.cr = (V.cr || new THREE.Matrix4()).set(2 / (x1 - x0), 0, 0, -(x1 + x0) / (x1 - x0), 0, 2 / (y1 - y0), 0, -(y1 + y0) / (y1 - y0), 0, 0, 1, 0, 0, 0, 0, 1); V.mf = (V.mf || new THREE.Frustum()).setFromProjectionMatrix(V.cr.multiply(V.pv));
+      M.rt.scissorTest = true; M.rt.scissor.set(Math.floor((x0 + 1) / 2 * mw), Math.floor((y0 + 1) / 2 * mh), Math.ceil((x1 - x0) / 2 * mw) + 1, Math.ceil((y1 - y0) / 2 * mh) + 1);
+      // the near plane becomes the water surface, so nothing under the water gets into the picture
+      V.pl.setFromNormalAndCoplanarPoint(V.n.set(0, 1, 0), V.t.set(P.x, Y - 0.03, P.z)).applyMatrix4(C.matrixWorldInverse); const c = V.p4.set(V.pl.normal.x, V.pl.normal.y, V.pl.normal.z, V.pl.constant), e = C.projectionMatrix.elements, q = V.q;
+      q.set((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
+      const keep = [worldGroup, moverGroup, missionGroup, droneGroup, emitG], hid = V.hid, go = SHF.go, au = sm.autoUpdate, cc = V.cc || (V.cc = new THREE.Color()), ca = renderer.getClearAlpha(), rt0 = renderer.getRenderTarget(), bg = scene.background; renderer.getClearColor(cc); hid.length = 0; scene.background = null;   // no background: where nothing stands the water keeps its own sky
+      scene.children.forEach(o => { if (o.visible && !o.isLight && keep.indexOf(o) < 0) { o.visible = false; hid.push(o); } }); M.L.forEach(o => { if (o.visible) { o.visible = false; hid.push(o); } });
+      const c0 = renderer.info.autoReset ? 0 : renderer.info.render.calls; try { SHF.go = false; sm.autoUpdate = false; CULL.fresh = false; CULL.mf = V.mf; CULL.px = 3; renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(M.rt); renderer.clear(); pipScene(C, mh, () => renderer.render(scene, C)); M.c.value.copy(P); U.x = 1; U.y = Y; M.n++; M.calls = renderer.info.render.calls - c0; }
+      catch (er) { M.no = true; U.x = 0; console.warn('lake mirror', er); }
+      finally { scene.background = bg; CULL.mf = null; CULL.px = 0.5; for (const o of hid) o.visible = true; SHF.go = go; sm.autoUpdate = au; renderer.setClearColor(cc, ca); renderer.setRenderTarget(rt0); }
+    }
     function renderHQ(cam) {
       const tm = renderer.toneMapping;
       try {
@@ -17111,7 +17168,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         if (!HQ.rt || HQ.w !== w || HQ.h !== h || HQ.ms !== hqMs()) hqBuild(w, h);
         const now = performance.now(); if (now - HQ.nT > 1500) { HQ.nT = now; hqMats(); }
         const sc0 = sun.shadow.camera; sun.shadow.radius = (sc0.far - sc0.near) * 0.012 / (sc0.right - sc0.left);   // penumbra: the sun's disc, a little widened, in shadow-map units
-        renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(HQ.rt); renderer.render(scene, cam); renderer.toneMapping = tm;
+        renderer.toneMapping = THREE.NoToneMapping; mirStep(cam, w, h); renderer.setRenderTarget(HQ.rt); window.SSRK = SRF.u.x > 0.02 && !SRF.noSsr; hqComp.uniforms.uSsrK.value = window.SSRK ? 1 : 0; try { renderer.render(scene, cam); } finally { window.SSRK = false; } renderer.toneMapping = tm;
         if (!HQ.chk) { HQ.chk = true; const gl = renderer.getContext(); renderer.setRenderTarget(HQ.rt); const s1 = gl.checkFramebufferStatus(gl.FRAMEBUFFER), er = gl.getError(); if (s1 !== gl.FRAMEBUFFER_COMPLETE || er === gl.OUT_OF_MEMORY) throw new Error('framebuffer ' + s1 + ' / ' + er); }
         const t = (now - POSTFX.t0) / 1000, view = state.view, fpv = view === 'fpv', onb = fpv || view === 'gimbal', tanH = Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5)) / (cam.zoom || 1), asp = w / h;
         const el = sunElev, day = sst(el, -0.12, 0.1), low = Math.min(1, Math.max(0, 1 - el / 0.45)), sv = HQ.sunV.copy(curSunDir).normalize();
