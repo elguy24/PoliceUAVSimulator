@@ -1,15 +1,15 @@
 {
- "version": "1.9.440",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.440.html",
- "sha256": "2542e47e8c6f4af88090ce4bbb8f3cb132bea0733726d1550d69344e3c8e3752",
- "size": 141181922,
- "notes": "ים, אגמים והרים: גלי רוח עם רכסים חדים, אור שעובר דרכם ונצנוץ שמש, וערוצי סחיפה על מדרונות ההרים",
+ "version": "1.9.441",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.441.html",
+ "sha256": "85ed66e6141ea66e53b7ef8bfda6e0593924ce6a851ebb0a46af0a3609936b47",
+ "size": 141201269,
+ "notes": "רחובות העיר: אבני שפה צבועות, תמרורים, עמודוני מחסום, ברזי כיבוי, פחי מיחזור ואדניות. עשן, אבק, ניצוצות וסופת חול במערכת חלקיקים חדשה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0fdab082f0c95d922e5b98265c5349a82f27bb49cd5c80d6532882c4b90f135c",
+    "sha256": "da8cabfb24b0d83d3c3701808bc1c98381c594b0271d2b3a29b9a5f44cdd5951",
     "size": 321683
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9fe750f6ee.js",
-    "sha256": "9fe750f6ee0ed19127c7826afe241ae5b7597dd6690065598c40e53f2046c744",
-    "size": 4961469
+    "p": "f/app.1bc8ef19a5.js",
+    "sha256": "1bc8ef19a5d3d7df772ddfdfff3310143ccf1059784c244560b3694366b3c92c",
+    "size": 4980816
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
