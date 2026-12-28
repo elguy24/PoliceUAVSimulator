@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'server', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'server', 'motion3', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 // E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
 const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
 const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
@@ -1114,11 +1114,78 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   noErrors('server', errors); await ctx.close();
 }
 
+// MOTION3: DJI RC Motion 3 (seen as an Xbox pad through the bridge): every control after DJI's manual, on a mocked pad, with a stepped clock
+async function suiteMotion3(b) {
+  const init = () => { const gp = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) }; window.__gp = gp; navigator.getGamepads = () => [gp, null, null, null]; };
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init });
+  await p.evaluate(() => { const e = new Event('gamepadconnected'); Object.defineProperty(e, 'gamepad', { value: window.__gp }); window.dispatchEvent(e); });
+  await flyFree(p, 'avata2'); await p.waitForTimeout(4000);
+  const offer = await p.evaluate(() => { const o = document.getElementById('rcv-offer'), t = o ? o.innerText : ''; const y = o && [...o.querySelectorAll('[data-a]')].find(q => /Motion 3/.test(q.textContent)); if (y) y.click(); const m = document.getElementById('modal-rc'), w = !m.classList.contains('hidden'); m.classList.add('hidden'); return { w, t: t.slice(0, 60), on: !!window.__state.motion3 }; });
+  check('motion3: with the Avata 2 and an Xbox-type pad the simulator asks which controller it is', offer.on, JSON.stringify(offer));
+  const r = await p.evaluate(() => {
+    const X = window.__phys, S = window.__state, c = X.craft, G = window.__gp, o = {}, real = performance.now; let T = real.call(performance); performance.now = () => T;
+    if (window.__envRemote) window.__envRemote({ wk: 0, wg: 0 }); S.motion3 = true; S.usePad = true; S.limits.maxAlt = 500; S.limits.fence = 5000;
+    const pad = a => { G.axes[0] = a.roll || 0; G.axes[1] = -(a.tilt || 0) / 60; G.axes[2] = a.jx || 0; G.axes[3] = -(a.jy || 0); const t = a.acc || 0; G.buttons.forEach((q, i) => { const v = i === 7 ? Math.max(0, t) : i === 6 ? Math.max(0, -t) : a.b === i ? 1 : 0; q.value = v; q.pressed = v > 0.1; }); };
+    const run = sec => { for (let i = 0; i < Math.round(sec * 60); i++) { T += 1000 / 60; for (X.PHYS.i = 0; X.PHYS.i < 2; X.PHYS.i++) X.stepPhysics(1 / 120); X.PHYS.i = 0; } };
+    const go = (a, sec) => { pad(a); run(sec); }, tap = (i, a) => { go({ ...a, b: i }, 0.1); go({ ...a }, 0.1); };
+    const fwd = () => { const v = c.pos.clone().set(0, 0, -1).applyQuaternion(c.quat); v.y = 0; v.normalize(); const h = c.vel.clone(); h.y = 0; return { f: h.dot(v), s: h.x * -v.z + h.z * v.x, u: c.vel.y }; };
+    const rate = a => { go(a, 1.5); const h0 = Math.atan2(...(() => { const v = c.pos.clone().set(0, 0, -1).applyQuaternion(c.quat); return [v.x, -v.z]; })()); run(0.5); const h1 = Math.atan2(...(() => { const v = c.pos.clone().set(0, 0, -1).applyQuaternion(c.quat); return [v.x, -v.z]; })()); let d = h1 - h0; d = Math.atan2(Math.sin(d), Math.cos(d)); return +(d * 180 / Math.PI / 0.5).toFixed(1); };   // + = to the right
+    S.flightMode = 'N'; S.auto = null; go({}, 0.5);
+    // ground
+    go({ acc: 1 }, 1); o.gAcc = S.armed; go({ b: 2 }, 1.2); go({}, 0.3); o.gHold = S.armed; run(2.5); tap(2); o.g1 = S.armed; tap(2); o.g2 = S.armed; run(3); go({ acc: 1 }, 0.5); o.accStays = S.armed && S.phase !== 'air'; go({}, 0.3);
+    go({ jy: 0.6 }, 3); go({}, 0.5); o.joyUp = S.phase + '/' + (S.agl > 0.6); go({ jy: -1 }, 9); go({}, 0.3); o.joyDown = S.armed + '/' + S.phase; run(1); tap(2); tap(2); run(3);   // manual p. 12: slow joystick up takes off, down lands and then stops the motors
+    const tr = o.tr = []; go({ b: 2 }, 1.2); for (let i = 0; i < 8; i++) { tr.push([S.auto, S.phase, +S.agl.toFixed(2), S.spoolUpTimer]); go({}, 1); } o.air = S.phase === 'air'; o.agl = +S.agl.toFixed(2);
+    S.auto = null; c.pos.y += 60; c.vel.set(0, 0, 0); c._holdY = null; S.oaOn = false; go({}, 1.5);
+    // joystick
+    go({ jy: 1 }, 2); o.up = +c.vel.y.toFixed(2); go({}, 2); go({ jy: -1 }, 2); o.down = +c.vel.y.toFixed(2); go({}, 2); go({ jx: 1 }, 3); o.right = +fwd().s.toFixed(2); go({ jx: -1 }, 4); o.left = +fwd().s.toFixed(2); go({}, 4);
+    // tilt without the accelerator only moves the gimbal; first stop turns on the spot
+    o.tiltOnly = rate({ roll: 1 }); const q0 = c.pos.clone(); o.turnR = rate({ roll: 0.6, acc: 0.2 }); o.turnR2 = rate({ roll: 1, acc: 0.2 }); o.turnL = rate({ roll: -0.6, acc: 0.2 }); o.drift = +c.pos.distanceTo(q0).toFixed(2); go({}, 2);
+    // toward the circle
+    o.dir = [30, 15, 0, -20, -45, -70].map(t => { c.pos.y += 60; c._holdY = null; go({ tilt: t }, 2.5); go({ tilt: t, acc: 0.75 }, 5); const v = fwd(), g = S.gimbalPitch, a = Math.atan2(v.u, v.f) * 180 / Math.PI; go({}, 3); return { t, g: +g.toFixed(1), a: +a.toFixed(1), sp: +Math.hypot(v.f, v.u).toFixed(1), s: +v.s.toFixed(2) }; });
+    c.pos.y += 60; c._holdY = null; go({ acc: 0.5 }, 6); o.half = +fwd().f.toFixed(2); go({ acc: 1 }, 6); o.full = +fwd().f.toFixed(2); go({ acc: -1 }, 8); o.back = +fwd().f.toFixed(2); go({}, 4); o.hover = +c.vel.length().toFixed(2);
+    // mode, lock, dial, shutter
+    tap(1); o.m1 = S.flightMode; go({ acc: 1 }, 7); o.sport = +fwd().f.toFixed(2);
+    tap(2, { acc: 1 }); go({ acc: 1 }, 5); o.brake = +c.vel.length().toFixed(2); go({}, 0.5); go({ acc: 1 }, 5); o.resume = +fwd().f.toFixed(2); go({}, 5);
+    tap(1); o.m2 = S.flightMode; tap(1); tap(1); o.m3 = S.flightMode;
+    const dk = S.gimbalPitch; go({ b: 12 }, 0.5); go({}, 0.5); o.dial = +(S.gimbalPitch - dk).toFixed(1);
+    go({ b: 1 }, 1.2); go({}, 0.2); o.rth = S.auto; run(2); tap(1); o.rthOff = S.auto; o.modeKept = S.flightMode; go({}, 2.5);
+    const pv0 = !!S.videoMode; go({ b: 0 }, 1.2); go({}, 0.2); o.pv = pv0 !== !!S.videoMode; go({ b: 0 }, 1.2); go({}, 0.2);
+    let sh = 0; document.getElementById('btn-shutter').addEventListener('click', () => sh++); tap(0); o.shutter = sh;
+    // hold lock in the air = land; four presses = motors stop
+    go({ b: 2 }, 1.2); o.land = S.auto; go({}, 0.3); run(2.2); tap(2); o.landOff = S.auto; run(2.5); go({}, 1); tap(2); tap(2); tap(2); o.three = S.armed; tap(2); run(0.3); o.four = S.armed + '/' + S.phase;
+    pad({}); performance.now = real; return o; }).catch(e => ({ err: e.message.split('\n').slice(0, 3).join(' ') }));
+  console.log(JSON.stringify(r)); const J = (...k) => JSON.stringify(k.map(q => [q, r[q]]));
+  check('motion3: on the ground the accelerator and a long lock press do nothing, two lock presses start the motors, a long press takes off', !r.err && !r.gAcc && !r.gHold && !r.g1 && r.g2 && r.accStays && r.air && r.agl > 0.8, r.err || J('gAcc', 'gHold', 'g1', 'g2', 'accStays', 'air', 'agl'));
+  check('motion3: joystick up takes off, held down lands and stops the motors', r.joyUp === 'air/true' && /^false/.test(r.joyDown || ''), J('joyUp', 'joyDown'));
+  check('motion3: joystick up / down / right / left', r.up > 4 && r.down < -4 && r.right > 5 && r.left < -5, J('up', 'down', 'right', 'left'));
+  check('motion3: tilt turns only with the accelerator at the first stop, faster with more tilt, without flying off', Math.abs(r.tiltOnly) < 2 && r.turnR > 20 && r.turnR2 > r.turnR * 1.3 && r.turnL < -20 && r.drift < 1, J('tiltOnly', 'turnR', 'turnR2', 'turnL', 'drift'));
+  check('motion3: the drone flies straight at the circle, up and down with the gimbal', !!r.dir && r.dir.every(q => Math.abs(q.g - q.t) < 2 && Math.abs(q.a - q.g) < 4 && q.sp > 3 && Math.abs(q.s) < 0.5), JSON.stringify(r.dir));
+  check('motion3: more accelerator = faster, pushed = backwards, released = hover', r.half > 1 && r.full > 7 && r.half < r.full * 0.6 && r.back < -6 && r.hover < 0.6, J('half', 'full', 'back', 'hover'));
+  check('motion3: mode switches Normal / Sport only, hold = RTH, a press cancels it', r.m1 === 'S' && r.m2 === 'N' && r.m3 === 'N' && r.sport > 11 && r.rth === 'rth' && !r.rthOff && r.modeKept === 'N', J('m1', 'm2', 'm3', 'sport', 'rth', 'rthOff', 'modeKept'));
+  check('motion3: lock brakes with the accelerator still pressed; hold lands, four presses stop the motors', r.brake < 0.6 && r.resume > 7 && r.land === 'land' && !r.landOff && r.three === true && /^false\//.test(r.four || ''), J('brake', 'resume', 'land', 'landOff', 'three', 'four'));
+  check('motion3: dial scroll does not move the gimbal in flight; shutter press / hold', Math.abs(r.dial) < 1 && r.pv && r.shutter === 1, J('dial', 'pv', 'shutter'));
+  await p.evaluate(() => { const m = document.getElementById('modal-rc'); m.classList.remove('hidden'); window.__gp.axes[2] = 1; window.__gp.buttons[7].value = 0.6; }); await p.waitForTimeout(6000);
+  const w = await p.evaluate(() => ({ grip: !!document.getElementById('m3-grip'), chk: (document.getElementById('rcv-chk') || {}).innerText || '', rows: document.querySelectorAll('#rcb-rows .rcb-r').length, stop: !!document.getElementById('m3-st') }));
+  if (process.env.E2E_SHOT) await p.screenshot({ path: process.env.E2E_SHOT });
+  check('motion3: the controller window shows the Motion 3 and ticks what it receives', w.grip && w.stop && w.rows >= 16 && /✓ ג'ויסטיק ימינה/.test(w.chk) && /✓ מצערת: לחיצה/.test(w.chk) && /○ Lock/.test(w.chk), JSON.stringify(w));
+  // learning: one function, then swapped back; the run over all functions; the joystick wins over a hand tilt that moves with it
+  const lr = await p.evaluate(async () => { const G = window.__gp, o = {}, w = ms => new Promise(r => setTimeout(r, ms)), map = () => JSON.parse(localStorage.getItem('dji_m3_map') || '{}'), rest = () => { G.axes.fill(0); G.buttons.forEach(b => { b.value = 0; b.pressed = false; }); }, press = (i, v) => { G.buttons[i].value = v; G.buttons[i].pressed = v > 0; };
+    const until = async f => { for (let i = 0; i < 100 && !f(); i++) await w(100); }, btn = k => document.querySelector(`#rcb-rows [data-m3l="${k}"]`), busy = () => document.getElementById('m3-learn');
+    rest(); await w(500); btn('g2').click(); await w(300); o.ask = busy() && busy().innerText.slice(0, 12); press(9, 1); await until(() => !busy()); press(9, 0); o.lock = map().g2;
+    btn('jy+').click(); await w(300); G.axes[0] = 0.9; G.axes[1] = 0.8; G.axes[3] = 0.7; await until(() => !busy()); rest(); o.joy = map()['jy+'] + map()['jy-'];
+    btn('def').click(); await w(200); o.def = localStorage.getItem('dji_m3_map');
+    document.getElementById('rcb-learn').click(); await w(300); const q = [], act = { 'מצערת: לחיצה': () => press(7, 1), 'מצערת: דחיפה קדימה': () => press(6, 1), 'הטיה שמאלה': () => { G.axes[0] = -1; } };
+    for (let n = 0; n < 3; n++) { const t = busy().innerText.split('\n')[0].replace('עכשיו: ', ''); q.push(t); act[t] && act[t](); await until(() => busy() && !busy().innerText.includes(t)); rest(); await w(900); } o.q = q; o.next = busy() && busy().innerText.split('\n')[0]; btn('stop').click(); await w(200); o.same = map()['acc+'] + map()['acc-'] + map()['r-']; o.closed = !busy(); btn('def').click(); document.getElementById('rcb-learn').click(); await w(300); return o; }).catch(e => ({ err: e.message }));
+  check('motion3: "learn" teaches a button and the joystick, back to default, and runs through all functions', lr.lock === 'b9' && lr.joy === 'a3+a3-' && lr.def === null && lr.q.length === 3 && /הטיה ימינה/.test(lr.next || '') && lr.same === 'b7b6a0-' && lr.closed, JSON.stringify(lr));
+  if (process.env.E2E_SHOT) await p.screenshot({ path: process.env.E2E_SHOT });
+  noErrors('motion3', errors); await ctx.close();
+}
+
 let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: suiteTbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, server: suiteServer, mobile: suiteMobile };
+  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: suiteTbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, server: suiteServer, motion3: suiteMotion3, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);

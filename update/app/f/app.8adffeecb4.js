@@ -9143,7 +9143,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const arm = { t: 'tog', l: T('נורות הזרועות', K === 'p2' || K === 'fc' ? 'Frame Arm LEDs' : 'Arm Lights'), g: () => state.armLeds, s: v => { state.armLeds = v; } }, aux = { t: 'sel', l: T('אורות עזר תחתונים', K === 'p2' || K === 'fc' ? 'Bottom Auxiliary Light' : 'Auxiliary Light'), o: [['auto', T('אוטומטי', 'Auto')], ['on', T('דולק', 'On')], ['off', T('כבוי', 'Off')]], g: () => state.auxMode, s: v => { state.auxMode = v; } };
       const lights = [stealth, ...(spec.hasBeacon ? [beacon] : []), arm, aux];
       // ---- remote controller ----
-      const stick = { t: 'sel', l: T('מצב סטיקים', 'Stick Mode'), o: [['1', 'Mode 1'], ['2', 'Mode 2'], ['3', 'Mode 3']], g: () => String(state.stickMode), s: v => { state.stickMode = +v; } }, motion3 = { t: 'sel', l: T('RC Motion 3 (גשר Xbox)', 'RC Motion 3 (Xbox bridge)'), o: [['0', T('כבוי', 'Off')], ['1', T('פעיל', 'On')]], g: () => state.motion3 ? '1' : '0', s: v => { state.motion3 = v === '1'; } },   /* MOTION3 */ ctrl = { t: 'inf', l: T('שלט מחובר', au ? 'Connect to the aircraft' : 'Remote Controller'), v: () => { const n = state.netRc, d = state.djiRc, now = performance.now(); if (n && now - n.t <= 2500) return 'DJI ' + (n.model || 'RC') + (n.via === 'app' ? T(' · אפליקציית השלט', ' · RC app') : ' · Wi-Fi'); if (d && now - d.t <= 2500) return T('שלט DJI בכבל USB', 'DJI RC over USB'); return gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : T('מקלדת', 'Keyboard'); } };   /* RCMENU1 */
+      const stick = { t: 'sel', l: T('מצב סטיקים', 'Stick Mode'), o: [['1', 'Mode 1'], ['2', 'Mode 2'], ['3', 'Mode 3']], g: () => String(state.stickMode), s: v => { state.stickMode = +v; } }, motion3 = { t: 'sel', l: T('RC Motion 3 (גשר Xbox)', 'RC Motion 3 (Xbox bridge)'), o: [['0', T('כבוי', 'Off')], ['1', T('פעיל', 'On')]], g: () => state.motion3 ? '1' : '0', s: v => m3Set(v === '1') },   /* MOTION3 */ ctrl = { t: 'inf', l: T('שלט מחובר', au ? 'Connect to the aircraft' : 'Remote Controller'), v: () => { const n = state.netRc, d = state.djiRc, now = performance.now(); if (n && now - n.t <= 2500) return 'DJI ' + (n.model || 'RC') + (n.via === 'app' ? T(' · אפליקציית השלט', ' · RC app') : ' · Wi-Fi'); if (d && now - d.t <= 2500) return T('שלט DJI בכבל USB', 'DJI RC over USB'); return gpIdx !== null && navigator.getGamepads && navigator.getGamepads()[gpIdx] ? navigator.getGamepads()[gpIdx].id.slice(0, 32) : T('מקלדת', 'Keyboard'); } };   /* RCMENU1 */
       const pad = { t: 'tog', l: T('קריאת שלט / גיימפד', 'Read RC / Gamepad'), g: () => state.usePad, s: v => { state.usePad = v; try { localStorage.setItem('dji_sim_pad', v ? '1' : '0'); } catch (e) {} } }, rcC = { t: 'go', l: T('כיול השלט', 'Remote Controller Calibration'), a: () => openModal('modal-rc') }, rcB = { t: 'go', l: T('התאמת כפתורי השלט', au ? 'RC Custom Button' : 'Button Customization'), a: () => { openModal('modal-rc'); setTimeout(() => { const p = document.getElementById('rcb-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); } }, keys = { t: 'go', l: T('מקרא מקשים', 'Keyboard Help'), a: () => openModal('modal-help') };
       // ---- transmission ----
       const sysN = { avata2: 'DJI O4', m4t: 'DJI O4 Enterprise', m5t: 'DJI O4 Enterprise Enhanced', dfish: 'Autel SkyLink · 30 km', tbvtol: 'BlueBird GDT · 150 km', evo4n: 'Autel SkyLink 3.0 · AES-256', alpha: 'Autel SkyLink 2.0 · 15 km', x10: 'Skydio Connect SL · 12 km', m300: 'OcuSync Enterprise', m400: 'DJI O4 Enterprise Enhanced', g3: 'Sentinel GCS · AES-256 · 10 km', fc100: 'DJI O4' }[spec.id] || 'DJI O3 Enterprise';
@@ -12829,6 +12829,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const nm = RCB_NAMES[k] || RCB_RAW_HINT[k] || ('כפתור נלמד ' + k.replace(/^r(\d+)_(\d)$/, '$1·$2'));
         h += row(k, nm, `<select data-rcb="${k}" class="fld" style="flex:1">${opt(RCB.map[k], RCB_ACTIONS)}</select>` + (/^r/.test(k) ? `<button data-rcbdel="${k}" style="color:#f87171;background:none;border:0;cursor:pointer;font-weight:800">✕</button>` : ''));
       }
+      if (rcpModel() === 'm3') {   // MOTION3: fixed functions, as in DJI's manual
+        const L = M3.learn; box.innerHTML = '<style>.m3-b{background:#334155;color:#fff;border:0;border-radius:7px;padding:3px 10px;font:700 12px Heebo,sans-serif;cursor:pointer}</style>' + hdr('RC Motion 3 (כבל USB, דרך תוכנת הגשר)') + (L ? `<div id="m3-learn" style="margin:6px 0;padding:10px;border-radius:10px;background:#7c2d12;color:#fff;font-weight:800">עכשיו: ${M3_F.find(f => f[0] === L.run[0])[1]}<div style="font-weight:400;font-size:12px">${m3Btn(L.run[0]) ? 'לחץ על הכפתור בשלט' : 'הזז עד הסוף והחזק רגע, ואז שחרר'}${L.run.length > 1 ? ' · נותרו ' + L.run.length : ''}</div><button data-m3l="skip" class="m3-b">דלג</button> <button data-m3l="stop" class="m3-b">סיום</button></div>` : M3.msg ? `<div style="margin:6px 0;color:#fbbf24">${M3.msg}</div>` : '') + M3_F.map(f => row(f[0], f[1], `<span class="rcb-t">${f[2]}</span><button data-m3l="${f[0]}" class="m3-b">למד</button>`)).join('') + '<button data-m3l="def" class="m3-b" style="margin-top:6px">החזר לברירת המחדל</button>' + `<label class="rcm-n" style="display:block">מהלך המצערת עד העצירה הראשונה: <b id="m3-stv">${Math.round(M3.stop * 100)}%</b><input id="m3-st" type="range" min="10" max="80" value="${Math.round(M3.stop * 100)}" style="width:100%"></label><p class="rcm-n">לפני טיסה: החזק את השלט זקוף ולחץ על הגלגלת שנייה, כדי למרכז את ההטיה.</p>`;
+        box.querySelectorAll('[data-m3l]').forEach(b => { b.onclick = () => { const a = b.dataset.m3l;
+          if (a === 'def') { M3.map = { ...M3_DEF }; try { localStorage.removeItem('dji_m3_map'); } catch (e) {} RCV.seen = {}; m3Learn([]); showToast('הכפתורים חזרו לברירת המחדל'); }
+          else if (a === 'stop') m3Learn([]); else if (a === 'skip') m3Learn(M3.learn ? M3.learn.run.slice(1) : []); else m3Learn([a]); }; });
+        document.getElementById('m3-st').oninput = e => { M3.stop = e.target.value / 100; document.getElementById('m3-stv').textContent = e.target.value + '%'; try { localStorage.setItem('dji_m3_stop', M3.stop); } catch (x) {} }; return;
+      }
       if (pad) {   // plain gamepad: fixed functions only
         box.innerHTML = hdr('גיימפאד') + row('gu', '‎D-pad ▲ ▼‎', '<span class="rcb-t">הטיית גימבל</span>') + row('gs', '‎D-pad ◄ ►‎', '<span class="rcb-t">סיבוב מצלמה (דיה)</span>') + '<p class="rcm-n">החלפת מצב טיסה: בחר כפתור תחת "בורר מצבים" בכיול הצירים. בחירת פעולה לכל כפתור אפשרית בשלטי DJI.</p>'; return;
       }
@@ -12848,6 +12855,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     setTimeout(rcbRender, 0);
     document.getElementById('rcb-learn').addEventListener('click', () => {
+      if (rcpModel() === 'm3') { if (rcpSrc() !== 'pad') { showToast('השלט לא מזוהה: הפעל את תוכנת הגשר והזז את השלט'); return; } m3Learn(M3_F.map(f => f[0])); document.getElementById('rcb-rows').scrollTop = 0; return; }   // MOTION3: teach all the functions one after the other
       if (!curRC()) { showToast('חבר קודם את שלט ה-DJI'); return; }
       rcbLearn = { base: null }; showToast('לחץ עכשיו על הכפתור בשלט…');
       setTimeout(() => { if (rcbLearn) { rcbLearn = null; showToast('לא זוהה כפתור — נסה שוב'); } }, 8000);
@@ -12910,23 +12918,33 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (el1._h !== L1) { el1._h = L1; el1.innerHTML = L1; } if (el2._h !== R1) { el2._h = R1; el2.innerHTML = R1; }
       const items = [['LV+', 'שמאלי ↑'], ['LV-', 'שמאלי ↓'], ['LH-', 'שמאלי ←'], ['LH+', 'שמאלי →'], ['RV+', 'ימני ↑'], ['RV-', 'ימני ↓'], ['RH-', 'ימני ←'], ['RH+', 'ימני →']];
       const ch = items.map(([k, n]) => { const f = RCV_F[M[k.slice(0, 2)]], d = k[2] === '+' ? f[1] : f[2]; return `<span class="${RCV.seen[k] ? 'ok' : ''}">${RCV.seen[k] ? '✓' : '○'} ${n} ${d}</span>`; }).join('');
-      const ce = document.getElementById('rcv-chk'); if (ce._h !== ch) { ce._h = ch; ce.innerHTML = ch; }
+      const ce = document.getElementById('rcv-chk'); if (ce._h !== ch && !(gp && rcpModel() === 'm3')) { ce._h = ch; ce.innerHTML = ch; }
+      if (rcpModel() === 'm3' && gp) {
+        if (document.getElementById('modal-rc').classList.contains('hidden')) M3.learn = null;
+        const o = m3Now(gp), r = o.r; M3_F.forEach(f => { if (o[f[0]]) RCV.seen['m3' + f[0]] = 1; });
+        const E = q => document.getElementById(q), n = M3_F.filter(f => RCV.seen['m3' + f[0]]).length; E('rcv-cnt').textContent = n === M3_F.length ? '✓ כל הפונקציות נקלטות' : n + '/' + M3_F.length + ' פונקציות';
+        const h = M3_F.map(f => `<span class="${RCV.seen['m3' + f[0]] ? 'ok' : ''}"${o[f[0]] ? ' style="color:#fbbf24"' : ''} title="${f[2]}">${RCV.seen['m3' + f[0]] ? '✓' : '○'} ${f[1]}</span>`).join(''); if (ce._h !== h) { ce._h = h; ce.innerHTML = h; }
+        E('m3-grip').setAttribute('transform', `rotate(${(r.roll * 25).toFixed(1)} 320 330)`); E('m3-joy').setAttribute('transform', `translate(${(r.jx * 12).toFixed(1)} ${(-r.jy * 12).toFixed(1)})`); E('m3-acc').setAttribute('transform', `translate(${(-Math.max(0, r.acc) * 8).toFixed(1)} ${(-Math.min(0, r.acc) * -16).toFixed(1)})`);
+        document.querySelectorAll('#rcp-svg .m3a').forEach(e => { e.classList.toggle('act', !!o[e.dataset.m3]); e.classList.toggle('ok', !!RCV.seen['m3' + e.dataset.m3]); });
+        const st = `הטיה לצדדים ${Math.round(r.roll * 35)}° · למעלה/למטה ${Math.round(r.tilt * 60)}° · מצערת ${Math.round(r.acc * 100)}%${r.acc > 0.06 ? r.acc <= M3.stop ? ' (עצירה ראשונה)' : ' (טיסה)' : ''}`, b2 = E('rcv-btns'); if (b2._h !== st) { b2._h = st; b2.textContent = st; } el1._h = el2._h = ''; el1.textContent = el2.textContent = '';
+        return;
+      }
       const n = Object.keys(RCV.seen).length; document.getElementById('rcv-cnt').textContent = n === 8 ? '✓ כל הכיוונים תקינים' : n + '/8 כיוונים';
       const be = document.getElementById('rcv-btns'); if (be._h !== bt) { be._h = bt; be.innerHTML = bt; }
     }
     // ---------- RCPIC1: picture of the connected controller, drawn after the front / rear views in DJI's user manuals; sticks, buttons, dials and the mode switch move live ----------
     const RCP = { m: '', k: 20, kind: '', prev: null, pref: {} };
     try { RCP.pref = JSON.parse(localStorage.getItem('dji_rc_pic') || '{}') || {}; } catch (e) {}
-    const RCP_M = { n: 'RC-N1 / N2 / N3', pro: 'RC Pro', plus: 'RC Plus', plus2: 'RC Plus 2', xbox: 'גיימפאד', kbd: 'מקלדת' };
-    const RCP_FOR = { usb: ['n', 'pro', 'plus', 'plus2'], net: ['pro', 'plus', 'plus2'], pad: ['xbox', 'n'], none: ['kbd', 'n', 'pro', 'plus', 'plus2', 'xbox'] };
+    const RCP_M = { n: 'RC-N1 / N2 / N3', pro: 'RC Pro', plus: 'RC Plus', plus2: 'RC Plus 2', xbox: 'גיימפאד', m3: 'RC Motion 3', kbd: 'מקלדת' };
+    const RCP_FOR = { usb: ['n', 'pro', 'plus', 'plus2'], net: ['pro', 'plus', 'plus2'], pad: ['xbox', 'm3', 'n'], none: ['kbd', 'n', 'pro', 'plus', 'plus2', 'xbox'] };
     function rcpSrc() {   // which kind of controller is live now
       const n = performance.now(); if (state.djiRc && n - state.djiRc.t <= 2500) return 'usb'; if (state.netRc && n - state.netRc.t <= 2500) return 'net';
       const g = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).find(q => q && q.connected) : null; return g ? 'pad' : 'none';
     }
     function rcpModel() {   // the picture: the person's own choice for this kind of connection, else the reported model
-      const k = rcpSrc(); if (k === 'none') return RCP.prev || 'kbd';
+      const k = rcpSrc(); if (k === 'none') return RCP.prev || 'kbd'; if (k === 'pad' && state.motion3) return 'm3';
       const m = k === 'net' ? String(state.netRc.model || '') : '', rep = k === 'net' ? (/plus\s*2/i.test(m) ? 'plus2' : /plus/i.test(m) ? 'plus' : 'pro') : k === 'usb' ? 'n' : 'xbox';
-      const can = RCP.evK === k && RCP.ok ? RCP.ok : RCP_FOR[k]; return [RCP.pref[k], rep].find(q => can.includes(q)) || can[0];   // what the controls prove beats the choice, the choice beats the report
+      const can = RCP.evK === k && RCP.ok ? RCP.ok : RCP_FOR[k]; return [RCP.pref[k], rep].find(q => can.includes(q) && q !== 'm3') || can[0];   // what the controls prove beats the choice, the choice beats the report
     }
     // RCDET1: tell the model from the controls that move, by what DJI's manuals list for each controller: C3 and a scroll wheel exist only on the RC Plus / Plus 2,
     // C4 only on the RC Plus 2, and a right dial on every smart controller but not on the RC-N. Stick reports longer than the RC-N's 38 bytes also mean a smart controller.
@@ -12949,10 +12967,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (m !== was) { RCP.pref[k] = m; try { localStorage.setItem('dji_rc_pic', JSON.stringify(RCP.pref)); } catch (e) {} showToast('🎮 זוהה שלט ' + RCP_M[m] + ' לפי ' + why); }
     }
     setInterval(rcpSense, 60);
-    function rcpKind() { const k = rcpSrc(); if (k !== 'none') return k; const m = rcpModel(); return m === 'xbox' ? 'pad' : /^p/.test(m) ? 'net' : 'usb'; }
+    function rcpKind() { const k = rcpSrc(); if (k !== 'none') return k; const m = rcpModel(); return m === 'xbox' || m === 'm3' ? 'pad' : /^p/.test(m) ? 'net' : 'usb'; }
     function rcpDraw(m) {
       const dark = m !== 'n', G = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-      const C = { n: ['#eceef0', '#b9bec4'], pro: ['#63676d', '#3b3e43'], plus: ['#4a4d52', '#26282b'], plus2: ['#565a5f', '#2d3033'], xbox: ['#3a3d42', '#1b1d20'], kbd: ['#22304a', '#131d30'] }[m];
+      const C = { n: ['#eceef0', '#b9bec4'], pro: ['#63676d', '#3b3e43'], plus: ['#4a4d52', '#26282b'], plus2: ['#565a5f', '#2d3033'], xbox: ['#3a3d42', '#1b1d20'], m3: ['#5a5e64', '#33363b'], kbd: ['#22304a', '#131d30'] }[m];
       const defs = `<defs>${G('rpB', C[0], C[1])}${G('rpD', '#3c4046', '#17191c')}${G('rpK', dark ? '#7d828a' : '#ffffff', dark ? '#4b4f55' : '#d3d7db')}<radialGradient id="rpW"><stop offset=".55" stop-color="#0d0f12"/><stop offset="1" stop-color="#2a2d32"/></radialGradient><radialGradient id="rpC" cx=".38" cy=".32"><stop offset="0" stop-color="#8b9098"/><stop offset="1" stop-color="#23262a"/></radialGradient><pattern id="rpR" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#26292d"/><rect width="1.6" height="4" fill="#5b6068"/></pattern></defs>`;
       const T = (x, y, t, sz, fill, o) => `<text x="${x}" y="${y}" font-size="${sz || 11}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${fill || (dark ? '#f1f5f9' : '#30353b')}" pointer-events="none" ${o || ''}>${t}</text>`;
       const B = (k, shape, inner) => `<g class="rcp-b" data-b="${k}">${shape}${inner || ''}</g>`, F = 'class="f" fill="url(#rpK)" stroke="#0006"';
@@ -12993,6 +13011,12 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           [0, 1].map(j => [...Array(9)].map((_, i) => `<circle cx="${200 + j * 172 + i * 8}" cy="376" r="1.500" fill="#0009"/>`).join('')).join('') +
           sticks(98, 542, 208, 36) + `<circle cx="128" cy="150" r="10" fill="url(#rpK)" stroke="#0006"/>${T(128, 150.500, '✥', 12)}` + c('r0_5', 512, 150, 11, 'II', 10) + ['L1', 'L2', 'L3'].map((t, i) => q('r6_' + i, 118, 262 + i * 23, 24, 15, t, 9, 3.5)).join('') + ['R1', 'R2', 'R3'].map((t, i) => q('r6_' + (i + 3), 498, 262 + i * 23, 24, 15, t, 9, 3.5)).join('') +
           `<circle cx="86" cy="284" r="13" fill="url(#rpK)" stroke="#0006"/>${T(86, 283, '‹', 18)}` + five(554, 284, 17) + c('r0_4', 118, 358, 15, 'H', 13) + pow(522, 358, 15) + back('r0_0', 30, 330, 'C1') + back('r0_1', 580, 330, 'C2') + sw(64, 66, ['F', 'N', 'S']);
+      } else if (m === 'm3') { vb = '80 30 480 340';   // schematic: grip seen from behind, accelerator at the front side, dial at the left
+        const tx = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="13" font-weight="700" fill="#cbd5e1" text-anchor="${a || 'middle'}" dominant-baseline="central" direction="rtl" pointer-events="none">${t}</text>`, ar = (k, x, y, rot) => `<polygon class="rcp-ar m3a" data-m3="${k}" points="0,-11 9,6 -9,6" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+        g = `<g id="m3-grip"><path d="M268 96Q270 56 320 54Q370 56 372 96L374 150Q372 176 360 196L356 320Q352 350 320 352Q288 350 284 320L280 196Q268 176 266 150Z" fill="url(#rpB)" stroke="#15171a" stroke-width="2"/><circle cx="320" cy="92" r="27" fill="url(#rpW)" stroke="#0b0c0e" stroke-width="2"/><g id="m3-joy"><circle cx="320" cy="92" r="13" fill="url(#rpC)" stroke="#0a0b0d" stroke-width="1.500"/></g>` +
+          c('g2', 342, 142, 12, 'L', 11) + c('g1', 298, 142, 12, 'M', 11) + B('g0', '<circle class="f" cx="320" cy="172" r="12" fill="#ea580c" stroke="#0006"/>') + B('g3', '<rect class="f" x="254" y="118" width="15" height="40" rx="5" fill="url(#rpR)" stroke="#0008"/>') + '<path d="M374 128q20 4 20 26t-22 26z" fill="#22252a" stroke="#0008"/><rect id="m3-acc" x="378" y="150" width="12" height="8" rx="3" fill="#38bdf8"/></g>' +
+          tx(424, 154, 'מצערת', 'end') + tx(404, 128, 'Lock', 'start') + tx(212, 180, 'Mode', 'start') + tx(212, 138, 'גלגלת', 'middle') + tx(320, 200, 'צילום') +
+          ar('r-', 170, 262, -90) + ar('r+', 470, 262, 90) + ar('t+', 470, 80, 0) + ar('t-', 470, 112, 180) + tx(170, 288, 'פנייה שמאלה') + tx(470, 288, 'פנייה ימינה') + tx(512, 96, 'הטיה') + ar('g12', 238, 112, 0) + ar('g13', 238, 166, 180);
       } else if (m === 'xbox') { vb = '80 30 480 340';
         g = q('g6', 160, 46, 70, 26, 'LT', 11, 9) + q('g7', 410, 46, 70, 26, 'RT', 11, 9) + q('g4', 146, 74, 100, 22, 'LB', 11, 9) + q('g5', 394, 74, 100, 22, 'RB', 11, 9) +
           `<path d="M176 88H464Q502 90 516 134L548 288Q556 352 518 356Q490 358 462 314Q444 288 416 286H224Q196 288 178 314Q150 358 122 356Q84 352 92 288L124 134Q138 90 176 88Z" fill="url(#rpB)" stroke="#0a0b0d" stroke-width="1.500"/>` +
@@ -13020,13 +13044,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       else pressed.forEach(i => { on['g' + i] = 1; });
       if (R) { if (Math.abs(R.dial || 0) > 0.15) on.dial = 1; if (Math.abs(R.dial2 || 0) > 0.15) on.dial2 = 1; if (k === 'net' && performance.now() - RCW.on < 250) on.wheel = 1; }
       const box = document.getElementById('rcp-svg'); box.querySelectorAll('.rcp-b').forEach(e => e.classList.toggle('on', !!on[e.dataset.b]));
-      box.querySelectorAll('.rcp-ar').forEach(e => { const d = e.dataset.dir, v = V[d.slice(0, 2)] * (d[2] === '+' ? 1 : -1); e.classList.toggle('act', v > 0.15); e.classList.toggle('ok', !!RCV.seen[d]); });
+      box.querySelectorAll('.rcp-ar:not(.m3a)').forEach(e => { const d = e.dataset.dir, v = V[d.slice(0, 2)] * (d[2] === '+' ? 1 : -1); e.classList.toggle('act', v > 0.15); e.classList.toggle('ok', !!RCV.seen[d]); });
       const s = document.getElementById('rcp-sw'); if (s) s.style.transform = `translate(${R && R.sw ? (R.sw > 0 ? 14 : -14) : 0}px,0)`;
       const nm = q => RCB_NAMES[q] || RCB_RAW_HINT[q] || (q === 'dial' ? 'חוגה שמאלית' : q[0] === 'g' ? 'כפתור ' + q.slice(1) : ''), ls = Object.keys(on).filter(q => q[0] !== 'k');
       const s3 = document.getElementById('rcp-s3'); if (s3) { const q = ls[0], a = q && RCB_ACTIONS.find(x => x[0] === RCB.map[q]), t = q ? nm(q) + (a && a[2] ? ': ' + a[1].replace(/ \(.{1,5}\)$/, '') : '') : ''; if (s3.textContent !== t) s3.textContent = t; }
       return ls.length ? ls.map(q => `<i>${nm(q)}</i>`).join('') : '—';
     }
-    document.getElementById('rcp-pick').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; const k = rcpSrc(); if (k === 'none') RCP.prev = b.dataset.rcp; else { RCP.pref[k] = b.dataset.rcp; LS.set('dji_rc_pic', RCP.pref); } rcvTick(); });
+    document.getElementById('rcp-pick').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; const k = rcpSrc(); if (k === 'pad') { m3Set(b.dataset.rcp === 'm3'); RCV.seen = {}; } if (k === 'none') RCP.prev = b.dataset.rcp; else { RCP.pref[k] = b.dataset.rcp; LS.set('dji_rc_pic', RCP.pref); } rcvTick(); });
     { // picture and list point at each other
       const mark = (q, on) => { document.querySelectorAll('#rcp-svg .rcp-b, #rcb-rows .rcb-r').forEach(e => e.classList.toggle('hov', on && (e.dataset.b || e.dataset.src) === q)); };
       const svg = document.getElementById('rcp-svg'), rows = document.getElementById('rcb-rows');
@@ -13038,35 +13062,125 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function rcvOffer(id) { if (!id || RCV.offerShown[id]) return; const seen = LS.get('dji_rc_seen', []); if (seen.includes(id)) return; RCV.offerShown[id] = 1; RCV.offerQ.push(id); }
     setInterval(() => {
       try { if (state.djiRc) rcvOffer('DJI RC (USB)'); } catch (e) {}
+      if (!RCV.offerEl && !state.inHub && !state.armed && state.droneId === 'avata2' && !state.motion3 && state.usePad && !localStorage.getItem('dji_m3_ask') && rcpSrc() === 'pad' && /xbox 360|xinput/i.test((Array.from(navigator.getGamepads()).find(q => q && q.connected) || {}).id || '')) {   // MOTION3: the bridge looks exactly like an Xbox pad, so ask once
+        const b = RCV.offerEl = document.createElement('div'); b.id = 'rcv-offer'; b.setAttribute('role', 'dialog');
+        b.innerHTML = '<div class="to-t">🎮 איזה שלט מחובר?</div><div class="to-d">שלט DJI RC Motion 3 מופיע במחשב כבקר Xbox. הבחירה נשמרת, ואפשר לשנות אותה בחלון השלט.</div><div class="to-b"><button data-a="y">RC Motion 3</button><button data-a="n">בקר Xbox</button></div>';
+        b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.remove(); RCV.offerEl = null; m3Set(t.dataset.a === 'y'); if (state.motion3) showToast('RC Motion 3 פעיל'); });
+        ['pointerdown', 'keydown'].forEach(k => b.addEventListener(k, e => e.stopPropagation())); document.body.appendChild(b); return;
+      }
       if (!RCV.offerQ.length || RCV.offerEl || (!state.inHub && state.armed)) return;
       const md = document.getElementById('modal-rc'); if (md && !md.classList.contains('hidden')) { RCV.offerQ = []; return; }
       const id = RCV.offerQ.shift(); LS.set('dji_rc_seen', LS.get('dji_rc_seen', []).concat([id]).slice(-20));
       const b = RCV.offerEl = document.createElement('div'); b.id = 'rcv-offer'; b.setAttribute('role', 'dialog');
-      b.innerHTML = `<div class="to-t">🎮 זוהה שלט</div><div class="to-d">${esc(id.slice(0, 40))}<br>לבדוק שכל הסטיקים והכפתורים מגיבים? לוקח חצי דקה.</div><div class="to-b"><button data-a="y">בדיקת שלט</button><button data-a="n">לא עכשיו</button></div>`;
-      b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.remove(); RCV.offerEl = null; if (t.dataset.a === 'y') openModal('modal-rc'); });
+      b.innerHTML = `<div class="to-t">🎮 זוהה שלט</div><div class="to-d">${esc(id.slice(0, 40))}<br>לבדוק שכל הסטיקים והכפתורים מגיבים? לוקח חצי דקה.</div><div class="to-b"><button data-a="y">בדיקת שלט</button>${/xbox 360|xinput/i.test(id) ? '<button data-a="m">זה RC Motion 3</button>' : ''}<button data-a="n">לא עכשיו</button></div>`;
+      b.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; b.remove(); RCV.offerEl = null; if (t.dataset.a === 'm') m3Set(true); if (t.dataset.a === 'y' || t.dataset.a === 'm') openModal('modal-rc'); });
       ['pointerdown', 'keydown'].forEach(k => b.addEventListener(k, e => e.stopPropagation()));
       document.body.appendChild(b); setTimeout(() => { if (b.isConnected) { b.remove(); RCV.offerEl = null; } }, 30000);
     }, 2000);
 
-    // MOTION3 buttons, after DJI's RC Motion 3 manual. Xbox bridge: A = shutter/record, B = mode, X = lock, Y = dial press (wheel = D-pad up/down, already the gimbal)
-    const M3 = { b: {}, lock: [], dial: [] };
+    // ---------- MOTION3: DJI RC Motion 3 on a USB cable, seen as an Xbox pad through the bridge (sim/motion3). Behaviour after DJI's RC Motion 3 and Avata 2 manuals ----------
+    // Pad: LX = controller tilted left / right (full = 35 deg), LY = tilted up / down (full = 60 deg), RX / RY = joystick, RT / LT = accelerator pressed / pushed forward,
+    // A = shutter, B = mode, X = lock, Y = dial press, D-pad up / down = dial scroll
+    // Which pad input drives each function: 'b7' = button 7, 'a0+' / 'a0-' = axis 0 in that direction. "Learn" in the controller window changes it
+    const M3_DEF = { 'acc+': 'b7', 'acc-': 'b6', 'r-': 'a0-', 'r+': 'a0+', 't+': 'a1-', 't-': 'a1+', 'jy+': 'a3-', 'jy-': 'a3+', 'jx-': 'a2-', 'jx+': 'a2+', g2: 'b2', g1: 'b1', g0: 'b0', g3: 'b3', g12: 'b12', g13: 'b13' };
+    const M3 = { map: (() => { const m = { ...M3_DEF }; try { const o = JSON.parse(localStorage.getItem('dji_m3_map') || '{}'); for (const k in m) if (/^(b\d+|a\d+[+-])$/.test(o[k])) m[k] = o[k]; } catch (e) {} return m; })(), learn: null, b: {}, lock: [], dial: [], on: false, brake: false, tg: null, acc: 0, sat: 0, stop: (() => { const v = parseFloat(localStorage.getItem('dji_m3_stop')); return v >= 0.1 && v <= 0.8 ? v : 0.3; })() };   // stop: how far the accelerator travels to its first stop (DJI gives no figure; adjustable in the controller window)
+    const m3Pad = gp => !!(state.motion3 && gp && gp.axes && gp.axes.length >= 4 && gp.buttons && gp.buttons.length >= 14 && !djiRcPad());
+    function m3Set(on) { state.motion3 = !!on; try { savePrefs(); localStorage.setItem('dji_m3_ask', '1'); } catch (e) {} if (!on) { M3.on = false; M3.tg = null; } }
+    function m3Src(gp, id) {   // 0..1 of one pad input
+      if (id[0] === 'b') { const b = gp.buttons[+id.slice(1)]; return b ? b.value || (b.pressed ? 1 : 0) : 0; }   // a trigger counts as pressed long before its end: its value is what matters
+      return Math.max(0, (gp.axes[parseInt(id.slice(1), 10)] || 0) * (id.endsWith('-') ? -1 : 1));
+    }
+    function m3Read(gp) {
+      const dz = v => Math.abs(v || 0) < 0.05 ? 0 : v, V = k => m3Src(gp, M3.map[k]);
+      return { roll: dz(V('r+') - V('r-')), tilt: dz(V('t+') - V('t-')), jx: dz(V('jx+') - V('jx-')), jy: dz(V('jy+') - V('jy-')), acc: V('acc+') - V('acc-'), B: i => V('g' + i) };
+    }
+    // Learning: press or move one control and it becomes the control of that function. run = the functions still to teach, in order
+    const m3Btn = k => k[0] === 'g', m3Tilt = k => /^[rt][+-]$/.test(k), m3Joy = k => /^j/.test(k);
+    function m3Learn(run) { M3.learn = run.length ? { run, base: null, t: performance.now(), hit: 0, max: {}, rest: 0 } : null; M3.msg = ''; rcbRender(); }
+    function m3Take(id) {
+      const L = M3.learn, k = L.run[0], old = M3.map[k], was = Object.keys(M3.map).find(q => q !== k && M3.map[q] === id);
+      if (was) M3.map[was] = old;   // the control already had another function: the two change places
+      M3.map[k] = id; try { localStorage.setItem('dji_m3_map', JSON.stringify(M3.map)); } catch (e) {}
+      RCV.seen = {}; M3.b = {}; const rest = L.run.slice(1), nm = M3_F.find(f => f[0] === k)[1]; m3Learn(rest); if (M3.learn) M3.learn.wait = true; else showToast('נלמד: ' + nm); playTone(1100, 0.08);
+    }
+    function m3LearnTick(gp) {
+      const L = M3.learn; if (!L) return; const now = performance.now(), k = L.run[0], cur = {};
+      gp.buttons.forEach((b, i) => { cur['b' + i] = Math.max(b.value || 0, b.pressed ? 1 : 0); }); gp.axes.forEach((v, i) => { cur['a' + i] = v || 0; });
+      if (L.wait) {   // after the previous control: go on once its button is released and the axes are still
+        const still = L.prev && Object.keys(cur).every(q => q[0] === 'b' ? cur[q] < 0.2 : Math.abs(cur[q] - L.prev[q]) < 0.06); if (!still) { L.prev = cur; L.rest = now; }
+        if (now - L.rest < 500) return; L.wait = false; L.base = null; L.t = now;
+      }
+      if (!L.base) L.base = cur;
+      for (const q in cur) { const d = cur[q] - L.base[q], id = q[0] === 'b' ? q : q + (d < 0 ? '-' : '+'), a = Math.abs(d); if (q[0] === 'b' && d < 0) { L.base[q] = cur[q]; continue; } if (a > (L.max[id] || 0)) L.max[id] = a; }
+      const ok = Object.keys(L.max).filter(q => L.max[q] > 0.4 && (m3Btn(k) ? q[0] === 'b' : k.startsWith('acc') ? true : q[0] === 'a'));
+      if (ok.length && !L.hit) L.hit = now;
+      if (L.hit && now - L.hit > (m3Btn(k) ? 60 : 700)) {   // a tilt and the joystick move together in the hand: take the input that fits the kind of control, then the one that moved most
+        const own = q => { const o = Object.keys(M3.map).find(x => M3.map[x].replace(/[+-]$/, '') === q.replace(/[+-]$/, '')); return !o ? 1 : m3Joy(k) ? (m3Tilt(o) ? 0 : 2) : m3Tilt(k) ? (m3Joy(o) ? 0 : 2) : k.startsWith('acc') ? (q[0] === 'b' ? 2 : 0) : 2; };
+        ok.sort((a, b) => own(b) - own(a) || L.max[b] - L.max[a]); return m3Take(ok[0]);
+      }
+      if (now - L.t > 12000) { const nm = M3_F.find(f => f[0] === k)[1]; M3.learn = null; M3.msg = 'לא נקלטה תנועה עבור "' + nm + '". לחץ שוב על "למד" ונסה שוב.'; showToast(M3.msg); rcbRender(); }
+    }
+    const m3Inv = y => { const a = Math.min(1, Math.abs(y)); return Math.sign(y) * (Math.sqrt(0.1225 + 2.6 * a) - 0.35) / 1.3; };   // inverse of expo(): the stick value that gives this share of the top speed
+    function m3Fly(gp, inp) {
+      const r = m3Read(gp), spec = DRONE_SPECS[state.droneId], air = state.armed && state.phase === 'air';
+      M3.on = true; M3.acc = r.acc; inp.thr = inp.yaw = inp.pit = inp.rol = 0;
+      if (state.flightMode === 'M') setFlightMode('N');   // the motion controller has only Normal and Sport
+      inp.gimb = (keys['KeyQ'] ? 1 : 0) - (keys['KeyE'] ? 1 : 0) + r.B(12) - r.B(13);
+      if (M3.learn || !document.getElementById('modal-rc').classList.contains('hidden')) { M3.b = {}; M3.lock = []; M3.tg = null; inp.gimb = 0; return; }   // testing the controls in the controller window must not fly the drone
+      m3Buttons(gp);
+      if (M3.brake && Math.abs(r.acc) < 0.06 && !r.jx && !r.jy) M3.brake = false;   // braked with the lock button: holds until everything is released
+      const free = air && !state.auto;
+      if (free) {   // tilting the controller up / down turns the gimbal to the same angle; the dial moves it only before take-off, in RTH and in landing
+        M3.tg = THREE.MathUtils.clamp(r.tilt * 60, spec.gimbalRange[0], spec.gimbalRange[1]);
+        inp.gimb = THREE.MathUtils.clamp((M3.tg - state.gimbalPitch) * 0.15, -1, 1);
+      } else M3.tg = null;
+      if (!air) { inp.thr = r.jy; return; }   // on the ground the accelerator does nothing; joystick held down stops the motors
+      if (M3.brake) return;
+      const md = spec.maxSpeed[state.flightMode] !== undefined ? state.flightMode : 'N', vm = spec.maxSpeed[md] || 8, asc = spec.ascent[md] || 5, desc = spec.descent[md] || 3;
+      const a = Math.abs(r.acc), press = a <= M3.stop ? 0 : Math.min(1, (a - M3.stop) / (0.97 - M3.stop));
+      let fw = 0, up = 0;
+      if (r.acc > 0 && press) {   // past the first stop: straight at the flight direction circle, which is where the gimbal looks
+        const g = THREE.MathUtils.degToRad(state.gimbalPitch); let v = press * vm; const sn = Math.sin(g), lim = sn >= 0 ? asc : desc;
+        if (Math.abs(sn) * v > lim) v = lim / Math.abs(sn);   // too steep for the climb / descent limit: slower, still on the line to the circle
+        fw = v * Math.cos(g); up = v * sn;
+      } else if (r.acc < 0 && press) fw = -press * vm;   // pushed forward: backwards
+      if (r.acc > 0.06) inp.yaw = -r.roll;   // pressed to the first stop or more: tilting left / right turns, faster with more tilt
+      const vy = THREE.MathUtils.clamp(up + (r.jy > 0 ? asc : desc) * r.jy * (0.35 + 0.65 * Math.abs(r.jy)), -desc, asc);
+      inp.pit = -m3Inv(fw / vm); inp.thr = m3Inv(vy / (vy >= 0 ? asc : desc)); inp.rol = -r.jx;
+      // the bridge measures tilt from its own zero: a controller that rests at full tilt was never centred
+      if (free && Math.abs(r.roll) > 0.98 && !(r.acc > 0.06)) { const t = performance.now(); M3.sat = M3.sat || t; if (t - M3.sat > 5000 && t - (M3.hint || -1e9) > 60000) { M3.hint = t; showToast('השלט מוטה עד הסוף: החזק אותו זקוף, ולחץ על הגלגלת שנייה כדי למרכז'); } } else M3.sat = 0;
+    }
     function m3Buttons(gp) {
-      const now = performance.now(), H = 800, air = state.armed && state.phase === 'air' && state.agl > 0.2;
+      const now = performance.now(), H = 800, air = state.armed && state.phase === 'air';
       const edge = (i, onHold, onTap) => {
-        const st = M3.b[i] || (M3.b[i] = { d: false, t: 0, h: false }), d = !!(gp.buttons[i] && gp.buttons[i].pressed);
+        const st = M3.b[i] || (M3.b[i] = { d: false, t: 0, h: false }), d = m3Src(gp, M3.map['g' + i]) > 0.5;
         if (d && !st.d) { st.t = now; st.h = false; }
-        if (d && !st.h && now - st.t >= H) { st.h = true; M3.last = 'btn' + i + ' hold'; onHold(); }
-        if (!d && st.d && !st.h) { M3.last = 'btn' + i + ' tap'; onTap(); }
+        if (d && !st.h && now - st.t >= H) { st.h = true; onHold(); }
+        if (!d && st.d && !st.h) onTap();
         st.d = d;
       };
-      edge(2, () => { if (!air) { if (state.armed || state.phase === 'idle') autoTakeoffLand(); } else autoTakeoffLand(); }, () => {   // lock: double press = motors on, hold = take off / land, one press in flight = brake and hover, four presses = motors stop
+      edge(2, () => {   // lock held: take off (motors already running) / land
+        M3.lock = [];
+        if (!state.armed) showToast('Lock: לחיצה כפולה מתניעה את המנועים, ואז לחיצה ארוכה להמראה');
+        else if (state.auto !== 'takeoff' && state.auto !== 'land') autoTakeoffLand();
+      }, () => {   // lock pressed: twice on the ground = motors on; in flight = brake and hover (also cancels RTH / landing); four times = emergency motor stop
         M3.lock = M3.lock.filter(t => now - t < 2000).concat([now]);
-        if (air) { if (M3.lock.length >= 4) { M3.lock = []; rcKey('Space'); } else rcPause(); }
-        else if (!state.armed && M3.lock.filter(t => now - t < 700).length >= 2) { M3.lock = []; rcKey('Space'); }
+        if (air) {
+          if (M3.lock.length >= 4) { M3.lock = []; state.armed = false; state.spoolUpTimer = 0; logEvent('עצירת מנועים באוויר (4 לחיצות Lock)', 'warn'); startFalling('המנועים נעצרו באוויר: 4 לחיצות על Lock'); }
+          else { M3.brake = true; rcPause(); }
+        } else if (!state.armed && M3.lock.filter(t => now - t < 1000).length >= 2) { M3.lock = []; toggleMotors(); }
       });
-      edge(1, () => rcKey('KeyH'), () => { if (state.auto) rcPause(); else rcKey('KeyM'); });   // mode: one press = Normal / Sport, hold = return home, a press cancels it
-      edge(0, () => { try { document.getElementById('btn-pv').click(); } catch (e) {} }, () => { try { document.getElementById('btn-shutter').click(); } catch (e) {} });   // shutter: press = photo / start-stop recording, hold = photo <-> video
-      edge(3, () => { state.gimbalYaw = 0; }, () => { M3.dial = M3.dial.filter(t => now - t < 600).concat([now]); if (M3.dial.length >= 2) { M3.dial = []; rcKey('KeyV'); } });   // dial: double press = switch view
+      edge(1, () => { if (state.auto !== 'rth') toggleRth(); }, () => { if (state.auto || state.lowRthActive) rcPause(); else setFlightMode(state.flightMode === 'S' || !DRONE_SPECS[state.droneId].modes.includes('S') ? 'N' : 'S'); });   // mode: press = Normal / Sport, hold = RTH, a press cancels RTH
+      edge(0, () => document.getElementById('btn-pv').click(), () => document.getElementById('btn-shutter').click());   // shutter: press = photo / start-stop recording, hold = photo <-> video
+      edge(3, () => {}, () => { M3.dial = M3.dial.filter(t => now - t < 700).concat([now]); if (M3.dial.length >= 2) { M3.dial = []; rcKey('KeyV'); } });   // dial pressed twice: switch the view
+    }
+    setInterval(() => { if (!M3.learn) return; const g = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).find(q => q && q.connected); if (document.getElementById('modal-rc').classList.contains('hidden')) M3.learn = null; else if (g) m3LearnTick(g); }, 15);   // a click of the dial lasts only 40 ms
+    // controller window: every function with a tick once the controller really sent it
+    const M3_F = [['acc+', 'מצערת: לחיצה', 'עד העצירה הראשונה: פנייה. מעבר לה: טיסה אל העיגול'], ['acc-', 'מצערת: דחיפה קדימה', 'טיסה אחורה'], ['r-', 'הטיה שמאלה', 'פנייה שמאלה (עם המצערת)'], ['r+', 'הטיה ימינה', 'פנייה ימינה (עם המצערת)'], ['t+', 'הטיה למעלה', 'גימבל והעיגול למעלה'], ['t-', 'הטיה למטה', 'גימבל והעיגול למטה'],
+      ['jy+', "ג'ויסטיק למעלה", 'עלייה'], ['jy-', "ג'ויסטיק למטה", 'ירידה'], ['jx-', "ג'ויסטיק שמאלה", 'תזוזה שמאלה'], ['jx+', "ג'ויסטיק ימינה", 'תזוזה ימינה'], ['g2', 'Lock', 'פעמיים: מנועים. ארוך: המראה / נחיתה. בטיסה: בלימה'], ['g1', 'Mode', 'לחיצה: Normal / Sport. ארוך: RTH'], ['g0', 'צילום', 'לחיצה: צילום / הקלטה. ארוך: תמונה / וידאו'], ['g3', 'גלגלת: לחיצה', 'פעמיים: החלפת מבט. ארוך: מרכוז השלט'], ['g12', 'גלגלת: למעלה', 'גימבל למעלה (על הקרקע, RTH, נחיתה)'], ['g13', 'גלגלת: למטה', 'גימבל למטה (על הקרקע, RTH, נחיתה)']];
+    function m3Now(gp) {
+      const r = m3Read(gp), o = {}, two = (k, v, t) => { if (v > t) o[k + '+'] = 1; if (v < -t) o[k + '-'] = 1; };
+      two('acc', r.acc, 0.1); two('r', r.roll, 0.5); two('t', r.tilt, 0.3); two('jx', r.jx, 0.5); two('jy', r.jy, 0.5); [0, 1, 2, 3, 12, 13].forEach(i => { if (r.B(i) > 0.5) o['g' + i] = 1; }); o.r = r; return o;
     }
 
     function readInputs() {
@@ -13094,27 +13208,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const sm = state.stickMode, LV = t, LH = y, RV = p, RH = r;
         const cT = sm === 2 ? LV : RV, cY = sm === 3 ? RH : LH, cP = sm === 2 ? RV : LV, cR = sm === 3 ? LH : RH;
         if (Math.abs(cT) > 0.05) thr = cT; if (cY) yaw = -cY; if (cP) pit = -cP; if (cR) rol = -cR;
-        if (state.motion3 && gp.axes && gp.axes.length >= 4) {   // MOTION3: DJI RC Motion 3 through the Xbox bridge (see sim/motion3), after DJI's manual: tilt left/right = turn, tilt up/down = gimbal, accelerator (two stops) = fly toward the circle
-          const dz2 = v => Math.abs(v) < 0.05 ? 0 : v, B = i => gp.buttons && gp.buttons[i] ? (gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0)) : 0;
-          const air2 = state.phase, roll = dz2(gp.axes[0]), tilt = -dz2(gp.axes[1]), trig = B(7) - B(6), T1 = 0.30, T2 = 0.85, a = Math.abs(trig), s = a < T1 ? 0 : (a - T1) / (1 - T1);   // T1 / T2 = first / second stop of the accelerator (guessed travel)
-          pit = 0; thr = -dz2(gp.axes[3]); rol = -dz2(gp.axes[2]);   // joystick: up/down = ascend/descend, left/right = fly sideways
-          if (a > 0.05) yaw = -roll;   // accelerator pressed to the first stop + tilt the top left/right = turn without flying; the rate grows with the tilt
-          if (trig > 0) { const ang = a >= T2 ? Math.max(-45, Math.min(45, tilt * 60)) * Math.PI / 180 : 0; pit = -s * Math.cos(ang); thr = Math.max(-1, Math.min(1, thr + s * Math.sin(ang))); }   // past the first stop: toward the circle; second stop + tilt up/down: climb / descend at an angle
-          else if (trig < 0) pit = s;   // pushed forward: backward
-          if (state.armed && state.phase === 'air' && !state.auto) { const gr = DRONE_SPECS[state.droneId].gimbalRange || [-90, 30], tg = Math.max(gr[0], Math.min(gr[1], tilt * 60)); gimb += Math.max(-1, Math.min(1, (tg - state.gimbalPitch) * 0.15)); }   // tilt up/down = gimbal tilt, following the controller's own angle
-          m3Buttons(gp);
-          try {   // live read-out of what Motion 3 mode understood (for checking the controller)
-            const el = M3.el || (M3.el = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.72);color:#9fe;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;direction:ltr;white-space:pre' })));
-            const bt = []; gp.buttons.forEach((b, i) => { if (b && b.value > 0.3) bt.push(i); });
-            el.textContent = 'MOTION 3  roll ' + roll.toFixed(2) + '  tilt ' + tilt.toFixed(2) + '  accel ' + trig.toFixed(2) + '  joy ' + (-dz2(gp.axes[2])).toFixed(2) + '/' + (-dz2(gp.axes[3])).toFixed(2) + '\n=> thr ' + thr.toFixed(2) + '  yaw ' + yaw.toFixed(2) + '  pit ' + pit.toFixed(2) + '  rol ' + rol.toFixed(2) + '  gimb ' + gimb.toFixed(2) + '\nbuttons ' + (bt.join(',') || '-') + '  last: ' + (M3.last || '-') + '  armed ' + !!state.armed + ' air ' + air2;
-          } catch (e) {}
-        }
-        if (c.modeSwBtn >= 0 && gp.buttons[c.modeSwBtn]) { const d = gp.buttons[c.modeSwBtn].pressed; if (d && !state._prevSwBtn) cycleFlightMode(); state._prevSwBtn = d; }
+        if (c.modeSwBtn >= 0 && !state.motion3 && gp.buttons[c.modeSwBtn]) { const d = gp.buttons[c.modeSwBtn].pressed; if (d && !state._prevSwBtn) cycleFlightMode(); state._prevSwBtn = d; }
         if (c.modeSwAxis >= 0 && gp.axes[c.modeSwAxis] !== undefined) {
           const v = gp.axes[c.modeSwAxis], md = DRONE_SPECS[state.droneId].modes, target = v < -0.4 ? md[0] : v > 0.4 ? md[2] : md[1];
           if (target !== state.flightMode) setFlightMode(target);
         }
       }
+      if (m3Pad(gp)) { const o = { thr, yaw, pit, rol, gimb }; m3Fly(gp, o); ({ thr, yaw, pit, rol, gimb } = o); } else if (M3.on) { M3.on = false; M3.tg = null; }   // MOTION3
       state.panIn = rcbPan();
       if (state.emg.rc || state.linkDrop) { thr = yaw = pit = rol = gimb = 0; state.panIn = 0; }
       DF.pan += state.panIn;
@@ -14688,7 +14788,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       }
 
       // ---------- CSC start/stop ----------
-      const cscInward = (inpRaw.yaw < -0.45 && inpRaw.rol > 0.45 && inpRaw.thr < -0.35 && inpRaw.pit > 0.35);
+      const cscInward = !M3.on && (inpRaw.yaw < -0.45 && inpRaw.rol > 0.45 && inpRaw.thr < -0.35 && inpRaw.pit > 0.35);
       if (cscInward) { state.cscTimer += dt; if (state.cscTimer > 0.35) { state.cscTimer = -0.8; toggleMotors(); } }
       else state.cscTimer = Math.max(0, state.cscTimer - dt);
 
@@ -19396,7 +19496,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       });
       // Xbox: RT releases a capsule, A toggles the drop camera
       const gp = state.usePad && gpIdx !== null && navigator.getGamepads ? navigator.getGamepads()[gpIdx] : null;
-      if (gp && hasDropper()) {
+      if (gp && hasDropper() && !M3.on) {   // MOTION3: there RT is the accelerator
         const rt = !!gp.buttons[7] && (gp.buttons[7].pressed || gp.buttons[7].value > 0.55), a = !!gp.buttons[0] && gp.buttons[0].pressed;
         if (rt && !dropPrevRT) releaseCapsule(); if (a && !dropPrevA) toggleDropCam();
         dropPrevRT = rt; dropPrevA = a;
@@ -21296,7 +21396,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const L = (x1, y1, x2, y2, lw = 3, col = '#fff') => { g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = lw + 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
       // flight direction circle: in the centre at rest, leads the turn left / right and the tilt up / down
       const now = performance.now(), dt = Math.min(0.25, (now - (HX.gt || now)) / 1000); HX.gt = now; const v = state.view === 'fpv' || state.view === 'gimbal', yaw = v ? THREE.MathUtils.clamp(state._yawStick || 0, -1, 1) : 0, dp = dt > 0 && HX.gp !== undefined ? THREE.MathUtils.clamp((state.gimbalPitch - HX.gp) / dt / 40, -1, 1) : 0; HX.gp = state.gimbalPitch;
-      const kf = 1 - Math.exp(-9 * dt); HX.gx = (HX.gx || 0) + (-yaw * 300 - (HX.gx || 0)) * kf; HX.gy = (HX.gy || 0) + (-dp * 210 - (HX.gy || 0)) * kf; if (Math.abs(HX.gx) < 0.5) HX.gx = 0; if (Math.abs(HX.gy) < 0.5) HX.gy = 0; document.body.style.setProperty('--gx', (HX.gx * u / (HX.z || 1)).toFixed(1) + 'px'); document.body.style.setProperty('--gy', (HX.gy * u / (HX.z || 1)).toFixed(1) + 'px');
+      const kf = 1 - Math.exp(-9 * dt); HX.gx = (HX.gx || 0) + (-yaw * 300 - (HX.gx || 0)) * kf; HX.gy = (HX.gy || 0) + ((M3.on && M3.tg !== null ? -THREE.MathUtils.clamp((M3.tg - state.gimbalPitch) * 14, -210, 210) : -dp * 210) - (HX.gy || 0)) * kf; if (Math.abs(HX.gx) < 0.5) HX.gx = 0; if (Math.abs(HX.gy) < 0.5) HX.gy = 0; document.body.style.setProperty('--gx', (HX.gx * u / (HX.z || 1)).toFixed(1) + 'px'); document.body.style.setProperty('--gy', (HX.gy * u / (HX.z || 1)).toFixed(1) + 'px');
       const y = Y - 90;
       // HUDED1: every group of figures can be moved / resized / hidden in the HUD editor
       const HV = window.__hudV || (window.__hudV = {}), HE = window.__hudEd, HL = (HE && HE.layout) || {};

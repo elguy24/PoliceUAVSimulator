@@ -1,15 +1,15 @@
 {
- "version": "1.9.430",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.430.html",
- "sha256": "c309b03bcd9d5f6fe4a2ccd02f7187a7626cbcf5d2249dfb222cd5703cb4d27f",
- "size": 141067319,
- "notes": "RC Motion 3: חלון חי בפינה שמראה מה המצב מבין מהשלט (הטיה, מצערת, ג'ויסטיק, כפתורים), לבדיקת החיבור",
+ "version": "1.9.431",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.431.html",
+ "sha256": "43eccc53e5e7c82b187854f82b723142c0313b3af63c8ca08aead6806c0d2ac0",
+ "size": 141083233,
+ "notes": "שלט RC Motion 3 לפי מדריך DJI: הרחפן טס ישר אל העיגול לפי הגימבל, פנייה בעצירה הראשונה של המצערת, בלימה ב-Lock, Normal / Sport בלבד, ולימוד לכל כפתור, הטיה וג'ויסטיק בחלון השליטה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3d15631502c7b9fdc3938455cd57628de8f5b545eb2cfecd27e9228fdde6d52b",
+    "sha256": "7f15cf899ff89372eeadb74ca308f6b7d1530db79c871890aa222758f1ece121",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8b98359784.js",
-    "sha256": "8b9835978426ce044856812ce5dacf0903ae518c62199ca9fac081609f98afb8",
-    "size": 4851670
+    "p": "f/app.8adffeecb4.js",
+    "sha256": "8adffeecb4928d1b9d3c3f48bad62a428ca17aed4cb520174114f730b820b23d",
+    "size": 4867584
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
