@@ -7319,7 +7319,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
     /*GIB1*/ // Global illumination, one bounce: how much sky each place sees (narrow streets and yards get less sky light than open ground) and the warm light that sunlit walls and ground throw back.
     // A height map of the standing world (seen from above) is drawn in small portions, then baked piece by piece into three layers above the ground; a lit surface only reads four texels of the result.
     // GI.rt holds two finished sets side by side (one in use, one being made), each 2 x 2 tiles: layers at GI.h[0..2] m, then the ground height. r = sky seen, g = light from walls, b = valid (outside the houses), a = light from the ground; r, g, a are multiplied by b.
-    const GI = { R: 400, T: 512, h: [1.6, 8, 22], s: 0, i: 0, ok: false, half: 0, on: false, u: { x: 0, y: 0, z: 0, w: 0 }, v: { x: 0, y: 0, z: 0, w: 0 }, c: new THREE.Vector3(1e9, 0, 0), sun: new THREE.Vector3(), key: '', k: 0, t: 0, amb: 0.85, alb: 0.34, n: 0 };
+    const GI = { R: 400, T: 512, h: [1.6, 8, 22], s: 0, i: 0, ok: false, half: 0, on: false, u: { x: 0, y: 0, z: 0, w: 0 }, v: { x: 0, y: 0, z: 0, w: 0 }, c: new THREE.Vector3(1e9, 0, 0), sun: new THREE.Vector3(), key: '', k: 0, t: 0, amb: 0.85, alb: 0.34, n: 0, P: 16 };
     GI.rt = new THREE.WebGLRenderTarget(GI.T * 4, GI.T * 2, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); GI.rt.texture.isTexture = false; GI.rt.texture.name = 'bounced light';
     ['standard', 'physical'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { tGI: { value: GI.rt.texture }, uGI: { value: GI.u }, uGJ: { value: GI.v } }); });
     THREE.ShaderChunk.lights_pars_begin += `
@@ -12683,7 +12683,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       const TS = topSun.shadow; TS.mapSize.set(1024, 1024); TS.map = GI.top; TS._frameExtents = new THREE.Vector2(1, 1); TS._viewports = [new THREE.Vector4(0, 0, 1, 1)];
       Object.assign(TS.camera, { left: GI.R, right: -GI.R, top: GI.R, bottom: -GI.R, near: 1, far: 1000 }); TS.camera.updateProjectionMatrix();
       const giPart = cam => {   // state 2: a portion of the height map
-        const C = root.children, cl = renderer.clear, au = sm.autoUpdate; C.length = 0; let t = 0; while (GI.i < GI.L.length && C.length < 16 && t < 60000) { const o = GI.L[GI.i++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
+        const C = root.children, cl = renderer.clear, au = sm.autoUpdate; C.length = 0; let t = 0; while (GI.i < GI.L.length && C.length < GI.P && t < GI.P * 3750) { const o = GI.L[GI.i++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
         if (!GI.first) renderer.clear = nop; GI.first = false; sm.autoUpdate = true; try { sr.call(sm, [topSun], root, cam); } finally { renderer.clear = cl; sm.autoUpdate = au; C.length = 0; }
         if (GI.i >= GI.L.length) { GI.L = null; GI.s = 3; GI.i = 0; }
       };
