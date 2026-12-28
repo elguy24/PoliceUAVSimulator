@@ -7364,6 +7364,11 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         diffuseColor.rgb *= 1.0 - mix(0.2, 0.48, sfL) * sfA - (0.45 - 0.25 * uSrf.z) * sfQ;
         roughnessFactor = mix(mix(roughnessFactor, 0.36, sfA * 0.65 * sfL * uSrf.z), 0.06, sfQ * 0.9 * uSrf.z);
         normal = normalize(mix(normal, geometryNormal, max(sfQ, sfA * 0.35 * sfL)));
+        if (sfQ > 0.02 && uSrf.w > 0.0 && fogDepth < 45.0) {   /* PART1: rings of the drops that fall into the puddles */
+          vec2 rp = vec2(0.0);
+          for (int i = 0; i < 2; i++) { vec2 g = sfP * (i == 0 ? 2.6 : 4.1) + float(i) * 5.3, ci = floor(g); float t = uSrf.w * 1.4 + sfH(ci) * 9.0, ti = floor(t); t -= ti; vec2 o = g - ci - 0.5 - 0.4 * (vec2(sfH(ci + ti), sfH(ci - ti + 3.1)) - 0.5); float d = length(o), e = d - t * 0.42; rp += o / max(d, 0.02) * sin(e * 55.0) * exp(-e * e * 260.0) * (1.0 - t); }
+          normal = normalize(normal + (viewMatrix * vec4(rp.x, 0.0, rp.y, 0.0)).xyz * 0.3 * sfQ * smoothstep(45.0, 20.0, fogDepth));
+        }
       }
       #endif
       #endif
@@ -17971,40 +17976,55 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     let rainT = 0;
     rain.onBeforeRender = (r, sc, cam) => { const e = cam.matrixWorld.elements; rain.material.uniforms.uCam.value.set(e[12], e[13], e[14]); };
     rain.visible = false; rain.frustumCulled = false; scene.add(rain);
-    const SPN = 320, spp = new Float32Array(SPN * 3), spl = new Float32Array(SPN), splashGeo = new THREE.BufferGeometry();
+    const SPN = 420, spp = new Float32Array(SPN * 3), spl = new Float32Array(SPN), splashGeo = new THREE.BufferGeometry(), spM = new Float32Array(SPN).fill(0.3);
     for (let i = 0; i < SPN; i++) { spp[i * 3 + 1] = -500; spl[i] = Math.random() * 0.4; }
     splashGeo.setAttribute('position', new THREE.BufferAttribute(spp, 3));
-    const splash = new THREE.Points(splashGeo, new THREE.PointsMaterial({ color: 0xe6f0fa, size: 0.2, transparent: true, opacity: 0.55, depthWrite: false }));
+    const spA = new Float32Array(SPN); splashGeo.setAttribute('aAge', new THREE.BufferAttribute(spA, 1));
+    const splash = new THREE.Points(splashGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 1080 }, uLight: { value: 1 } },   // PART1: a small crown of water that opens and falls back, not a white square
+      vertexShader: 'attribute float aAge; varying float vT; uniform float uH; void main() { vT = aAge; vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, 0.05, 0.0), 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(0.2 * projectionMatrix[1][1] * uH * 0.5 / max(0.1, -mv.z), 1.5, 64.0); }',
+      fragmentShader: `varying float vT; uniform float uLight; void main() {
+          vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = 0.55 - q.y; float w = 0.25 + 0.6 * vT, h = 1.25 * sin(3.1416 * min(1.0, vT * 0.9 + 0.12));
+          float rim = exp(-pow((length(vec2(q.x / w, q.y / (w * 0.3))) - 1.0) * 3.0, 2.0)), y = clamp(q.y / max(0.05, h), 0.0, 1.0), jet = step(0.0, q.y) * step(q.y, h) * exp(-pow((abs(q.x) - w * (0.55 + 0.4 * y)) * 9.0, 2.0)) * (0.5 + 0.5 * sin(q.x * 40.0 + q.y * 9.0));
+          float a = (rim * 0.55 + jet * 0.8) * (1.0 - vT); if (a < 0.02) discard; gl_FragColor = vec4(vec3(0.82, 0.88, 0.95) * uLight, a * 0.75);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }` }));
+    splash.onBeforeRender = r => { splash.material.uniforms.uH.value = r.getCurrentViewport(_spV).w; };
+    const _spV = new THREE.Vector4();
     splash.frustumCulled = false; splash.visible = false; scene.add(splash);
     function updateSplash(dt) {
       const cp = camera.position;
       for (let i = 0; i < SPN; i++) {
         spl[i] -= dt;
         if (spl[i] <= 0) {
-          const x = cp.x + (Math.random() - 0.5) * 44, z = cp.z + (Math.random() - 0.5) * 44;
+          const x = cp.x + (Math.random() - 0.5) * 34, z = cp.z + (Math.random() - 0.5) * 34;
           const wl = (typeof waterLevelAt === 'function') ? waterLevelAt(x, z) : null;
-          spp[i * 3] = x; spp[i * 3 + 2] = z; spp[i * 3 + 1] = (wl !== null ? wl : terrainHeight(x, z)) + 0.04; spl[i] = 0.12 + Math.random() * 0.25;
+          spp[i * 3] = x; spp[i * 3 + 2] = z; spp[i * 3 + 1] = (wl !== null ? wl : terrainHeight(x, z)) + 0.01; spl[i] = spM[i] = 0.14 + Math.random() * 0.2;
         }
+        spA[i] = 1 - spl[i] / spM[i];
       }
-      splashGeo.attributes.position.needsUpdate = true;
+      splashGeo.attributes.position.needsUpdate = true; splashGeo.attributes.aAge.needsUpdate = true; splash.material.uniforms.uLight.value = rain.material.uniforms.uLight.value;
     }
     const DN = 1400, dpos = new Float32Array(DN * 3); for (let i = 0; i < DN * 3; i++) dpos[i] = (Math.random() - 0.5) * 70;
     const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xc9a46a, size: 0.12, transparent: true, opacity: 0.55, depthWrite: false }));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xc9a46a, size: 0.1, transparent: true, opacity: 0.8, depthWrite: false }));   // round grains
     dust.visible = false; dust.frustumCulled = false; scene.add(dust);
     let lightning = 0;
     function stepWeatherFx(dt) {
       const wx = envWind.x * 0.06, wz = envWind.z * 0.06;
       if (rain.visible) {
         const st = state.weather === 'storm', U = rain.material.uniforms; rainT += dt;
-        U.uTime.value = rainT; U.uInt.value = st ? 0.95 : 0.6; U.uSpeed.value = st ? 11 : 9; U.uWind.value.set(envWind.x, 0, envWind.z);
+        SRF.u.w = 0.01 + rainT % 600; U.uTime.value = rainT; U.uInt.value = st ? 0.95 : 0.6; U.uSpeed.value = st ? 11 : 9; U.uWind.value.set(envWind.x, 0, envWind.z);
         U.uLight.value = THREE.MathUtils.clamp((typeof sunElev === 'number' ? sunElev : 0.5) * 2.2 + 0.35, 0.22, 1.0); U.uOp.value = st ? 0.6 : 0.5;
         updateSplash(dt);
-      }
+      } else SRF.u.w = 0;
       if (dust.visible) {
         for (let i = 0; i < DN; i++) { dpos[i * 3] += envWind.x * dt; dpos[i * 3 + 2] += envWind.z * dt; dpos[i * 3 + 1] += Math.sin(W.t + i) * 0.2 * dt; for (let k = 0; k < 3; k++) { if (dpos[i * 3 + k] > 35) dpos[i * 3 + k] -= 70; if (dpos[i * 3 + k] < -35) dpos[i * 3 + k] += 70; } }
         dustGeo.attributes.position.needsUpdate = true; dust.position.copy(camera.position);
-      }
+        if (!PS.sheets.length) for (let i = 0; i < 46; i++) { const o = psNew(0, 0.72, 0.56, 0.36, 0); o.userData = { t: Math.random(), k: 0.6 + Math.random() * 0.8 }; o.position.x = 1e9; PS.sheets.push(o); }   // PART1: sheets of sand driven low over the ground
+        const cp = camera.position, wd = Math.max(1.5, Math.hypot(envWind.x, envWind.z)), nk = state.night ? 0.3 : 1; PS.sheets.forEach(o => { const u = o.userData; u.t += dt * 0.16 * u.k; if (u.t >= 1 || Math.abs(o.position.x - cp.x) > 75 || Math.abs(o.position.z - cp.z) > 75) { u.t = u.t >= 1 ? 0 : u.t % 1; o.position.set(cp.x + (Math.random() - 0.5) * 120, 0, cp.z + (Math.random() - 0.5) * 120); o.seed = Math.random(); u.g = terrainHeight(o.position.x, o.position.z); }
+          o.visible = true; o.position.x += envWind.x * dt * 1.1; o.position.z += envWind.z * dt * 1.1; if (Math.random() < 0.1) u.g += (terrainHeight(o.position.x, o.position.z) - u.g) * 0.5; const q = 7 + 12 * u.t * u.k; o.scale.setScalar(q); o.gy = u.g - 0.1; o.position.y = u.g + q * 0.2; o.material.color.setRGB(0.56 * nk, 0.39 * nk, 0.22 * nk); o.material.opacity = 0.95 * Math.sin(Math.PI * u.t) * Math.min(1, 0.5 + wd * 0.06); });
+      } else if (PS.sheets.length && PS.sheets[0].visible) PS.sheets.forEach(o => { o.visible = false; });
       if (state.weather === 'storm' && !thermalOn) {
         if (lightning <= 0 && Math.random() < dt * 0.12) { lightning = 0.25; setTimeout(() => playTone(48, 1.6, 'sawtooth', 0.12), 600 + Math.random() * 2000); }
         if (lightning > 0) { lightning -= dt; hemi.intensity = 0.4 + (lightning > 0.12 || lightning < 0.05 ? 3.5 : 0.4); if (lightning <= 0) applyEnv(); }
@@ -18015,17 +18035,66 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const fxGroup = new THREE.Group(); scene.add(fxGroup);
     const smokeTex = toTex(cnv(64, 64, (x, w) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(0.5, 'rgba(255,255,255,0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }), false);
     const smokes = [], sparks = [], debris = [];
+    dust.material.map = smokeTex;
+    /*PART1*/ // One particle system for smoke, dust, spray, sparks and flames: every puff is an instance of one quad (one draw call; the rotor dust alone used to be up to 220). Puffs are torn by noise, thin out with age, are lit by the sun and melt into the ground.
+    // Emitters keep plain objects with the few fields of a sprite (position, scale, material.color / opacity / rotation); PS.flush sorts them far to near once a frame.
+    const PS = { N: 512, sheets: [], n: 0, tmp: [], v: new THREE.Vector3() };
+    function psNew(kind, r, g, b, op) {   // kind: 0 lit puff, 1 glowing spark, 2 flame
+      const o = { isSprite: true, visible: true, kind, seed: Math.random(), gy: -1e4, position: new THREE.Vector3(), scale: new THREE.Vector3(1, 1, 1), material: { color: new THREE.Color(r, g, b), opacity: op, rotation: Math.random() * 6.28, dispose() {} }, userData: {} };
+      return o;
+    }
+    {
+      const g = PS.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      ['iA', 'iB', 'iC'].forEach(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(PS.N * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); PS[k] = a; }); g.instanceCount = 0;
+      const nz = pixTex(128, (u, v) => { const a = tfbm(u * 4, v * 4, 4, 5) * 255, b = tfbm(u * 9 + 0.3, v * 9 + 0.7, 9, 4) * 255; return [a, b, a]; }, false);
+      PS.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
+        uniforms: { tN: { value: nz }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3(1, 1, 1) }, uAmb: { value: 0.5 }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0 } },
+        vertexShader: `attribute vec4 iA, iB, iC; varying vec2 vQ; varying vec4 vC, vK; varying vec3 vS; varying float vG, vF; uniform vec3 uSun;
+          void main() {
+            float c = cos(iC.x), s = sin(iC.x); vec2 q = position.xy; vQ = mat2(c, s, -s, c) * q; if (iC.y > 1.5) vQ = q;   // flames stand upright
+            vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+            vec3 w = iA.xyz + (X * q.x + Y * q.y) * iA.w * 0.5; vC = iB; vK = iC; vK.z = fract(iC.z) * 7.0; vS = vec3(dot(X, uSun), dot(Y, uSun), dot(cross(X, Y), uSun)); vS.xy = mat2(c, s, -s, c) * vS.xy;
+            vG = (w.y - iC.w) / max(0.05, iA.w * 0.35); vec4 mv = viewMatrix * vec4(w, 1.0); vF = -mv.z; gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `uniform sampler2D tN; uniform vec3 uSunC, uFogC; uniform float uAmb, uFogD; varying vec2 vQ; varying vec4 vC, vK; varying vec3 vS; varying float vG, vF;
+          void main() {
+            float r = length(vQ), a, add = 0.0; if (r > 1.0) discard; vec3 col = vC.rgb;
+            vec2 u = vQ * 0.31 + vec2(vK.z, vK.z * 1.7); float n1 = texture2D(tN, u).r, n2 = texture2D(tN, u * 2.3 + 0.4).g, n = n1 * 0.62 + n2 * 0.38;
+            if (vK.y < 0.5) {
+              a = smoothstep(0.0, 0.62, 1.0 - r + (n - 0.5) * 1.5) * smoothstep(1.0, 0.6, r);
+              vec3 N = normalize(vec3(vQ + (vec2(texture2D(tN, u + vec2(0.03, 0.0)).r, texture2D(tN, u + vec2(0.0, 0.03)).r) - n1) * -5.0, sqrt(max(0.0, 1.0 - r * r)) + 0.25));
+              float l = dot(N, vS) * 0.5 + 0.5; col *= uAmb * (0.8 + 0.4 * n) + uSunC * (l * l * 0.85 + 0.35 * pow(max(0.0, -vS.z), 3.0) * (1.0 - a));   // thin edges glow against the sun
+            } else if (vK.y < 1.5) { a = exp(-r * r * 7.0) - 0.001; add = 1.0; col *= 1.6; }
+            else { vec2 q = vQ; q.x *= 1.0 + 0.9 * smoothstep(-0.4, 1.0, q.y); float d = 1.0 - length(q * vec2(1.25, 0.95)) + (n - 0.55) * 1.3 * smoothstep(-1.0, 0.6, q.y); a = smoothstep(0.02, 0.5, d); col = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.72, 0.28), smoothstep(0.1, 0.75, d)) * (1.2 + 1.6 * smoothstep(0.3, 0.9, d)); add = 0.75; }
+            a *= (vK.y < 0.5 ? min(1.0, vC.a * 1.5) : vC.a) * clamp(vG, 0.0, 1.0) * smoothstep(0.15, 0.8, vF); if (a < 0.002) discard;
+            col = mix(uFogC, col, exp(-uFogD * uFogD * vF * vF)); gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+            gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - add));
+          }` });
+      PS.mesh = new THREE.Mesh(g, PS.m); PS.mesh.frustumCulled = false; PS.mesh.renderOrder = 3; PS.mesh.visible = false; fxGroup.add(PS.mesh);
+    }
+    function psFlush() {
+      const L = PS.tmp, c = camera.position; L.length = 0;
+      const take = o => { if (!o.visible || o.material.opacity < 0.004) return; const p = o.position, dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; o.d2 = (dx * dx + dy * dy + dz * dz) * (o.kind === 2 ? 0.7 : 1); L.push(o); };
+      if (!thermalOn && gfx.fx) { for (let i = 0; i < smokes.length; i++) take(smokes[i]); for (let i = 0; i < sparks.length; i++) take(sparks[i]); for (let i = 0; i < washPool.length; i++) take(washPool[i]); for (let i = 0; i < PS.sheets.length; i++) take(PS.sheets[i]); if (fireSpr) take(fireSpr); }
+      PS.mesh.visible = L.length > 0; PS.n = L.length; if (!L.length) return;
+      L.sort((a, b) => b.d2 - a.d2); const n = Math.min(PS.N, L.length), o0 = L.length - n, A = PS.iA.array, B = PS.iB.array, C = PS.iC.array;
+      for (let i = 0; i < n; i++) { const o = L[o0 + i], k = i * 4, m = o.material, q = m.color; A[k] = o.position.x; A[k + 1] = o.position.y; A[k + 2] = o.position.z; A[k + 3] = o.scale.x; B[k] = q.r; B[k + 1] = q.g; B[k + 2] = q.b; B[k + 3] = m.opacity; C[k] = m.rotation; C[k + 1] = o.kind; C[k + 2] = o.seed; C[k + 3] = o.gy; }
+      [PS.iA, PS.iB, PS.iC].forEach(a => { a.updateRange.count = n * 4; a.needsUpdate = true; }); PS.g.instanceCount = n;
+      const U = PS.m.uniforms, dy = THREE.MathUtils.clamp((typeof sunElev === 'number' ? sunElev : 0.5) * 4 + 0.3, 0, 1), k = Math.min(1, sun.intensity / 2.8) * dy; U.uSun.value.copy(curSunDir).normalize(); U.uSunC.value.set(sun.color.r * k, sun.color.g * k, sun.color.b * k); U.uAmb.value = 0.42 + 0.28 * dy + 0.12 * (1 - k); if (scene.fog) { U.uFogC.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b); U.uFogD.value = scene.fog.density; } else U.uFogD.value = 0;
+    }
     function emitSmoke(p, dark = 0.18) {
       if (!gfx.fx || smokes.length > 70) return;
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(dark, dark, dark), transparent: true, opacity: 0.6, depthWrite: false }));
+      const s = psNew(0, dark, dark, dark, 0.6);
       s.position.copy(p); s.scale.setScalar(0.3); s.userData = { life: 0, max: 3 + Math.random() * 2, v: new THREE.Vector3((Math.random() - 0.5) * 0.3, 1.1 + Math.random() * 0.6, (Math.random() - 0.5) * 0.3) };
-      fxGroup.add(s); smokes.push(s);
+      smokes.push(s);
     }
     function burstSparks(p, n = 18) {
       for (let i = 0; i < n; i++) {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb347, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        const s = psNew(1, 1, 0.45, 0.07, 1);
         s.position.copy(p); s.scale.setScalar(0.12); s.userData = { life: 0, max: 0.4 + Math.random() * 0.5, v: new THREE.Vector3((Math.random() - 0.5) * 7, Math.random() * 5, (Math.random() - 0.5) * 7) };
-        fxGroup.add(s); sparks.push(s);
+        sparks.push(s);
       }
     }
     // DEBRISSIZE1: a world-size copy of a part's geometry (quantized GLB attributes are normalized ints scaled by the node matrix)
@@ -18063,14 +18132,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         Object.values(M).forEach(m => { if (m && m.isMaterial) g.add(new THREE.Mesh(box, m)); });
         g.add(new THREE.Mesh(box, pmat(0x4a3b2a, 1, false, 'leather')));
         g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb347, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
-        g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.55, depthWrite: false })));
+        g.add(new THREE.Mesh(PS.g, PS.m));
         g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTex, color: 0x2a2016, transparent: true, opacity: 0.55, depthWrite: false })));
         g.children.forEach(o => warmVars().forEach(v => HW.q.push(() => warmKick(renderer, scene, camera, o, o.material, v))));
       } catch (e) { console.warn('prewarm', e); }
     }
     function startWreckFire(p, hot) {
       wreckFire = { p: p.clone(), t: 0, max: hot ? 28 : 14, hot, puff: 0 };
-      if (!fireL) { fireL = new THREE.Object3D(); fireL.intensity = 0; fxGroup.add(fireL);   /* PERF (crash freeze): adding a real PointLight mid-flight changed the light count = every PBR shader recompiled (seconds on Windows/ANGLE); the glow sprite carries the fire */ fireSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff8a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); fxGroup.add(fireSpr); }
+      if (!fireL) { fireL = new THREE.Object3D(); fireL.intensity = 0; fxGroup.add(fireL);   /* PERF (crash freeze): adding a real PointLight mid-flight changed the light count = every PBR shader recompiled (seconds on Windows/ANGLE); the glow sprite carries the fire */ fireSpr = psNew(2, 1, 0.6, 0.2, 0); }
     }
     function stepWreckFire(dt) {
       if (!wreckFire) { if (fireSpr) fireSpr.visible = false; return; }
@@ -18080,7 +18149,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       W.puff -= dt; if (W.puff <= 0) { W.puff = 0.07 + (1 - k) * 0.25; emitSmoke(P.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.08, (Math.random() - 0.5) * 0.2)), W.hot && W.t < 6 ? 0.12 : 0.32); }
       const fl = W.hot ? k * (0.6 + 0.4 * Math.random()) * (W.t < 8 ? 1 : 0.4) : 0;
       fireL.position.set(P.x, P.y + 0.25, P.z); fireL.intensity = fl * 3.5;
-      fireSpr.visible = fl > 0.05; fireSpr.position.set(P.x, P.y + 0.12, P.z); fireSpr.scale.setScalar(0.35 + fl * 0.5); fireSpr.material.opacity = fl;
+      fireSpr.visible = fl > 0.05; fireSpr.scale.setScalar(0.5 + fl * 0.7); fireSpr.position.set(P.x, P.y + fireSpr.scale.x * 0.34, P.z); fireSpr.seed = Math.floor(W.t * 14) * 0.137; fireSpr.material.opacity = fl;
       if (W.hot && W.t < 5 && Math.random() < dt * 6) burstSparks(P.clone().add(new THREE.Vector3(0, 0.1, 0)), 2);
     }
     function stepFx(dt) {
@@ -18283,8 +18352,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const washGroup = new THREE.Group(); scene.add(washGroup);
     const washPool = [], WASH_N = 220; let washAcc = 0, washNext = 0;
     for (let i = 0; i < WASH_N; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 }));
-      s.visible = false; s.userData = { life: 0, max: 1, v: new THREE.Vector3(), op: 0.4, s0: 0.3, grow: 1.6 }; washGroup.add(s); washPool.push(s);
+      const s = psNew(0, 1, 1, 1, 0);
+      s.visible = false; s.userData = { life: 0, max: 1, v: new THREE.Vector3(), op: 0.4, s0: 0.3, grow: 1.6 }; washPool.push(s);
     }
     const DEB_N = 420, debP = new Float32Array(DEB_N * 3).fill(-9999), debV = new Float32Array(DEB_N * 3), debC = new Float32Array(DEB_N * 3), debL = new Float32Array(DEB_N), debG = new Float32Array(DEB_N); let debI = 0, debAcc = 0;
     const debGeo = new THREE.BufferGeometry(); debGeo.setAttribute('position', new THREE.BufferAttribute(debP, 3)); debGeo.setAttribute('color', new THREE.BufferAttribute(debC, 3));
@@ -18295,7 +18364,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (typeof waterLevelAt === 'function' && waterLevelAt(x, z) !== null) return { c: [0.93, 0.96, 1], op: 0.55, grow: 1.4, k: 1.5, deb: [[0.9, 0.95, 1], [0.8, 0.88, 0.95]], wet: true };
       if ((Math.hypot(x, z - 12) < 5.6) || (typeof onRunway === 'function' && onRunway(x, z))) return { c: [0.74, 0.73, 0.7], op: 0.22, grow: 1.7, k: 0.6, deb: [[0.42, 0.41, 0.39], [0.55, 0.54, 0.5]] };   // concrete pad / runway: little dust, fine grit
       const m = state.map, arid = m === 'desert' || m === 'eilat' || (m === 'israel' && typeof isrArid === 'function' && isrArid(ISR.lat0, ISR.lon0) > 0.6);
-      if (arid) return { c: [0.8, 0.68, 0.5], op: 0.62, grow: 2.2, k: 1.5, deb: [[0.62, 0.5, 0.36], [0.48, 0.38, 0.27], [0.74, 0.62, 0.45]] };
+      if (arid) return { c: [0.68, 0.49, 0.3], op: 0.7, grow: 2.2, k: 1.5, deb: [[0.62, 0.5, 0.36], [0.48, 0.38, 0.27], [0.74, 0.62, 0.45]] };
       if (m === 'range') return { c: [0.78, 0.77, 0.74], op: 0.34, grow: 1.8, k: 0.9, deb: [[0.45, 0.43, 0.4], [0.62, 0.6, 0.56]] };
       if (m === 'urban') return { c: [0.72, 0.7, 0.66], op: 0.32, grow: 1.8, k: 0.9, deb: [[0.4, 0.39, 0.37], [0.58, 0.56, 0.52]] };
       return { c: [0.66, 0.63, 0.5], op: 0.32, grow: 1.6, k: 0.9, deb: [[0.32, 0.42, 0.18], [0.45, 0.36, 0.22], [0.52, 0.56, 0.3]] };
@@ -18318,7 +18387,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           washAcc -= 1;
           const s = washPool.find(p => !p.visible); if (!s) { washAcc = 0; break; }
           const a = Math.random() * Math.PI * 2, r0 = spec.size * (0.25 + Math.random() * 0.4), u = s.userData;
-          s.position.set(craft.pos.x + Math.cos(a) * r0, gy + 0.12 + Math.random() * 0.15, craft.pos.z + Math.sin(a) * r0);
+          s.position.set(craft.pos.x + Math.cos(a) * r0, gy + 0.12 + Math.random() * 0.15, craft.pos.z + Math.sin(a) * r0); s.gy = gy - 0.04;
           const sp = (2.5 + Math.random() * 3.5) * (1 - agl / hMax * 0.5) * (0.8 + spec.size * 0.5);
           u.v.set(Math.cos(a) * sp, 0.25 + Math.random() * 0.7, Math.sin(a) * sp);
           u.life = 0; u.max = 0.9 + Math.random() * 0.9; u.op = S.op * (0.6 + Math.random() * 0.5); u.s0 = 0.25 + spec.size * 0.25; u.grow = S.grow * (0.7 + Math.random() * 0.6);
@@ -20025,13 +20094,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     function emitDust(p, n, dir) {
       if (!gfx.fx) return;
-      const col = state.map === 'desert' || state.map === 'eilat' ? [0.78, 0.66, 0.47] : state.map === 'range' || state.map === 'urban' ? [0.62, 0.62, 0.6] : [0.55, 0.48, 0.36];
+      const col = state.map === 'desert' || state.map === 'eilat' ? [0.64, 0.47, 0.29] : state.map === 'range' || state.map === 'urban' ? [0.62, 0.62, 0.6] : [0.55, 0.48, 0.36];
       for (let i = 0; i < n && smokes.length < 90; i++) {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(...col), transparent: true, opacity: 0.55, depthWrite: false }));
+        const s = psNew(0, col[0], col[1], col[2], 0.55); s.gy = terrainHeight(p.x, p.z) - 0.05;
         const a = Math.random() * 6.2832, sp = 0.6 + Math.random() * 1.8;
         s.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.05, (Math.random() - 0.5) * 0.4)); s.scale.setScalar(0.25);
         s.userData = { life: 0, max: 1.2 + Math.random() * 1.3, v: new THREE.Vector3(Math.cos(a) * sp + (dir ? dir.x * 1.5 : 0), 0.3 + Math.random() * 0.8, Math.sin(a) * sp + (dir ? dir.z * 1.5 : 0)) };
-        fxGroup.add(s); smokes.push(s);
+        smokes.push(s);
       }
     }
     function crashDebris(sev, dir, P, spec) {
@@ -23429,6 +23498,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fitNear(camera, state.view === 'los' ? 1.5 : 0.45); fitNear(gimbalCam, 4); fitNear(fpvCam, 0.6);
       // PERF: the sun shadow map is re-rendered every 2nd frame (static world; 60+ Hz shadow updates are indistinguishable) - saves a whole extra geometry pass per frame
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
+      if (!fgG) psFlush();
       SHF.go = !fgG && !renderer.shadowMap.autoUpdate; if (!fgG) try { GI.step(SHF.go || gfx.shadowHalf === false); } catch (e) { GI.no = true; GI.u.x = 0; console.warn('bounced light', e); }
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
