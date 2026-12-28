@@ -1,15 +1,15 @@
 {
- "version": "1.9.430",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.430.html",
- "sha256": "c309b03bcd9d5f6fe4a2ccd02f7187a7626cbcf5d2249dfb222cd5703cb4d27f",
- "size": 141067319,
- "notes": "RC Motion 3: חלון חי בפינה שמראה מה המצב מבין מהשלט (הטיה, מצערת, ג'ויסטיק, כפתורים), לבדיקת החיבור",
+ "version": "1.9.432",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.432.html",
+ "sha256": "bec204565c147a730d03e64478a1161036c0e49520fa761fda1d7c067aa63318",
+ "size": 141085028,
+ "notes": "שלט RC Motion 3: Gain Tuning בחלון השליטה (מהירות מרבית לכל כיוון, ל-Normal ול-Sport), ובלימת Avata 2 ב-Sport לפי המדריך",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3d15631502c7b9fdc3938455cd57628de8f5b545eb2cfecd27e9228fdde6d52b",
+    "sha256": "151940bc085ffe6ba5e69d79e1232e36b2ef4fda162f89623e8dbc3d1445c544",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.8b98359784.js",
-    "sha256": "8b9835978426ce044856812ce5dacf0903ae518c62199ca9fac081609f98afb8",
-    "size": 4851670
+    "p": "f/app.d667538fb2.js",
+    "sha256": "d667538fb24705e4ccb5e7c409b65f35862fd33deaf993d9d3b76b524069924c",
+    "size": 4869379
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
