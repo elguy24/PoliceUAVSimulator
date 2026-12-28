@@ -1,15 +1,15 @@
 {
- "version": "1.9.438",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.438.html",
- "sha256": "f2b327106d1b2812ecc2a4838e0f500bed6a498d506d36d64560b5632d2d4766",
- "size": 141169431,
- "notes": "ThunderB-VTOL: תחנת הקרקע דויקה לפי סרטון היצרן (חלון סימונים ותמונות, מפה תלת-ממדית, תרמית 4:3, UTM, מטר/רגל), הסבר בעברית בריחוף הסמן על כל כפתור ונתון, צליל מנוע ומדחפים מחושב מחדש. דיה ו-ThunderB: חזרה הביתה בטוחה בין הרים וברוח, ומעבר ידני לטיסת כנף גם נגד הרוח",
+ "version": "1.9.439",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.439.html",
+ "sha256": "d390a52114be3a2fc9a7d48bdacc774458b1da24448f4b9eeeb2a00f29f7141e",
+ "size": 141174262,
+ "notes": "חומרים: חלונות של בניינים משקפים את השמיים, גשם מרטיב את הקרקע ויוצר שלוליות שמתייבשות לאט, וסלעי ההרים בלי דוגמה שחוזרת על עצמה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "838c23dd7d8fe2324705ba67dba5ae7602dbef132abff5381f24567d96c07df7",
+    "sha256": "10484657e71eb325fe4dd19f9d3e79804d2faa9f155bc45a41816be0dde1f964",
     "size": 321683
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.48abab627d.js",
-    "sha256": "48abab627d068402aea07e659ab7e7aea0766a91f39ad8ff3a2d0d79a6d270d2",
-    "size": 4948978
+    "p": "f/app.592a8a2a74.js",
+    "sha256": "592a8a2a742291195e8e888535718d5913c432fc84c77a0caa428f17d0280224",
+    "size": 4953809
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

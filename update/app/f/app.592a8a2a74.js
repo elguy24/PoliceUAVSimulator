@@ -827,6 +827,45 @@
       #else
       ` + THREE.ShaderChunk.fog_fragment + `
       #endif`;
+    /*PBR1*/ // Surfaces: window panes in the facades reflect the sky (mask in the facades' bump map: pure green = glass), and rain leaves everything darker and shinier, with puddles on flat ground.
+    // SRF.u: x wet (0..1), y puddles (0..1), z how much of the sky they mirror (little at night: the sky light of the night scene is brighter than its sky). One uniform for the whole world, no extra shader variants.
+    const SRF = { u: { x: 0, y: 0, z: 0, w: 0 }, to: 0 };
+    ['standard', 'physical'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { uSrf: { value: SRF.u } }); });
+    THREE.ShaderChunk.roughnessmap_pars_fragment += `
+      #ifdef STANDARD
+      uniform vec4 uSrf;
+      float sfH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float sfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sfH(i), sfH(i + vec2(1.0, 0.0)), f.x), mix(sfH(i + vec2(0.0, 1.0)), sfH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      #endif
+`;
+    THREE.ShaderChunk.roughnessmap_fragment += `
+      float sfG = 0.0;   /* share of window glass */
+      #if defined( STANDARD ) && defined( USE_BUMPMAP )
+      { vec3 q = texture2D(bumpMap, vUv).rgb; sfG = smoothstep(0.3, 0.7, q.g - max(q.r, q.b)); roughnessFactor = mix(roughnessFactor, 0.07, sfG); diffuseColor.rgb *= 1.0 - 0.45 * sfG; }
+      #endif
+`;
+    THREE.ShaderChunk.normal_fragment_maps += `
+      #ifdef STANDARD
+      #ifdef USE_BUMPMAP
+      normal = normalize(mix(normal, geometryNormal, sfG));
+      #endif
+      #ifdef USE_FOG
+      if (uSrf.x > 0.0) {
+        vec3 sfW = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; vec2 sfP = (vFogD + cameraPosition).xz;
+        float sfU = smoothstep(0.15, 0.8, sfW.y), sfR = smoothstep(0.12, 0.6, roughnessFactor), sfL = 1.0 - smoothstep(0.06, 0.2, (diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.01)), /* grass and leaves only darken */ sfA = uSrf.x * (0.3 + 0.7 * sfU) * sfR;
+        float sfQ = uSrf.y * sfR * sfL * smoothstep(0.985, 0.998, sfW.y) * smoothstep(0.64, 0.72, sfN(sfP * 0.23) * 0.6 + sfN(sfP * 0.9 + 7.3) * 0.4);
+        diffuseColor.rgb *= 1.0 - mix(0.2, 0.48, sfL) * sfA - (0.45 - 0.25 * uSrf.z) * sfQ;
+        roughnessFactor = mix(mix(roughnessFactor, 0.36, sfA * 0.65 * sfL * uSrf.z), 0.06, sfQ * 0.9 * uSrf.z);
+        normal = normalize(mix(normal, geometryNormal, max(sfQ, sfA * 0.35 * sfL)));
+      }
+      #endif
+      #endif
+`;
+    THREE.ShaderChunk.lights_physical_fragment += `
+      #ifdef STANDARD
+      material.specularColor = mix(material.specularColor, vec3(0.13), sfG);   /* double glazing */
+      #endif
+`;
     /*GIB1*/ // Global illumination, one bounce: how much sky each place sees (narrow streets and yards get less sky light than open ground) and the warm light that sunlit walls and ground throw back.
     // A height map of the standing world (seen from above) is drawn in small portions, then baked piece by piece into three layers above the ground; a lit surface only reads four texels of the result.
     // GI.rt holds two finished sets side by side (one in use, one being made), each 2 x 2 tiles: layers at GI.h[0..2] m, then the ground height. r = sky seen, g = light from walls, b = valid (outside the houses), a = light from the ground; r, g, a are multiplied by b.
@@ -1168,7 +1207,7 @@
 
     // Facades (Jerusalem-stone residential / white plaster / glass curtain-wall) with night window emission maps
     function facade(kind, img = null) {
-      const S = 512, R2 = 2, map = document.createElement('canvas'), em = document.createElement('canvas');
+      const panes = [], S = 512, R2 = 2, map = document.createElement('canvas'), em = document.createElement('canvas');
       map.width = map.height = em.width = em.height = S * R2;
       const x = map.getContext('2d'), e = em.getContext('2d'); x.scale(R2, R2); e.scale(R2, R2); e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
       if (kind === 'glass') {
@@ -1204,7 +1243,9 @@
           x.fillStyle = frameC; if (k !== 'small') x.fillRect(X + W / 2 - 1.5, Y, 3, H);   // sliding sash meeting rail
           if (k !== 'small') { x.fillStyle = shutC; x.fillRect(X - 2, Y - 9, W + 4, 8);   // shutter box
             const down = Math.random() < 0.15 ? H : Math.random() < 0.5 ? H * (0.15 + Math.random() * 0.7) : 0;   // roller shutter (trisim)
+            if (down < H) panes.push([X, Y + down, W / 2 - 1.5, H - down], [X + W / 2 + 1.5, Y + down, W / 2 - 1.5, H - down]);
             if (down > 0) { x.fillStyle = shutC; x.fillRect(X, Y, W, down); x.fillStyle = 'rgba(0,0,0,0.12)'; for (let yy = Y + 3; yy < Y + down; yy += 3) x.fillRect(X, yy, W, 1); } }
+          if (k === 'small') panes.push([X, Y, W, H]);
           if (k !== 'door' && Math.random() < 0.07) { x.fillStyle = 'rgba(60,62,64,0.9)'; for (let xx = X + 4; xx < X + W; xx += 6) x.fillRect(xx, Y, 1.5, H); }   // window bars
           if (Math.random() < 0.42 && k !== 'small') { e.fillStyle = `rgb(255,${185 + Math.random() * 45 | 0},${105 + Math.random() * 55 | 0})`; e.fillRect(X, Y, W, H); }
         }
@@ -1223,7 +1264,7 @@
           const lg = x.createLinearGradient(0, 0, S, S); lg.addColorStop(0, 'rgba(255,255,255,0.12)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(160,200,255,0.10)'); x.fillStyle = lg; x.fillRect(0, 0, S, S);
         }
       }
-      let bump = null; try { const bc = document.createElement('canvas'); bc.width = bc.height = S * R2; const b = bc.getContext('2d'); b.filter = 'grayscale(1) contrast(1.5)'; b.drawImage(map, 0, 0); bump = toTex(bc, true); } catch (er) {}
+      let bump = null; try { const bc = document.createElement('canvas'); bc.width = bc.height = S * R2; const b = bc.getContext('2d'); b.filter = 'grayscale(1) contrast(1.5)'; b.drawImage(map, 0, 0); b.filter = 'none'; b.globalCompositeOperation = 'multiply'; b.fillStyle = '#f00'; b.fillRect(0, 0, S * R2, S * R2); b.globalCompositeOperation = 'source-over'; b.fillStyle = '#0f0'; panes.forEach(q => b.fillRect(q[0] * R2, q[1] * R2, q[2] * R2, q[3] * R2)); bump = toTex(bc, true); } catch (er) {}
       return { map: toTex(map, true), emis: toTex(em, true), bump };
     }
     const FTX = { stone: facade('stone'), white: facade('white'), glass: facade('glass'), cream: facade('cream'), grey: facade('grey'), peach: facade('peach') };
@@ -3223,7 +3264,7 @@
       mat.onBeforeCompile = sh => {
         sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 }; sh.uniforms.uMix = { value: base === TX.concreteO ? 0 : 0.5 };   /* RANGECONC1: slab joints stay straight (no anti-tiling overlay) */
         sh.vertexShader = 'attribute float aRock;\nattribute float aSand;\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = aRock;\nvSand = aSand;\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * normal);');
-        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nuniform float uMix;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nuniform float uMix;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.86, vRock) - 0.1 * (tpH - 0.4);').replace('#include <normal_fragment_maps>', '/* PBR1: bare rock takes its relief from the rock picture, not from the grass */\n' + THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - vRock);').replace('#ifdef STANDARD', '{ float d = length(vViewPosition), h = tpH * vRock * 0.55 * (1.0 - smoothstep(60.0, 260.0, d)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), q1 = cross(sy, normal), q2 = cross(normal, sx); float dt = dot(sx, q1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * q1 + dFdy(h) * q2)); }\n#ifdef STANDARD')).replace('#include <map_fragment>',
           `vec2 ruv = mat2(0.799, -0.602, 0.602, 0.799) * vUv * 0.31 + vec2(0.31, 0.17);
            vec4 texelColor = mix(texture2D(map, vUv), texture2D(map, ruv), uMix);
            texelColor = mix(texelColor, mix(texture2D(sandMap, vUv), texture2D(sandMap, ruv), 0.5), vSand);
@@ -3242,6 +3283,9 @@
              float gqL = dot(texelColor.rgb, vec3(0.3, 0.59, 0.11)); texelColor.rgb = mix(vec3(gqL), texelColor.rgb, 0.82);
            }
            ${map === 'galil' ? 'rockC = mix(rockC, texture2D(rockMap, mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 0.0173), 0.55); rockC.rgb = mix(vec3(dot(rockC.rgb, vec3(0.333))), rockC.rgb, 0.7) * (0.80 + 0.4 * gvn(vWP.xz / 13.0));' : ''}   // GALIL1: no visible repeats on the long slope
+           ${map === 'galil' || WEAK_GPU ? '' : `{ float k = smoothstep(0.35, 0.65, gvn(vWP.xz / 17.0)) * smoothstep(0.25, 0.6, bw.y), f = smoothstep(80.0, 500.0, length(vViewPosition));
+             rockC = mix(rockC, texture2D(rockMap, mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 0.043 + 0.4), k); rockC = mix(rockC, texture2D(rockMap, mat2(0.6, 0.8, -0.8, 0.6) * vWP.xz * 0.0137), 0.25 + 0.4 * f); rockC.rgb *= 0.86 + 0.28 * gvn(vWP.xz / 11.0); }`}   // PBR1: no visible repeats on far slopes, not on weak graphics chips
+           float tpH = dot(rockC.rgb, vec3(0.333));
            texelColor = mix(texelColor, rockC, vRock);
            texelColor = mapTexelToLinear(texelColor);
            diffuseColor *= texelColor;`);
@@ -11544,7 +11588,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (state.inHub || !WX[from] || !WX[w]) { WXB.k = 1; state.weather = w; applyEnv(); return; }
       WXB.from = from; WXB.to = w; WXB.k = 0; state.weather = w; applyEnv();
     }
-    function wxStep(dt) { if (WXB.k >= 1) return; WXB.k = Math.min(1, WXB.k + dt / WXB.dur); const fin = WXB.k >= 1; TFLOW.lite = !fin; try { applyEnv(fin); } finally { TFLOW.lite = false; } }
+    function wxStep(dt) { const U = SRF.u, d = SRF.to - U.x; if (d) U.x = d > 0 ? Math.min(SRF.to, U.x + dt / 12) : Math.max(SRF.to, U.x - dt / 45); U.y = SRF.to > 0 ? Math.min(U.x, U.y + dt / 25) : U.x;   /* PBR1: wet in seconds, puddles later, dry slowly */ if (WXB.k >= 1) return; WXB.k = Math.min(1, WXB.k + dt / WXB.dur); const fin = WXB.k >= 1; TFLOW.lite = !fin; try { applyEnv(fin); } finally { TFLOW.lite = false; } }
     function applyEnv(force) {
       const w = state.weather, E = wxMix() || WX[w] || WX.clear, wv = WXB.k < 0.5 && WXB.to === w && WX[WXB.from] ? WXB.from : w, desert = state.map === 'desert' || state.map === 'eilat' || (state.map === 'israel' && isrArid(ISR.lat0, ISR.lon0) > 0.7);
       const sv = sunVector(state.hour); sunElev = Math.sin(sv.e);
@@ -11569,6 +11613,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const mist = (w === 'clear' || w === 'partly') ? sst(state.hour, 4.5, 6) * (1 - sst(state.hour, 7, 9.5)) : 0;
       scene.fog.density = E.fog * (day < 0.5 ? 1.2 : 1) * (1 + 2.2 * mist) / gfx.view;
       if (!thermalOn) { scene.fog.color.copy(hor); scene.background.copy(hor); }
+      SRF.u.z = 0.12 + 0.88 * day; SRF.to = ({ rain: 0.85, storm: 1 })[wv] || 0; if (force || state.inHub) { SRF.u.x = SRF.to; SRF.u.y = SRF.to; }
       { const A = SCAT.a, B = SCAT.b, q = skyU.uSunCol.value, k = SCAT.k * day * (1 - E.cloud * 0.8); A.x = skyU.uSun.value.x; A.y = skyU.uSun.value.y; A.z = skyU.uSun.value.z; A.w = SCAT.k; B.x = q.r * k; B.y = q.g * k; B.z = q.b * k; B.w = 0.6 * SCAT.k * day * (1 - E.cloud * 0.7); }
       nightMats.forEach(o => { o.mat.emissiveIntensity = (1 - day) * o.on; });
       EMU.uN.value = 1 - day; EMU.uH.value = ({ fog: 1.6, rain: 0.8, storm: 1, dust: 0.9, overcast: 0.15 })[w] || 0; EMU.uD.value = scene.fog.density * 0.7; EMM.forEach(m => { m.visible = day < 0.99; });
