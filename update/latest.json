@@ -1,15 +1,15 @@
 {
- "version": "1.9.433",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.433.html",
- "sha256": "d061b991d3a2ea60f18ee3b0116eea0a7ccbd8b78cff8ab6cf08a433f2a9388b",
- "size": 141085028,
- "notes": "ריחוף נמוך: הרחפן שומר על הגובה גם מתחת ל-1.2 מ׳ (אחרי המראה אוטומטית הוא כבר לא שוקע)",
+ "version": "1.9.434",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.434.html",
+ "sha256": "b66c3b8fa63bef1e4f4c83830e3aa332e037921fa26105231c5a1c25cb5921b4",
+ "size": 141097861,
+ "notes": "תאורה גלובלית ברמת HIGH END: אור השמש חוזר מהקרקע ומהקירות וצובע את הסביבה, ורחובות צרים וחצרות מקבלים פחות אור שמיים",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "78d3677c27da59199a9589de43cab5ff7d2b39476fcddd34c6e39d21f6d439ba",
+    "sha256": "a7777c6d24913059f70cd0df7a72e38ffbd56ccafca37710303fb2bf2b2584e8",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.0214f57d16.js",
-    "sha256": "0214f57d16d438bb08f54671bd6d068edc8e957e8e5ba09377a3c5cad299b887",
-    "size": 4869379
+    "p": "f/app.5bd808a792.js",
+    "sha256": "5bd808a7922a84ae9a48f146cb18e506e7f925762c67fcb4c9a507118212b8ef",
+    "size": 4882212
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

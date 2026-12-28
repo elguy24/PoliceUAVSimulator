@@ -809,6 +809,38 @@
     // It is redrawn only after the aircraft moved on, the sun moved or the world changed, a small portion of the objects at a time, on the frames that do not redraw the sharp map, into the back half of one texture; then the halves swap: no steady cost, no hitch.
     // The three values are plain objects on purpose: three.js clones vectors, matrices and textures per material, plain objects stay shared.
     const SHF = { R: 620, M: 2048, on: false, ok: false, k: -1, half: 0, u: { x: 0, y: 0, z: 0, w: 0 }, m: { elements: new Float32Array(16) }, fm: new THREE.Matrix4(), bm: new THREE.Matrix4(), c: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: 0, w: null, n: 0 };
+    /*GIB1*/ // Global illumination, one bounce: how much sky each place sees (narrow streets and yards get less sky light than open ground) and the warm light that sunlit walls and ground throw back.
+    // A height map of the standing world (seen from above) is drawn in small portions, then baked piece by piece into three layers above the ground; a lit surface only reads four texels of the result.
+    // GI.rt holds two finished sets side by side (one in use, one being made), each 2 x 2 tiles: layers at GI.h[0..2] m, then the ground height. r = sky seen, g = light from walls, b = valid (outside the houses), a = light from the ground; r, g, a are multiplied by b.
+    const GI = { R: 400, T: 512, h: [1.6, 8, 22], s: 0, i: 0, ok: false, half: 0, on: false, u: { x: 0, y: 0, z: 0, w: 0 }, v: { x: 0, y: 0, z: 0, w: 0 }, c: new THREE.Vector3(1e9, 0, 0), sun: new THREE.Vector3(), key: '', k: 0, t: 0, amb: 0.85, alb: 0.34, n: 0, P: 16 };
+    GI.rt = new THREE.WebGLRenderTarget(GI.T * 4, GI.T * 2, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); GI.rt.texture.isTexture = false; GI.rt.texture.name = 'bounced light';
+    ['standard', 'physical'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { tGI: { value: GI.rt.texture }, uGI: { value: GI.u }, uGJ: { value: GI.v } }); });
+    THREE.ShaderChunk.lights_pars_begin += `
+      #ifdef STANDARD
+      uniform sampler2D tGI; uniform vec4 uGI, uGJ;   // uGI: strength, half in use, centre x, z; uGJ: bounced sunlight colour, base height
+      vec4 giT(vec2 q, float i) { vec2 t = vec2(mod(i, 2.0), floor(i * 0.5)); q = (clamp(q, 0.002, 0.998) + t) * 0.5; return texture2D(tGI, vec2((q.x + uGI.y) * 0.5, q.y)); }
+      #endif
+`;
+    THREE.ShaderChunk.lights_fragment_end = `
+      #if defined( STANDARD ) && defined( RE_IndirectDiffuse )
+      if (uGI.x > 0.0) {
+        vec3 gN = (vec4(geometryNormal, 0.0) * viewMatrix).xyz, gP = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
+        vec2 gq = (gP.xz + gN.xz * 1.6 - uGI.zw) / ${(GI.R * 2).toFixed(1)} + 0.5, ge = abs(gq - 0.5) * 2.0; float gk = uGI.x * (1.0 - smoothstep(0.8, 0.98, max(ge.x, ge.y)));
+        if (gk > 0.0) {
+          float gh = gP.y + gN.y * 0.4 - giT(gq, 3.0).r - uGJ.w; gk *= 1.0 - smoothstep(24.0, 48.0, gh);
+          if (gk > 0.0) {
+            vec4 gc = gh < ${GI.h[1].toFixed(1)} ? mix(giT(gq, 0.0), giT(gq, 1.0), clamp((gh - ${GI.h[0]}) / ${(GI.h[1] - GI.h[0]).toFixed(2)}, 0.0, 1.0)) : mix(giT(gq, 1.0), giT(gq, 2.0), clamp((gh - ${GI.h[1].toFixed(1)}) / ${(GI.h[2] - GI.h[1]).toFixed(2)}, 0.0, 1.0));
+            gk *= smoothstep(0.04, 0.3, gc.b); vec3 gv = gc.rga / max(gc.b, 0.04); float gs = mix(1.0, gv.x, gk);
+            irradiance *= gs;
+            #ifdef RE_IndirectSpecular
+            iblIrradiance *= gs; radiance *= mix(1.0, gs, 0.45);
+            #endif
+            irradiance += uGJ.rgb * gk * (gv.y + gv.z * (0.5 - 0.5 * gN.y));
+          }
+        }
+      }
+      #endif
+` + THREE.ShaderChunk.lights_fragment_end;
     SHF.rt = new THREE.WebGLRenderTarget(SHF.M * 2, SHF.M, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); SHF.rt.texture.isTexture = false; SHF.rt.scissorTest = true; SHF.rt.texture.name = 'far sun shadow';
     ['standard', 'physical', 'phong', 'lambert', 'toon', 'shadow'].forEach(k => { const L = THREE.ShaderLib[k]; if (L) Object.assign(L.uniforms, { tShF: { value: SHF.rt.texture }, uShM: { value: SHF.m }, uShF: { value: SHF.u } }); });
     THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(\tfloat getShadow\([\s\S]*?)(\t\treturn shadow;)/, (m, a, b) => `
@@ -6085,6 +6117,50 @@
       if (!CULL.k) CULL.fresh = true; cam.updateMatrixWorld(); CULL.fp.setFromMatrixPosition(cam.matrixWorld); CULL.fk = CULL.k || cam.projectionMatrix.elements[5] * Math.max(window.innerHeight, renderer.domElement.height) / 2;
       { const z = Math.max(1, CULL.fk * 2 / Math.max(window.innerHeight, renderer.domElement.height) / 1.57); TLOD.s.value = z; TLOD.d.value = TL_FAR() * z; TLOD.b.value.set(sun.target.position.x, sun.target.position.z, sun.castShadow && renderer.shadowMap.enabled ? SHR.r * 1.35 : 0); }
       try { return rr.call(this, sc, cam); } finally { CULL.fk = 0; } }; }
+    const topSun = new THREE.DirectionalLight(); topSun.castShadow = true;   // looks straight down: the height map of GIB1
+    GI.top = new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    { const N = 64, D = new Float32Array(N * N * 4), dt = new THREE.DataTexture(D, N, N, THREE.RGBAFormat, THREE.FloatType), T = GI.T, R2 = GI.R * 2, hr = new THREE.WebGLRenderTarget(T, T, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+      const vs = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; sc.add(q);
+      const mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false }), V4 = () => ({ value: new THREE.Vector4() });
+      // heights (metres above the base): r = ground, g = top of what stands there. Things under two texels wide (wires, poles) are left out.
+      const prep = mk({ tTop: { value: GI.top.texture }, tG: { value: dt }, uM: { value: new THREE.Matrix4() }, uC: V4() }, `#include <packing>
+        varying vec2 vU; uniform sampler2D tTop, tG; uniform mat4 uM; uniform vec4 uC;
+        float gr(vec2 u){ vec2 p = u * ${N - 1}.0, i = min(floor(p), ${N - 2}.0), f = p - i; i += 0.5; return mix(mix(texture2D(tG, i / ${N}.0).r, texture2D(tG, (i + vec2(1.0, 0.0)) / ${N}.0).r, f.x), mix(texture2D(tG, (i + vec2(0.0, 1.0)) / ${N}.0).r, texture2D(tG, (i + 1.0) / ${N}.0).r, f.x), f.y); }
+        float tp(vec2 t, float x, float y){ return 499.0 - unpackRGBAToDepth(texture2D(tTop, t + vec2(x, y) / 1024.0)) * 999.0; }
+        void main(){ vec2 w = uC.xy + (vU - 0.5) * ${R2.toFixed(1)}; vec2 t = (uM * vec4(w.x, uC.z, w.y, 1.0)).xy; float g = gr(vU), c = tp(t, 0.0, 0.0), n = tp(t, 0.0, 1.0), s = tp(t, 0.0, -1.0), e = tp(t, 1.0, 0.0), o = tp(t, -1.0, 0.0);
+          float h = max(max(min(min(c, n), min(e, tp(t, 1.0, 1.0))), min(min(c, n), min(o, tp(t, -1.0, 1.0)))), max(min(min(c, s), min(e, tp(t, 1.0, -1.0))), min(min(c, s), min(o, tp(t, -1.0, -1.0))))); gl_FragColor = vec4(g, h > g + 1.3 ? h : g, 0.0, 1.0); }`);
+      const bake = mk({ tH: { value: hr.texture }, uS: { value: new THREE.Vector3() }, uL: { value: 0 } }, `varying vec2 vU; uniform sampler2D tH; uniform vec3 uS; uniform float uL;
+        vec2 H(vec2 u){ return texture2D(tH, u).rg; }
+        float lit(vec2 u, float y){ float v = 1.0; for (int i = 0; i < 6; i++) { float d = 2.0 * pow(1.65, float(i)); if (H(u + uS.xz * d / ${R2.toFixed(1)}).g > y + uS.y * d) v = 0.0; } return v; }   // does the sun reach this point?
+        void main(){ vec2 h0 = H(vU); if (uL < 0.0) { gl_FragColor = vec4(h0.r, 0.0, 0.0, 1.0); return; }
+          float y = h0.r + uL, ok = h0.g < y - 0.2 ? 1.0 : 0.0; if (ok < 0.5) { gl_FragColor = vec4(0.0); return; }
+          float sky = 0.0, wall = 0.0, gnd = 0.0;
+          for (int a = 0; a < 12; a++) { float an = (float(a) + 0.5) * 0.5235988; vec2 dr = vec2(cos(an), sin(an)); float sm = 0.0, dm = 0.0;
+            for (int i = 0; i < 8; i++) { float d = 1.7 * pow(1.58, float(i)); float k = (H(vU + dr * d / ${R2.toFixed(1)}).g - y) / d; if (k > sm) { sm = k; dm = d; } }
+            float sn = sm / sqrt(1.0 + sm * sm); sky += 1.0 - sn;
+            float fc = -dot(dr, uS.xz); if (sm > 0.05 && fc > 0.0) wall += sn * fc * lit(vU + dr * max(dm - 1.8, 0.0) / ${R2.toFixed(1)}, y + sm * dm * 0.5);
+            vec2 q = vU + dr * (a - (a / 2) * 2 == 0 ? 2.5 : 6.0) / ${R2.toFixed(1)}; vec2 hq = H(q); if (hq.g < hq.r + 0.5) gnd += lit(q, hq.r + 0.3); }
+          gl_FragColor = vec4(sky / 12.0, wall / 12.0, 1.0, gnd / 12.0 * max(uS.y, 0.0)); }`);
+      const draw = (mat, rt, x, y, w, h, sy, sh) => { const ac = renderer.autoClear, r0 = renderer.getRenderTarget(); renderer.autoClear = false; q.material = mat; rt.viewport.set(x, y, w, h); rt.scissorTest = true; rt.scissor.set(x, sy === undefined ? y : sy, w, sh || h); try { renderer.setRenderTarget(rt); renderer.render(sc, cam); } finally { renderer.setRenderTarget(r0); renderer.autoClear = ac; } };
+      GI.warm = () => [[prep, hr], [bake, GI.rt]].forEach(([m, rt]) => HW.q.push(() => warmKick(renderer, sc, cam, q, m, { rt, tm: THREE.NoToneMapping })));   // compiled while the pilot is in the menu: the first use in flight cost one 55 ms frame
+      GI.nc = new THREE.Vector3(); let last = 0;
+      GI.step = free => {   // once per drawn frame; free: this frame does not redraw the sharp shadow map, so it has time for one small piece of work
+        const now = performance.now(), dt1 = Math.min(0.1, (now - last) / 1000); last = now; GI.on = SHF.on && !GI.no && !state.inHub;
+        if (!GI.on) { GI.u.x = 0; GI.k = 0; if (!thermalOn) { GI.ok = false; GI.s = 0; GI.L = null; GI.c.x = 1e9; } return; }
+        const key = state.map + worldGroup.children.length + (state.map === 'israel' ? ISR.lat0 : '');
+        if (GI.s === 0) { const mv = Math.hypot(craft.pos.x - GI.c.x, craft.pos.z - GI.c.z) > GI.R * 0.25 || key !== GI.key;
+          if (mv) { if (key.slice(0, 5) !== GI.key.slice(0, 5)) { GI.ok = false; GI.k = 0; } GI.key = key; const tx = R2 / T; GI.nc.set(Math.round(craft.pos.x / tx) * tx, 0, Math.round(craft.pos.z / tx) * tx); GI.nc.y = terrainHeight(GI.nc.x, GI.nc.z); GI.c.copy(GI.nc); GI.s = 1; GI.i = 0; }
+          else if (GI.sun.dot(curSunDir) < 0.9995 * curSunDir.length()) { GI.s = 4; GI.i = 0; } }
+        else if (free && !thermalOn) {
+          if (GI.s === 1) { GI.L = GI.list(); GI.i = 0; GI.first = true; GI.s = GI.L.length ? 2 : 3; if (!GI.L.length) { const r0 = renderer.getRenderTarget(), c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha(); renderer.setRenderTarget(GI.top); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setClearColor(c0, a0); renderer.setRenderTarget(r0); } }
+          else if (GI.s === 3) { for (let r = 0; r < 4 && GI.i < N; r++, GI.i++) for (let j = 0; j < N; j++) D[(GI.i * N + j) * 4] = terrainHeight(GI.nc.x + (j / (N - 1) - 0.5) * R2, GI.nc.z + (GI.i / (N - 1) - 0.5) * R2) - GI.nc.y;
+            if (GI.i >= N) { dt.needsUpdate = true; prep.uniforms.uM.value.copy(topSun.shadow.matrix); prep.uniforms.uC.value.set(GI.nc.x, GI.nc.z, GI.nc.y, 0); draw(prep, hr, 0, 0, T, T); GI.s = 4; GI.i = 0; } }
+          else if (GI.s === 4) { if (!GI.i) GI.sun.copy(curSunDir).normalize(); const t = GI.i >> 4, y0 = (t >> 1) * T, x0 = ((GI.ok ? 1 - GI.half : 0) * 2 + (t & 1)) * T; bake.uniforms.uS.value.copy(GI.sun); bake.uniforms.uL.value = t < 3 ? GI.h[t] : -1;
+            if (t === 3) { draw(bake, GI.rt, x0, y0, T, T); GI.half = GI.ok ? 1 - GI.half : 0; GI.ok = true; GI.s = 0; GI.n++; GI.u.y = GI.half; GI.u.z = GI.nc.x; GI.u.w = GI.nc.z; GI.v.w = GI.nc.y; }
+            else { draw(bake, GI.rt, x0, y0, T, T, y0 + (GI.i & 15) * T / 16, T / 16); GI.i++; } } }
+        GI.k = GI.ok ? Math.min(1, GI.k + dt1 / 1.5) : 0; GI.u.x = thermalOn ? 0 : GI.k * GI.amb;
+        const b = Math.PI * GI.alb * sun.intensity; GI.v.x = sun.color.r * b; GI.v.y = sun.color.g * b * 0.95; GI.v.z = sun.color.b * b * 0.86;
+      }; }
     const farSun = new THREE.DirectionalLight(); farSun.castShadow = true;   // never in the scene: it only draws the far shadow map
     { const S = farSun.shadow; S.mapSize.set(SHF.M, SHF.M); S.map = SHF.rt; S._frameExtents = new THREE.Vector2(2, 1); S._viewports = [new THREE.Vector4(0, 0, 1, 1)];
       Object.assign(S.camera, { left: -SHF.R, right: SHF.R, top: SHF.R, bottom: -SHF.R, near: 1, far: 2400 }); S.camera.updateProjectionMatrix();
@@ -6097,6 +6173,19 @@
           const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1.5 && fr.intersectsSphere(sp)) L.push(o); });
         return L;
       };
+      // the same machinery, looking straight down, for the height map of GIB1 (mirrored left to right, so that the faces seen from above are the ones that are kept)
+      const TS = topSun.shadow; TS.mapSize.set(1024, 1024); TS.map = GI.top; TS._frameExtents = new THREE.Vector2(1, 1); TS._viewports = [new THREE.Vector4(0, 0, 1, 1)];
+      Object.assign(TS.camera, { left: GI.R, right: -GI.R, top: GI.R, bottom: -GI.R, near: 1, far: 1000 }); TS.camera.updateProjectionMatrix();
+      const giPart = cam => {   // state 2: a portion of the height map
+        const C = root.children, cl = renderer.clear, au = sm.autoUpdate; C.length = 0; let t = 0; while (GI.i < GI.L.length && C.length < GI.P && t < GI.P * 3750) { const o = GI.L[GI.i++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
+        if (!GI.first) renderer.clear = nop; GI.first = false; sm.autoUpdate = true; try { sr.call(sm, [topSun], root, cam); } finally { renderer.clear = cl; sm.autoUpdate = au; C.length = 0; }
+        if (GI.i >= GI.L.length) { GI.L = null; GI.s = 3; GI.i = 0; }
+      };
+      GI.list = () => { const L = []; topSun.position.set(GI.nc.x, GI.nc.y + 500, GI.nc.z); topSun.target.position.copy(GI.nc); topSun.updateMatrixWorld(true); topSun.target.updateMatrixWorld(true); TS.updateMatrices(topSun); fr.copy(TS._frustum);
+        worldGroup.traverseVisible(o => { if (!(o.isMesh && o.castShadow && !o.isSkinnedMesh && !o.cullHip && !o.lodT && !o.fig && !o.customDepthMaterial)) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.transparent || m.alphaTest > 0) return; if (o.isInstancedMesh && (o.cullSz || 9) < 1.5) return;
+          for (let q = o.parent; q && q !== worldGroup; q = q.parent) if (q === moverGroup || q === droneGroup || q === missionGroup || q === decoGroup) return;
+          const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 2 && fr.intersectsSphere(sp)) L.push(o); });
+        return L; };
       const part = all => {   // the next portion: at most ~16 draws or ~60,000 triangles
         const C = root.children; C.length = 0; let t = 0;
         while (SHF.k < SHF.L.length && (all || (C.length < 16 && t < 60000))) { const o = SHF.L[SHF.k++], g = o.geometry; C.push(o); t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }
@@ -6106,6 +6195,7 @@
         if (sc !== scene || !sm.enabled || !(due || SHF.go)) return;
         const mine = SHF.go; SHF.go = false;   // SHF.go: this frame does not redraw the sharp map, so it has time for a portion of the wide one
         if (!SHF.on || state.inHub || thermalOn) { SHF.u.x = 0; if (!SHF.on || state.inHub) { SHF.ok = false; SHF.k = -1; SHF.c.x = 1e9; SHF.L = null; } return; }
+        if ((mine || gfx.shadowHalf === false) && SHF.k < 0 && GI.s === 2) giPart(cam);
         if (SHF.k < 0) {   // is a new one due?
           tg.copy(craft.pos).addScaledVector(SHR.d, SHF.R * 0.35); tg.y = 0; const now = performance.now();
           if (tg.distanceTo(SHF.c) > SHF.R * 0.3 || SHF.d.dot(curSunDir) < 0.99997 * curSunDir.length() || SHF.w !== worldGroup.children.length || now - SHF.t > 40000) {
@@ -6122,6 +6212,7 @@
       }; }
     THREE.Frustum.prototype.intersectsObject = function (o) {
       const S = CULL.S;
+      if (this === topSun.shadow._frustum) return true;
       if (this === farSun.shadow._frustum) return o.fig ? o.fig === 3 : o.lodT !== 2;   // the list was culled when it was made
       if (o.fig) {
         if ((this === sun.shadow._frustum) !== (o.fig === 3)) return false;
@@ -17046,7 +17137,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       fitNear(camera, state.view === 'los' ? 1.5 : 0.45); fitNear(gimbalCam, 4); fitNear(fpvCam, 0.6);
       // PERF: the sun shadow map is re-rendered every 2nd frame (static world; 60+ Hz shadow updates are indistinguishable) - saves a whole extra geometry pass per frame
       if (!fgG) shFrameN++; renderer.shadowMap.autoUpdate = fgG ? false : state.inHub ? HUBF.n % 8 === 0 : !(gfx.shadowHalf !== false) || shFrameN % shEvery === 0;   // shEvery: every 2nd frame, every 3rd above ~130 fps (still 45+ shadow updates/s)
-      SHF.go = !fgG && !renderer.shadowMap.autoUpdate;
+      SHF.go = !fgG && !renderer.shadowMap.autoUpdate; if (!fgG) try { GI.step(SHF.go || gfx.shadowHalf === false); } catch (e) { GI.no = true; GI.u.x = 0; console.warn('bounced light', e); }
       const thMain = !state.inHub && state.view === 'gimbal' && state.lens === 'thermal';
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       const skP = skPanes(W, H, gDead);
@@ -24035,7 +24126,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function hubScan(now) {   // what is new in the world since the last look
       HW.scan = now; const vars = warmVars(), mode = [hqOn(), !!vars[0].rt, vars.length, scene.fog ? 1 : 0].join();
       droneEnv(); try { hqMats(); } catch (e) {}
-      if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap();
+      if (mode !== HW.mode) { HW.mode = mode; HW.seen = new WeakMap(); if (+gfx.shadow >= 2048 && (!WEAK_GPU || SHF.force)) GI.warm();
         if (vars[0].rt) (hqOn() ? [hqAO, hqBlur, pxFoc, hqEye, hqBright, pxDn, pxUp, hqComp, hqOut] : [pxAO, pxFoc, pxDn, pxUp, pxComp]).forEach((m, i, a) => HW.q.push(() => warmKick(renderer, pxScene, pxCam, pxQuad, m, { rt: i === a.length - 1 ? null : HW.rt, tm: renderer.toneMapping }))); }
       warmTree(renderer, scene, camera, scene, HW.seen, HW.tex, vars); if (HW.q.length) HW.due = true;
     }
