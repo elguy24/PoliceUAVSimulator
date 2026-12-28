@@ -19777,17 +19777,18 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const m3Btn = k => k[0] === 'g', m3Tilt = k => /^[rt][+-]$/.test(k), m3Joy = k => /^j/.test(k);
     function m3Learn(run) { M3.learn = run.length ? { run, base: null, t: performance.now(), hit: 0, max: {}, rest: 0 } : null; M3.msg = ''; rcbRender(); }
     function m3Take(id) {
-      const L = M3.learn, k = L.run[0], old = M3.map[k], was = Object.keys(M3.map).find(q => q !== k && M3.map[q] === id);
+      const L = M3.learn, k = L.run[0], home = L.home, old = M3.map[k], was = Object.keys(M3.map).find(q => q !== k && M3.map[q] === id);
       if (was) M3.map[was] = old;   // the control already had another function: the two change places
       M3.map[k] = id; try { localStorage.setItem('dji_m3_map', JSON.stringify(M3.map)); } catch (e) {}
-      RCV.seen = {}; M3.b = {}; const rest = L.run.slice(1), nm = M3_F.find(f => f[0] === k)[1]; m3Learn(rest); if (M3.learn) M3.learn.wait = true; else showToast('נלמד: ' + nm); playTone(1100, 0.08);
+      RCV.seen = {}; M3.b = {}; const rest = L.run.slice(1), nm = M3_F.find(f => f[0] === k)[1]; m3Learn(rest); if (M3.learn) { M3.learn.wait = id; M3.learn.home = home; } else showToast('נלמד: ' + nm); playTone(1100, 0.08);
     }
     function m3LearnTick(gp) {
       const L = M3.learn; if (!L) return; const now = performance.now(), k = L.run[0], cur = {};
       gp.buttons.forEach((b, i) => { cur['b' + i] = Math.max(b.value || 0, b.pressed ? 1 : 0); }); gp.axes.forEach((v, i) => { cur['a' + i] = v || 0; });
-      if (L.wait) {   // after the previous control: go on once its button is released and the axes are still
-        const still = L.prev && Object.keys(cur).every(q => q[0] === 'b' ? cur[q] < 0.2 : Math.abs(cur[q] - L.prev[q]) < 0.06); if (!still) { L.prev = cur; L.rest = now; }
-        if (now - L.rest < 500) return; L.wait = false; L.base = null; L.t = now;
+      if (!L.home) L.home = cur;   // how the controller rests when learning starts
+      if (L.wait) {   // only the control just taught has to be let go: the next one counts at once, even when it is used right away and held
+        const q = L.wait.replace(/[+-]$/, ''), v = Math.abs(cur[q] - (q[0] === 'b' ? 0 : L.home[q])); if (v > (q[0] === 'b' ? 0.2 : 0.3)) { L.t = now; return; }
+        L.wait = null; L.base = {}; L.t = now; for (const x in cur) L.base[x] = x[0] === 'b' ? 0 : Math.abs(cur[x] - L.home[x]) < 0.3 ? cur[x] : L.home[x];
       }
       if (!L.base) L.base = cur;
       for (const q in cur) { const d = cur[q] - L.base[q], id = q[0] === 'b' ? q : q + (d < 0 ? '-' : '+'), a = Math.abs(d); if (q[0] === 'b' && d < 0) { L.base[q] = cur[q]; continue; } if (a > (L.max[id] || 0)) L.max[id] = a; }
@@ -19795,7 +19796,8 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (ok.length && !L.hit) L.hit = now;
       if (L.hit && now - L.hit > (m3Btn(k) ? 60 : 700)) {   // a tilt and the joystick move together in the hand: take the input that fits the kind of control, then the one that moved most
         const own = q => { const o = Object.keys(M3.map).find(x => M3.map[x].replace(/[+-]$/, '') === q.replace(/[+-]$/, '')); return !o ? 1 : m3Joy(k) ? (m3Tilt(o) ? 0 : 2) : m3Tilt(k) ? (m3Joy(o) ? 0 : 2) : k.startsWith('acc') ? (q[0] === 'b' ? 2 : 0) : 2; };
-        ok.sort((a, b) => own(b) - own(a) || L.max[b] - L.max[a]); return m3Take(ok[0]);
+        ok.sort((a, b) => own(b) - own(a) || L.max[b] - L.max[a]);
+        if (own(ok[0]) || now - L.hit > 3500) return m3Take(ok[0]);   // only the hand's tilt moved while the joystick is asked for (or the other way round): give the right one time to come
       }
       if (now - L.t > 12000) { const nm = M3_F.find(f => f[0] === k)[1]; M3.learn = null; M3.msg = 'לא נקלטה תנועה עבור "' + nm + '". לחץ שוב על "למד" ונסה שוב.'; showToast(M3.msg); rcbRender(); }
     }

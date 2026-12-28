@@ -1,15 +1,15 @@
 {
- "version": "1.9.436",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.436.html",
- "sha256": "dfc1f6739f153b5cec0db98002b6042a66ab5a1f32b33f60a3f139445117ba63",
- "size": 141102852,
- "notes": "פיזור אור באוויר: עצמים רחוקים מקבלים את צבע השמיים שמאחוריהם, חם לכיוון השמש וכחול בצד השני, בלי להוסיף אובך",
+ "version": "1.9.437",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.437.html",
+ "sha256": "9aa5bba2b151940ab25d14929e34d632d047aa6acada28c23f8a00af7226c086",
+ "size": 141103238,
+ "notes": "לימוד כפתורים לשלט המושן: פעולה שמבצעים מיד אחרי הקודמת נקלטת, והטיית היד כבר לא נלמדת בטעות במקום הג'ויסטיק",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "8a18005beaafd0f35489986703465db1f11080c304d5450143d524bbd847c50c",
+    "sha256": "ff09623a6c39c5eb6147a946cd47e81ccbf119c6b0dac70ef21f306e93b41925",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.2a1c50c4e8.js",
-    "sha256": "2a1c50c4e8874d4c7e8126b3695ab07059785bf601c967dfd9df6e2c3de233d2",
-    "size": 4887203
+    "p": "f/app.a5e47e3899.js",
+    "sha256": "a5e47e38993ddfe4ee24f69a15143362688bceadd7a9c893f43cafd1088ae239",
+    "size": 4887589
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
