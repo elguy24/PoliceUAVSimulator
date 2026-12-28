@@ -412,7 +412,7 @@ document.documentElement.classList.add('civil');window.CIVIL_MAPS_OFF=['urban','
   <script src="f/cars.e373d9d7da.js" charset="utf-8"></script>
 <script src="f/gltf.e4b001d0f3.js" charset="utf-8"></script>
   <link rel="stylesheet" href="f/fonts.76a2445492.css">
-  <link rel="stylesheet" href="f/ui.5851de311f.css">
+  <link rel="stylesheet" href="f/ui.56ba07ef30.css">
 <style>.vjoy-wrap,.vgimb-wrap,#rotate-prompt{display:none!important}</style></head>
 <body>
 <style>/* BOOTTITLE1 (Guy, Dec 24): loading title, big slanted letters in two lines, white over cyan with a blade cut and a light line below. Rubik Black Italic (OFL), only the letters of the title and of DRONE MASTER (civil mode). */
@@ -497,9 +497,10 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
         <div class="sk-pn L hidden" id="sk-pl"></div><div class="sk-pn R hidden" id="sk-pr"></div>
       </div>
       <div id="bbg">
-        <div class="bb-vid"><canvas id="bb-vo"></canvas><div class="bb-vb pe" id="bb-vb"></div><button class="bb-b bb-ex" data-bb="big" title="Full-window video / split screen"></button></div>
-        <div class="bb-map pe"><canvas id="bb-mc"></canvas><div class="bb-strip"><span id="bb-mi"></span></div><div class="bb-tools"></div><div class="bb-zm"><button class="bb-b" data-bb="z+" title="Zoom in"></button><button class="bb-b" data-bb="z-" title="Zoom out"></button></div>
-          <button class="bb-al" id="bb-al" data-bb="alerts" title="Alerts"></button><div class="bb-ua"><button class="bb-b" data-bb="uav" title="Follow the aircraft"><span>▲ UAV</span></button><button class="bb-b" data-bb="area" title="Whole operating area"><span>Area</span></button></div><div class="bb-strip b"><span id="bb-mb"></span></div></div>
+        <div class="bb-vid"><canvas id="bb-vo"></canvas><div class="bb-vb pe" id="bb-vb"></div><div class="bb-wb pe"><button class="bb-b" data-bb="clean"></button><button class="bb-b" data-bb="xvid"></button></div><button class="bb-b bb-ex" data-bb="big"></button></div>
+        <div class="bb-map pe"><canvas id="bb-mc"></canvas><div class="bb-mbar hidden" id="bb-mbar"></div><div class="bb-strip pe" data-bb="utm" data-tk="mi"><span id="bb-mi"></span></div><div class="bb-tools"></div><div class="bb-zm"><button class="bb-b" data-bb="z+"></button><button class="bb-b" data-bb="z-"></button></div>
+          <button class="bb-al" id="bb-al" data-bb="alerts"></button><div class="bb-ua"><button class="bb-b" data-bb="uav"><span>▲ UAV</span></button><button class="bb-b" data-bb="area"><span>Area</span></button></div><div class="bb-strip b pe" data-bb="utm" data-tk="mb"><span id="bb-mb"></span></div></div>
+        <div class="bb-info pe" id="bb-info"><div class="bb-side"></div><div class="bb-inf" id="bb-inf"></div></div>
         <div class="bb-pan pe"><canvas id="bb-pfd" width="1090" height="730"></canvas><canvas id="bb-eng" width="380" height="730"></canvas><div class="bb-ctl"><div class="bb-tb"></div><div class="bb-bd" id="bb-bd"></div><div class="bb-ft" id="bb-ft"></div></div><div class="bb-col"></div></div>
         <div id="bb-pop"></div><div id="bb-hint" class="hidden"><span></span></div>
       </div>
@@ -1348,7 +1349,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
 <script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
 <script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.a5e47e3899.js" charset="utf-8"></script>
+<script src="f/app.48abab627d.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -2112,7 +2113,7 @@ body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"]
   function show(el,t){if(!el.isConnected)return;tip.innerHTML=fmt(t);tip.style.display='block';var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x,y;
     if(r.left<170){x=r.right+10;y=r.top+r.height/2-h/2;}else if(r.right>innerWidth-170){x=r.left-w-10;y=r.top+r.height/2-h/2;}else{x=r.left+r.width/2-w/2;y=r.top-h-8;if(y<4)y=r.bottom+8;}
     tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';tip.style.top=Math.max(4,Math.min(innerHeight-h-4,y))+'px';}
-  document.addEventListener('mouseover',function(e){var el=e.target.closest&&e.target.closest('#hud button,#hud [title],#hud [data-tip]');if(el===cur)return;hide();if(!el)return;var t=txt(el);if(!t)return;cur=el;tm=setTimeout(function(){show(el,t)},280);});
+  document.addEventListener('mouseover',function(e){var el=e.target.closest&&e.target.closest('#hud button,#hud [title],#hud [data-tip]');if(el&&el.closest('#bbg'))el=null;if(el===cur)return;hide();if(!el)return;var t=txt(el);if(!t)return;cur=el;tm=setTimeout(function(){show(el,t)},280);});
   document.addEventListener('mousedown',hide,true);document.addEventListener('keydown',hide,true);
 })();
 </script>

@@ -1,16 +1,16 @@
 {
- "version": "1.9.437",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.437.html",
- "sha256": "9aa5bba2b151940ab25d14929e34d632d047aa6acada28c23f8a00af7226c086",
- "size": 141103238,
- "notes": "לימוד כפתורים לשלט המושן: פעולה שמבצעים מיד אחרי הקודמת נקלטת, והטיית היד כבר לא נלמדת בטעות במקום הג'ויסטיק",
+ "version": "1.9.438",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.438.html",
+ "sha256": "f2b327106d1b2812ecc2a4838e0f500bed6a498d506d36d64560b5632d2d4766",
+ "size": 141169431,
+ "notes": "ThunderB-VTOL: תחנת הקרקע דויקה לפי סרטון היצרן (חלון סימונים ותמונות, מפה תלת-ממדית, תרמית 4:3, UTM, מטר/רגל), הסבר בעברית בריחוף הסמן על כל כפתור ונתון, צליל מנוע ומדחפים מחושב מחדש. דיה ו-ThunderB: חזרה הביתה בטוחה בין הרים וברוח, ומעבר ידני לטיסת כנף גם נגד הרוח",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "ff09623a6c39c5eb6147a946cd47e81ccbf119c6b0dac70ef21f306e93b41925",
-    "size": 321452
+    "sha256": "838c23dd7d8fe2324705ba67dba5ae7602dbef132abff5381f24567d96c07df7",
+    "size": 321683
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a5e47e3899.js",
-    "sha256": "a5e47e38993ddfe4ee24f69a15143362688bceadd7a9c893f43cafd1088ae239",
-    "size": 4887589
+    "p": "f/app.48abab627d.js",
+    "sha256": "48abab627d068402aea07e659ab7e7aea0766a91f39ad8ff3a2d0d79a6d270d2",
+    "size": 4948978
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -103,9 +103,9 @@
     "size": 604658
    },
    {
-    "p": "f/ui.5851de311f.css",
-    "sha256": "5851de311fd598abc05473a36970be10b1745672d599c29e51382fffcab0e2ce",
-    "size": 139593
+    "p": "f/ui.56ba07ef30.css",
+    "sha256": "56ba07ef305f59df1cb04031198ff4edb63c0b2fdaea5d66cf1c07512768eb4b",
+    "size": 144166
    },
    {
     "p": "f/voice.1786d37763.js",
