@@ -2605,6 +2605,8 @@
     function bbush(x, y, z, r = 0.6) { if (!bfine()) return; const g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.75, 1); addMesh(g, bm(0x4c6b2f, 1, 0, 'earth'), x, y + r * 0.6, z, 0.3); }
     function bcar(x, y, z, ry, i) { BLD.cars.push({ x, y, z, ry, kind: 'car', color: [0xf4f4f2, 0x8b8f94, 0x1d2a44, 0x7f1d1d, 0x111111, 0xd9dadc][i % 6] }); }
     const bcol = (cx, cz, w, d, top) => colliders.push({ type: 'box', x: cx, z: cz, hx: w / 2, hz: d / 2, topY: top });
+    // OPENBLD1: a floating slab / wall piece (botY..topY) so open frames (building site, car park, filling station canopy) can be entered and scanned
+    const bslab = (cx, cz, w, d, bot, top) => colliders.push({ type: 'box', x: cx, z: cz, hx: w / 2, hz: d / 2, topY: top, botY: bot });
     function bsign(text, cx, y, cz, w, h, bg, fg = '#ffffff', ry = 0) {
       const k = 'sign/' + text + bg; if (!BLD.m[k]) { const t = toTex(cnv(512, 128, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.font = 'bold 76px Heebo, Arial, sans-serif'; x.fillText(text, W / 2, H / 2 + 4, W - 24); })); (t.userData || (t.userData = {})).keep = true; const sm = BLD.m[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.9 * FM.lamp.emissiveIntensity / 3.2 }); nightMats.push({ mat: sm, on: 0.9 }); }
       return addMesh(new THREE.PlaneGeometry(w, h), BLD.m[k], cx, y, cz, 0.35, ry);
@@ -2695,7 +2697,10 @@
         const top = y + n * 3; for (let i = 0; i < 9; i++) { const cx = x - bw / 2 + 3 + i * (bw - 6) / 8; bflat(cx - (bw - 6) / 16, top + 0.07, z + bd / 2 - 3.2, 0.1, 4.6, bm(0xf4f4f4, 0.95)); if (gaHash(cx, z, 67) < 0.6) bcar(cx, top + 0.07, z + bd / 2 - 3.2, 0, i); if (gaHash(cx, z, 68) < 0.4) bcar(cx, top + 0.07, z - 1, Math.PI, i + 2); }
         [-1, 1].forEach(s => { bbox(x + s * bw / 4, top, z - bd / 2 + 4, 0.14, 4, 0.14, FM.pole, 0.2); bbox(x + s * bw / 4, top + 4, z - bd / 2 + 4, 0.8, 0.16, 0.4, FM.lamp, 0.6); });
         const F = { x, z, f: 0, o: bd / 2 }; bon(F, 3, y, 0.35, 1.1, 0.35, yel); bon(F, 4.9, y + 0.9, 3.6, 0.1, 0.1, bm(0xd0202a, 0.6)); bon(F, -3.5, y, 2.2, 2.4, 1.6, bm(0xdfe2e4, 0.5, 0.3), 0.1); bon(F, -3.5, y + 1.05, 1.8, 0.95, 0.04, blit(), 1.7); bon(F, -3.5, y + 2.4, 2.5, 0.14, 1.9, FM.pole, 0.05);
-        bsign('חניון', x, y + 2.75, z + bd / 2 + 0.06, 4.5, 0.9, '#1d4ed8'); bcol(x, z, bw, bd, y + n * 3 + 1);
+        bsign('חניון', x, y + 2.75, z + bd / 2 + 0.06, 4.5, 0.9, '#1d4ed8');
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) bcol(x - bw / 2 + 0.4 + (bw - 0.8) * i / 3, z - bd / 2 + 0.4 + (bd - 0.8) * j / 3, 0.49, 0.49, y + n * 3);   // OPENBLD1: columns + decks, open sides
+        for (let k = 1; k <= n; k++) bslab(x, z, bw, bd, y + k * 3 - 0.32, y + k * 3);
+        bcol(tx, tz, 3.6, 3.6, y + th + 0.25);
       },
       gas(x, z, w, d, y) {   // filling station: white canopy with a coloured fascia and soffit lamps, pump islands with screens and hoses, shop, price sign, forecourt markings
         const cw = Math.min(14, w - 2), cd = Math.min(9, d * 0.45), cz = z + d / 2 - cd / 2 - 1, red = bm(0x9f2a22, 0.75, 0.1, 'metal'), white = bm(0xe4e4df, 0.7, 0.15), roof = bm(0xaeb2b4, 0.85, 0.2, 'metal'), con = bm(0xc9c4b8, 0.9, 0, 'concrete'), yel = bm(0xe6b01e, 0.6, 0.2);
@@ -2704,7 +2709,8 @@
         bbox(x, y + 4.8, cz, cw - 0.3, 0.5, cd - 0.3, white); bfaces(x, cz, cw - 0.3, cd - 0.3).forEach(F => { bon(F, 0, y + 4.85, F.L + 0.3, 0.62, 0.15, red); bon(F, 0, y + 4.85, F.L + 0.32, 0.1, 0.16, white, 0.005); });
         bflat(x, y + 5.3, cz, cw - 0.3, cd - 0.3, roof); for (let q = -cw / 2 + 1; q < cw / 2 - 0.5; q += 1.3) bbox(x + q, y + 5.36, cz, 0.08, 0.07, cd - 0.6, roof); bbox(x + cw / 4, y + 5.36, cz, 1.3, 0.45, 1, bm(0xc7ccd0, 0.5, 0.35));
         for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j += 2) bbox(x + i * cw / 3.4, y + 4.73, cz + j * cd / 4.5, 0.9, 0.07, 0.4, FM.lamp, 0.6);
-        bsign('תחנת דלק', x, y + 5.17, cz + cd / 2 + 0.02, 4.5, 0.5, '#9f2a22'); bcol(x, cz, cw, cd, y + 5.75);
+        bsign('תחנת דלק', x, y + 5.17, cz + cd / 2 + 0.02, 4.5, 0.5, '#9f2a22');
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bcol(x + a * (cw / 2 - 1.2), cz + b * (cd / 2 - 1.2), 0.5, 0.5, y + 4.8)); bslab(x, cz, cw, cd, y + 4.8, y + 5.75);   // OPENBLD1: canopy on four posts
         [-1, 1].forEach(s => { const ix = x + s * cw / 5; bbox(ix, y, cz, 1.1, 0.2, 3.8, con); [-2.05, 2.05].forEach(o => bprism(ix, y, cz + o, 0.11, 0.9, 10, yel));
           [-0.9, 0.9].forEach(o => { bbox(ix, y + 0.2, cz + o, 0.62, 1.45, 0.45, white, 0.5); bbox(ix, y + 1.65, cz + o, 0.68, 0.22, 0.5, red); [-1, 1].forEach(k => { bbox(ix + k * 0.32, y + 1.1, cz + o, 0.04, 0.4, 0.34, FM.darkGlass); bbox(ix + k * 0.34, y + 0.5, cz + o - 0.12, 0.06, 0.55, 0.06, FM.pole, 0.2); bbox(ix + k * 0.34, y + 0.5, cz + o + 0.12, 0.09, 0.2, 0.09, bm(k > 0 ? 0x1f7a3a : 0x222428, 0.6)); }); }); });
         const sz = z - d / 2 + 3.2, sw = Math.min(10, w - 3), F = { x, z: sz, f: 0, o: 2.5 };
@@ -2725,7 +2731,10 @@
         bbox(bx0, y + n * 3, bz0 - bd / 2, bw, 0.6, 0.06, wood); bbox(bx0 - bw / 2, y + n * 3, bz0, 0.06, 0.6, bd, wood);
         for (let u = -bw / 2; u <= bw / 2; u += 2) { [0.2, 1.1].forEach(o => bbox(bx0 + u, y, bz0 + bd / 2 + o, 0.07, n * 3, 0.07, FM.pole, 0.2)); }
         for (let k = 1; k <= n; k++) { bbox(bx0, y + k * 3 - 1, bz0 + bd / 2 + 0.65, bw, 0.07, 0.9, wood); bbox(bx0, y + k * 3, bz0 + bd / 2 + 1.1, bw, 0.05, 0.05, FM.pole, 0.2); }
-        bcol(bx0, bz0, bw, bd, y + n * 3 + 1.2);
+        for (let i = 0; i <= 3; i++) for (let j = 0; j <= 2; j++) bcol(bx0 - bw / 2 + 0.2 + (bw - 0.4) * i / 3, bz0 - bd / 2 + 0.2 + (bd - 0.4) * j / 2, 0.4, 0.4, y + n * 3 + 1.2);   // OPENBLD1: columns, floor slabs and block walls instead of one solid box
+        for (let k = 0; k < n; k++) { bslab(bx0, bz0, bw, bd, y + k * 3 + 2.75, y + k * 3 + 3);
+          if (k < n - 1) bslab(bx0, bz0 - bd / 2 + 0.2, bw, 0.2, y + k * 3 + 0.1, y + k * 3 + 2.75); }
+        for (let k = 1; k <= n; k++) bslab(bx0, bz0 + bd / 2 + 0.65, bw, 0.9, y + k * 3 - 1, y + k * 3 - 0.93);   // scaffolding planks
         const yel = bm(0xe0a81a, 0.6, 0.3), mx = x - w / 2 + 2, mz = z - d / 2 + 2, H = n * 3 + 14, J = Math.min(26, w + 6);
         bbox(mx, y, mz, 2.6, 0.7, 2.6, con); [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(([a, b]) => bbox(mx + a, y, mz + b, 0.14, H, 0.14, yel));
         for (let h = 0; h < H - 1.4; h += 1.4) [[0, -0.6, 0], [0, 0.6, 0], [-0.6, 0, Math.PI / 2], [0.6, 0, Math.PI / 2]].forEach(([a, b, ry], i) => { const m = addMesh(new THREE.BoxGeometry(1.84, 0.07, 0.07), yel, mx + a, y + h + 0.7, mz + b, 0.3, ry); m.rotation.order = 'YXZ'; m.rotation.z = (Math.round(h / 1.4) + i) % 2 ? 0.86 : -0.86; });
@@ -2826,6 +2835,7 @@
       const hs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([a, b]) => terrainHeight(x + a * w / 2, z + b * d / 2)), lo = Math.min(...hs), y = Math.max(...hs) + 0.05;
       if (y - lo > 0.12) { bbox(x, lo - 0.4, z, w - 0.2, y - lo + 0.4, d - 0.2, bm(0xf1e8d2, 0.95, 0, 'stone')); bfaces(x, z, w - 0.2, d - 0.2).forEach(F => bon(F, 0, y - 0.16, F.L + 0.2, 0.2, 0.12, bm(0xbfb8a8, 0.9, 0, 'concrete'), -0.02)); }   // a stone retaining wall with a coping, not a blank block
       BKIT[type](x, z, w, d, y, gaHash(x, z, 51));
+      if (y - lo > 0.12 && (type === 'site' || type === 'parking' || type === 'gas')) bcol(x, z, w - 0.2, d - 0.2, y);   // OPENBLD1: the stone plinth is the floor inside an open frame
       minimapBuildings.push({ x, z, w: w - 2, d: d - 2 }); aoAdd(x, z, w + 2, d + 2);
     }
     const bldNext = (x, z, w, d) => bldPlace(BLD.types[BLD.n++ % BLD.types.length], x, z, w, d);
@@ -8461,7 +8471,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function skP(x, y, z, W, H) { _skV.set(x, y, z).project(gimbalCam); return _skV.z > 1 || _skV.z < -1 ? null : [(_skV.x + 1) / 2 * W, (1 - _skV.y) / 2 * H]; }
     function skFaces(R) {   // faces of the obstacles within R metres of the aircraft, cut into 0.5 m cells
       const o = craft.pos, out = [], C = .5, add = (ax, az, bx, bz, y0, y1) => { const L = Math.hypot(bx - ax, bz - az), n = Math.min(400, Math.ceil(L / C)); if (L < .05) return; const ux = (bx - ax) / L, uz = (bz - az) / L, t0 = (o.x - ax) * ux + (o.z - az) * uz, i0 = Math.max(0, Math.floor((t0 - R) / C)), i1 = Math.min(n, Math.ceil((t0 + R) / C)), j0 = Math.max(0, Math.floor((o.y - R - y0) / C)), j1 = Math.min(Math.ceil((y1 - y0) / C), Math.ceil((o.y + R - y0) / C)); for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) { const a = Math.min(L, i * C), b = Math.min(L, a + C), h0 = y0 + j * C, h1 = Math.min(y1, h0 + C), mx = ax + ux * (a + b) / 2, mz = az + uz * (a + b) / 2, d = Math.hypot(mx - o.x, (h0 + h1) / 2 - o.y, mz - o.z); if (d <= R && out.length < 1500) out.push([d, [ax + ux * a, h0, az + uz * a], [ax + ux * b, h0, az + uz * b], [ax + ux * b, h1, az + uz * b], [ax + ux * a, h1, az + uz * a]]); } };
-      for (const c of colliders) { if (Math.abs(c.x - o.x) > 60 || Math.abs(c.z - o.z) > 60 || c.topY < o.y - R) continue; const y0 = terrainHeight(c.x, c.z); if (c.type === 'box') { const x0 = c.x - c.hx, x1 = c.x + c.hx, z0 = c.z - c.hz, z1 = c.z + c.hz; if (o.z > z1) add(x0, z1, x1, z1, y0, c.topY); if (o.z < z0) add(x0, z0, x1, z0, y0, c.topY); if (o.x > x1) add(x1, z0, x1, z1, y0, c.topY); if (o.x < x0) add(x0, z0, x0, z1, y0, c.topY); } else if (c.r && c.type !== 'deck') { const a = Math.atan2(o.z - c.z, o.x - c.x), r = Math.min(c.r, 6); for (let k = -2; k < 2; k++) add(c.x + Math.cos(a + k * .5) * r, c.z + Math.sin(a + k * .5) * r, c.x + Math.cos(a + k * .5 + .5) * r, c.z + Math.sin(a + k * .5 + .5) * r, y0, c.topY); } }
+      for (const c of colliders) { if (Math.abs(c.x - o.x) > 60 || Math.abs(c.z - o.z) > 60 || c.topY < o.y - R) continue; const y0 = c.botY !== undefined ? c.botY : terrainHeight(c.x, c.z); if (c.type === 'box') { const x0 = c.x - c.hx, x1 = c.x + c.hx, z0 = c.z - c.hz, z1 = c.z + c.hz; if (o.z > z1) add(x0, z1, x1, z1, y0, c.topY); if (o.z < z0) add(x0, z0, x1, z0, y0, c.topY); if (o.x > x1) add(x1, z0, x1, z1, y0, c.topY); if (o.x < x0) add(x0, z0, x0, z1, y0, c.topY); } else if (c.r && c.type !== 'deck') { const a = Math.atan2(o.z - c.z, o.x - c.x), r = Math.min(c.r, 6); for (let k = -2; k < 2; k++) add(c.x + Math.cos(a + k * .5) * r, c.z + Math.sin(a + k * .5) * r, c.x + Math.cos(a + k * .5 + .5) * r, c.z + Math.sin(a + k * .5 + .5) * r, y0, c.topY); } }
       if (solidOn()) for (const b of rmNear(o.x, o.z, 8)) { const q = b.p || b.q || b.pts; if (!q || !Array.isArray(q[0])) { const e = rmEdge(b, o.x, o.z); if (e[0] < R) { const tx = -e[2], tz = e[1]; add(e[3] - tx * R, e[4] - tz * R, e[3] + tx * R, e[4] + tz * R, b.base, b.top); } continue; } q.forEach((p, i) => { const n = q[(i + 1) % q.length]; add(p[0], p[1], n[0], n[1], b.base, b.top); }); }
       return out;
     }
@@ -13470,6 +13480,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
         if (c.topY < y0 - 0.2 || Math.abs(c.x - craft.pos.x) > 45 || Math.abs(c.z - craft.pos.z) > 45) continue;
+        if (c.botY !== undefined && craft.pos.y + spec.size * 0.5 < c.botY) continue;
         let dx, dz, dist;
         if (c.type === 'box') { const qx = Math.max(c.x - c.hx, Math.min(craft.pos.x, c.x + c.hx)), qz = Math.max(c.z - c.hz, Math.min(craft.pos.z, c.z + c.hz)); dx = qx - craft.pos.x; dz = qz - craft.pos.z; dist = hyp(dx, dz); }
         else { dx = c.x - craft.pos.x; dz = c.z - craft.pos.z; dist = Math.max(0, hyp(dx, dz) - c.r); }
@@ -13529,6 +13540,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
         if (c.topY < y0 - 0.3) continue;
+        if (c.botY !== undefined && craft.pos.y + spec.size * 0.5 < c.botY) continue;
         let px, pz;
         if (c.type === 'box') { px = Math.max(c.x - c.hx, Math.min(craft.pos.x, c.x + c.hx)); pz = Math.max(c.z - c.hz, Math.min(craft.pos.z, c.z + c.hz)); }
         else { const a = Math.atan2(craft.pos.z - c.z, craft.pos.x - c.x); px = c.x + Math.cos(a) * c.r; pz = c.z + Math.sin(a) * c.r; }
@@ -14522,7 +14534,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (FCX.snag || FCX.cut || !F.sw || F.Lv < 2.5 || state.phase !== 'air') return;
       const hw = _xA; (F.attached ? F.crate : F.hook).getWorldPosition(hw);
       for (let i = 0; i < colliders.length; i++) {
-        const c = colliders[i]; if (Math.abs(c.x - hw.x) > 12 || Math.abs(c.z - hw.z) > 12 || hw.y > c.topY - 0.2) continue;
+        const c = colliders[i]; if (Math.abs(c.x - hw.x) > 12 || Math.abs(c.z - hw.z) > 12 || hw.y > c.topY - 0.2 || (c.botY !== undefined && hw.y < c.botY)) continue;
         const inside = c.type === 'cyl' ? Math.hypot(hw.x - c.x, hw.z - c.z) < c.r * 0.85 : Math.abs(hw.x - c.x) < c.hx && Math.abs(hw.z - c.z) < c.hz;
         if (!inside || hw.y < terrainHeight(hw.x, hw.z) + 0.3) continue;
         FCX.snag = { p: hw.clone(), L: craft.pos.distanceTo(hw), t: 0, what: c.type === 'cyl' ? 'עץ' : 'מבנה' };
@@ -15094,7 +15106,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i]; if (c.mission) continue;
         const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 300 || Math.abs(dz) > 300) continue;
-        const base = c._b !== undefined ? c._b : (c._b = terrainHeight(c.x, c.z)), H = c.topY - base; if (H < 3) continue;
+        if (c.botY !== undefined) continue; const base = c._b !== undefined ? c._b : (c._b = terrainHeight(c.x, c.z)), H = c.topY - base; if (H < 3) continue;
         const w = c.type === 'cyl' ? c.r : Math.max(c.hx || 0, c.hz || 0), reach = 8 * H;
         const along = dx * ux + dz * uz; if (along <= 0 || along > reach + w) continue;
         const along2 = Math.max(0, along - w), cross = Math.abs(-dx * uz + dz * ux), half = w + 0.25 * along2 + 1;
@@ -15174,6 +15186,16 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const c = colliders[i];
         if (c.type === 'box') {
           const dx = craft.pos.x - c.x, dz = craft.pos.z - c.z;
+          if (c.botY !== undefined) {   // OPENBLD1: floating slab: the aircraft's body must overlap it in height
+            const yt = craft.pos.y + 0.2 * spec.size; if (yt < c.botY || y0 > c.topY - 0.05) continue;
+            if (Math.abs(dx) < c.hx && Math.abs(dz) < c.hz) {   // inside the slab's footprint: pushed out through the nearer face
+              const up = craft.pos.y > (c.botY + c.topY) / 2, n = new THREE.Vector3(0, up ? 1 : -1, 0);
+              if (up) craft.pos.y = c.topY + spec.groundClearance + 0.02; else craft.pos.y = c.botY - 0.2 * spec.size - 0.02;
+              const vn = -craft.vel.dot(n); if (vn > 0) craft.vel.y = 0; impact('wall', Math.max(vn, 0.3), n);
+              if (state.crashed) { droneGroup.position.copy(craft.pos); return true; }
+              continue;
+            }
+          }
           if (Math.abs(dx) < c.hx + margin && Math.abs(dz) < c.hz + margin && y0 < c.topY - 0.55) {
             const px = c.hx + margin - Math.abs(dx), pz = c.hz + margin - Math.abs(dz);
             const n = px < pz ? new THREE.Vector3(Math.sign(dx), 0, 0) : new THREE.Vector3(0, 0, Math.sign(dz));
@@ -17017,7 +17039,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function glrBlocked(a, b) {   // terrain + solid colliders between the camera and a light
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz);
       for (let t = 0.08; t < 0.97; t += Math.max(0.02, 6 / Math.max(L, 1))) { const x = a.x + dx * t, y = a.y + dy * t, z = a.z + dz * t; if (y < terrainHeight(x, z) - 0.2) return true; }
-      for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (c.type !== 'box' || c.mission) continue;
+      for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (c.type !== 'box' || c.mission || c.botY !== undefined) continue;
         const tx0 = (c.x - c.hx - a.x) / (dx || 1e-9), tx1 = (c.x + c.hx - a.x) / (dx || 1e-9), tz0 = (c.z - c.hz - a.z) / (dz || 1e-9), tz1 = (c.z + c.hz - a.z) / (dz || 1e-9);
         const t0 = Math.max(Math.min(tx0, tx1), Math.min(tz0, tz1), 0), t1 = Math.min(Math.max(tx0, tx1), Math.max(tz0, tz1), 0.98); if (t0 > t1) continue;
         if (a.y + dy * t0 < c.topY - 0.1 || a.y + dy * t1 < c.topY - 0.1) return true; }
@@ -23996,7 +24018,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           }
           if (!ok) continue; t = tmin;
         }
-        if (t >= 0.5 && t < best && c.topY > oy - t * 0.554) { best = t; type = 1; }   // 0.554 = tan(29°): lower edge of the 58° vertical fan
+        if (t >= 0.5 && t < best && c.topY > oy - t * 0.554 && (c.botY === undefined || c.botY < oy + t * 0.554)) { best = t; type = 1; }   // 0.554 = tan(29°): lower edge of the 58° vertical fan
       }
       for (let d = 3; d < best; d += 3) { const h = terrainHeight(ox + dx * d, oz + dz * d); if (h >= oy - d * 0.554) { best = d; type = 2; break; } }
       return type ? [best, type] : null;
