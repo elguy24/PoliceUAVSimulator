@@ -1,15 +1,15 @@
 {
- "version": "1.9.429",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.429.html",
- "sha256": "f2eadf6ab9e53b3b150a37584eb5c5d9eaf307b787af3be2b543452fdd70c97c",
- "size": 141066218,
- "notes": "RC Motion 3: מצב חדש (הגדרות, שליטה) שמחבר את שלט DJI RC Motion 3 דרך גשר Xbox: מצערת בשתי עצירות, הטיה לפנייה ולגימבל, כפתורי Lock/Mode/צילום לפי המדריך של DJI. כבוי כברירת מחדל",
+ "version": "1.9.430",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.430.html",
+ "sha256": "c309b03bcd9d5f6fe4a2ccd02f7187a7626cbcf5d2249dfb222cd5703cb4d27f",
+ "size": 141067319,
+ "notes": "RC Motion 3: חלון חי בפינה שמראה מה המצב מבין מהשלט (הטיה, מצערת, ג'ויסטיק, כפתורים), לבדיקת החיבור",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "84bcf1792b9418d2c3f05ff069f7da8f2d5030cb0a4faea65454e272155d169a",
+    "sha256": "3d15631502c7b9fdc3938455cd57628de8f5b545eb2cfecd27e9228fdde6d52b",
     "size": 321452
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.5dee3ff85e.js",
-    "sha256": "5dee3ff85ece55143b59b44159dcc14a1dcd1c9339cf7b11b49aeb26e1feaec1",
-    "size": 4850569
+    "p": "f/app.8b98359784.js",
+    "sha256": "8b9835978426ce044856812ce5dacf0903ae518c62199ca9fac081609f98afb8",
+    "size": 4851670
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
