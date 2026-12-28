@@ -1271,7 +1271,7 @@
     // when the photo textures arrive (tex/), redraw the facades on them: Jerusalem stone and plaster (Poly Haven, CC0)
     [[['jstone.jpg'], ['stone']], [['plaster_w.jpg', 'plaster.jpg'], ['white', 'cream', 'grey', 'peach']]].forEach(([fs, kinds]) => { const ld = (i) => { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; kinds.forEach(k => { try { const n = facade(k, im); ['map', 'emis', 'bump'].forEach(q => { if (FTX[k][q] && n[q]) { FTX[k][q].image = n[q].image; FTX[k][q].needsUpdate = true; } }); } catch (er) {} }); }; im.onerror = () => { if (i + 1 < fs.length) ld(i + 1); }; im.src = texURL(fs[i]); }; ld(0); });   // plaster: Poly Haven white_plaster_02 (CC0)
     const nightMats = [];
-    const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, a: 0.03 }, WDRIFT = { value: new THREE.Vector2() }, WBANK = { value: new THREE.Vector4() };
+    const WTIME = { value: 0 }, WAMP = { value: 0.03 }, WSM = { x: 0, z: 0, a: 0.03 }, WDRIFT = { value: new THREE.Vector2() }, WBANK = { value: new THREE.Vector4() }, WWAVE = { value: new THREE.Vector4() };   // WWAVE (WAVE1): strength of the short wind waves along three fixed headings; w = slope of all waves too small or far to draw
     const FM = {
       stone: new THREE.MeshStandardMaterial({ map: FTX.stone.map, emissiveMap: FTX.stone.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.86, bumpMap: FTX.stone.bump, bumpScale: 0.35 }),
       white: new THREE.MeshStandardMaterial({ map: FTX.white.map, emissiveMap: FTX.white.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.72, bumpMap: FTX.white.bump, bumpScale: 0.45 }),
@@ -1300,11 +1300,11 @@
     if (0) { const im = new Image(); im.onload = () => { if (im.naturalWidth < 8) return; const t = toTex(im, true); t.repeat.set(12, 3); FM.tile.map = t; FM.tile.color.set(0xffffff); FM.tile.needsUpdate = true; }; im.src = texURL('rooftile.jpg'); }
     const WFOAM = { value: 1 };
     FM.water.onBeforeCompile = sh => {
-      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK;
+      sh.uniforms.uWT = WTIME; sh.uniforms.uWA = WAMP; sh.uniforms.uFL = WFOAM; sh.uniforms.uWD = WDRIFT; sh.uniforms.uBk = WBANK; sh.uniforms.uWv = WWAVE;
       sh.uniforms.uSkT = skyU.uTop; sh.uniforms.uSkH = skyU.uHor; sh.uniforms.uSkS = skyU.uSun; sh.uniforms.uSkC = skyU.uSunCol; sh.uniforms.uSkN = skyU.uNight; sh.uniforms.uSkK = skyU.uCloud;
       // aDep = water depth (m) at each vertex: turquoise, see-through shallows over the bed, darker deep water, a broken foam line at the shore
       sh.vertexShader = 'uniform float uWT; uniform float uWA;\nattribute float aDep;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec2 wq = (modelMatrix * vec4(position, 1.0)).xz; float wv = sin(dot(wq, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * sin(dot(wq, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * sin(dot(wq, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1); transformed.y += wv * uWA * smoothstep(0.0, 1.5, aDep); vDep = aDep; vWXZ = (modelMatrix * vec4(position, 1.0)).xz; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uWT; uniform float uFL; uniform float uWA; uniform vec2 uWD; uniform vec4 uBk, uWv; float wHt = 0.0, wLost = 0.0; uniform vec3 uSkT, uSkH, uSkS, uSkC; uniform float uSkN, uSkK;\nvarying float vDep;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n' + sh.fragmentShader
         // ripples in world metres: three layers of different size and heading that all drift down-wind, plus the slope of the swell
         .replace('#include <normal_fragment_maps>', `
           vec2 wp = vWXZ, wS = (texture2D(normalMap, (wp - uWD) / 11.0).xy * 2.0 - 1.0) * 0.5;
@@ -1312,6 +1312,15 @@
           { vec2 q = mat2(0.77, -0.64, 0.64, 0.77) * (wp - uWD * 1.5); vec2 e = texture2D(normalMap, q / 31.0).xy * 2.0 - 1.0; wS += vec2(dot(e, vec2(0.77, -0.64)), dot(e, vec2(0.64, 0.77))) * 0.38; }
           wS *= 1.75 * normalScale.x * mix(1.0, 0.5, smoothstep(40.0, 500.0, length(cameraPosition - vWP))) * smoothstep(-0.05, 0.5, vDep);
           wS -= uWA * smoothstep(0.0, 1.5, vDep) * (vec2(0.22, 0.13) * cos(dot(wp, vec2(0.22, 0.13)) - uWT * 0.95) + 0.6 * vec2(-0.1, 0.27) * cos(dot(wp, vec2(-0.1, 0.27)) - uWT * 1.15 + 1.7) + 0.3 * vec2(0.41, -0.33) * cos(dot(wp, vec2(0.41, -0.33)) - uWT * 1.6 + 4.1));
+          // WAVE1: wind waves 2 to 9 m long with sharp crests and wide troughs; each length fades out before it gets too small for the picture, and its slope then widens the reflections instead of flickering
+          { float wq = length(cameraPosition - vWP), wd0 = smoothstep(0.2, 2.5, vDep);
+            vec2 wx = wp + 0.55 * (texture2D(normalMap, wp / 57.0).xy * 2.0 - 1.0) * 3.0;   // bends the crests: no ruler-straight rows
+            for (int i = 0; i < 6; i++) {
+              float f = float(i), L = 9.3 * pow(0.74, f); int j = i - (i / 3) * 3;
+              vec2 d = j == 0 ? vec2(0.94, 0.34) : j == 1 ? vec2(-0.17, 0.985) : vec2(-0.77, 0.64); if (i > 2) d = normalize(d + vec2(-d.y, d.x) * 0.42);
+              float A = (j == 0 ? uWv.x : j == 1 ? uWv.y : uWv.z) * wd0, k = 6.2832 / L, ph = dot(d, wx) * k - uWT * sqrt(9.81 * k) + f * 2.1, e = exp(sin(ph) - 1.0), v = 1.0 - smoothstep(L * 28.0, L * 90.0, wq);
+              wS -= d * cos(ph) * e * A * 0.085 * v; wHt += (e - 0.47) * A * v * 0.33; wLost += A * A * 0.0011 * (1.0 - v);
+            } }
           normal = normalize((viewMatrix * vec4(normalize(vec3(wS.x, 1.0, wS.y)), 0.0)).xyz);`)
         .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal = normal;')
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -1321,11 +1330,13 @@
         .replace('#include <tonemapping_fragment>', `{
             // sky reflection (Fresnel): looking down you see into the water, towards the horizon it turns into a mirror of the sky
             vec3 Nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz), Vw = normalize(cameraPosition - vWP);
-            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), Fr = 0.02 + 0.98 * pow(1.0 - cT, 5.0);
+            float cT = clamp(dot(Nw, Vw), 0.0, 1.0), sg = sqrt(wLost + 0.0006 * uWv.w), Fr = 0.02 + 0.98 * pow(1.0 - cT, 5.0 * exp(-2.7 * sg)) / (1.0 + 22.7 * pow(sg, 1.5));   // a rough sea mirrors less at the horizon
             vec3 R = reflect(-Vw, Nw); R.y = abs(R.y);
             vec3 skyR = mix(uSkH, uSkT, pow(R.y, 0.45));
             float sdR = max(dot(R, normalize(uSkS)), 0.0);
-            skyR += uSkC * (pow(sdR, 6.0) * 0.25 + pow(sdR, 40.0) * 0.5) * (1.0 - uSkN) * (1.0 - uSkK * 0.6);
+            float gl = mix(260.0, 36.0, clamp(sg * 7.0, 0.0, 1.0)), dayS = (1.0 - uSkN) * (1.0 - uSkK * 0.75);
+            skyR += uSkC * (pow(sdR, 6.0) * 0.22 + pow(sdR, gl) * (0.4 + gl * 0.011)) * dayS;   // the sun's glitter: sharp sparks near by, a wide path far away
+            gl_FragColor.rgb += vec3(0.05, 0.2, 0.16) * uSkC * smoothstep(0.02, 0.75, wHt) * (0.4 + 1.6 * clamp(length(Nw.xz) * 2.0, 0.0, 1.0)) * 0.5 * (0.35 + pow(max(dot(-Vw, normalize(uSkS)), 0.0), 3.0)) * dayS;   // sunlight shining through the crests
             skyR = mix(skyR, mix(uSkH, vec3(dot(uSkH, vec3(0.33))), 0.4), uSkK * 0.5);   // overcast: a duller, greyer reflection
             skyR = mix(skyR, uBk.rgb * (0.15 + 0.85 * uFL), uBk.a * (1.0 - smoothstep(0.04, 0.2, R.y)));   // the hills and banks around the lake, low on the horizon
             float wdR = smoothstep(0.1, 1.2, vDep);   // the shallows keep showing the bottom
@@ -1343,11 +1354,11 @@
             foam = max(foam, (1.0 - smoothstep(0.0, 0.05 + 0.05 * c, abs(vDep - at))) * 4.0 * c * (1.0 - c) * smoothstep(0.46, 0.6, fn) * 0.8);
           }
           foam *= mix(0.25, 1.0, smoothstep(0.36, 0.58, fl)) * mix(1.0, 0.4, smoothstep(30.0, 220.0, length(cameraPosition - vWP)));   // patchy along the shore, softer from afar
-          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.64, 0.74, fn) * smoothstep(1.0, 3.0, vDep) * 0.35);   // a few whitecaps, only in a strong wind
+          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.62, 0.74, fn + clamp(wHt, -0.3, 0.5) * 0.3) * smoothstep(1.0, 3.0, vDep) * 0.5);   // a few whitecaps, only in a strong wind
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.96, 0.95) * uFL, foam * 0.9);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
-    FM.water.customProgramCacheKey = () => 'water-v6';
+    FM.water.customProgramCacheKey = () => 'water-v7';
     function waterDepth(g, ox, oz, level) {   // per-vertex depth attribute for FM.water meshes
       const P = g.attributes.position, d = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) d[i] = level - rawHeight(P.getX(i) + ox, P.getZ(i) + oz);
@@ -3205,13 +3216,51 @@
     }
 
     // ---------- Terrain mesh (radially-densified grid, splat-blended grass/sand/rock + anti-tiling) ----------
+    /*EROS1*/ // Erosion of the invented maps: branching gullies that run down the slopes, drawn once per map into a texture (r, g = change of the ground's slope, b = gully 0 .. ridge 1, a = strength).
+    // Light and colour only. The ground itself does not move, so roads, pads, houses and missions stay exactly where they are. Never on the Israel map.
+    const EROS = { S: 1024, maps: { airfield: 0.9, urban: 1, desert: 0.8, judea: 1, eilat: 0.75, galil: 0.8 }, rt: null, u: { value: null }, k: { value: 0 }, m: null };
+    function erosBake(map) {
+      EROS.k.value = 0; const k = EROS.maps[map]; if (!k || !TERR || !renderer.capabilities.isWebGL2) return;
+      const { p, N, E } = TERR, M = N + 1, a = new Float32Array(M * M); for (let i = 0; i < a.length; i++) a[i] = p.getY(i);
+      const ht = new THREE.DataTexture(a, M, M, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
+      if (!EROS.rt) {
+        EROS.rt = new THREE.WebGLRenderTarget(EROS.S, EROS.S, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); EROS.rt.texture.anisotropy = 4; EROS.rt.texture.userData = { keep: true }; EROS.u.value = EROS.rt.texture;
+        EROS.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tH: { value: null }, uN: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
+          precision highp sampler2D; varying vec2 vQ; uniform sampler2D tH; uniform vec2 uN;   // uN: cells per side, half size of the map (m)
+          float inv(float x) { float a = abs(x) / uN.y, t = min(1.0, a * 1.8); for (int k = 0; k < 7; k++) t -= (0.3 * t + 0.7 * t * t * t - a) / (0.3 + 2.1 * t * t); return sign(x) * t; }   // the ground mesh is finer near its centre
+          vec2 hsh2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+          vec2 grad(vec2 x) {   // smooth slope of the ground (quadratic-smooth B-spline over the mesh heights)
+            vec2 t = vec2(inv(x.x), inv(x.y)), c = (t * 0.5 + 0.5) * uN.x, i = floor(c), f = c - i; vec4 wx, wy, dx, dy;
+            wx = vec4(pow(1.0 - f.x, 3.0), 3.0 * f.x * f.x * f.x - 6.0 * f.x * f.x + 4.0, 0.0, f.x * f.x * f.x) / 6.0; wx.z = 1.0 - wx.x - wx.y - wx.w;
+            wy = vec4(pow(1.0 - f.y, 3.0), 3.0 * f.y * f.y * f.y - 6.0 * f.y * f.y + 4.0, 0.0, f.y * f.y * f.y) / 6.0; wy.z = 1.0 - wy.x - wy.y - wy.w;
+            dx = vec4(-0.5 * (1.0 - f.x) * (1.0 - f.x), 1.5 * f.x * f.x - 2.0 * f.x, 0.0, 0.5 * f.x * f.x); dx.z = -dx.x - dx.y - dx.w;
+            dy = vec4(-0.5 * (1.0 - f.y) * (1.0 - f.y), 1.5 * f.y * f.y - 2.0 * f.y, 0.0, 0.5 * f.y * f.y); dy.z = -dy.x - dy.y - dy.w;
+            vec2 g = vec2(0.0); for (int j = 0; j < 4; j++) for (int k = 0; k < 4; k++) { float h = texelFetch(tH, clamp(ivec2(i) + ivec2(k - 1, j - 1), ivec2(0), ivec2(uN.x)), 0).r; g += h * vec2(dx[k] * wy[j], wx[k] * dy[j]); }
+            return g * uN.x * 0.5 / (uN.y * (0.3 + 2.1 * t * t));
+          }
+          void main() {
+            vec2 x = vQ * uN.y, g = grad(x), dg = vec2(0.0); float sl = length(g), m = smoothstep(0.14, 0.42, sl), er = 0.0, fr = 1.0 / 95.0, wo = 0.5;
+            for (int o = 0; o < 5; o++) {
+              vec2 G = g + dg * 0.7, sd = normalize(vec2(-G.y, G.x) + 1e-5), q = x * fr * 0.75 + float(o) * 19.7, i = floor(q), f = q - i, cs = vec2(0.0); float ws = 0.0;
+              for (int j = -1; j < 3; j++) for (int k = -1; k < 3; k++) { vec2 n = vec2(float(k), float(j)), d = f - n - 0.8 * (hsh2(i + n) - 0.5); float w = exp(-2.2 * dot(d, d)), ph = dot(d, sd) * 8.378; cs += w * vec2(cos(ph), sin(ph)); ws += w; }
+              cs /= max(length(cs), 0.35 * ws);
+              dg -= cs.y * sd * (0.30 * min(sl, 0.9)) * m; er += cs.x * wo; wo *= 0.62; fr *= 1.95;
+            }
+            gl_FragColor = vec4(clamp(dg * 0.5 + 0.5, 0.0, 1.0), clamp(er * 0.42 + 0.5, 0.0, 1.0), m);
+          }` });
+      }
+      EROS.m.uniforms.tH.value = ht; EROS.m.uniforms.uN.value.set(N, E);
+      const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), EROS.m), old = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate, nu = renderer.shadowMap.needsUpdate; q.frustumCulled = false; sc.add(q);
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(EROS.rt); renderer.render(sc, new THREE.Camera()); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sm; renderer.shadowMap.needsUpdate = nu;
+      ht.dispose(); q.geometry.dispose(); EROS.k.value = k;
+    }
     function buildTerrain(map) {
       const N = isTouch ? 200 : 256, E = 1300;
       const g = new THREE.PlaneGeometry(2, 2, N, N); g.rotateX(-Math.PI / 2);
       const p = g.attributes.position, uv = g.attributes.uv, cnt = p.count;
       const remap = t => Math.sign(t) * (0.3 * Math.abs(t) + 0.7 * Math.pow(Math.abs(t), 3)) * E;
       for (let i = 0; i < cnt; i++) { const x = remap(p.getX(i)), z = remap(p.getZ(i)); p.setXYZ(i, x, rawHeight(x, z) - siteDip(x, z) - roadDip(x, z), z); uv.setXY(i, x / 8, z / 8); }
-      g.computeVertexNormals(); TERR = { p, N, E };
+      g.computeVertexNormals(); TERR = { p, N, E }; try { erosBake(map); } catch (e) { console.warn('erosion', e); }
       const nr = g.attributes.normal, col = new Float32Array(cnt * 3), rk = new Float32Array(cnt), sdA = new Float32Array(cnt);
       for (let i = 0; i < cnt; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = nr.getY(i);
@@ -3262,9 +3311,9 @@
       const mat = new THREE.MeshStandardMaterial({ map: base, normalMap: nmap, normalScale: new THREE.Vector2(0.7, 0.7), vertexColors: true, roughness: 0.96, metalness: 0 });
       const rockMap = map === 'desert' || map === 'eilat' ? TX.sandstone : TX.gRock || TX.rock;
       mat.onBeforeCompile = sh => {
-        sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 }; sh.uniforms.uMix = { value: base === TX.concreteO ? 0 : 0.5 };   /* RANGECONC1: slab joints stay straight (no anti-tiling overlay) */
+        sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.sandMap = { value: TX.sand }; sh.uniforms.uGrassy = { value: base === TX.grass ? 1 : 0 }; sh.uniforms.tEr = EROS.u; sh.uniforms.uEr = EROS.k; sh.uniforms.uMix = { value: base === TX.concreteO ? 0 : 0.5 };   /* RANGECONC1: slab joints stay straight (no anti-tiling overlay) */
         sh.vertexShader = 'attribute float aRock;\nattribute float aSand;\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = aRock;\nvSand = aSand;\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * normal);');
-        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nuniform float uMix;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.86, vRock) - 0.1 * (tpH - 0.4);').replace('#include <normal_fragment_maps>', '/* PBR1: bare rock takes its relief from the rock picture, not from the grass */\n' + THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - vRock);').replace('#ifdef STANDARD', '{ float d = length(vViewPosition), h = tpH * vRock * 0.55 * (1.0 - smoothstep(60.0, 260.0, d)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), q1 = cross(sy, normal), q2 = cross(normal, sx); float dt = dot(sx, q1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * q1 + dFdy(h) * q2)); }\n#ifdef STANDARD')).replace('#include <map_fragment>',
+        sh.fragmentShader = 'uniform sampler2D rockMap;\nuniform sampler2D tEr;\nuniform float uEr;\nuniform sampler2D sandMap;\nuniform float uGrassy;\nuniform float uMix;\nfloat gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }\nvarying float vRock;\nvarying float vSand;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.86, vRock) - 0.1 * (tpH - 0.4);').replace('#include <normal_fragment_maps>', '/* PBR1: bare rock takes its relief from the rock picture, not from the grass */\n' + THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - vRock);').replace('#ifdef STANDARD', '{ float d = length(vViewPosition), h = tpH * vRock * 0.55 * (1.0 - smoothstep(60.0, 260.0, d)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), q1 = cross(sy, normal), q2 = cross(normal, sx); float dt = dot(sx, q1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * q1 + dFdy(h) * q2)); normal = normalize(normal - (viewMatrix * vec4((erT.x * 2.0 - 1.0) * uEr, 0.0, (erT.y * 2.0 - 1.0) * uEr, 0.0)).xyz * 1.15); }\n#ifdef STANDARD')).replace('#include <map_fragment>',
           `vec2 ruv = mat2(0.799, -0.602, 0.602, 0.799) * vUv * 0.31 + vec2(0.31, 0.17);
            vec4 texelColor = mix(texture2D(map, vUv), texture2D(map, ruv), uMix);
            texelColor = mix(texelColor, mix(texture2D(sandMap, vUv), texture2D(sandMap, ruv), 0.5), vSand);
@@ -3287,6 +3336,8 @@
              rockC = mix(rockC, texture2D(rockMap, mat2(0.8, -0.6, 0.6, 0.8) * vWP.xz * 0.043 + 0.4), k); rockC = mix(rockC, texture2D(rockMap, mat2(0.6, 0.8, -0.8, 0.6) * vWP.xz * 0.0137), 0.25 + 0.4 * f); rockC.rgb *= 0.86 + 0.28 * gvn(vWP.xz / 11.0); }`}   // PBR1: no visible repeats on far slopes, not on weak graphics chips
            float tpH = dot(rockC.rgb, vec3(0.333));
            texelColor = mix(texelColor, rockC, vRock);
+           vec4 erT = texture2D(tEr, vWP.xz / 2600.0 + 0.5); float erK = uEr * erT.a, erH = erT.b * 2.0 - 1.0;   // EROS1: darker, damper gullies; worn, lighter ridges between them
+           texelColor.rgb *= 1.0 + erK * (erH > 0.0 ? 0.16 * erH : 0.42 * erH); texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * vec3(0.92, 1.0, 0.86), erK * max(0.0, -erH));
            texelColor = mapTexelToLinear(texelColor);
            diffuseColor *= texelColor;`);
       };
@@ -5481,6 +5532,7 @@
       { const w = WSM; w.x += (envWind.x - w.x) * Math.min(1, dt * 0.35); w.z += (envWind.z - w.z) * Math.min(1, dt * 0.35);
         const ws1 = Math.hypot(w.x, w.z), v = (0.14 + 0.025 * Math.min(14, ws1)) * dt / Math.max(0.5, ws1); WDRIFT.value.x += (w.x + (ws1 < 0.5 ? 0.4 : 0)) * v; WDRIFT.value.y += w.z * v;   // metres
         const bk = { airfield: [0.10, 0.13, 0.05, 0.75], desert: [0.42, 0.26, 0.13, 0.75] }[state.map] || [0, 0, 0, 0]; WBANK.value.set(bk[0], bk[1], bk[2], bk[3]);
+        { const s1 = Math.hypot(w.x, w.z), q = Math.max(0.2, Math.min(1.5, WAMP.value / 0.05)), W = WWAVE.value, al = (cx, cz) => { const c = (w.x * cx + w.z * cz) / Math.max(0.5, s1); return q * (0.25 + 0.75 * c * c); }; W.set(al(0.94, 0.34), al(-0.17, 0.985), al(-0.77, 0.64), q); }   /* the headings never turn (a turning wave train far from the origin would jump); the wind only makes them stronger or weaker */
         w.a += ((0.018 + 0.004 * Math.min(14, Math.hypot(w.x, w.z))) - w.a) * Math.min(1, dt * 0.3); WAMP.value = w.a; }
       WTIME.value = VT.t; WFOAM.value = THREE.MathUtils.clamp(0.12 + sunElev * 1.4, 0.12, 1);
       { const k = Math.min(1.0, 0.4 + 0.045 * Math.hypot(WSM.x, WSM.z)); FM.water.normalScale.set(k, k); FM.water.clearcoatNormalScale.set(k * 0.7, k * 0.7); }
