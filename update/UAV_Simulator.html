@@ -7861,7 +7861,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
             foam = max(foam, (1.0 - smoothstep(0.0, 0.05 + 0.05 * c, abs(vDep - at))) * 4.0 * c * (1.0 - c) * smoothstep(0.46, 0.6, fn) * 0.8);
           }
           foam *= mix(0.25, 1.0, smoothstep(0.36, 0.58, fl)) * mix(1.0, 0.4, smoothstep(30.0, 220.0, length(cameraPosition - vWP)));   // patchy along the shore, softer from afar
-          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.62, 0.74, fn + clamp(wHt, -0.3, 0.5) * 0.3) * smoothstep(1.0, 3.0, vDep) * 0.5);   // a few whitecaps, only in a strong wind
+          foam = max(foam, smoothstep(0.045, 0.075, uWA) * smoothstep(0.58, 0.82, fn + clamp(wHt, -0.3, 0.5) * 0.3) * smoothstep(1.0, 3.0, vDep) * 0.45);   // a few whitecaps, only in a strong wind
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.96, 0.95) * uFL, foam * 0.9);
           gl_FragColor.a = max(gl_FragColor.a, foam * 0.85);`);
     };
@@ -9920,6 +9920,60 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
       part(g, BOX(0.1, 2.6, 0.1), P.steel, 2.6, 1.3, -0.3); part(g, BOX(0.7, 0.45, 0.05), P.yellow, 2.6, 2.5, -0.3);
       putGroup(g, x, z, ry); boxCol(x, z, 2.2, 2.2, groundY(x, z) + 2.6);
     }
+    /*STREET1*/ // Street details of the city, laid out by rules along every pavement: painted kerbs (red-white near the junctions, blue-white paid parking, plain grey), signs, bollards, hydrants, recycling bins, planters, bicycle racks.
+    // Each kind is one light mesh drawn as instances; nothing is random between two loads (gaHash), and nothing lands on another object.
+    const STREET = { n: 0, k: null };
+    function streetKinds() {
+      if (STREET.k) return STREET.k;
+      const c = h => { const q = lin(h); return [q.r, q.g, q.b]; }, st = c(0x8d949a), dk = c(0x24272b), wh = c(0xf0f0ec), rd = c(0xc0271f), bl = c(0x1a4fa0), P = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0) => ({ geo, m: M4(x, y, z, ry, rx, rz), c: col });
+      const disc = (r, col, y, z) => P(new THREE.CylinderGeometry(r, r, 0.02, 18).rotateX(Math.PI / 2), col, 0, y, z), pole = h => P(new THREE.CylinderGeometry(0.03, 0.03, h, 6), st, 0, h / 2, 0);
+      const box = (w, h, d, col, x, y, z, ry = 0) => P(new THREE.BoxGeometry(w, h, d), col, x, y, z, 0, ry, 0);
+      const bin = (col, x) => [box(0.95, 1.15, 0.95, col, x, 0.66, 0), box(1.0, 0.12, 1.0, col.map(v => v * 0.6), x, 1.29, 0), box(0.5, 0.16, 0.03, dk, x, 1.02, 0.48), box(0.46, 0.34, 0.02, wh, x, 0.66, 0.485)];
+      STREET.k = {
+        noStop: mergeGeos([pole(2.5), disc(0.29, rd, 2.45, 0.05), disc(0.28, st, 2.45, 0.036), disc(0.225, bl, 2.45, 0.062), box(0.44, 0.055, 0.012, rd, 0, 2.45, 0.075, 0)].map((q, i) => { if (i === 4) q.m = M4(0, 2.45, 0.075, 0, 0, -Math.PI / 4); return q; })),
+        park: mergeGeos([pole(2.4), box(0.47, 0.61, 0.01, st, 0, 2.15, 0.032), box(0.48, 0.62, 0.03, bl, 0, 2.15, 0.05), box(0.07, 0.34, 0.012, wh, -0.09, 2.2, 0.07), box(0.2, 0.06, 0.012, wh, 0.0, 2.34, 0.07), box(0.2, 0.06, 0.012, wh, 0.0, 2.2, 0.07), box(0.06, 0.18, 0.012, wh, 0.1, 2.27, 0.07)]),
+        cross: mergeGeos([pole(2.6), box(0.61, 0.61, 0.01, st, 0, 2.35, 0.032), box(0.62, 0.62, 0.03, bl, 0, 2.35, 0.05), P(new THREE.CircleGeometry(0.26, 3), wh, 0, 2.31, 0.068, 0, 0, Math.PI / 2), box(0.05, 0.2, 0.01, dk, 0, 2.31, 0.075), box(0.2, 0.035, 0.01, dk, 0, 2.22, 0.075)]),
+        bollard: mergeGeos([P(new THREE.CylinderGeometry(0.055, 0.065, 0.9, 8), dk, 0, 0.45, 0), P(new THREE.CylinderGeometry(0.067, 0.067, 0.1, 8), wh, 0, 0.74, 0), P(new THREE.SphereGeometry(0.07, 8, 5), dk, 0, 0.92, 0)]),
+        hydrant: mergeGeos([P(new THREE.CylinderGeometry(0.15, 0.17, 0.06, 10), rd, 0, 0.03, 0), P(new THREE.CylinderGeometry(0.095, 0.105, 0.72, 10), rd, 0, 0.4, 0), P(new THREE.SphereGeometry(0.115, 10, 6), rd, 0, 0.78, 0), P(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 8), st, 0, 0.58, 0, 0, 0, Math.PI / 2)]),
+        recycle: mergeGeos([].concat(bin(c(0xe0761c), -1.08), bin(c(0x2562b0), 0), bin(c(0x2f7d3a), 1.08))),
+        planter: mergeGeos([box(1.5, 0.5, 0.55, c(0xb9b3a6), 0, 0.25, 0), box(1.38, 0.04, 0.43, c(0x4a3626), 0, 0.5, 0)].concat([-0.45, 0, 0.45].map((x, i) => P(new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.85, 0.85), c([0x47702f, 0x3c6429, 0x527c36][i]), x, 0.66, 0, 0, i)))),
+        rack: mergeGeos([-0.8, 0, 0.8].map(x => P(new THREE.TorusGeometry(0.36, 0.025, 5, 12, Math.PI), st, x, 0.42, 0, 0, Math.PI / 2)).concat([-0.8, 0, 0.8].flatMap(x => [-0.36, 0.36].map(z => P(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 5), st, x, 0.21, z)))))
+      };
+      return STREET.k;
+    }
+    function streetDetails(roads) {   // roads: straight pieces between two junctions [x0, z0, x1, z1], 12 m wide
+      const G = streetKinds(), W = 6, L = { noStop: [], park: [], cross: [], bollard: [], hydrant: [], recycle: [], planter: [], rack: [] }, kb = { p: [], n: [], u: [], i: [] };
+      const near = colliders.filter(c => c.type !== 'deck'), hit = (x, z, r) => near.some(c => c.type === 'box' ? Math.abs(x - c.x) < c.hx + r && Math.abs(z - c.z) < c.hz + r : Math.hypot(x - c.x, z - c.z) < c.r + r);
+      const taken = [], put = (k, x, z, ry, r) => { if (Math.hypot(x, z - 12) < 9 || hit(x, z, r) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + r)) return false; taken.push([x, z, r]); L[k].push(M4(x, groundY(x, z), z, ry)); if (k === 'recycle') { const q = Math.abs(Math.sin(ry)) > 0.5; boxCol(x, z, q ? 0.5 : 1.6, q ? 1.6 : 0.5, groundY(x, z) + 1.35); } else if (k === 'noStop' || k === 'park' || k === 'cross') cylCol(x, z, 0.12, groundY(x, z) + 2.7); return true; };
+      const strip = (ax, az, bx, bz, nx, nz, row) => {   // one painted kerb piece: road face, top, back
+        const len = Math.hypot(bx - ax, bz - az); if (len < 0.3) return; const h0 = 0.0, h1 = 0.17, w = 0.2, u = Math.max(1, Math.round(len / 2)), v0 = row / 3 + 0.04, v1 = (row + 1) / 3 - 0.04;
+        const q = (A, B, C, D, n) => { const o = kb.p.length / 3; kb.p.push(...A, ...B, ...C, ...D); for (let i = 0; i < 4; i++) kb.n.push(...n); kb.u.push(0, v0, u, v0, u, v1, 0, v1); const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], d = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2]; kb.i.push(...(d > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); };
+        q([ax, h0, az], [bx, h0, bz], [bx, h1, bz], [ax, h1, az], [-nx, 0, -nz]); q([ax, h1, az], [bx, h1, bz], [bx + nx * w, h1, bz + nz * w], [ax + nx * w, h1, az + nz * w], [0, 1, 0]); q([ax + nx * w, h0, az + nz * w], [bx + nx * w, h0, bz + nz * w], [bx + nx * w, h1, bz + nz * w], [ax + nx * w, h1, az + nz * w], [nx, 0, nz]);
+      };
+      roads.forEach(([x0, z0, x1, z1]) => {
+        const len = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / len, tz = (z1 - z0) / len, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, inner = Math.hypot(mx, mz) < 235;
+        [-1, 1].forEach(sd => {
+          const nx = -tz * sd, nz = tx * sd, at = (t, o) => [x0 + tx * t + nx * (W + o), z0 + tz * t + nz * (W + o)], h = k => gaHash(mx + nx * 3, mz + nz * 3, 60 + k), ry = Math.atan2(-nx, -nz), pay = inner && h(0) < 0.6, a = Math.min(8, len / 3);
+          const seg = (t0, t1, row) => { const A = at(t0, 0), B = at(t1, 0); strip(A[0], A[1], B[0], B[1], nx, nz, row); };
+          if (inner) { seg(0, a, 0); seg(a, len - a, pay ? 1 : 2); seg(len - a, len, 0); } else seg(0, len, 2);
+          if (!inner) return; const go = (k, t, o, r, turn = 0) => { const q = at(t, o); return put(k, q[0], q[1], ry + turn, r); };   // the front of an object looks at the road
+          const along = Math.atan2(tx, tz);
+          { const q = at(sd > 0 ? 3.4 : len - 3.4, 0.55); put('cross', q[0], q[1], sd > 0 ? along + Math.PI : along, 0.4); }
+          if (pay) { const q = at(len * 0.5, 0.55); put('park', q[0], q[1], ry, 0.4); } else if (h(1) < 0.6) go('noStop', len * 0.5, 0.55, 0.4);
+          for (let k = 0; k < 4; k++) { if (h(2) < 0.55) go('bollard', 0.8 + k * 1.3, 0.5, 0.25); if (h(3) < 0.55) go('bollard', len - 0.8 - k * 1.3, 0.5, 0.25); }
+          if (h(4) < 0.35) go('hydrant', len * (0.25 + 0.1 * h(5)), 0.6, 0.35);
+          if (h(6) < 0.22) go('recycle', len * 0.68, 1.15, 1.8);
+          if (h(7) < 0.4) { go('planter', len * 0.36, 0.75, 1); go('planter', len * 0.36 + 3.2, 0.75, 1); }
+          if (h(8) < 0.2) go('rack', len * 0.8, 1.0, 1.3);
+        });
+      });
+      const m = STREET.m || (STREET.m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 }));
+      Object.keys(L).forEach(k => { if (L[k].length) instanced(G[k], m, L[k], 0.3, k !== 'bollard' && k !== 'hydrant'); });
+      if (!STREET.t) STREET.t = toTex(cnv(128, 96, (x, w, h) => { [['#e9e7e1', '#c4c0b8'], ['#e9e7e1', '#2a62b8'], ['#e9e7e1', '#b92a22']].forEach(([a, b], r) => { x.fillStyle = r ? a : '#a9a69f'; x.fillRect(0, r * 32, w, 32); x.fillStyle = r ? b : '#9f9c95'; x.fillRect(w / 2, r * 32, w / 2, 32); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(60,55,50,${0.05 + 0.12 * gaHash(i, r, 3)})`; x.fillRect(gaHash(i, r, 1) * w, r * 32 + gaHash(i, r, 2) * 30, 2 + 5 * gaHash(i, r, 4), 1.5); } x.fillStyle = 'rgba(40,38,35,0.55)'; x.fillRect(0, r * 32, 1.5, 32); x.fillRect(w / 2, r * 32, 1.5, 32); }); }), true);   // rows from the bottom: red, blue, grey
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(kb.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(kb.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(kb.u, 2)); g.setIndex(kb.i);
+      const k = new THREE.Mesh(g, STREET.km || (STREET.km = new THREE.MeshStandardMaterial({ map: STREET.t, roughness: 0.85 }))); k.receiveShadow = true; worldGroup.add(k); thermalObjects.push({ mesh: k, origMat: k.material, heat: 0.3 });
+      STREET.n = Object.keys(L).reduce((q, x) => q + L[x].length, 0);
+    }
     function propBench(list) { const P = propMats(); instanced(BOX(1.8, 0.08, 0.5), P.wood, list.map(([x, z, r]) => M4(x, groundY(x, z) + 0.45, z, r)), 0.3); instanced(BOX(1.8, 0.45, 0.06), P.wood, list.map(([x, z, r]) => M4(x - Math.sin(r) * 0.25, groundY(x, z) + 0.75, z - Math.cos(r) * 0.25, r)), 0.3);
       // cast-iron end frames (seat legs + backrest stanchion) so the bench stands on the ground, and a collider so walkers go round it
       const BF = propBench.g || (propBench.g = mergeGeos([{ geo: BOX(0.06, 0.41, 0.06), m: M4(0, 0.205, 0.2) }, { geo: BOX(0.06, 0.41, 0.06), m: M4(0, 0.205, -0.2) }, { geo: BOX(0.06, 0.06, 0.5), m: M4(0, 0.38, 0) }, { geo: BOX(0.05, 0.6, 0.05), m: M4(0, 0.7, -0.24, 0, 0.12, 0) }]));
@@ -10339,6 +10393,7 @@ window.ASSET_GLB = Object.assign(window.ASSET_GLB || {}, {
         propPylonLine(-520, -330, 520, -300, 140);
         [-250, -140, 20, 130, 240].forEach(z => propUtilityLine(-34, z, 34, z + 6, 34));   // service lines across the streets
         propUtilityLine(-40, -320, -40, 300, 40); propUtilityLine(42, -300, 42, 280, 40);
+        try { streetDetails(mapRoads.filter(r => r.w === 12).map(r => r.x0 === r.x1 ? [r.x0, r.z0 + 12, r.x1, r.z1 - 12] : [r.x0 + 12, r.z0, r.x1 - 12, r.z1])); } catch (e) { console.warn('street details', e); }
       } else if (map === 'desert') {
         propBedouinCamp(-130, -70);
         propCamels(40, -140, 4);
