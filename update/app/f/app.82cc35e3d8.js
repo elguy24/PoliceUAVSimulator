@@ -24052,6 +24052,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     document.getElementById('ac-scope').addEventListener('change', accAdm);
     document.getElementById('ac-target').addEventListener('change', accAdm);
+    /* HIDEBB1: admin switches hide any aircraft card from the drone select screen (this computer only) */
+    window.hiddenDrones = () => { try { const a = JSON.parse(localStorage.getItem('dji_sim_admhide') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    window.applyHideBB = () => { const h = window.hiddenDrones(); document.querySelectorAll('#hub-cards [data-launch]').forEach(b => { const c = b.closest('.hub-card'); if (c) c.style.display = h.includes(b.dataset.launch) ? 'none' : ''; }); };
+    { const box = document.getElementById('ac-hide-list'); box.innerHTML = CARDS.map(c => `<label class="flex items-center gap-2"><input type="checkbox" data-hide="${c[0]}"> ${c[3]}</label>`).join('');
+      const sync = () => { const h = window.hiddenDrones(); box.querySelectorAll('[data-hide]').forEach(i => { i.checked = h.includes(i.dataset.hide); }); }; sync();
+      box.addEventListener('change', e => { const id = e.target.dataset.hide; if (!id) return; const h = window.hiddenDrones().filter(x => x !== id); if (e.target.checked) h.push(id); try { localStorage.setItem('dji_sim_admhide', JSON.stringify(h)); } catch (x) {} window.applyHideBB(); showToast(e.target.checked ? 'הכטב״ם הוסתר ממסך הבחירה' : 'הכטב״ם מוצג שוב'); });
+      window.applyHideBB(); new MutationObserver(window.applyHideBB).observe(document.getElementById('hub-cards'), { childList: true }); }
     document.getElementById('ac-perm').checked = accPerm;
     document.getElementById('ac-perm').addEventListener('change', e => { accPerm = e.target.checked; try { localStorage.setItem('dji_sim_admstation', accPerm ? '1' : '0'); } catch (x) {} accApply(); showToast(accPerm ? 'המחשב הזה הוגדר כעמדת מנהל — הכול פתוח תמיד' : 'עמדת מנהל קבועה בוטלה'); });
     window.accAdminOn = () => { accInstr = true; document.getElementById('ac-instr').checked = true; accApply(); };

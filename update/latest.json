@@ -1,16 +1,16 @@
 {
- "version": "1.9.444",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.444.html",
- "sha256": "c261bb32f952abd4a88e308c76d7a4d1f6d0eeb5d786c5ce4fac97a227471168",
- "size": 143724615,
- "notes": "כטב\"ם חדש: BlueBird WanderB-VTOL - כנף 3.95 מ' חשמלית, המראה ונחיתה אנכית, עד 3 שעות לפי המטען, מסך תחנת הקרקע של היצרן עם סוללת טיסה וסוללת הרמה ולחצני H-CUT / V-CUT / QHOVER / QLAND",
+ "version": "1.9.445",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.445.html",
+ "sha256": "2638b799810100d816c842893a6175c5839f851ad2db7383f4cbcf05a48f8eea",
+ "size": 143726421,
+ "notes": "מסך מנהל: אפשר להסתיר כל כטב״ם ממסך בחירת הכטב״ם (סימון לכל כטב״ם, במחשב הזה)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "55fd8d130b234ef916cbe76717fd0fa6007671c09aa767ed5a90d5d353c82926",
-    "size": 321727
+    "sha256": "3b93496a7e53ef47e7fa7efd7240fcfdbfb5fed082cd4555529689f9d4f72796",
+    "size": 322096
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.c02f7d6d3e.js",
-    "sha256": "c02f7d6d3e813e3a5739b21d8f8079ff0edde3788573e4fbf566a4293dd31ad4",
-    "size": 5013509
+    "p": "f/app.82cc35e3d8.js",
+    "sha256": "82cc35e3d83007c3718e3323bea3688b1c2abc180e719ea2b434d23029e22c85",
+    "size": 5014946
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
