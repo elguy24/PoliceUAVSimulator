@@ -1,15 +1,15 @@
 {
- "version": "1.9.445",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.445.html",
- "sha256": "2638b799810100d816c842893a6175c5839f851ad2db7383f4cbcf05a48f8eea",
- "size": 143726421,
- "notes": "מסך מנהל: אפשר להסתיר כל כטב״ם ממסך בחירת הכטב״ם (סימון לכל כטב״ם, במחשב הזה)",
+ "version": "1.9.446",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.446.html",
+ "sha256": "496f65b564215187492f0d4b81b9aa49549112059ac1667d48b8539f684c57ca",
+ "size": 143726757,
+ "notes": "תיקון: כטב״מים שהמנהל הסתיר לא מופיעים יותר במסך בחירת הרחפן",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "3b93496a7e53ef47e7fa7efd7240fcfdbfb5fed082cd4555529689f9d4f72796",
+    "sha256": "b7ce4f1adda241181f4faa5789b433b50853b0e79a2522feb1b340ac5104193a",
     "size": 322096
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.82cc35e3d8.js",
-    "sha256": "82cc35e3d83007c3718e3323bea3688b1c2abc180e719ea2b434d23029e22c85",
-    "size": 5014946
+    "p": "f/app.1d427eb3be.js",
+    "sha256": "1d427eb3beafe3c6ab6a03d90bf6a9589d619a87e1f5c6189df53ec63204c5a6",
+    "size": 5014993
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.1189f544cc.js",
-    "sha256": "1189f544cc4b3b775cdbe61725ebac1bb6ab0b20435d5fec698c54eb17978c87",
-    "size": 3698521
+    "p": "f/hubart.685fe23c2a.js",
+    "sha256": "685fe23c2a5675fd627b5b6cd5f58762b6c1a17a8d635160caead43f441f2582",
+    "size": 3698810
    },
    {
     "p": "f/models.38bd802ba4.js",

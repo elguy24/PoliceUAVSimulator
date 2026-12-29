@@ -88,6 +88,7 @@ function drawDrone(){
 function buildTiles(){
   let ids=[...ov.querySelectorAll('[data-launch]')].map(b=>b.dataset.launch).filter(i=>IM.front[i]&&!/_nk$/.test(i)); if(!ids.length)return false;
   { const ok=window.missionDrones&&window.missionDrones(); if(ok){const f=ids.filter(i=>ok.includes(i)); if(f.length)ids=f} }
+  { const h=window.hiddenDrones?window.hiddenDrones():[], f=ids.filter(i=>!h.includes(i)); if(f.length){ids=f; if(!f.includes(cur))cur=f.includes('m30')?'m30':f[0]} }   /* HIDEBB1: aircraft the admin hid are not offered */
   $('ax-d').querySelector('.tiles').innerHTML=ids.map(i=>{const b=ov.querySelector('[data-launch="'+i+'"]');return '<div class="tile'+(b.dataset.lock==='1'?' lock':'')+'" data-id="'+i+'"><img src="'+TQ(i)+'"><span'+((T(card(i),'.hub-name')||i).length>11?' style="font-size:calc(var(--p)*10.5)"':'')+'>'+(T(card(i),'.hub-name')||i)+'</span></div>'}).join('');
   return true;
 }
@@ -172,7 +173,7 @@ function updTop(){
 // navigation between screens
 let view='hub';
 function show(v){view=v; ax.querySelectorAll('.axs').forEach(s=>s.classList.toggle('on',s.id==={hub:'ax-h',mission:'ax-m',drone:'ax-d',settings:'ax-s'}[v]));
-  {const ok=window.missionDrones&&window.missionDrones(); if(ok&&!ok.includes(cur)){cur=window.missionDrone(); if(v==='hub')drawDrone()}} if(v==='drone')buildTiles(); if(v==='drone'||v==='settings')drawDrone(); if(v==='mission'){vals();drawMission()}}
+  {const ok=window.missionDrones&&window.missionDrones(); if(ok&&!ok.includes(cur)){cur=window.missionDrone(); if(v==='hub')drawDrone()}} buildTiles(); if(v==='drone'||v==='settings'||v==='hub')drawDrone(); if(v==='mission'){vals();drawMission()}}
 function go(){const b=ov.querySelector('[data-launch="'+cur+'"]')||ov.querySelector('[data-launch]'); if(b)b.click()}
 const act={go,hub:()=>show('hub'),mission:()=>show('mission'),drone:()=>show('drone'),settings:()=>show('settings'),exit:()=>$('hub-exit')&&$('hub-exit').click()};
 ax.addEventListener('click',e=>{
@@ -191,6 +192,7 @@ let wasHidden=ov.classList.contains('hidden');
 new MutationObserver(()=>{const h=ov.classList.contains('hidden'); if(wasHidden&&!h){show('hub');drawDrone();vals()} wasHidden=h}).observe(ov,{attributes:true,attributeFilter:['class']});
 ov.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.kit)setTimeout(()=>{buildTiles();drawDrone()},30)}); window.addEventListener('g3skin',()=>setTimeout(()=>{buildTiles();drawDrone()},300));
 ov.addEventListener('click',()=>setTimeout(vals,60)); ov.addEventListener('change',()=>setTimeout(vals,60));
+window.addEventListener('hidedrones',()=>{buildTiles();drawDrone()});
 try{updTop()}catch(e){} dedupeTop(); buildSettings(); refreshSettings(); if(!buildTiles()){}
 const again=()=>{try{updTop()}catch(e){}dedupeTop();buildTiles();buildSettings();drawDrone();vals();drawMission()}; drawDrone(); vals(); setTimeout(again,1500); setTimeout(again,5000);
 
