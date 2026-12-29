@@ -1,16 +1,16 @@
 {
- "version": "1.9.443",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.443.html",
- "sha256": "ed4d49f0d15a5e9835820c059d0625dac7a3719582e254aab9b2167a5ef90f50",
- "size": 141219787,
- "notes": "עננים נפחיים ברמת HIGH END: עננים עם עומק, צל ואור שמש, לפי מזג האוויר והשעה. הכנתם ברקע, בלי קפיאה אחרי ההמראה",
+ "version": "1.9.444",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.444.html",
+ "sha256": "c261bb32f952abd4a88e308c76d7a4d1f6d0eeb5d786c5ce4fac97a227471168",
+ "size": 143724615,
+ "notes": "כטב\"ם חדש: BlueBird WanderB-VTOL - כנף 3.95 מ' חשמלית, המראה ונחיתה אנכית, עד 3 שעות לפי המטען, מסך תחנת הקרקע של היצרן עם סוללת טיסה וסוללת הרמה ולחצני H-CUT / V-CUT / QHOVER / QLAND",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e3fc2dc26aafac303c22f9865fd4014689b588cadd75c603cfdb69cb00358749",
-    "size": 321683
+    "sha256": "55fd8d130b234ef916cbe76717fd0fa6007671c09aa767ed5a90d5d353c82926",
+    "size": 321727
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.536d681a8d.js",
-    "sha256": "536d681a8d057115c9ab339a041d7228fe9bf2193ba8a1b19f897b8cd87c7fac",
-    "size": 4999265
+    "p": "f/app.c02f7d6d3e.js",
+    "sha256": "c02f7d6d3e813e3a5739b21d8f8079ff0edde3788573e4fbf566a4293dd31ad4",
+    "size": 5013509
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
@@ -63,14 +63,14 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.70259ab81b.js",
-    "sha256": "70259ab81ba925005a802b31f15658143d408e0edd042a025b8470bc28562987",
-    "size": 3603517
+    "p": "f/hubart.1189f544cc.js",
+    "sha256": "1189f544cc4b3b775cdbe61725ebac1bb6ab0b20435d5fec698c54eb17978c87",
+    "size": 3698521
    },
    {
-    "p": "f/models.eac52f25a7.js",
-    "sha256": "eac52f25a794ff6ef31f9e39169e6a5ff5a23b65c4ff791f7b96b138d4b0422b",
-    "size": 76399128
+    "p": "f/models.38bd802ba4.js",
+    "sha256": "38bd802ba46fccbb7be6c7368c9ac72277406b245c84d5a81fb2e4e88d5a160a",
+    "size": 78794664
    },
    {
     "p": "f/people.6dab62b129.js",
