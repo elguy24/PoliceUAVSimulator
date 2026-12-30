@@ -1,16 +1,16 @@
 {
- "version": "1.9.446",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.446.html",
- "sha256": "496f65b564215187492f0d4b81b9aa49549112059ac1667d48b8539f684c57ca",
- "size": 143726757,
- "notes": "תיקון: כטב״מים שהמנהל הסתיר לא מופיעים יותר במסך בחירת הרחפן",
+ "version": "1.9.447",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.447.html",
+ "sha256": "70dda631f0cd82bc4c6dbcd4607bf4bce2c94441f920b6222788175586b2422b",
+ "size": 143730132,
+ "notes": "מסך מנהל חדש: תפריט צד נקי ומסודר, מתג לכל מצב חירום שקובע אם הוא מופיע לטייס במסך הטיסה, ניהול רחפן וסביבה עבר לחירום, והוסרו מצב חי, החלפה ופקודות טיסה והגבלות",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b7ce4f1adda241181f4faa5789b433b50853b0e79a2522feb1b340ac5104193a",
-    "size": 322096
+    "sha256": "1e1ab30538841a52310ed8d670a67ad59999421007e54804b7fa1036446d2368",
+    "size": 325889
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.1d427eb3be.js",
-    "sha256": "1d427eb3beafe3c6ab6a03d90bf6a9589d619a87e1f5c6189df53ec63204c5a6",
-    "size": 5014993
+    "p": "f/app.65a301777e.js",
+    "sha256": "65a301777e74c3d51a0d7de61114e60a60169a9eb34599ff804391f78f6564fe",
+    "size": 5014575
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

@@ -284,6 +284,7 @@
     };
     try { const s = localStorage.getItem('dji_web_rc_cfg'); if (s) Object.assign(state.rcCfg, JSON.parse(s)); } catch (e) {}
     try { const s = localStorage.getItem('dji_sim_limits'); if (s) Object.assign(state.limits, JSON.parse(s)); } catch (e) {}
+    state.limits.oa = state.limits.score = true;   // their switches were in the admin dashboard's limits section, removed 2026-12-30; the other limits are in the drone's own settings menu
     if (!state.limits.bv2) { state.limits.bv2 = 1; state.limits.critB = 10; state.limits.landB = 8; if ((state.limits.rthB ?? 15) <= 10) state.limits.rthB = 15; }   // 2026-12: critical at 10 %, forced landing at 8 % (Guy)
 
     // ==================== PROCEDURAL PBR & PROP BLUR TEXTURES ====================
@@ -13173,7 +13174,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (k === 'KeyP') { if (state.dropCam && hasDropper()) releaseCapsule(); else state.snap = true; }
       if (k === 'KeyG') toggleGallery();
       if (k === 'KeyI') cycleLens();
-      if (k === 'Backquote' && !e.shiftKey && !state.inHub) { const m = document.getElementById('modal-emg'); if (m.classList.contains('hidden')) { emgPanel(); openModal('modal-emg'); } else closeModal('modal-emg'); }
+      if (k === 'Backquote' && !e.shiftKey && !state.inHub) { const m = document.getElementById('modal-emg'); if (m.classList.contains('hidden')) document.getElementById('emg-fab').click(); else closeModal('modal-emg'); }
       if (k === 'KeyV') { const v = ['chase', 'gimbal', 'fpv', 'los']; setView(v[(v.indexOf(state.view) + 1) % v.length]); }
       if (k === 'Digit1') setView('chase');
       if (k === 'Digit2') setView('gimbal');
@@ -22717,7 +22718,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         H('בטיחות') + (s.hasOA !== false ? L('O', 'מניעת התנגשות On / Off', s.sensing === 'down' ? 'חיישנים תחתונים בלבד' : '') : '') + L('`', 'מצבי חירום 🚨') +
         H('מסך ותפריטים') + L('Shift+`', 'ממשק מינימלי') + L('Home', 'פתיחה וסגירה של המקרא') + L('Esc', 'סגירת חלונות / חזרה לתפריט') +
         L('•••', 'הגדרות הרחפן', 'כפתור על המסך') + L('☰', 'תפריט הסימולטור', 'כפתור על המסך') + L('גלגלת', 'זום המפה', 'כשהעכבר מעל המפה הקטנה') +
-        note('הגבלות ובקרה נמצאות באזור המנהל. מבחן מיון דורש סיסמת מנהל.');
+        note('הגבלות הטיסה נמצאות בתפריט ההגדרות של הרחפן בזמן טיסה. מבחן מיון דורש סיסמת מנהל.');
       document.getElementById('help-drone').textContent = '· ' + (s.short || '');
       document.getElementById('help-grid').innerHTML = box('fly', 'טיסה', fly) + box('cam', 'מצלמה ותצוגה', cam) + pay + box('tools', 'אורות וכלים', tools);
       const card = document.querySelector('#modal-help .dji-card'); if (card) card.classList.toggle('hk-4', !!pay);
@@ -22740,7 +22741,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if ((state.lens === 'thermal' && !spec.hasThermal) || (state.lens === 'zoom' && !spec.hasZoom)) state.lens = 'wide';
       state.zoomIdx = Math.min(state.zoomIdx, spec.zoomLevels.length - 1); state.irZoomIdx = tzUse() ? 2 : 0;
       if (!spec.hasLRF) state.lrfOn = false;
-      document.getElementById('adm-drone').value = id;
       buildDroneMesh(); buildLensTabs();
       setView(spec.osd === 'gg' ? 'fpv' : 'chase');
       resetCraft();
@@ -23367,14 +23367,20 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     });
 
     // ---------- Emergency panel: open to every pilot during a flight (button on screen or the ` key) ----------
+    // EMGVIS1: the admin's switch per emergency (this computer): only the switched-on ones are offered on the flight screen. The admin dashboard, planned faults and assigned emergencies still use all of them.
+    const emgHid = () => { try { const a = JSON.parse(localStorage.getItem('dji_sim_emghide') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const emgShown = () => { const h = emgHid(); return EMG.filter(e => !h.includes(e[0])); };
+    const emgVis = () => document.body.classList.toggle('emg-none', !emgShown().length);
+    function emgShow(ids, on) { const h = emgHid().filter(x => !ids.includes(x)); if (!on) h.push(...ids); try { localStorage.setItem('dji_sim_emghide', JSON.stringify(h)); } catch (e) {} emgVis(); refreshAdmin(); }
+    emgVis();
     function emgPanel() {
       const box = document.getElementById('emg-list'); if (!box) return;
-      box.innerHTML = EMG.map(([id, n, ic]) => `<button class="adm-btn ${state.emg[id] ? 'on' : ''}" data-emgp="${id}"><span>${ic}</span><span>${n}</span></button>`).join('');
+      box.innerHTML = emgShown().map(([id, n, ic]) => `<button class="adm-btn ${state.emg[id] ? 'on' : ''}" data-emgp="${id}"><span>${ic}</span><span>${n}</span></button>`).join('');
       box.querySelectorAll('[data-emgp]').forEach(b => b.onclick = () => { const id = b.dataset.emgp; if (state.emg[id]) clearEmg(id); else triggerEmg(id); emgPanel(); });
     }
-    document.getElementById('emg-fab').addEventListener('click', () => { if (window.schoolCondOpen && !window.schoolCondOpen('emg')) { showToast('🔒 מצבי חירום נעולים במצב בית ספר — המדריך פותח אותם'); return; } emgPanel(); openModal('modal-emg'); });
-    document.getElementById('emg-clear').addEventListener('click', () => { Object.keys(state.emg).filter(k => state.emg[k]).forEach(k => clearEmg(k)); emgPanel(); });
-    setInterval(() => { const f = document.getElementById('emg-fab'); if (f) f.style.display = state.inHub ? 'none' : 'flex'; }, 400);
+    document.getElementById('emg-fab').addEventListener('click', () => { if (window.schoolCondOpen && !window.schoolCondOpen('emg')) { showToast('🔒 מצבי חירום נעולים במצב בית ספר — המדריך פותח אותם'); return; } if (!emgShown().length) { showToast('אין מצבי חירום זמינים. המנהל קובע מה מוצג כאן'); return; } emgPanel(); openModal('modal-emg'); });
+    document.getElementById('emg-clear').addEventListener('click', () => { const h = emgHid(); Object.keys(state.emg).filter(k => state.emg[k] && !h.includes(k)).forEach(k => clearEmg(k)); emgPanel(); });
+    setInterval(() => { const f = document.getElementById('emg-fab'); if (f) f.style.display = state.inHub || document.body.classList.contains('emg-none') ? 'none' : 'flex'; }, 400);
     // ---------- Admin (PIN-protected) ----------
     // ---- daily admin code: 5 letters/digits, changes at midnight (Israel time). Only instructors see it (instructor phone app / server panel).
     // Online the server checks it; offline the station checks against PBKDF2 hashes of the coming days, fetched while a pilot was logged in.
@@ -23439,7 +23445,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.body.appendChild(o); document.getElementById('exit-back').onclick = () => location.reload();
     });
     ['p2-adm', 'gg-adm'].forEach(id => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); if (!document.getElementById('admin').classList.contains('hidden')) { document.getElementById('admin').classList.add('hidden'); try { window.accAdminOff && window.accAdminOff(); } catch (e) {} return; } askPin(); }));
-    document.getElementById('adm-px').addEventListener('click', e => {   // ADMMENU1: run the hidden ☰ item
+    document.getElementById('admin').addEventListener('click', e => {   // ADMMENU1: run the hidden ☰ item
       const b = e.target.closest('[data-admpx]'); if (!b) return; const o = document.querySelector(`button[data-act="${b.dataset.admpx}"]`);
       if (!o) { showToast('הפעולה לא זמינה בגרסה הזו'); return; } o.click();
     });
@@ -23450,7 +23456,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const go = () => {
         document.getElementById('admin').classList.remove('hidden'); try { window.accAdminOn && window.accAdminOn(); } catch (e) {}
         syncAdminForm(); refreshAdmin(); refreshPilotsAdmin(); logEvent('כניסת מנהל');
-        const d = document.querySelector(`.adm-sec[data-sec="${sec}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+        const d = document.querySelector(`.adm-sec[data-sec="${sec}"]`); if (d) { d.open = true; window.admTab(sec); setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
       };
       if (!accAdmin()) { askPin(go); return; } go();
     };
@@ -23463,30 +23469,19 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     })();
     (function admTabs() {
       const wrap = document.querySelector('#admin .adm-wrap'), secs = [...wrap.querySelectorAll('.adm-sec')];
-      const MAP = { emg: 0, tel: 0, wind: 1, mgmt: 1, lim: 1, pil: 2, acc: 3, scn: 3, app: 4, log: 4 };
-      const NAMES = ['🚨 חירום ומצב חי', '🌬 טיסה וסביבה', '👥 מטיסים וקורסים', '🧩 תרחישים ומשימות', '📋 יומן ומראה'];
-      secs.forEach(d => { d.open = true; d.dataset.tab = MAP[d.dataset.sec] ?? 4; d.querySelector('summary').addEventListener('click', e => e.preventDefault()); });
+      const MAP = { emg: 0, mgmt: 0, wind: 1, pil: 2, acc: 2, scn: 3, log: 4, app: 5, sta: 5 };
+      const NAMES = ['🚨 חירום', '🌬 רוח', '👥 מטיסים והרשאות', '🧩 תרחישים', '📋 יומן ותוצאות', '⚙ מערכת'];
+      secs.forEach(d => { d.open = true; d.dataset.tab = MAP[d.dataset.sec] ?? 5; d.querySelector('summary').addEventListener('click', e => e.preventDefault()); });
       const bar = document.createElement('div'); bar.className = 'adm-tabs';
       bar.innerHTML = NAMES.map((n, i) => `<button type="button" class="adm-tab" data-t="${i}">${n}</button>`).join('');
       wrap.insertBefore(bar, secs[0]);
-      function show(i) { secs.forEach(d => d.classList.toggle('tab-off', +d.dataset.tab !== i)); bar.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); try { localStorage.setItem('dji_sim_admtab', i); } catch (e) {} }
+      function show(i) { secs.forEach(d => d.classList.toggle('tab-off', +d.dataset.tab !== i)); bar.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('on', +b.dataset.t === i)); try { localStorage.setItem('dji_sim_admtab2', i); } catch (e) {} secs.forEach(d => { if (+d.dataset.tab === i) d.dispatchEvent(new Event('toggle')); }); }   // 'toggle' refreshes the lists of the section that is now in view
+      window.admTab = sec => { if (sec in MAP) show(MAP[sec]); };
       bar.addEventListener('click', e => { const b = e.target.closest('.adm-tab'); if (b) { show(+b.dataset.t); const a = document.getElementById('admin'); a.scrollTop = 0; } });   // new tab content starts at the top (a long tab's scroll offset would otherwise leave a short tab looking empty)
-      let t0 = 0; try { t0 = +localStorage.getItem('dji_sim_admtab') || 0; } catch (e) {} show(Math.min(4, Math.max(0, t0)));
+      let t0 = 0; try { t0 = +localStorage.getItem('dji_sim_admtab2') || 0; } catch (e) {} show(Math.min(5, Math.max(0, t0)));
     })();
-    const LIM = { maxAlt: 'adm-maxalt', fence: 'adm-fence', rthAlt: 'adm-rthalt', lowB: 'adm-lowb', rthB: 'adm-rthb' };
-    function syncAdminForm() {
-      for (const k in LIM) document.getElementById(LIM[k]).value = state.limits[k];
-      document.getElementById('adm-fs').value = state.limits.fs; document.getElementById('adm-oa').checked = state.limits.oa; document.getElementById('adm-score').checked = state.limits.score;
-      document.getElementById('adm-drone').value = state.droneId;
-    }
-    function saveLimits() { try { localStorage.setItem('dji_sim_limits', JSON.stringify(state.limits)); } catch (e) {} }
-    for (const k in LIM) document.getElementById(LIM[k]).addEventListener('change', e => { state.limits[k] = Math.max(1, +e.target.value || state.limits[k]); saveLimits(); logEvent(`הגבלה עודכנה: ${k} = ${state.limits[k]}`); });
-    document.getElementById('adm-fs').addEventListener('change', e => { state.limits.fs = e.target.value; saveLimits(); });
-    document.getElementById('adm-oa').addEventListener('change', e => { state.limits.oa = e.target.checked; saveLimits(); });
-    document.getElementById('adm-score').addEventListener('change', e => { state.limits.score = e.target.checked; saveLimits(); });
+    function syncAdminForm() { const b = Math.round(state.batt[0]); document.getElementById('adm-batt').value = b; document.getElementById('adm-batt-v').textContent = b; }
     document.getElementById('adm-batt').addEventListener('input', e => { state.batt = state.batt.map(() => +e.target.value); document.getElementById('adm-batt-v').textContent = e.target.value; state.lowRthDone = false; state.lowRthT = undefined; state.bst = {}; });
-    document.getElementById('adm-drone').addEventListener('change', e => { if (!state.inHub) selectDrone(e.target.value); else state.droneId = e.target.value; logEvent('רחפן הוחלף: ' + DRONE_SPECS[e.target.value].name); });
-    document.getElementById('adm-mode').addEventListener('change', e => { const v = e.target.value; if (!v) return; if (v === 'ATTI') { state.gpsLost = true; state.emg.gps = true; } else { state.flightMode = v; } logEvent('מצב טיסה כפוי: ' + v); refreshAdmin(); });
     document.querySelectorAll('[data-adm]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.adm;
       if (a === 'repair') { const p = craft.pos.clone(), q = craft.quat.clone(), wasAir = state.phase === 'air'; state.dmg = newDamage(); state.crashed = false; if (gimbalPivot) gimbalPivot.visible = true; applyDamageVisuals(); clearFx(); if (state.phase === 'falling' || state.phase === 'crashed') { state.phase = 'idle'; state.armed = false; craft.quat.identity(); } showBanner('crash-banner', ''); logEvent('המנהל תיקן את הרחפן', 'ok'); }
@@ -23502,9 +23497,13 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('adm-clrlog').addEventListener('click', () => { try { localStorage.removeItem('dji_sim_log'); } catch (e) {} state.events = []; refreshAdmin(); });
     function refreshAdmin() {
       const box = document.getElementById('adm-emg'); if (!box) return;
-      box.innerHTML = EMG.map(([id, n, ic]) => { const pend = state.pendingEmg.find(p => p.id === id); return `<button class="adm-btn ${state.emg[id] ? 'on' : ''}" data-emg="${id}">${ic} ${n}${state.emg[id] ? ' · פעיל' : pend ? ` · בעוד ${Math.ceil(pend.t)}s` : ''}</button>`; }).join('');
+      const hid = emgHid(); document.getElementById('adm-emg-n').textContent = `מוצגים ${EMG.length - hid.length} מתוך ${EMG.length}`;
+      box.innerHTML = EMG.map(([id, n, ic]) => { const pend = state.pendingEmg.find(p => p.id === id), on = !!state.emg[id], vis = !hid.includes(id); return `<div class="em-row${on ? ' act' : ''}${vis ? '' : ' hid'}"><label class="flex" title="${vis ? 'מוצג לטייס במסך הטיסה' : 'מוסתר ממסך הטיסה'}"><input type="checkbox" data-emgshow="${id}" aria-label="הצגה במסך הטיסה: ${n}"${vis ? ' checked' : ''}></label><span class="em-n">${ic} ${n}</span><button type="button" class="adm-btn${on || pend ? ' on' : ''}" data-emg="${id}">${on ? 'כבה' : pend ? `בטל (${Math.ceil(pend.t)}s)` : 'הפעל'}</button></div>`; }).join('');
+      box.querySelectorAll('[data-emgshow]').forEach(c => c.onchange = () => emgShow([c.dataset.emgshow], c.checked));
+      document.querySelectorAll('#admin [data-emgall]').forEach(b => b.onclick = () => emgShow(EMG.map(e => e[0]), b.dataset.emgall === '1'));
       box.querySelectorAll('[data-emg]').forEach(b => b.onclick = () => {
         const id = b.dataset.emg; if (state.emg[id]) { clearEmg(id); return; }
+        if (state.pendingEmg.some(p => p.id === id)) { state.pendingEmg = state.pendingEmg.filter(p => p.id !== id); refreshAdmin(); return; }
         const dv = document.getElementById('adm-delay').value, delay = dv === 'rnd' ? 5 + Math.random() * 55 : +dv;
         if (delay > 0) { state.pendingEmg.push({ id, t: delay }); logEvent(`מצב חירום תוזמן: ${EMG.find(e => e[0] === id)[1]} (${Math.round(delay)}s)`); refreshAdmin(); } else triggerEmg(id);
       });
@@ -23987,7 +23986,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     };
     setInterval(() => { if (!document.hidden) window.accPilotSync(); }, 120000);
     window.accForUser = id => {   // the "🔓 הרשאות" button of a pilot row
-      const sec = document.querySelector('[data-sec="acc"]'); if (!sec) return; sec.open = true;
+      const sec = document.querySelector('[data-sec="acc"]'); if (!sec) return; sec.open = true; window.admTab('acc');
       document.getElementById('ac-scope').value = 'user'; accAdm(); document.getElementById('ac-target').value = id; accAdm(); sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
@@ -24037,8 +24036,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       tg.innerHTML = sc === 'user' ? (us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('') || '<option value="">אין מטיסים רשומים</option>') : sc === 'course' ? (cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') || '<option value="">אין קורסים — פתח קורס בניהול מטיסים</option>') : '';
       if ([...tg.options].some(o => o.value === keep)) tg.value = keep;
       const t = sc === 'all' ? null : tg.value, all = accAll(), has = (k, i) => all.some(x => x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t));
-      const grp = (k, title, items) => `<div style="margin-top:6px"><div class="flex justify-between items-center"><b class="text-xs text-slate-300">${title}</b><span><button class="adm-btn" style="padding:1px 7px" data-acall="${k}|1">הכול</button> <button class="adm-btn" style="padding:1px 7px" data-acall="${k}|0">כלום</button></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 10px;margin-top:3px">` +
-        (items.length ? items.map(([i, n]) => `<label class="flex items-center gap-1.5 text-xs"><input type="checkbox" data-ack="${k}|${esc(i)}"${has(k, i) ? ' checked' : ''}>${esc(n)}</label>`).join('') : '<span class="text-xs text-slate-500">אין תרחישים מפורסמים</span>') + '</div></div>';
+      const opn = new Set([...g.querySelectorAll('details[open]')].map(d => d.dataset.k));
+      const grp = (k, title, items) => `<details class="adm-more" data-k="${k}"${opn.has(k) ? ' open' : ''}><summary>${title} <small>${items.filter(([i]) => has(k, i)).length} מתוך ${items.length} פתוחות</small></summary><div class="flex justify-end"><span><button class="adm-btn" style="padding:1px 7px" data-acall="${k}|1">הכול</button> <button class="adm-btn" style="padding:1px 7px" data-acall="${k}|0">כלום</button></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 10px;margin-top:3px">` +
+        (items.length ? items.map(([i, n]) => `<label class="flex items-center gap-1.5 text-xs"><input type="checkbox" data-ack="${k}|${esc(i)}"${has(k, i) ? ' checked' : ''}>${esc(n)}</label>`).join('') : '<span class="text-xs text-slate-500">אין תרחישים מפורסמים</span>') + '</div></details>';
       g.innerHTML = sc !== 'all' && !t ? '' : grp('map', '🗺 מפות', accMaps()) + grp('mis', '🎯 משימות', accMis()) + grp('scn', '📋 תרחישים', accScn());
       const set = (k, i, on) => { let a = accAll().filter(x => !(x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t))); if (on) a.push({ id: newId('g'), k, i, s: sc, t }); return a; };
       g.querySelectorAll('[data-ack]').forEach(c => c.onchange = () => { const [k, i] = c.dataset.ack.split('|'); accSave(set(k, i, c.checked)); });
@@ -24555,15 +24555,6 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     })();
     function updateAdminLive() {
       if (document.getElementById('admin').classList.contains('hidden')) return;
-      const spec = DRONE_SPECS[state.droneId], alt = craft.pos.y - spec.groundClearance - terrainHeight(HOME.x, HOME.z), EPa = dispPos(), ll = toLatLon(EPa.x, EPa.z);
-      document.getElementById('adm-live').textContent = `${spec.short} · ${state.phase.toUpperCase()} · ${mmss(state.flightTime)}`;
-      document.getElementById('adm-telemetry').innerHTML = [
-        ['Mode', state.flightMode + (state.gpsLost ? ' (ATTI)' : '') + (state.auto ? ' · ' + state.auto.toUpperCase() : '')], ['Alt / Dist', `${alt.toFixed(1)} m / ${Math.hypot(craft.pos.x - HOME.x, craft.pos.z - HOME.z).toFixed(0)} m`],
-        ['H.S / V.S', `${(Math.hypot(craft.vel.x, craft.vel.z) * KMH).toFixed(1)} / ${(craft.vel.y * KMH).toFixed(1)} km/h`], ['Battery', state.batt.slice(0, spec.batteries).map(b => b.toFixed(0) + '%').join(' / ') + ` · ${state.volt.toFixed(1)}V`],
-        ['Wind', `${((state.windNow || 0) * KN).toFixed(1)} kn from ⁦${state.wind.dir}°⁩`], ['Position', `⁦${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}⁩`],
-        ['Damage', state.dmg.destroyed ? 'DESTROYED' : state.dmg.severe ? 'SEVERE' : state.dmg.props.some(p => p < 1) || state.dmg.gimbal < 1 ? 'MINOR' : 'none'],
-        ['Crashes / swaps', `${state.crashes || 0} / ${state.swaps}`]
-      ].map(([k, v]) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${k}</span><span>${v}</span></div>`).join('');
       if (state.pendingEmg.length) refreshAdmin();
     }
 
