@@ -1,15 +1,15 @@
 {
- "version": "1.9.449",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.449.html",
- "sha256": "7778bbb60ecc66ba0373dcb69e2f737ed760d11d5eb98eb7f54373c5823d6778",
- "size": 143742171,
- "notes": "ריסוק בלי תקיעה: האש, הפיצוץ והשברים מופיעים מיד ברגע הפגיעה",
+ "version": "1.9.450",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.450.html",
+ "sha256": "0c3a136acf2be306e34040bcd3f232e6ec63844f778bc01a8cc85e7a9d24727b",
+ "size": 143761751,
+ "notes": "מטוסי BlueBird (ThunderB ו-WanderB): תגובה מציאותית לרוח ולמשבים, כנפיים שמתכופפות ומתפתלות, נתוני עומס על המסך, וטיסה עד תקרת הגובה של המטוס (גם 12,000 רגל)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "66719cf022e95f56f25030a91e3333a852e9d5278b7d7b93289166e2cafad286",
+    "sha256": "2463689cb840dd00e1db2b923a4497877b17770dbe17cf43fec535e7bfa03276",
     "size": 328270
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.4f98c18349.js",
-    "sha256": "4f98c18349973e8acdfc79a1129616a8bd68346f1e7720a1024bd3fc7318227c",
-    "size": 5016941
+    "p": "f/app.a67caed0e7.js",
+    "sha256": "a67caed0e72df857a466f1e85710b91a1e37756320ee60143dec7764a0f267e2",
+    "size": 5036521
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
