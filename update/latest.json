@@ -1,15 +1,15 @@
 {
- "version": "1.9.448",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.448.html",
- "sha256": "254d60a95521b9b84827a471780ae00752af2f67b0edd689b249af5e4c33b9c6",
- "size": 143739805,
- "notes": "ערכת הנושא הכהה: בחירת צבע בהגדרות - מקורי, אדום, כחול, סגול, ירוק, טורקיז, זהב, מג׳נטה ופלדה",
+ "version": "1.9.449",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.449.html",
+ "sha256": "7778bbb60ecc66ba0373dcb69e2f737ed760d11d5eb98eb7f54373c5823d6778",
+ "size": 143742171,
+ "notes": "ריסוק בלי תקיעה: האש, הפיצוץ והשברים מופיעים מיד ברגע הפגיעה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "0c49a19e01815fa2538825f26aa5ebe1977b86ca3e9511094857fde806c85aeb",
+    "sha256": "66719cf022e95f56f25030a91e3333a852e9d5278b7d7b93289166e2cafad286",
     "size": 328270
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.65a301777e.js",
-    "sha256": "65a301777e74c3d51a0d7de61114e60a60169a9eb34599ff804391f78f6564fe",
-    "size": 5014575
+    "p": "f/app.4f98c18349.js",
+    "sha256": "4f98c18349973e8acdfc79a1129616a8bd68346f1e7720a1024bd3fc7318227c",
+    "size": 5016941
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

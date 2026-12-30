@@ -11100,7 +11100,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       rotors.forEach(r => r.userData.base.copy(r.position));
       armParts.forEach(arr => arr.forEach(m => { m.userData.p0 = m.position.clone(); m.userData.r0 = m.rotation.clone(); }));
       gimbalPivot.userData.p0 = gimbalPivot.position.clone();
-      applyDamageVisuals();
+      applyDamageVisuals(); dsDirty = true;
       cadHide();
     }
 
@@ -12092,7 +12092,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const scars = []; let wreckFire = null, fireL = null, fireSpr = null;
     function addScar(p, size, dark) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contactTex, color: dark ? 0x000000 : 0x2a2016, transparent: true, opacity: dark ? 0.7 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-      m.position.set(p.x, terrainHeight(p.x, p.z) + 0.015, p.z); m.scale.set(size * (1.3 + Math.random() * 0.6), 1, size); m.rotation.y = Math.random() * 6.28; m.renderOrder = 2; fxGroup.add(m); scars.push(m);
+      m.position.set(p.x, terrainHeight(p.x, p.z) + 0.015, p.z); m.scale.set(size * (1.3 + Math.random() * 0.6), 1, size); m.rotation.y = Math.random() * 6.28; m.renderOrder = 2; fxGroup.add(m); scars.push(m); PWN.seen.add(m.material);   // its shader is ready (crashWarm): no whole-scene compile for it
       if (scars.length > 12) { const o = scars[0]; fxGroup.remove(o); fxFree(o); scars.shift(); }
     }
     function shardGeo(sz) { const g = new THREE.TetrahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * sz * (0.5 + Math.random()), P.getY(i) * sz * 0.35 * (0.5 + Math.random()), P.getZ(i) * sz * (0.6 + Math.random())); g.computeVertexNormals(); g.userData.fxOwn = true; return g; }
@@ -14219,6 +14219,23 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         smokes.push(s);
       }
     }
+    const shellMat = () => DM[{ m300: 'm300', m400: 'm400', m30: 'm30', mavic3t: 'mavic', m4t: 'mavic', m5t: 'mavic', alpha: 'mavic', x10: 'mavic', dfish: 'mavic', tbvtol: 'mavic', wbvtol: 'mavic', avata2: 'avata' }[state.droneId]] || crashMatsGet().shell;
+    const soilMat = () => pmat(state.map === 'desert' ? 0x9a7f5a : 0x4a3b2a, 1, false, 'leather');
+    // CRASHWARM1: the shaders of everything a crash throws out (shell pieces, gimbal, blades, soil, scorch mark, smoke) are prepared during the flight, one at a time on the driver's own threads,
+    // and again when the lights, the weather or the graphics level change. Before this the first shell piece compiled its shader at the moment of impact and the picture froze.
+    const CWARM = { key: '', q: [], fly: [], f: 0, scar: null, box: null };
+    function crashWarm() {
+      if (state.inHub || thermalOn || !DM.ok || state.crashed || state.phase === 'tumble') return;
+      if (CWARM.fly.length) { if (CWARM.fly[0].ready()) CWARM.fly.shift().run(); return; }
+      if (++CWARM.f % 4) return;
+      const key = [state.droneId, state.map, state.weather, !!state.night, hqOn(), !!gfx.post, !!gfx.pip, gfx.shadow, sun.castShadow, spotlight.visible, auxLight.visible, !!scene.fog].join();
+      if (key !== CWARM.key) {
+        CWARM.key = key; if (!CWARM.box) { CWARM.box = new THREE.BoxGeometry(0.1, 0.1, 0.1); CWARM.scar = new THREE.MeshBasicMaterial({ map: contactTex, color: 0x2a2016, transparent: true, opacity: 0.55, depthWrite: false }); }
+        const o = new THREE.Mesh(CWARM.box, CWARM.scar), v = warmVars(); o.castShadow = true;
+        CWARM.q = [...new Set([shellMat(), DM.gimbal, DM.prop, ...Object.values(crashMatsGet()), soilMat(), CWARM.scar])].flatMap(m => [...v.map(w => () => warmKick(renderer, scene, camera, o, m, w)), ...['map', 'normalMap', 'roughnessMap'].filter(k => m[k] && m[k].version > 0).map(k => () => renderer.initTexture(m[k]))]);
+      }
+      if (CWARM.q.length) { const n = HW.fly.length; try { CWARM.q.shift()(); } catch (e) { console.warn('crashWarm', e); } CWARM.fly = HW.fly.splice(n); }
+    }
     function crashDebris(sev, dir, P, spec) {
       const M = crashMatsGet(), sc = Math.max(0.2, spec.size);
       // broken propeller blades fly off in the direction of travel
@@ -14229,7 +14246,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         }
       });
       // carbon arm splinters and shell pieces
-      const shellM = DM[{ m300: 'm300', m400: 'm400', m30: 'm30', mavic3t: 'mavic', m4t: 'mavic', m5t: 'mavic', alpha: 'mavic', x10: 'mavic', dfish: 'mavic', tbvtol: 'mavic', wbvtol: 'mavic', avata2: 'avata' }[state.droneId]] || M.shell;
+      const shellM = shellMat();
       const nShard = sev >= 4 ? 10 : sev >= 3 ? 5 : 1;
       for (let k = 0; k < nShard; k++) spawnDebris(shardGeo((0.03 + Math.random() * 0.05) * sc), k % 4 === 3 ? M.carbon : shellM, P.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3 * sc, 0.08, (Math.random() - 0.5) * 0.3 * sc)), new THREE.Vector3(dir.x * (1.5 + Math.random() * 4) + (Math.random() - 0.5) * 5, 1 + Math.random() * 3.5, dir.z * (1.5 + Math.random() * 4) + (Math.random() - 0.5) * 5), 18);
       if (sev >= 4) [0, 1, 2, 3].filter(() => Math.random() < 0.5).forEach(i => {   // whole arms snap off at the hinge, motor still attached
@@ -14239,7 +14256,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         r.visible = false; r.userData.lost = true;
       });
       const soft = !['urban', 'range'].includes(state.map) && !(typeof onRunway === 'function' && onRunway(P.x, P.z)) && Math.hypot(P.x, P.z - 12) > 5.6;
-      if (soft && sev >= 3) { const cm = pmat(state.map === 'desert' ? 0x9a7f5a : 0x4a3b2a, 1, false, 'leather'); for (let k = 0; k < 5 + sev; k++) spawnDebris(shardGeo((0.02 + Math.random() * 0.04) * sc), cm, P.clone().setY(P.y - spec.groundClearance + 0.05), new THREE.Vector3(dir.x * 2 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, dir.z * 2 + (Math.random() - 0.5) * 3), 6); }
+      if (soft && sev >= 3) { const cm = soilMat(); for (let k = 0; k < 5 + sev; k++) spawnDebris(shardGeo((0.02 + Math.random() * 0.04) * sc), cm, P.clone().setY(P.y - spec.groundClearance + 0.05), new THREE.Vector3(dir.x * 2 + (Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, dir.z * 2 + (Math.random() - 0.5) * 3), 6); }
       if (sev >= 3) addScar(P, (0.35 + sev * 0.12) * sc * 2, false);
       if (sev >= 4 || state.dmg.battery < 0.3) startWreckFire(P, sev >= 4);
       const nFrag = sev >= 4 ? 8 : sev >= 3 ? 5 : 2;
@@ -14314,7 +14331,9 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       showBanner('crash-banner', msg + ' · R לאיפוס ותיקון');
     }
     function applyDamageVisuals() {
-      const d = state.dmg; if (!d) return; dsDirty = true;   // arms bend / parts drop off: the merged shadow is rebuilt
+      const d = state.dmg; if (!d) return;
+      // CRASHWARM1: rebuilding the merged shadow walks every vertex of the airframe (100-250 ms), so it is done only when a drawn arm really bends. Lost rotors and the gimbal have their own shadow meshes, which follow by themselves.
+      const bent = d.arms.join(); if (bent !== applyDamageVisuals.bent) { applyDamageVisuals.bent = bent; if (armParts.some(L => L.some(m => { let p = m; while (p && p !== droneGroup && p.visible) p = p.parent; return p === droneGroup; }))) dsDirty = true; }
       rotors.forEach((r, i) => { const u = r.userData; r.position.copy(u.base); r.position.y -= (d.arms[i] || 0) * 0.07 * S; r.rotation.z = (u.tz || 0) + (d.arms[i] || 0) * 0.45 * (i % 2 ? -1 : 1); r.rotation.x = (u.tx || 0) + (d.arms[i] || 0) * 0.25; if (d.props[i] > 0.05) { u.shed = false; u.lost = false; } r.visible = !u.lost; });
       armParts.forEach((arr, i) => arr.forEach(m => { if (!m.userData.p0) return; m.position.copy(m.userData.p0); m.rotation.copy(m.userData.r0); const k = d.arms[i] || 0; if (k) { m.position.y -= k * 0.035 * S; m.rotation.z += k * 0.2 * (i % 2 ? -1 : 1); } }));
       if (gimbalPivot) { gimbalPivot.visible = d.gimbal > 0.05; gimbalPivot.rotation.z = d.gimbal < 0.6 ? (1 - d.gimbal) * 0.6 : 0; }
@@ -17717,7 +17736,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function renderFrame() {
       try { nightVis(); } catch (e) { if (!NV.err) { NV.err = 1; console.warn('nightvis', e); } }
       const fgG = fgDecide();   // frame generation: true = no scene render this frame
-      if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); } polFlash();
+      if (!fgG) { polLOD(); lodStep(); perfAdapt(); prewarmNew(); crashWarm(); } polFlash();
       g3Update(); try { losDepth(); } catch (e) { if (!losDepth.w) { losDepth.w = 1; console.warn('losDepth', e); } } if (!fgG) try { droneShadowUpdate(); } catch (e) { if (!droneShadowUpdate.w) { droneShadowUpdate.w = 1; console.warn('drone shadow', e); } }
       const spec = DRONE_SPECS[state.droneId], W = window.innerWidth, H = window.innerHeight;
       const onboard = !state.inHub && (state.view === 'gimbal' || state.view === 'fpv');
