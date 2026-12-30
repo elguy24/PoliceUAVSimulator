@@ -172,6 +172,14 @@ async function suiteLoad(b) {
       o.scenes = seen.size; localStorage.setItem('dji_theme', 'royal'); o.gone = window.uiTheme(); if (was === null) localStorage.removeItem('dji_theme'); else localStorage.setItem('dji_theme', was);
       window.setUiTheme(window.uiTheme(), true); document.querySelector('#ax .axs.on [data-a="hub"]').click(); return o; });
     check('load: theme picker', r.ids.length === 7 && r.scenes === 7 && !r.bad.length && r.gone === 'classic', JSON.stringify(r)); }
+  { // DARKCOL1: the dark theme's colours are chips inside it, not themes: each one paints its own look, is remembered, comes back after another theme, and the chips hide with other themes
+    const r = await p.evaluate(() => { const o = { bad: [] }, H = document.documentElement, was = [localStorage.getItem('dji_theme'), localStorage.getItem('dji_dark')], q = s => document.querySelector(s), seen = new Set();
+      q('#ax-h [data-a="settings"]').click(); q('#ax-s [data-th-pick="classic"]').click(); const ids = window.UI_DARK.map(c => c[0]); o.n = document.querySelectorAll('#ax-s .thc button').length;
+      for (const c of ids) { q('#ax-s [data-dk-pick="' + c + '"]').click(); seen.add(getComputedStyle(q('#ax .ax-bg')).backgroundImage);
+        if ((H.dataset.th || '') !== c || window.uiTheme() !== 'classic' || localStorage.getItem('dji_dark') !== c || document.querySelectorAll('#ax-s .thc .cur').length !== 1) o.bad.push(c); }
+      o.looks = seen.size; q('#ax-s [data-th-pick="light"]').click(); o.hidden = getComputedStyle(q('#ax-s .thc')).display; q('#ax-s [data-th-pick="classic"]').click(); o.back = H.dataset.th === ids[ids.length - 1];
+      ['dji_theme', 'dji_dark'].forEach((k, i) => was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])); window.setUiTheme(window.uiTheme(), true); q('#ax .axs.on [data-a="hub"]').click(); return o; });
+    check('load: dark theme colours', r.n === 9 && r.looks === 9 && !r.bad.length && r.hidden === 'none' && r.back, JSON.stringify(r)); }
   // the check needs something to keep out: put pilot data in storage for the export, then take it away again
   const PRIVATE = ['dji_sim_users', 'dji_sim_recs', 'dji_sim_cur', 'dji_sim_lastid', 'dji_sim_access', 'dji_sim_assign', 'dji_sim_courses', 'dji_sim_errs', 'dji_sim_log', 'dji_sim_pin', 'dji_sim_adm', 'dji_dbhist'];
   const before = await p.evaluate(ks => ks.map(k => { const v = localStorage.getItem(k); localStorage.setItem(k, '"e2e-private"'); return [k, v]; }), PRIVATE);

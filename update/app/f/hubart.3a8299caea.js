@@ -97,13 +97,14 @@ function vals(){
   const s=$('hub-mission'); if(s&&s.selectedOptions[0]){const b=s.value==='scn'&&ov.querySelector('[data-mission].bg-sky-500'); $('ax-v2').textContent=(b||s.selectedOptions[0]).textContent.replace(/^[^\wא-ת]+/,'').trim();}
 }
 // settings rows proxy the original buttons / slider
-function themeBtns(){const cur=window.uiTheme();return '<div class="thm">'+window.UI_THEMES.filter(t=>!(window.CIVIL&&t[0]==='police')).map(t=>'<button type="button" data-th-pick="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'" style="background-image:'+(t[0]==='classic'?'linear-gradient(115deg,transparent 38%,#ff8a1f4d 38% 52%,transparent 52% 62%,#22c8ff40 62% 78%,transparent 78%),radial-gradient(#1b2740,#070a10)':'var(--th-'+t[0]+')')+'"><span>'+t[1]+'</span></button>').join('')+'</div>'}
+function themeBtns(){const cur=window.uiTheme();return '<div class="thm">'+window.UI_THEMES.filter(t=>!(window.CIVIL&&t[0]==='police')).map(t=>'<button type="button" data-th-pick="'+t[0]+'" class="'+(t[0]===cur?'on':'')+'" style="background-image:'+(t[0]==='classic'?window.uiDark()[2]:'var(--th-'+t[0]+')')+'"><span>'+t[1]+'</span></button>').join('')+'</div>'}
+function themePick(){const d=window.uiDark();return '<b>ערכת נושא</b><div class="thc"><em>צבע: '+d[1]+'</em>'+window.UI_DARK.map(c=>'<button type="button" data-dk-pick="'+c[0]+'" class="'+(c===d?'cur':'')+'" title="'+c[1]+'" aria-label="צבע '+c[1]+'" aria-pressed="'+(c===d)+'" style="background:linear-gradient(90deg,'+c[3]+' 62%,'+c[4]+' 62%)"></button>').join('')+'</div>'+themeBtns()}
 function buildSettings(){
   const set=ax.querySelector('#ax-s .set'), val=id=>{const e=$(id);return e?(e.textContent.split(':')[1]||'').trim():''};
   const rows=[['graphics','גרפיקה','hub-gfx','‹ פתיחה'],['env','סביבה (מזג אוויר, שעה, רוח)','hub-env','‹ פתיחה'],['sound','קול','hub-sound',val('hub-sound')],['pad','שלט / בקר','hub-pad',val('hub-pad')],['music','עוצמת מוזיקה',null,''],['upd','עדכוני תוכנה',null,''],['admin','כניסת מנהל','hub-admin','🔒'],['civil','מצב אזרחי · DRONE MASTER',null,window.CIVIL?'פעיל':'כבוי']];
   if(window.CIVIL)rows.splice(rows.findIndex(r=>r[0]==='admin'),1);
   set.innerHTML=rows.filter(r=>!r[2]||$(r[2])).map(r=>'<div class="srow" data-s="'+r[0]+'" data-b="'+(r[2]||'')+'"><span>'+r[1]+'</span>'+(r[0]==='music'?'<input type="range" min="0" max="1" step="0.05">':'<b>'+r[3]+'</b>')+'</div>').join('');
-  let tp=ax.querySelector('#ax-s .thp'); if(!tp){tp=document.createElement('div');tp.className='thp';set.parentNode.append(tp)} tp.innerHTML='<b>ערכת נושא</b>'+themeBtns();
+  let tp=ax.querySelector('#ax-s .thp'); if(!tp){tp=document.createElement('div');tp.className='thp';set.parentNode.append(tp)} tp.innerHTML=themePick();
   const mv=$('hub-mvol'), sl=set.querySelector('input'); if(sl){ if(mv){sl.value=mv.value; sl.addEventListener('input',()=>{mv.value=sl.value; mv.dispatchEvent(new Event('input'))}); sl.addEventListener('click',e=>e.stopPropagation())} else sl.closest('.srow').remove(); }
   try{refreshSettings()}catch(e){} updRow();
   const ub=$('upd-box'); if(ub&&!ub.dataset.rowObs){ub.dataset.rowObs='1'; const o=new MutationObserver(updRow); o.observe(ub,{attributes:true,attributeFilter:['class','data-st','data-nv']}); const uv=$('upd-ver'); if(uv)o.observe(uv,{childList:true,characterData:true,subtree:true})}
@@ -181,6 +182,7 @@ ax.addEventListener('click',e=>{
   const tile=e.target.closest('.tile'); if(tile){cur=tile.dataset.id; drawDrone();return}
   const mt=e.target.closest('.mt'); if(mt){ if(mt.dataset.map){const b=ov.querySelector('.map-btn[data-map="'+mt.dataset.map+'"]'); if(b)b.click()} else {const t=mTabs()[+mt.dataset.tab]; if(t){t.click(); const g=mGrids()[+mt.dataset.tab]; if(g){const ms=[...g.querySelectorAll('[data-mission]')].filter(b=>b.style.display!=='none'&&b.dataset.lock!=='1'); if(ms.length&&![...g.querySelectorAll('[data-mission]')].some(b=>/bg-sky-500/.test(b.className)))ms[0].click()}}} setTimeout(()=>{drawMission();vals()},60); return}
   const ml=e.target.closest('.ml'); if(ml){const b=ov.querySelector('[data-mission="'+ml.dataset.mis+'"]'); if(b)b.click(); setTimeout(()=>{drawMission();vals()},60); return}
+  const dk=e.target.closest('[data-dk-pick]'); if(dk){window.setUiDark(dk.dataset.dkPick); dk.closest('.thp').innerHTML=themePick(); return}
   const tb=e.target.closest('[data-th-pick]'); if(tb){window.setUiTheme(tb.dataset.thPick); tb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===tb)); return}
   const r=e.target.closest('.srow'); if(r&&r.dataset.s==='upd'){updRowTap();return} if(r&&r.dataset.s==='civil'){window.civilToggle&&window.civilToggle();return} if(r&&r.dataset.b){const b=$(r.dataset.b); if(b)b.click(); setTimeout(refreshSettings,90)}
 });

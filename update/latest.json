@@ -1,16 +1,16 @@
 {
- "version": "1.9.447",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.447.html",
- "sha256": "70dda631f0cd82bc4c6dbcd4607bf4bce2c94441f920b6222788175586b2422b",
- "size": 143730132,
- "notes": "מסך מנהל חדש: תפריט צד נקי ומסודר, מתג לכל מצב חירום שקובע אם הוא מופיע לטייס במסך הטיסה, ניהול רחפן וסביבה עבר לחירום, והוסרו מצב חי, החלפה ופקודות טיסה והגבלות",
+ "version": "1.9.448",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.448.html",
+ "sha256": "254d60a95521b9b84827a471780ae00752af2f67b0edd689b249af5e4c33b9c6",
+ "size": 143739805,
+ "notes": "ערכת הנושא הכהה: בחירת צבע בהגדרות - מקורי, אדום, כחול, סגול, ירוק, טורקיז, זהב, מג׳נטה ופלדה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "1e1ab30538841a52310ed8d670a67ad59999421007e54804b7fa1036446d2368",
-    "size": 325889
+    "sha256": "0c49a19e01815fa2538825f26aa5ebe1977b86ca3e9511094857fde806c85aeb",
+    "size": 328270
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -63,9 +63,9 @@
     "size": 259324
    },
    {
-    "p": "f/hubart.685fe23c2a.js",
-    "sha256": "685fe23c2a5675fd627b5b6cd5f58762b6c1a17a8d635160caead43f441f2582",
-    "size": 3698810
+    "p": "f/hubart.3a8299caea.js",
+    "sha256": "3a8299caeafe80a943c7ccab1465da2b8758624c1136865b0218709ad11f4a34",
+    "size": 3699199
    },
    {
     "p": "f/models.38bd802ba4.js",
@@ -88,9 +88,9 @@
     "size": 44333
    },
    {
-    "p": "f/style.6f2758f71b.css",
-    "sha256": "6f2758f71b1c0429b18a1b3e09abb2c8ef2940feb56f7be210cad4011d821ed8",
-    "size": 945606
+    "p": "f/style.96994ce58b.css",
+    "sha256": "96994ce58b2c51af8b17cb27774b216bd9cd85cfdc40d7836910899dcb9b7d57",
+    "size": 952509
    },
    {
     "p": "f/textures.d246f607bc.js",

@@ -380,8 +380,12 @@
   <title>סימולטור מדור כטב"מ</title>
   <script>/*THEME1*/
 window.UI_THEMES=[['classic','כהה'],['light','שמיים'],['sand','דיונות'],['map','מפת שטח'],['green','ראיית לילה'],['radar','מכ״ם'],['police','משטרתי']];
+/*DARKCOL1: colours of the dark theme: [id, name, tile picture, two chip colours]. The theme stays 'classic'; the colour is kept in dji_dark ('' = the original look, no data-th)*/
+window.UI_DARK=[["","מקורי","linear-gradient(115deg,transparent 38%,#ff8a1f4d 38% 52%,transparent 52% 62%,#22c8ff40 62% 78%,transparent 78%),radial-gradient(#1b2740,#070a10)","#ff8a1f","#22c8ff"],["dred","אדום","linear-gradient(115deg,transparent 38%,rgba(255,59,59,.34) 38% 52%,transparent 52% 62%,rgba(255,157,77,.27) 62% 78%,transparent 78%),radial-gradient(#4a1a22,#080305)","#ff3b3b","#ff9d4d"],["dblue","כחול","linear-gradient(115deg,transparent 38%,rgba(47,139,255,.34) 38% 52%,transparent 52% 62%,rgba(69,224,255,.27) 62% 78%,transparent 78%),radial-gradient(#17407c,#030812)","#2f8bff","#45e0ff"],["dpurple","סגול","linear-gradient(115deg,transparent 38%,rgba(165,92,255,.34) 38% 52%,transparent 52% 62%,rgba(255,98,200,.27) 62% 78%,transparent 78%),radial-gradient(#3d2170,#07040f)","#a55cff","#ff62c8"],["dgreen","ירוק","linear-gradient(115deg,transparent 38%,rgba(37,216,128,.34) 38% 52%,transparent 52% 62%,rgba(184,240,74,.27) 62% 78%,transparent 78%),radial-gradient(#15543a,#030b07)","#25d880","#b8f04a"],["dteal","טורקיז","linear-gradient(115deg,transparent 38%,rgba(23,211,200,.34) 38% 52%,transparent 52% 62%,rgba(91,157,255,.27) 62% 78%,transparent 78%),radial-gradient(#125058,#02090b)","#17d3c8","#5b9dff"],["dgold","זהב","linear-gradient(115deg,transparent 38%,rgba(234,176,68,.34) 38% 52%,transparent 52% 62%,rgba(255,240,196,.27) 62% 78%,transparent 78%),radial-gradient(#4c3a18,#080603)","#eab044","#fff0c4"],["dpink","מג׳נטה","linear-gradient(115deg,transparent 38%,rgba(255,61,152,.34) 38% 52%,transparent 52% 62%,rgba(143,123,255,.27) 62% 78%,transparent 78%),radial-gradient(#561a48,#0a0309)","#ff3d98","#8f7bff"],["dsteel","פלדה","linear-gradient(115deg,transparent 38%,rgba(213,222,233,.34) 38% 52%,transparent 52% 62%,rgba(143,166,192,.27) 62% 78%,transparent 78%),radial-gradient(#3a434f,#07080a)","#d5dee9","#8fa6c0"]];
+window.uiDark=function(){var c='';try{c=localStorage.getItem('dji_dark')||''}catch(e){}return window.UI_DARK.filter(function(x){return x[0]===c})[0]||window.UI_DARK[0]};
+window.setUiDark=function(c){try{localStorage.setItem('dji_dark',c)}catch(e){}window.setUiTheme('classic')};
 window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}try{if(t==='police'&&localStorage.getItem('dji_civil')==='1')t='light'}catch(e){}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
-window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
+window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')t=window.uiDark()[0];if(!t)document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
 window.setUiTheme(window.uiTheme(),true);</script>
   <script>/*CIVIL1: civil mode (drone master). Set from the settings screen (admin code). Flag + text cleanup of police wording*/
 (function(){try{window.CIVIL=localStorage.getItem('dji_civil')==='1'}catch(e){window.CIVIL=false}
@@ -1975,7 +1979,7 @@ html body #admin .adm-sec{grid-column:2;margin-top:20px;max-width:1080px}
 }
 @media (max-width:900px){html body #admin .adm-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 </style>
-<link rel="stylesheet" href="f/style.6f2758f71b.css" id="ui-themes">
+<link rel="stylesheet" href="f/style.96994ce58b.css" id="ui-themes">
 <script id="ui-admin-order-js">
 /* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
 (function(){function go(){try{
@@ -2089,7 +2093,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
-<script src="f/hubart.685fe23c2a.js" charset="utf-8" id="ui-trial-a-js"></script>
+<script src="f/hubart.3a8299caea.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
 #score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
 #score-card.hidden{display:none!important}
