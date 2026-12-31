@@ -12660,7 +12660,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     // first free flight of a pilot who never flew here: offer the guided flight once (the pilot chooses)
     setInterval(() => {
-      if (TUT.offered || state.inHub || state.mission !== 'free' || state.armed || (typeof REP !== 'undefined' && REP.on)) return;
+      if (TUT.offered || state.inHub || state.mission !== 'free' || state.armed || (window.accCan && !window.accCan('mis', 'tut')) || (typeof REP !== 'undefined' && REP.on)) return;
       TUT.offered = true;
       if (LS.get('dji_tut_done', false) || LS.get('dji_tut_no', false)) return;
       try { const u = pUid(); if (pRecs().some(r => (r.u ?? null) === u)) return; } catch (e) { return; }
@@ -24084,32 +24084,53 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     setInterval(() => { try { schoolGuard(); } catch (e) {} }, 500);
     let accInstr = false, accPerm = (() => { try { return localStorage.getItem('dji_sim_admstation') === '1'; } catch (e) { return false; } })();
     function accAll() { const a = LS.get('dji_sim_access', null); return Array.isArray(a) ? a : ACC_DEF.map(g => ({ ...g, id: newId('g') })); }
-    function accSave(a) { LS.set('dji_sim_access', a); accApply(); accAdm(); accPush(); }
-    // ACCSRV1: per-pilot grants live on the server, so what the instructor opens for one pilot reaches that pilot on any computer, with or without a course
-    const accMine = (k, i) => { const m = LS.get('dji_sim_myaccess', null); return !!(m && curUser && m.uid === curUser.id && Array.isArray(m.list) && m.list.some(g => g.k === k && g.i === i)); };
+    // ACCSRV2: everything the instructor opens (one pilot, a course, all pilots) lives on the server. dji_sim_accall = the "all pilots" list as last received.
     const accNet = () => typeof NET !== 'undefined' && NET.enabled && NET.user;
-    const accUserGrants = () => { const o = {}; accAll().forEach(g => { if (g.s === 'user' && /^n\d+$/.test(g.t || '')) (o[g.t] = o[g.t] || []).push({ k: g.k, i: g.i }); }); return o; };
-    let accSent = null, accBusy = false;
-    async function accPush() {   // instructor station: send each pilot's grants whose list changed
-      try {
-        if (!accNet() || !NET.isAdmin() || accBusy) return; accBusy = true;
-        if (accSent === null) { await accPull(true); accSent = accSent || {}; }
-        const cur = accUserGrants(), ids = new Set([...Object.keys(cur), ...Object.keys(accSent)]);
-        for (const id of ids) { const list = (cur[id] || []).slice().sort((a, b) => (a.k + a.i).localeCompare(b.k + b.i)), h = JSON.stringify(list); if (accSent[id] === h || (accSent[id] === undefined && !list.length)) continue;
-          try { await NET.api('/api/admin/access/' + id.slice(1), { grants: list }); accSent[id] = h; } catch (e) {} }
-      } catch (e) {} finally { accBusy = false; }
+    const accNetAdm = () => !!(accNet() && NET.isAdmin());
+    const accKey = g => g.s === 'user' ? (/^n\d+$/.test(g.t || '') ? g.t : null) : 'shared';   // which server record a grant belongs to (null = a pilot who exists only on this computer)
+    const accBy = a => { const o = {}; a.forEach(g => { const k = accKey(g); if (k) (o[k] = o[k] || []).push(k === 'shared' ? { k: g.k, i: g.i, s: g.s, ...(g.s === 'course' ? { t: g.t } : {}) } : { k: g.k, i: g.i }); }); return o; };
+    const accSig = l => (l || []).map(g => [g.s || '', g.t || '', g.k, g.i].join('|')).sort().join();
+    const accDirty = () => new Set(LS.get('dji_sim_accdirty', []) || []);   // records changed here and not yet accepted by the server
+    function accSave(a) {
+      const o = accBy(accAll()), n = accBy(a), d = accDirty(); new Set([...Object.keys(o), ...Object.keys(n)]).forEach(k => { if (accSig(o[k]) !== accSig(n[k])) d.add(k); });
+      LS.set('dji_sim_accdirty', [...d]); LS.set('dji_sim_access', a); LS.set('dji_sim_acclocal', !accNetAdm());
+      if (accNetAdm() && LS.get('dji_sim_accall', null)) LS.set('dji_sim_accall', (n.shared || []).filter(g => g.s === 'all'));
+      accApply(); accAdm(); accPush();
     }
-    async function accPull(first) {   // instructor station: the server is the truth for pilots it already has grants for; local-only ones are sent up by accPush
+    const accHas = (l, k, i) => Array.isArray(l) && l.some(g => g.k === k && g.i === i);
+    const accMine = (k, i) => { const m = LS.get('dji_sim_myaccess', null); return !!(m && curUser && m.uid === curUser.id && accHas(m.list, k, i)); };
+    const accAllSrv = (k, i) => accHas(LS.get('dji_sim_accall', null), k, i);
+    // once the server's list is known it decides, so an old list left on a pilot's computer opens nothing; a list edited on this very computer by an instructor without a server account still counts
+    const accLoc = () => Array.isArray(LS.get('dji_sim_accall', null)) && !LS.get('dji_sim_acclocal', false) ? accAll().filter(g => g.s === 'user' && !accKey(g)) : accAll();
+    let accBusy = false, accAgain = false;
+    async function accPush() {   // instructor station: fetch the server's lists, then send the ones changed here
+      if (!accNetAdm()) return; if (accBusy) { accAgain = true; return; } accBusy = true;
       try {
-        if (!accNet() || !NET.isAdmin()) return; const j = await NET.api('/api/admin/access'); if (!j || typeof j.access !== 'object') return;
-        const srv = j.access; accSent = accSent || {};
-        const keep = accAll().filter(g => g.s !== 'user' || !(String(g.t || '').slice(1) in srv));
-        const add = []; Object.keys(srv).forEach(x => { const list = (srv[x] || []).slice().sort((a, b) => (a.k + a.i).localeCompare(b.k + b.i)); accSent['n' + x] = JSON.stringify(list); list.forEach(g => add.push({ id: newId('g'), k: g.k, i: g.i, s: 'user', t: 'n' + x })); });
-        const next = [...keep, ...add]; if (JSON.stringify(next.map(g => [g.k, g.i, g.s, g.t]).sort()) !== JSON.stringify(accAll().map(g => [g.k, g.i, g.s, g.t]).sort())) { LS.set('dji_sim_access', next); accApply(); if (!first) accAdm(); }
+        const srv = await accPull(); if (!srv) return;
+        const cur = accBy(accAll()), d = accDirty(); Object.keys(cur).forEach(k => { if (k !== 'shared' && !(k in srv)) d.add(k); });
+        if ('shared' in srv && srv.shared === null && accSig(cur.shared) !== accSig(ACC_DEF)) d.add('shared');   // first time: send up what this instructor opened so far
+        for (const k of d) { if (k === 'shared' && !('shared' in srv)) continue; const list = accBy(accAll())[k] || [], h = accSig(list);
+          try { await NET.api('/api/admin/access/' + (k === 'shared' ? 'shared' : k.slice(1)), { grants: list }); if (accSig(accBy(accAll())[k]) === h) { const q = accDirty(); q.delete(k); LS.set('dji_sim_accdirty', [...q]); } } catch (e) {} }
+      } catch (e) {} finally { accBusy = false; if (accAgain) { accAgain = false; accPush(); } }
+    }
+    async function accPull() {   // the server is the truth, except for lists changed here that are still waiting to be sent
+      const j = await NET.api('/api/admin/access'); if (!j || !j.access || typeof j.access !== 'object') return null;
+      const srv = {}, d = accDirty(); Object.keys(j.access).forEach(x => { srv['n' + x] = j.access[x] || []; }); if ('shared' in j) srv.shared = j.shared;
+      const take = k => k && Array.isArray(srv[k]) && !d.has(k), next = accAll().filter(g => !take(accKey(g)));
+      Object.keys(srv).forEach(k => { if (take(k)) srv[k].forEach(g => next.push({ id: newId('g'), k: g.k, i: g.i, s: k === 'shared' ? g.s : 'user', t: k === 'shared' ? g.t || null : k })); });
+      if (Array.isArray(srv.shared) && !d.has('shared')) LS.set('dji_sim_accall', srv.shared.filter(g => g.s === 'all'));
+      LS.set('dji_sim_acclocal', false);
+      const sig = a => a.map(g => [g.s, g.t || '', g.k, g.i].join('|')).sort().join(); if (sig(next) !== sig(accAll())) { LS.set('dji_sim_access', next); accApply(); accAdm(); }
+      return srv;
+    }
+    window.accPilotSync = async function () {   // at login and every few minutes: a pilot fetches what is open, an instructor station sends and fetches the lists
+      try {
+        if (!accNet()) return; if (NET.isAdmin()) { await accPush(); return; }
+        const j = await NET.api('/api/access/mine'); if (!j || !Array.isArray(j.grants)) return;
+        const old = JSON.stringify([LS.get('dji_sim_myaccess', null), LS.get('dji_sim_accall', null)]);
+        LS.set('dji_sim_myaccess', { uid: 'n' + NET.user.id, list: j.grants.slice(0, 800) }); if (Array.isArray(j.all)) LS.set('dji_sim_accall', j.all.slice(0, 400));
+        if (old !== JSON.stringify([LS.get('dji_sim_myaccess', null), LS.get('dji_sim_accall', null)])) accApply();
       } catch (e) {}
-    }
-    window.accPilotSync = async function () {   // pilot station: fetch my grants (login and every few minutes)
-      try { if (!accNet() || NET.isAdmin()) return; const j = await NET.api('/api/access/mine'); if (j && Array.isArray(j.grants)) { const u = 'n' + NET.user.id, old = JSON.stringify((LS.get('dji_sim_myaccess', {}) || {}).list || []); LS.set('dji_sim_myaccess', { uid: u, list: j.grants.slice(0, 400) }); if (old !== JSON.stringify(j.grants)) accApply(); } } catch (e) {}
     };
     setInterval(() => { if (!document.hidden) window.accPilotSync(); }, 120000);
     window.accForUser = id => {   // the "🔓 הרשאות" button of a pilot row
@@ -24117,22 +24138,26 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       document.getElementById('ac-scope').value = 'user'; accAdm(); document.getElementById('ac-target').value = id; accAdm(); sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
     const accAdmin = () => accInstr || accPerm || (typeof NET !== 'undefined' && NET.isAdmin && NET.isAdmin());
-    function accOpen(k, i) {
+    // a ready mission (plh, mtnj, fcfa ...) and the scenario behind it are one thing with one switch; an old grant on either name opens both
+    const accTwin = (k, i) => { if (k === 'mis') return MSCN[i] ? ['scn', MSCN[i]] : null; if (k !== 'scn') return null; const m = Object.keys(MSCN).find(x => MSCN[x] === i); return m ? ['mis', m] : null; };
+    function accOpen(k, i) { const t = window.CIVIL ? null : accTwin(k, i); return accOpen1(k, i) || !!t && accOpen1(t[0], t[1]); }
+    function accOpen1(k, i) {
       try {
         if (window.CIVIL) return k === 'map' ? !window.CIVIL_MAPS_OFF.includes(i) : k === 'mis' ? !window.CIVIL_MIS_OFF.includes(i) : true;   // CIVLOCK1: the civilian build locks nothing (drones and scenarios were closed by mistake)
         if (!accAdmin()) { const sm = schoolMine(); if (sm) {   // SCHOOL1
           const key = { map: 'maps', mis: 'mis', drone: 'drones' }[k]; if (key && sm.some(x => (x[key] || []).includes(i) || (schoolUser(x)[key] || []).includes(i))) return true;
-          const myC = crsOf(curUser.id).map(c => c.id); return accMine(k, i) || accAll().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
+          const myC = crsOf(curUser.id).map(c => c.id); return accMine(k, i) || accLoc().some(g => g.k === k && g.i === i && ((g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
         } }
         if (k === 'drone') return true;
-        if (accAdmin() || (k === 'mis' && i === 'tut') || (k === 'map' && (i === 'judea' || i === 'eilat' || i === 'galil')) || (k === 'mis' && /^(mtn[je]|fc[ra][je]|fcf[ad]|plh|plj|plc|plb|plo|pls|plk|plf|plm|plr|plw|ply)$/.test(i)) || (k === 'scn' && /^((fc)?mtn|fcfire|pol)_/.test(i))) return true;   // the guided first flight and the mountain maps / their search scenarios are open to every pilot   // the guided first flight is open to every pilot
+        if (accAdmin()) return true;   // ACCSTRICT1: no mission, map or scenario is open by itself - only what the instructor opened
         const myC = curUser ? crsOf(curUser.id).map(c => c.id) : [];
-        return accMine(k, i) || accAll().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
+        return accMine(k, i) || accAllSrv(k, i) || accLoc().some(g => g.k === k && g.i === i && (g.s === 'all' || (curUser && g.s === 'user' && g.t === curUser.id) || (g.s === 'course' && myC.includes(g.t))));
       } catch (e) { return false; }
     }
     const accMaps = () => [...document.querySelectorAll('.map-btn[data-map]')].map(b => [b.dataset.map, b.textContent.trim()]);
     const accMis = () => MBTN.filter(([v]) => v !== 'scn').map(([v, , t]) => [v, t]);
     const accScn = () => scnLib().filter(s => s.published || /^((fc)?mtn|fcfire|pol)_/.test(s.id)).map(s => [s.id, s.name]);
+    const accScnAdm = () => accScn().filter(([i]) => !accTwin('scn', i));   // the scenarios list of the permissions screen: only what the instructor built, the ready ones are in the missions list
     const accScnOpen = () => accScn().some(([id]) => accOpen('scn', id));
     function accLaunchOk(drone) {
       if (accAdmin() || window._scnTry) return true;
@@ -24143,7 +24168,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     function accApply() {
       document.querySelectorAll('[data-launch]').forEach(b => { b.dataset.lock = accOpen('drone', b.dataset.launch) ? '' : '1'; });   // SCHOOL1
       document.querySelectorAll('.map-btn[data-map]').forEach(b => { b.dataset.lock = accOpen('map', b.dataset.map) || state.mission === 'scn' && b.dataset.map === state.map ? '' : '1'; });
-      document.querySelectorAll('[data-mission]').forEach(b => { const v = b.dataset.mission; b.dataset.lock = (v === 'scn' ? accAdmin() || accScnOpen() : accOpen('mis', v)) ? '' : '1'; });
+      document.querySelectorAll('[data-mission]').forEach(b => { const v = b.dataset.mission; b.dataset.lock = (v === 'scn' ? accAdmin() || accScnAdm().some(([i]) => accOpen('scn', i)) : accOpen('mis', v)) ? '' : '1'; });
       if (!state.inHub) return;
       const ms = document.getElementById('hub-mission');
       if (!(state.mission === 'scn' ? accScnOpen() : accOpen('mis', state.mission))) { const f = accMis().find(([v]) => accOpen('mis', v)); if (f) { ms.value = f[0]; ms.dispatchEvent(new Event('change')); } else if (accScnOpen()) { ms.value = 'scn'; ms.dispatchEvent(new Event('change')); } }
@@ -24162,14 +24187,14 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       tg.style.display = sc === 'all' ? 'none' : '';
       tg.innerHTML = sc === 'user' ? (us.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('') || '<option value="">אין מטיסים רשומים</option>') : sc === 'course' ? (cs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') || '<option value="">אין קורסים — פתח קורס בניהול מטיסים</option>') : '';
       if ([...tg.options].some(o => o.value === keep)) tg.value = keep;
-      const t = sc === 'all' ? null : tg.value, all = accAll(), has = (k, i) => all.some(x => x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t));
+      const t = sc === 'all' ? null : tg.value, all = accAll(), at = (x, k, i) => { const w = accTwin(k, i); return (x.k === k && x.i === i || !!w && x.k === w[0] && x.i === w[1]) && x.s === sc && (sc === 'all' || x.t === t); }, has = (k, i) => all.some(x => at(x, k, i));
       const opn = new Set([...g.querySelectorAll('details[open]')].map(d => d.dataset.k));
       const grp = (k, title, items) => `<details class="adm-more" data-k="${k}"${opn.has(k) ? ' open' : ''}><summary>${title} <small>${items.filter(([i]) => has(k, i)).length} מתוך ${items.length} פתוחות</small></summary><div class="flex justify-end"><span><button class="adm-btn" style="padding:1px 7px" data-acall="${k}|1">הכול</button> <button class="adm-btn" style="padding:1px 7px" data-acall="${k}|0">כלום</button></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 10px;margin-top:3px">` +
         (items.length ? items.map(([i, n]) => `<label class="flex items-center gap-1.5 text-xs"><input type="checkbox" data-ack="${k}|${esc(i)}"${has(k, i) ? ' checked' : ''}>${esc(n)}</label>`).join('') : '<span class="text-xs text-slate-500">אין תרחישים מפורסמים</span>') + '</div></details>';
-      g.innerHTML = sc !== 'all' && !t ? '' : grp('map', '🗺 מפות', accMaps()) + grp('mis', '🎯 משימות', accMis()) + grp('scn', '📋 תרחישים', accScn());
-      const set = (k, i, on) => { let a = accAll().filter(x => !(x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t))); if (on) a.push({ id: newId('g'), k, i, s: sc, t }); return a; };
+      g.innerHTML = sc !== 'all' && !t ? '' : grp('map', '🗺 מפות', accMaps()) + grp('mis', '🎯 משימות', accMis()) + grp('scn', '📋 תרחישים שבנית', accScnAdm());
+      const set = (k, i, on) => { let a = accAll().filter(x => !at(x, k, i)); if (on) a.push({ id: newId('g'), k, i, s: sc, t }); return a; };
       g.querySelectorAll('[data-ack]').forEach(c => c.onchange = () => { const [k, i] = c.dataset.ack.split('|'); accSave(set(k, i, c.checked)); });
-      g.querySelectorAll('[data-acall]').forEach(b => b.onclick = () => { const [k, on] = b.dataset.acall.split('|'); const items = k === 'map' ? accMaps() : k === 'mis' ? accMis() : accScn(); let a = accAll(); items.forEach(([i]) => { a = a.filter(x => !(x.k === k && x.i === i && x.s === sc && (sc === 'all' || x.t === t))); if (on === '1') a.push({ id: newId('g'), k, i, s: sc, t }); }); accSave(a); });
+      g.querySelectorAll('[data-acall]').forEach(b => b.onclick = () => { const [k, on] = b.dataset.acall.split('|'); const items = k === 'map' ? accMaps() : k === 'mis' ? accMis() : accScnAdm(); let a = accAll(); items.forEach(([i]) => { a = a.filter(x => !at(x, k, i)); if (on === '1') a.push({ id: newId('g'), k, i, s: sc, t }); }); accSave(a); });
       // summary of what is open, grouped by who it is open for
       const nm = (k, i) => ((k === 'map' ? accMaps() : k === 'mis' ? accMis() : accScn()).find(x => x[0] === i) || [, '(נמחק)'])[1];
       const who = x => x.s === 'all' ? '👥 כל המטיסים' : x.s === 'course' ? '🎓 ' + ((cs.find(c => c.id === x.t) || {}).name || '(קורס נמחק)') : '👤 ' + ((us.find(u => u.id === x.t) || {}).name || '(מטיס נמחק)');
@@ -24202,10 +24227,10 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     window.accAdminOn = () => { accInstr = true; document.getElementById('ac-instr').checked = true; accApply(); };
     window.accAdminOff = () => { if (!accInstr) return; accInstr = false; document.getElementById('ac-instr').checked = false; accApply(); };
     document.getElementById('ac-instr').addEventListener('change', e => { accInstr = e.target.checked; accApply(); showToast(accInstr ? 'מצב מדריך: כל המפות והמשימות פתוחות בעמדה הזו' : 'מצב מדריך כבוי — ההרשאות חלות שוב'); });
-    document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) { accAdm(); accPull().then(() => accPush()); } });
+    document.querySelector('[data-sec="acc"]').addEventListener('toggle', e => { if (e.target.open) { accAdm(); accPush(); } });
     if (!Array.isArray(LS.get('dji_sim_access', null))) LS.set('dji_sim_access', accAll());
     if (window.CIVIL) { document.querySelectorAll('.map-btn[data-map]').forEach(b => { if (window.CIVIL_MAPS_OFF.includes(b.dataset.map)) b.style.display = 'none'; }); if (window.CIVIL_MAPS_OFF.includes(state.map)) document.querySelector('.map-btn[data-map="airfield"]').click(); }
-    accApply(); window.__accOn = true;
+    window.accCan = accOpen; accApply(); window.__accOn = true;
 
     // ---------- Israel map: at mission start the pilot picks the take-off point on the loaded area (click or coordinates) ----------
     (() => {

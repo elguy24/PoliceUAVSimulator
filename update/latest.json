@@ -1,15 +1,15 @@
 {
- "version": "1.9.451",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.451.html",
- "sha256": "f092eb8322e1bdf6cdb66da2081b5cda7b0c2258e0bf71a7d807a5622aeb8341",
- "size": 143763235,
- "notes": "הסתרת כטב״מים ממסך הבחירה מתחברת לשרת: מה שהמדריך מסתיר יוסתר בכל המחשבים (לאחר עדכון השרת)",
+ "version": "1.9.452",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.452.html",
+ "sha256": "8000154c6f511cdec153649d9f1bb391ac07344198ff4b4361b3987848c7333d",
+ "size": 143765752,
+ "notes": "תיקון הרשאות: מטיס רואה פתוח רק מה שהמדריך פתח. משימות משטרה, חילוץ ומפות ההרים כבר לא פתוחות מעצמן, ופתיחה לכל המטיסים או לקורס מגיעה דרך השרת לכל המחשבים (לאחר עדכון השרת)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "29cd06f973a5b96820b8226f11fde8796b996c78bf191d0fd124a2a51c9f6b61",
+    "sha256": "e0a15caf9eefc114c153499bf9303d95e72163eb088a1ae254a0203010a4d254",
     "size": 328274
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.488d7f2431.js",
-    "sha256": "488d7f2431dbac5a7b1a3c52a9a42d841e76f3439c49fb754762190ea5282e6b",
-    "size": 5038001
+    "p": "f/app.9c8851df8e.js",
+    "sha256": "9c8851df8e65b6a0612f0d4cce355a150d74862b6f18771a38a94daf7cef0ed0",
+    "size": 5040518
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
