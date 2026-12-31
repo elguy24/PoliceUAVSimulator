@@ -1,16 +1,16 @@
 {
- "version": "1.9.450",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.450.html",
- "sha256": "0c3a136acf2be306e34040bcd3f232e6ec63844f778bc01a8cc85e7a9d24727b",
- "size": 143761751,
- "notes": "מטוסי BlueBird (ThunderB ו-WanderB): תגובה מציאותית לרוח ולמשבים, כנפיים שמתכופפות ומתפתלות, נתוני עומס על המסך, וטיסה עד תקרת הגובה של המטוס (גם 12,000 רגל)",
+ "version": "1.9.451",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.451.html",
+ "sha256": "f092eb8322e1bdf6cdb66da2081b5cda7b0c2258e0bf71a7d807a5622aeb8341",
+ "size": 143763235,
+ "notes": "הסתרת כטב״מים ממסך הבחירה מתחברת לשרת: מה שהמדריך מסתיר יוסתר בכל המחשבים (לאחר עדכון השרת)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2463689cb840dd00e1db2b923a4497877b17770dbe17cf43fec535e7bfa03276",
-    "size": 328270
+    "sha256": "29cd06f973a5b96820b8226f11fde8796b996c78bf191d0fd124a2a51c9f6b61",
+    "size": 328274
    },
    {
     "p": "f/animals.68338b64b4.js",
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.a67caed0e7.js",
-    "sha256": "a67caed0e72df857a466f1e85710b91a1e37756320ee60143dec7764a0f267e2",
-    "size": 5036521
+    "p": "f/app.488d7f2431.js",
+    "sha256": "488d7f2431dbac5a7b1a3c52a9a42d841e76f3439c49fb754762190ea5282e6b",
+    "size": 5038001
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",

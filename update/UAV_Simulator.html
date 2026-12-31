@@ -6469,7 +6469,7 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
           <label class="block">צבע Matrice 5T<select id="ap-m5t" class="fld w-full mt-1"></select></label>
           <label class="block">מראה נורות הניווט<select id="ap-led" class="fld w-full mt-1"></select></label>
         </div>
-          <div id="ac-hide-box" class="text-xs"><div class="adm-sub">הסתרה ממסך הבחירה (במחשב הזה)</div><div id="ac-hide-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px"></div></div>
+          <div id="ac-hide-box" class="text-xs"><div class="adm-sub">הסתרה ממסך הבחירה (לכל המחשבים)</div><div id="ac-hide-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px"></div></div>
         </div>
       </details>
       <details class="adm-sec" data-sec="sta">
@@ -30491,7 +30491,7 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         api('/api/owner/check').then(j => { if (user && user.id === u.id) netOwner = !!(j && j.owner); }).catch(() => {});
         const ab = $('hub-net-admin'); if (ab) ab.classList.toggle('hidden', u.role !== 'admin');
         showToast(`שלום ${u.name} — מחובר לשרת המדור`);
-        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {} try { window.accPilotSync && window.accPilotSync(); } catch (e) {}
+        flushQueue(); try { window.dailyPinSync && window.dailyPinSync(); } catch (e) {} try { window.myCoursesSync && window.myCoursesSync(); } catch (e) {} try { window.accPilotSync && window.accPilotSync(); } catch (e) {} try { window.hidePull && window.hidePull(); } catch (e) {}
       }
       function tab(m) {
         mode = m; $('ng-tab-in').classList.toggle('on', m === 'in'); $('ng-tab-reg').classList.toggle('on', m === 'reg');
@@ -30734,13 +30734,24 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     document.getElementById('ac-scope').addEventListener('change', accAdm);
     document.getElementById('ac-target').addEventListener('change', accAdm);
-    /* HIDEBB1: admin switches hide any aircraft card from the drone select screen (this computer only) */
+    /* HIDEBB1: admin switches hide any aircraft card from the drone select screen. HIDENET1: the list lives on the server (/api/hidden-drones) and reaches every simulator; this computer keeps a copy for offline. */
     window.hiddenDrones = () => { try { const a = JSON.parse(localStorage.getItem('dji_sim_admhide') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     window.applyHideBB = () => { const h = window.hiddenDrones(); document.querySelectorAll('#hub-cards [data-launch]').forEach(b => { const c = b.closest('.hub-card'); if (c) c.style.display = h.includes(b.dataset.launch) ? 'none' : ''; }); };
     { const box = document.getElementById('ac-hide-list'); box.innerHTML = CARDS.map(c => `<label class="flex items-center gap-2"><input type="checkbox" data-hide="${c[0]}"> ${c[3]}</label>`).join('');
       const sync = () => { const h = window.hiddenDrones(); box.querySelectorAll('[data-hide]').forEach(i => { i.checked = h.includes(i.dataset.hide); }); }; sync();
-      box.addEventListener('change', e => { const id = e.target.dataset.hide; if (!id) return; const h = window.hiddenDrones().filter(x => x !== id); if (e.target.checked) h.push(id); try { localStorage.setItem('dji_sim_admhide', JSON.stringify(h)); } catch (x) {} window.applyHideBB(); window.dispatchEvent(new Event('hidedrones')); showToast(e.target.checked ? 'הכטב״ם הוסתר ממסך הבחירה' : 'הכטב״ם מוצג שוב'); });
-      window.applyHideBB(); new MutationObserver(window.applyHideBB).observe(document.getElementById('hub-cards'), { childList: true }); }
+      const store = h => { try { localStorage.setItem('dji_sim_admhide', JSON.stringify(h)); } catch (x) {} sync(); window.applyHideBB(); window.dispatchEvent(new Event('hidedrones')); };
+      const net = () => typeof NET !== 'undefined' && NET.enabled ? NET : null;
+      let busy = 0, edits = 0;
+      const send = h => net().api('/api/admin/hidden-drones', { hidden: h });
+      window.hidePull = async () => { try { if (!net() || busy) return; const seen = edits, j = await net().api('/api/hidden-drones'); if (busy || seen !== edits || !j || !Array.isArray(j.hidden)) return;
+          if (!j.updated) { if (net().isAdmin() && window.hiddenDrones().length) await send(window.hiddenDrones()); return; }   // nothing on the server yet: the instructor's earlier marks go up
+          if (JSON.stringify([...j.hidden].sort()) !== JSON.stringify([...window.hiddenDrones()].sort())) store(j.hidden); } catch (e) {} };
+      box.addEventListener('change', async e => { const id = e.target.dataset.hide; if (!id) return; const on = e.target.checked, prev = window.hiddenDrones(), h = prev.filter(x => x !== id); if (on) h.push(id); edits++; store(h);
+        const what = on ? 'הכטב״ם הוסתר' : 'הכטב״ם מוצג שוב';
+        if (!net() || !net().isAdmin()) { showToast(what + ' זמנית במחשב הזה. כדי לשנות לכולם התחבר עם חשבון המדריך'); return; }
+        busy++; try { await send(window.hiddenDrones()); showToast(what + ' בכל המחשבים'); } catch (x) { showToast(what + ' במחשב הזה בלבד: השמירה לשרת נכשלה'); } finally { busy--; } });
+      window.applyHideBB(); new MutationObserver(window.applyHideBB).observe(document.getElementById('hub-cards'), { childList: true });
+      setTimeout(window.hidePull, 1500); setInterval(() => { if (!document.hidden && !state.armed) window.hidePull(); }, 120000); }
     document.getElementById('ac-perm').checked = accPerm;
     document.getElementById('ac-perm').addEventListener('change', e => { accPerm = e.target.checked; try { localStorage.setItem('dji_sim_admstation', accPerm ? '1' : '0'); } catch (x) {} accApply(); showToast(accPerm ? 'המחשב הזה הוגדר כעמדת מנהל — הכול פתוח תמיד' : 'עמדת מנהל קבועה בוטלה'); });
     window.accAdminOn = () => { accInstr = true; document.getElementById('ac-instr').checked = true; accApply(); };
