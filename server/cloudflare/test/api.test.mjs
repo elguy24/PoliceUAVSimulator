@@ -138,6 +138,16 @@ try {
   await ok("/api/admin/hidden-drones", { token: owner, body: { hidden: ["tbvtol", "tbvtol", "bad id", 5] } });
   assert.deepEqual((await ok("/api/hidden-drones")).hidden, ["tbvtol"]);
 
+  // the shared list: open to all pilots, or to a course
+  assert.equal((await ok("/api/access/mine", { token: a.token })).all, null);
+  assert.equal((await ok("/api/admin/access", { token: t.token })).shared, null);
+  await ok("/api/admin/courses", { token: owner, body: { id: "c-acc", updated: 300, data: { name: "Acc", members: [a.id] } } });
+  await ok("/api/admin/access/shared", { token: t.token, body: { grants: [{ k: "mis", i: "plh", s: "all" }, { k: "map", i: "judea", s: "course", t: "c-acc" }, { k: "map", i: "eilat", s: "course", t: "c-other" }, { k: "map", i: "x", s: "user", t: "n1" }] } });
+  assert.deepEqual(await ok("/api/access/mine", { token: a.token }), { grants: [{ k: "map", i: "judea" }], all: [{ k: "mis", i: "plh" }] });
+  assert.equal((await ok("/api/admin/access", { token: owner })).shared.length, 3);
+  assert.equal((await ok("/api/admin/access", { token: owner })).access[0], undefined);
+  assert.equal((await api("/api/admin/access/shared", { token: a.token, body: { grants: [] } })).s, 403);
+
   // passwords
   const rc = await ok(`/api/admin/users/${a.id}/reset-code`, { token: owner, body: {} });
   await ok("/api/reset-password", { body: { id: a.num, code: rc.code, password: "newpass12" } });

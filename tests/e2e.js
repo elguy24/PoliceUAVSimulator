@@ -1,12 +1,12 @@
 // End-to-end checks for the simulator page (single file or the split update/app/index.html).
-// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha dfish voice hiend world pin hud hub police school server mobile web (default: all; web only for the tools/build_web.py folder)
+// Usage: node tests/e2e.js <path to html> [suite ...]   suites: load flight alpha dfish voice hiend world pin hud hub police school access server mobile web (default: all; web only for the tools/build_web.py folder)
 // The page is served on localhost; the section server (police-uav-sim.lovable.app) is replaced by a mock, all other hosts are blocked.
 // Exit code 1 when a check fails. Needs the "playwright" package with Chromium.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'server', 'motion3', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'access', 'server', 'motion3', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 // E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
 const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
 const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
@@ -773,6 +773,34 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
     check('hud Sentinel G3: Mode, CAM, MAP, map swap and map zoom buttons work, the camera text and scales show only with CAM > DATA', r.list && r.shut && r.cam && r.swap && r.back && r.nomap && r.cell && r.clean < 50 && r.data > 500, JSON.stringify(r)); noErrors('hud Sentinel G3', errors); await ctx.close(); };
   await Promise.all([dji(), evo()]); await Promise.all([edit(), gg()]); await g3();   // two pages at a time: four in parallel made the Pilot 2 timing checks flaky on GitHub
 }
+// ACCSRV2 / ACCSTRICT1: a pilot gets exactly what the instructor opened (for them, their course or all pilots), whatever is left on the computer; an instructor station sends its lists and takes the server's
+async function suiteAccess(b) {
+  const D = { mine: { grants: [{ k: 'mis', i: 'plj' }], all: [{ k: 'map', i: 'airfield' }, { k: 'mis', i: 'free' }, { k: 'mis', i: 'dr1' }] }, adm: { access: { 2: [{ k: 'mis', i: 'plj' }] }, shared: null }, posts: [], role: 'pilot' };
+  const mock = (r, u) => { const P = u.pathname, M = r.request().method();
+    if (M === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (P === '/api/me') return J(r, { user: { id: D.role === 'admin' ? 1 : 2, name: 'Test', unit: 'x', num: '111', role: D.role, status: 'approved' } });
+    if (P === '/api/access/mine') return J(r, D.mine);
+    if (P === '/api/admin/access') return J(r, D.adm);
+    const m = P.match(/^\/api\/admin\/access\/(\w+)$/); if (m && M === 'POST') { const g = JSON.parse(r.request().postData()).grants; D.posts.push([m[1], g]); if (m[1] === 'shared') D.adm.shared = g; else D.adm.access[m[1]] = g; return J(r, { ok: true }); }
+    if (P === '/api/admin/users') return J(r, { users: [{ id: 2, name: 'Pilot Two', unit: 'x', role: 'pilot', status: 'approved' }] });
+    return J(r, { ok: true, scenarios: [], live: [], flights: [], courses: [], days: [] }); };
+  const open = p => p.evaluate(() => ({ mis: [...new Set([...document.querySelectorAll('[data-mission]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.mission))].sort().join(), map: [...document.querySelectorAll('.map-btn[data-map]')].filter(x => x.dataset.lock !== '1').map(x => x.dataset.map).sort().join() }));
+  { const { p, ctx, errors } = await page(b, { seed: { dji_net_off: true } }); const o = await open(p); check('access: a new computer opens only free flight on the airfield', o.mis === 'free' && o.map === 'airfield', JSON.stringify(o)); noErrors('access', errors); await ctx.close(); }
+  const stale = [{ id: 'a', k: 'map', i: 'judea', s: 'all' }, { id: 'b', k: 'mis', i: 'dr5', s: 'all' }, { id: 'c', k: 'scn', i: 'pol_house', s: 'all' }];
+  { const { p, ctx, errors } = await page(b, { mock, seed: { dji_net_tok: 'x'.repeat(43), dji_sim_access: stale } }); await p.waitForTimeout(3000);
+    let o = await open(p); check('access: a pilot sees open exactly what the server lists, not an old list left on the computer', o.mis === 'dr1,free,plj' && o.map === 'airfield', JSON.stringify(o));
+    const go = await p.evaluate(async () => { const c = m => document.querySelector(`[data-mission="${m}"]`).click(), S = window.__state; c('plh'); await new Promise(r => setTimeout(r, 800)); const a = [S.mission, S.scnId || ''].join(); c('plj'); await new Promise(r => setTimeout(r, 2500)); return [a, S.mission, S.scnId].join('|'); });
+    check('access: a locked ready mission cannot be chosen, an opened one can', !/pol_house/.test(go) && go.endsWith('scn|pol_junction'), go);
+    D.mine = { grants: [{ k: 'map', i: 'eilat' }], all: [{ k: 'map', i: 'airfield' }, { k: 'mis', i: 'free' }] }; await p.evaluate(() => window.accPilotSync()); await p.waitForTimeout(2500);
+    o = await open(p); check('access: closing and opening reaches the pilot without a new login', o.mis === 'free' && o.map === 'airfield,eilat', JSON.stringify(o)); noErrors('access', errors); await ctx.close(); }
+  { D.role = 'admin'; const { p, ctx, errors } = await page(b, { mock, seed: { dji_net_tok: 'x'.repeat(43), dji_sim_users: [{ id: 'n2', sid: 2, net: true, name: 'Pilot Two', unit: 'x', role: 'pilot', status: 'approved' }], dji_sim_access: [{ id: 'a', k: 'mis', i: 'free', s: 'all' }, { id: 'b', k: 'mis', i: 'plh', s: 'all' }, { id: 'c', k: 'map', i: 'judea', s: 'user', t: 'n2' }] } }); await p.waitForTimeout(3000);
+    check('access: an instructor station sends the all-pilots list it had, and keeps the server list of a pilot', D.posts.length === 1 && D.posts[0][0] === 'shared' && D.posts[0][1].length === 2, JSON.stringify(D.posts));
+    const sw = async (sc, t, id, on) => { await p.evaluate(([sc, t, id, on]) => { const s = document.getElementById('ac-scope'); s.value = sc; s.dispatchEvent(new Event('change')); if (t) { const q = document.getElementById('ac-target'); q.value = t; q.dispatchEvent(new Event('change')); } const c = document.querySelector(`[data-ack="${id}"]`); c.checked = on; c.onchange(); }, [sc, t, id, on]); await p.waitForTimeout(1500); };
+    await sw('user', 'n2', 'mis|mtnj', true); await sw('all', '', 'mis|plh', false);
+    const u = JSON.stringify(D.adm.access[2]), sh = JSON.stringify(D.adm.shared); check('access: switches for one pilot and for all pilots reach the server', /plj/.test(u) && /mtnj/.test(u) && !/judea/.test(u) && !/plh/.test(sh) && /free/.test(sh), u + ' ' + sh);
+    D.adm.shared = [{ k: 'mis', i: 'dr3', s: 'all' }]; await p.evaluate(() => window.accPilotSync()); const l = await p.evaluate(() => localStorage.getItem('dji_sim_access')); check('access: a change made on another instructor station arrives here', /dr3/.test(l) && !/"free"/.test(l), l);
+    noErrors('access', errors); await ctx.close(); }
+}
 async function suitePin(b) {
   const salt = crypto.randomBytes(16), seedDays = [0, 1, -1].map(o => ({ date: ilDay(o), salt: salt.toString('hex'), iter: 1000, rounds: 3, h: pbkdfChain('ZX9QW', salt, 1000, 3) }));
   let online = true;
@@ -949,12 +977,12 @@ async function suiteFtest(b) {
     noErrors(n, errors); await ctx.close();
   }
 }
-// POLMIS1: the ready police missions can be opened by any pilot and played from takeoff to the last observed step
+// POLMIS1: the ready police missions can be played from takeoff to the last observed step
 async function suitePolice(b) {
   for (const [btn, drone, name] of [['plh', 'm4t', 'house'], ['plj', 'm30', 'junction'], ['plc', 'm30', 'chase'], ['plb', 'dfish', 'border'], ['plo', 'm5t', 'bag'], ['pls', 'm400', 'smoke'], ['plk', 'm30', 'crash'], ['plf', 'fc100', 'crashfc'], ['plm', 'm4t', 'mass'], ['plr', 'fc100', 'cliff'], ['plw', 'fc100', 'wadi'], ['ply', 'm400', 'sea'], ['ply', 'm4t', 'seaspk']].filter(q => !process.env.E2E_POL || process.env.E2E_POL.split(',').includes(q[2]))) {
-    const { p, ctx, errors } = await page(b);
+    const { p, ctx, errors } = await page(b, { seed: { dji_sim_access: [{ k: 'map', i: 'airfield', s: 'all' }, { k: 'mis', i: 'free', s: 'all' }, { k: 'mis', i: btn, s: 'all' }] } });
     await p.evaluate(m => document.querySelector(`[data-mission="${m}"]`).click(), btn); await p.waitForTimeout(1500);
-    const lock = await p.evaluate(m => document.querySelector(`[data-mission="${m}"]`).dataset.lock, btn); check(`police ${name}: open to every pilot`, !lock);
+    const lock = await p.evaluate(m => document.querySelector(`[data-mission="${m}"]`).dataset.lock, btn); check(`police ${name}: the instructor's switch opens it`, !lock);
     await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), drone);
     for (let i = 0; i < 60 && await p.evaluate(() => window.__state.inHub); i++) await p.waitForTimeout(500); await p.waitForTimeout(2000);
     const tx = await p.evaluate(() => ({ hub: document.getElementById('hub-mdesc').textContent, box: document.getElementById('hub-scn-d').textContent, brief: document.getElementById('mission-brief').textContent }));
@@ -1247,7 +1275,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: b => suiteTbvtol(b).then(() => suiteWbvtol(b)), wbvtol: suiteWbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, server: suiteServer, motion3: suiteMotion3, mobile: suiteMobile };
+  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: b => suiteTbvtol(b).then(() => suiteWbvtol(b)), wbvtol: suiteWbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, access: suiteAccess, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, server: suiteServer, motion3: suiteMotion3, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
