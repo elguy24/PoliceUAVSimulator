@@ -898,6 +898,31 @@ route("GET", /^\/api\/courses\/mine$/, async ({ S, A }) => {
   return send(200, { courses });
 }, AUTH);
 
+// ---------- aircraft hidden from the drone select screen, for every simulator ----------
+// One row, created on first use. updated = 0 means no instructor has set it yet.
+const hideTable = (S) => S.run("CREATE TABLE IF NOT EXISTS sim_hidden (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL, by INTEGER)");
+const hideList = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && /^[a-z0-9_-]{1,20}$/.test(x)))].slice(0, 60);
+
+// Public: only aircraft ids, and a simulator needs them before anyone signs in.
+route("GET", /^\/api\/hidden-drones$/, async ({ S }) => {
+  await hideTable(S);
+  const r = await S.one("SELECT data, updated FROM sim_hidden WHERE id = 1");
+  return send(200, { hidden: r ? hideList(parse(r.data)) : [], updated: r ? r.updated : 0 });
+});
+
+route("POST", /^\/api\/admin\/hidden-drones$/, async ({ S, req, ip, A }) => {
+  const b = await body(req, 4000);
+  if (!Array.isArray(b.hidden)) return send(400, { error: "bad request" });
+  const list = hideList(b.hidden), t = now();
+  await hideTable(S);
+  await S.run(
+    "INSERT INTO sim_hidden (id, data, updated, by) VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated = excluded.updated, by = excluded.by",
+    JSON.stringify(list), t, A.u.id,
+  );
+  await S.audit(A.u.id, "hidden_drones", null, ip, list.join(","));
+  return send(200, { ok: true, hidden: list, updated: t });
+}, { admin: true });
+
 // ---------- per-pilot access grants (maps, missions, scenarios, drones opened for one pilot, no course needed) ----------
 // sim_access holds one row per pilot: data = [{k, i}]. Created on first use, so an old database needs no migration.
 const ACC_KINDS = ["map", "mis", "scn", "drone"];

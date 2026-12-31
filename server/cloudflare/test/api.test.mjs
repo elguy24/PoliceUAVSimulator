@@ -132,6 +132,12 @@ try {
   await ok(`/api/admin/access/${a.id}`, { token: owner, body: { grants: [] } });
   assert.deepEqual((await ok("/api/access/mine", { token: a.token })).grants, []);
 
+  // aircraft hidden for every simulator
+  assert.deepEqual(await ok("/api/hidden-drones"), { hidden: [], updated: 0 });
+  assert.equal((await api("/api/admin/hidden-drones", { token: a.token, body: { hidden: ["m30"] } })).s, 403);
+  await ok("/api/admin/hidden-drones", { token: owner, body: { hidden: ["tbvtol", "tbvtol", "bad id", 5] } });
+  assert.deepEqual((await ok("/api/hidden-drones")).hidden, ["tbvtol"]);
+
   // passwords
   const rc = await ok(`/api/admin/users/${a.id}/reset-code`, { token: owner, body: {} });
   await ok("/api/reset-password", { body: { id: a.num, code: rc.code, password: "newpass12" } });
