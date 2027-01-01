@@ -25,6 +25,13 @@ const HOOK = ['    window.flightDebrief = dbOpen;\n', '    window.flightDebrief 
 const BUILT = ['desKhan(x, z)', 'desOasis(x, z)', 'lmPlaza(x, z, r)', 'lmFacade(x, z, w, h, d, glass, ry)', 'ulmStadium(x0, z0, x1, z1)', 'ulmTower(x, z, w, h, v, block)', 'ulmClockSquare(x0, z0, x1, z1)', 'ulmWheelPark(x0, z0, x1, z1, lawn)', 'urbanPeople()']
   .map(f => ['function ' + f + ' {', f.split('(')[0]]);
 const root = path.dirname(FILE), entry = path.basename(FILE);
+// E2E_HOOKED_OUT=<file>: write the whole simulator with the test hooks in it and stop. Build that with tools/build_split.py to test the minified code
+// (the hooks are matched by source text, so they cannot be added after minifying).
+if (process.env.E2E_HOOKED_OUT) {
+  let t = fs.readFileSync(FILE, 'utf8').replace(/(?<=>)\/\*@src (src\/[A-Za-z0-9_.-]+\.js)\*\/(?=<\/script>)/g, (m, q) => fs.readFileSync(path.join(root, q), 'utf8'));
+  for (const [a, b] of [HOOK, ...BUILT.map(([a, k]) => [a, a + ` (window.__built = window.__built || []).push('${k}');`])]) { if (!t.includes(a)) { console.error('hook anchor not found: ' + a.trim().slice(0, 60)); process.exit(1); } t = t.replace(a, () => b); }
+  fs.writeFileSync(process.env.E2E_HOOKED_OUT, t); process.exit(0);
+}
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/' + entry;
   const f = path.normalize(path.join(root, p)); if (!f.startsWith(root) || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }

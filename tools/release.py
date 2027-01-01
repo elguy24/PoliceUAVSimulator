@@ -34,12 +34,12 @@ def main():
         cur = json.load(open(os.path.join(ROOT, 'update', 'latest.json'), encoding='utf-8'))
         ver = bump(cur['version'])
         # 3. build + check
-        files = json.loads(subprocess.run([sys.executable, 'tools/build_split.py'], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+        files = json.loads(subprocess.run([sys.executable, 'tools/build_split.py'], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout)
         import hashlib
         # the whole simulator in one file (update/UAV_Simulator.html + update/src/*.js) for older desktop apps: too big for the
         # repo (GitHub's 100 MiB file limit), so .github/workflows/sim-html.yml uploads it to the "sim-html" release after the push
         sys.path.insert(0, os.path.join(ROOT, 'tools')); import srcpack
-        html = srcpack.assemble_text(srcpack.read(srcpack.HTML)).encode('utf-8', 'surrogateescape')
+        html = srcpack.dist_text().encode('utf-8', 'surrogateescape')
         m = {'version': ver, 'html': srcpack.full_url(ver), 'sha256': hashlib.sha256(html).hexdigest(), 'size': len(html), 'notes': notes, 'app': {'base': 'app/', 'files': files}}
         open(os.path.join(ROOT, 'update', 'latest.json'), 'w', encoding='utf-8').write(json.dumps(m, ensure_ascii=False, indent=1) + '\n')
         if '--installer' in flags: sh('bash', 'tools/build_installer.sh')

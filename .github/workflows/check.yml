@@ -30,17 +30,15 @@ jobs:
       - name: install Playwright
         working-directory: tests
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: simulator (single file)
+      # the shipped files are minified (tools/minify.py): put the test hooks into the source, build it exactly like a release, and test that build
+      - name: build the minified simulator with the test hooks
+        run: |
+          E2E_HOOKED_OUT=/tmp/hooked.html node tests/e2e.js update/UAV_Simulator.html
+          python3 tools/build_split.py /tmp/hooked.html /tmp/app > /dev/null
+      - name: simulator (split files, minified, as pilots run it)
         working-directory: tests
         env:
           LANG: C.UTF-8
           E2E_LOAD_MS: "40000"
           E2E_SHARD: ${{ matrix.shard }}
-        run: node e2e.js ../update/UAV_Simulator.html
-      - name: simulator (split files, as the desktop app 1.10+ runs it)
-        if: matrix.shard == 5
-        working-directory: tests
-        env:
-          LANG: C.UTF-8
-          E2E_LOAD_MS: "40000"
-        run: node e2e.js ../update/app/index.html load pin hub
+        run: node e2e.js /tmp/app/index.html

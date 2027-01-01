@@ -39,6 +39,11 @@ def assemble_text(s, base=U):
         return read(p)
     return re.sub(r'(?<=>)' + MARK.pattern + r'(?=</script>)', put, s)
 
+def dist_text():
+    """the whole simulator as it is distributed in one file (scripts minified, tools/minify.py)."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools')); import minify
+    return minify.html(assemble_text(read(HTML)))
+
 def assemble(out=None, src=HTML):
     s = read(src)
     full = assemble_text(s, os.path.dirname(os.path.abspath(src)))
@@ -82,6 +87,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     if a[0] == 'assemble': print(assemble(a[1] if len(a) > 1 else None))
+    elif a[0] == 'dist' and len(a) == 2: write(a[1], dist_text()); print(a[1])
     elif a[0] == 'pack' and len(a) == 2: pack(a[1])
     elif a[0] == 'swap' and len(a) >= 3 and len(a) % 2 == 1: swap(list(zip(a[1::2], a[2::2])))
     else: sys.exit(__doc__)

@@ -38,13 +38,18 @@ def build(src, out, lazy=True):
     if '/*@src src/' in s:   # source html whose big data blocks live in update/src/ (tools/srcpack.py)
         import srcpack; s = srcpack.assemble_text(s, os.path.dirname(os.path.abspath(src)))
     fdir = os.path.join(out, 'f'); os.makedirs(fdir, exist_ok=True)
+    import minify
     parts, last, files, used, later = [], 0, [], set(), {}
     for tag, attrs, a, bs, be, z in blocks(s):
         body = s[bs:be]
-        if len(body) < MIN or (tag == 'script' and re.search(r'\bsrc\s*=', attrs, re.I)): continue
+        if tag == 'script' and re.search(r'\bsrc\s*=', attrs, re.I): continue
+        if len(body) < MIN:
+            if minify.wants(tag, attrs): parts += [s[last:bs], minify.js(body)]; last = be   # small script: stays inline, minified
+            continue
         if tag == 'script' and re.search(r'type\s*=\s*["\']?(module|importmap|application/json|text/template)', attrs, re.I):
             continue
         head = body[:300]; name = next((n for k, n in NAMES if k in head), tag)
+        if minify.wants(tag, attrs): body = minify.js(body)
         data = ('@charset "utf-8";\n' + body if tag == 'style' else body).encode('utf-8')
         h = hashlib.sha256(data).hexdigest(); fn = '%s.%s.%s' % (name, h[:10], 'css' if tag == 'style' else 'js')
         assert fn not in used, fn; used.add(fn)

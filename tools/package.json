@@ -1,0 +1,6 @@
+{
+ "name": "uavsim-build-tools",
+ "private": true,
+ "description": "Minifier used by tools/minify.py (pinned: the release hashes depend on its exact output)",
+ "dependencies": { "terser": "5.51.4" }
+}
