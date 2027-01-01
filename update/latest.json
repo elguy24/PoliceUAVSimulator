@@ -1,15 +1,15 @@
 {
- "version": "1.9.452",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.452.html",
- "sha256": "8000154c6f511cdec153649d9f1bb391ac07344198ff4b4361b3987848c7333d",
- "size": 143765752,
- "notes": "תיקון הרשאות: מטיס רואה פתוח רק מה שהמדריך פתח. משימות משטרה, חילוץ ומפות ההרים כבר לא פתוחות מעצמן, ופתיחה לכל המטיסים או לקורס מגיעה דרך השרת לכל המחשבים (לאחר עדכון השרת)",
+ "version": "1.9.453",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.453.html",
+ "sha256": "75c540e936c0b6fdc25c93d3d1a1d6e52d89cd650387e8d1fefda9c943a3a120",
+ "size": 143784300,
+ "notes": "מדריך בזמן אמת: מסוק או מטוס ריסוס נכנסים למרחב האווירי ומחייבים פינוי (התראה, מרחק הפרדה, זמן תגובה וציון בתחקיר), הוראות רדיו למטיס עם אישור, ורוח/מזג אוויר מהטלפון. הפקדים בדף המדריך בסימולטור ובאפליקציית הטלפון",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "e0a15caf9eefc114c153499bf9303d95e72163eb088a1ae254a0203010a4d254",
+    "sha256": "2d7a84c0c0079c2858353b62937d48367861d468fc90dabe046a09bb390f3cf4",
     "size": 328274
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239521
    },
    {
-    "p": "f/app.9c8851df8e.js",
-    "sha256": "9c8851df8e65b6a0612f0d4cce355a150d74862b6f18771a38a94daf7cef0ed0",
-    "size": 5040518
+    "p": "f/app.5716bf3739.js",
+    "sha256": "5716bf3739dfd35ab647eeb3d2ce5db66db28341febcd191b7b1ce908ca91486",
+    "size": 5059066
    },
    {
     "p": "f/assets_city.ae1c75a83d.js",
