@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: assemble and check against latest.json
         run: |
-          python3 tools/srcpack.py assemble full.html
+          python3 tools/srcpack.py dist full.html
           python3 - <<'PY'
           import hashlib, json, os, sys
           sys.path.insert(0, 'tools'); import srcpack
