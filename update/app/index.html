@@ -667,19 +667,18 @@ html.civil #boot-title b+b{font-size:1em;line-height:.98;margin-top:0}</style>
       </div>
       <div class="flex gap-2"><button id="ng-tab-in" class="au-tab on">כניסה</button><button id="ng-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
       <div id="ng-in" class="space-y-2">
-        <label class="au-l">מספר אישי או מייל<input id="ng-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">מייל<input id="ng-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
         <label class="au-l">סיסמה<input id="ng-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label>
         <label class="flex items-center gap-2 text-xs text-slate-400"><input id="ng-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
       </div>
       <div id="ng-reg" class="space-y-2 hidden">
         <label class="au-l">שם מלא<input id="ng-name" class="fld w-full" autocomplete="name"></label>
-        <div class="grid grid-cols-2 gap-2"><label class="au-l">יחידה<input id="ng-unit" class="fld w-full"></label><label class="au-l">מספר אישי<input id="ng-num" class="fld w-full" dir="ltr" inputmode="numeric"></label></div>
-        <div class="grid grid-cols-2 gap-2"><label class="au-l">מייל<input id="ng-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label><label class="au-l">טלפון (רשות)<input id="ng-phone" class="fld w-full" dir="ltr" inputmode="tel"></label></div>
+                <div class="grid grid-cols-2 gap-2"><label class="au-l">מייל<input id="ng-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label><label class="au-l">טלפון (רשות)<input id="ng-phone" class="fld w-full" dir="ltr" inputmode="tel"></label></div>
         <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה (8+ תווים, אות וספרה)<input id="ng-pw1" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="ng-pw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
       </div>
       <div id="ng-rst" class="space-y-2 hidden">
         <div class="text-[11px] text-slate-400">שכחת סיסמה? בקש מהמדריך קוד איפוס (בתפריט המנהל ליד שמך), והזן אותו כאן עם סיסמה חדשה. הקוד תקף 24 שעות.</div>
-        <label class="au-l">מספר אישי או מייל<input id="ng-rid" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">מייל<input id="ng-rid" class="fld w-full" dir="ltr" autocomplete="username"></label>
         <label class="au-l">קוד איפוס מהמדריך<input id="ng-rcode" class="fld w-full" dir="ltr" autocapitalize="characters" spellcheck="false" maxlength="12" style="letter-spacing:3px;text-transform:uppercase"></label>
         <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה חדשה (8+ תווים, אות וספרה)<input id="ng-rpw1" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="ng-rpw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
       </div>
@@ -697,13 +696,12 @@ html.civil #boot-title b+b{font-size:1em;line-height:.98;margin-top:0}</style>
     <div class="dji-card rounded-2xl w-full max-w-md p-5 space-y-3">
       <div id="au-note" class="hidden text-xs rounded-lg p-2" style="background:#78350f55;border:1px solid #f59e0b88;color:#fde68a"></div><div class="flex gap-2"><button id="au-tab-in" class="au-tab on">התחברות</button><button id="au-tab-reg" class="au-tab">הרשמה למטיס חדש</button></div>
       <div id="au-in" class="space-y-2">
-        <label class="au-l">מספר אישי או מייל<input id="au-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
+        <label class="au-l">מייל<input id="au-id" class="fld w-full" dir="ltr" autocomplete="username"></label>
         <label class="au-l">סיסמה<input id="au-pw" type="password" class="fld w-full" dir="ltr" autocomplete="current-password"></label><label class="flex items-center gap-2 text-xs text-slate-400" id="au-rem-l"><input id="au-rem" type="checkbox" checked> זכור אותי במחשב זה</label>
       </div>
       <div id="au-reg" class="space-y-2 hidden">
         <label class="au-l">שם מלא<input id="rg-name" class="fld w-full" autocomplete="name"></label>
-        <div class="grid grid-cols-2 gap-2"><label class="au-l">יחידה<input id="rg-unit" class="fld w-full"></label><label class="au-l">מספר אישי<input id="rg-num" class="fld w-full" dir="ltr" inputmode="numeric"></label></div>
-        <label class="au-l">מייל אזרחי<input id="rg-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label>
+                <label class="au-l">מייל אזרחי<input id="rg-email" type="email" class="fld w-full" dir="ltr" autocomplete="email"></label>
         <div class="grid grid-cols-2 gap-2"><label class="au-l">סיסמה (6 תווים לפחות)<input id="rg-pw" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label><label class="au-l">אימות סיסמה<input id="rg-pw2" type="password" class="fld w-full" dir="ltr" autocomplete="new-password"></label></div>
       </div>
       <div id="au-err" class="text-rose-400 text-xs min-h-4"></div>
@@ -924,7 +922,7 @@ html.civil #boot-title b+b{font-size:1em;line-height:.98;margin-top:0}</style>
 <script src="f/assets_city.199d9d8650.js" charset="utf-8"></script>
 <script src="f/assets_nature.883475d2d9.js" charset="utf-8"></script>
 <script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600);</script>
-<script src="f/app.10f288c3bd.js" charset="utf-8"></script>
+<script src="f/app.32dab0dd6f.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */

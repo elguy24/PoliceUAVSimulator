@@ -1,16 +1,16 @@
 {
- "version": "1.9.456",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.456.html",
- "sha256": "1d0df6e651bccc9090d3984844184634444607a762c32b16e14f14573698773f",
- "size": 142426904,
- "notes": "מסך הטעינה לפני הטיסה נסגר מהר יותר, ברגע שהרחפן מוצג, ולא חוסם לחיצות בזמן שהוא נעלם",
+ "version": "1.9.457",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.457.html",
+ "sha256": "b5163161a6ced786d587b97791c8b0055c8f13f5bd07da504e34c4522907879d",
+ "size": 142425798,
+ "notes": "הרשמה: הוסרו השדות יחידה ומספר אישי; כניסה לפי מייל",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "528abebed3c9e823530b5314ff4fe62918857097b81614117e12d8274128f94d",
-    "size": 314684
+    "sha256": "28e4148f30db1a026025f7de487ffd675a9a42b3b8c4d019367d16a7b8d1ce0f",
+    "size": 314149
    },
    {
     "p": "f/animals.bd99cf0d86.js",
@@ -18,9 +18,9 @@
     "size": 1239119
    },
    {
-    "p": "f/app.10f288c3bd.js",
-    "sha256": "10f288c3bde44719c57ee35f0523b063e515c8b4773af728624568a14834b5f3",
-    "size": 3789453
+    "p": "f/app.32dab0dd6f.js",
+    "sha256": "32dab0dd6f4d74c41f534dcf0fa3974b5e1b3ad06dddda9773299951b4c99c47",
+    "size": 3788882
    },
    {
     "p": "f/assets_city.199d9d8650.js",
