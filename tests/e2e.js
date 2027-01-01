@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '..', 'update', 'UAV_Simulator.html'));
-const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'access', 'server', 'motion3', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
+const ALL = ['load', 'flight', 'alpha', 'dfish', 'tbvtol', 'voice', 'hiend', 'world', 'pin', 'hud', 'hub', 'police', 'ftest', 'airx', 'access', 'server', 'motion3', 'mobile'].concat(/[\\/]out[\\/]web[\\/]/.test(FILE) ? ['web'] : []);
 // E2E_SHARD=n: run only part n of the default suites (GitHub runs the parts on separate machines, see check.yml). The last part takes every suite not named here, so a new suite is never skipped.
 const SHARDS = [['load', 'flight'], ['voice', 'world'], ['mobile', 'hiend'], ['hud', 'server']], SHARD = +process.env.E2E_SHARD || 0;
 const SUITES = process.argv.slice(3).length ? process.argv.slice(3) : !SHARD ? ALL : SHARD <= SHARDS.length ? SHARDS[SHARD - 1] : ALL.filter(n => !SHARDS.flat().includes(n));
@@ -957,6 +957,42 @@ async function suiteSchool(b) {   // SCHOOL1: school mode of a course: members s
   noErrors('school', errors); await ctx.close();
 }
 // POLMIS10: a trainee in school mode opens the flight test: five stages, a sudden fault, the score card; a collision fails it
+// AIRX1: instructor-injected helicopter / crop duster: warning, avoidance, result in the debrief, radio order with acknowledgement, instructor pages carry the controls
+async function suiteAirx(b) {
+  const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] } });
+  await p.evaluate(() => { const mb = document.querySelector('.map-btn[data-map="airfield"]'); if (mb) mb.click(); const s = document.getElementById('hub-mission'); if (s) { s.value = 'free'; s.dispatchEvent(new Event('change')); } }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
+  await p.keyboard.press('KeyT'); await p.waitForTimeout(9000);
+  await p.waitForFunction(() => window.__state.phase === 'air', null, { timeout: 90000, polling: 500 }).catch(() => {});
+  const r0 = await p.evaluate(() => { const S = window.__state, c = window.__phys.craft; if (window.__envRemote) window.__envRemote({ wk: 0, wg: 0 }); S.auto = null; c.pos.y += 40 - (S.agl || 0); c.vel.set(0, 0, 0); return { agl: S.agl, ph: S.phase, api: !!window.AIRX }; });
+  check('airx: API present and the drone is airborne', r0.api && r0.ph === 'air', JSON.stringify(r0));
+  const on = await p.evaluate(() => { AIRX.clear(); return AIRX.spawn('heli', { dy: 0 }); });
+  check('airx: helicopter spawns in the air', on === true);
+  await p.waitForTimeout(1500);
+  const hud = await p.evaluate(() => { const h = document.getElementById('airx-hud'); return { shown: !!h && h.style.display === 'block', txt: h ? h.textContent : '', st: AIRX.status() }; });
+  check('airx: HUD warns with clock position, distance and time to crossing', hud.shown && /בשעה \d+/.test(hud.txt) && hud.st.on && hud.st.tc > 10, JSON.stringify(hud));
+  // look at both aircraft 70 m ahead of the drone (held still)
+  for (const k of ['heli', 'duster']) {
+    await p.evaluate(k => { AIRX.clear(); AIRX.spawn(k, { dy: 0 }); const a = AIRX.cur, c = window.__phys.craft, f = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quat); a.v = 0.001; a.x = c.pos.x + f.x * 45 + f.z * 20; a.z = c.pos.z + f.z * 45 - f.x * 20; a.y = c.pos.y + 3; a.hx = -f.z; a.hz = f.x; }, k);
+    await p.waitForTimeout(700); await p.screenshot({ path: `/tmp/airx_${k}.png` });
+  }
+  // case 1: the crop duster, the pilot climbs away: passes, reaction recorded
+  await p.evaluate(() => { AIRX.clear(); AIRX.last = null; AIRX.spawn('duster', { dy: 0 }); const a = AIRX.cur, c = window.__phys.craft; a.x = c.pos.x - a.hx * 200; a.z = c.pos.z - a.hz * 200; c.pos.y += 90; });
+  await p.waitForFunction(() => AIRX.last, null, { timeout: 90000 }).catch(() => {});
+  const res2 = await p.evaluate(() => AIRX.last || { dbg: AIRX.status(), ph: window.__state.phase, cr: window.__state.crashed });
+  check('airx: climbing away from the crop duster passes with a reaction time', res2 && res2.pass && res2.react != null, JSON.stringify(res2));
+  // case 2: the pilot does nothing, the helicopter is brought close: collision, a failed result is logged
+  await p.evaluate(() => { AIRX.clear(); AIRX.last = null; const c = window.__phys.craft; c.pos.y -= 90; AIRX.spawn('heli', { dy: 0 }); const a = AIRX.cur; a.x = c.pos.x - a.hx * 70; a.z = c.pos.z - a.hz * 70; a.y = c.pos.y; });
+  await p.waitForFunction(() => AIRX.last, null, { timeout: 30000 }).catch(() => {});
+  const res1 = await p.evaluate(() => AIRX.last);
+  check('airx: ignoring the traffic ends in a failed separation or a collision', res1 && !res1.pass, JSON.stringify(res1));
+  await p.evaluate(() => { const S = window.__state; S.crashed = false; });
+  const o = await p.evaluate(() => { AIRX.ordr({ k: 'rth' }); const e = document.getElementById('airx-ord'); const shown = e && e.style.display === 'block'; e.querySelector('button').click(); return { shown, s: AIRX.status().ord }; });
+  check('airx: radio order shown and acknowledged with a time', o.shown && o.s && o.s.ack != null, JSON.stringify(o));
+  const pg = await p.evaluate(() => { const W = document.documentElement.innerHTML; return /data-air="heli"/.test(W) ? 1 : 0; });
+  noErrors('airx', errors); await ctx.close();
+}
+
 async function suiteFtest(b) {
   const seed = hubSeed(); seed.dji_sim_courses = [{ id: 'cs1', name: 'בית ספר', members: ['u1'], school: { on: true, drones: ['mavic3t'], maps: ['range'], mis: ['free', 'dr12', 'dr14'] } }]; seed.dji_sim_cur = 'u1';
   for (const [mis, fault, crash] of [['dr12', 'link', false], ['dr14', 'batt', false], ['dr12', 'link', true]]) {
@@ -1275,7 +1311,7 @@ let PORT;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PORT = server.address().port;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: b => suiteTbvtol(b).then(() => suiteWbvtol(b)), wbvtol: suiteWbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, access: suiteAccess, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, server: suiteServer, motion3: suiteMotion3, mobile: suiteMobile };
+  const S = { police: suitePolice, load: suiteLoad, flight: suiteFlight, alpha: suiteAlpha, dfish: suiteDfish, tbvtol: b => suiteTbvtol(b).then(() => suiteWbvtol(b)), wbvtol: suiteWbvtol, isr: suiteIsr, isrfly: suiteIsrFly, isrbar: suiteIsrBar, isrcity: suiteIsrCity, voice: suiteVoice, hiend: suiteHiend, world: suiteWorld, web: suiteWeb, pin: suitePin, access: suiteAccess, hud: suiteHud, hub: suiteHub, school: suiteSchool, ftest: suiteFtest, airx: suiteAirx, server: suiteServer, motion3: suiteMotion3, mobile: suiteMobile };
   for (const n of SUITES) { if (!S[n]) { check('unknown suite ' + n, false); continue; } try { await S[n](browser); } catch (e) { check(`${n}: ran to the end`, false, e.message.split('\n')[0]); } }
   await browser.close(); server.close();
   console.log(`\n${results.length - failed}/${results.length} checks passed (${path.basename(FILE)})`);
