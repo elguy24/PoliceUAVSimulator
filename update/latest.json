@@ -1,15 +1,15 @@
 {
- "version": "1.9.454",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.454.html",
- "sha256": "ffb98b0cd35e3b326a6a8eae92b6e0a07112d5ee046bf4db298622701edf9409",
- "size": 142425531,
- "notes": "הגנה על קוד הסימולטור: הקבצים שמגיעים למחשב ולטלפון מעורפלים. אין שינוי בתפעול",
+ "version": "1.9.455",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.455.html",
+ "sha256": "b98b23d5e37581130fc45643468e1232cf7fc63f092f47be4bc950e9ec2cbad9",
+ "size": 142426791,
+ "notes": "מסך טעינה מיד בלחיצה על טוס!, עד שהסצנה מוכנה",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "a09b99efc148e33f10dfb73a4a17ae84cb1765a618b1c076a129ed12641949d5",
+    "sha256": "4b0036d4781388cf58a4d9ea188eb5d96157eb6ef1b77bc054cd65e3adb1fab9",
     "size": 314684
    },
    {
@@ -18,9 +18,9 @@
     "size": 1239119
    },
    {
-    "p": "f/app.2c26fb8b0a.js",
-    "sha256": "2c26fb8b0a1406e90b7275e23540437885b0f9d78c0583f55512f394a0359a7b",
-    "size": 3788080
+    "p": "f/app.bcd384a40f.js",
+    "sha256": "bcd384a40fa9663f0df06f1220fbf482b8431517ab7545d3bad0f965b352bab1",
+    "size": 3789340
    },
    {
     "p": "f/assets_city.199d9d8650.js",

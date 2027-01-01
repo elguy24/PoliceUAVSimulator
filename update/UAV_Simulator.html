@@ -29623,14 +29623,32 @@ float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     document.getElementById('isr-go').addEventListener('click', () => loadIsrael(document.getElementById('isr-lat').value, document.getElementById('isr-lon').value));
     document.getElementById('isr-lat').value = state.isr.lat; document.getElementById('isr-lon').value = state.isr.lon;
     document.querySelectorAll('[data-kit]').forEach(c => c.addEventListener('change', () => { setKit(c.dataset.kit, c.checked); try { makeDroneThumbs(c.dataset.kit); } catch (e) {} if (state.droneId === c.dataset.kit && !state.inHub) buildDroneMesh(); showToast(c.checked ? 'הרחפן ימריא עם מערכת ההטלה' : 'הרחפן ימריא בלי מערכת הטלה'); }));
+    /* FLYLOAD1 (Guy, Jan 1): a light loading screen from the press on "fly" until the scene is up */
+    function flyLoad(on) {
+      let e = document.getElementById('fly-load');
+      if (!on) { if (e) { e.style.opacity = '0'; setTimeout(() => { const x = document.getElementById('fly-load'); if (x && x.style.opacity === '0') x.remove(); }, 400); } return; }
+      if (e) e.remove();
+      e = document.createElement('div'); e.id = 'fly-load';
+      e.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#13243b 0%,#070b12 70%);color:#f8fafc;font-family:Rubik,Heebo,sans-serif;direction:rtl;transition:opacity .35s';
+      e.innerHTML = '<style>@keyframes flyld{to{transform:rotate(360deg)}}</style><div style="width:54px;height:54px;border-radius:50%;border:4px solid rgba(56,189,248,.2);border-top-color:#38bdf8;animation:flyld .9s linear infinite"></div><div style="font-size:22px;font-weight:700;letter-spacing:.02em">טוען את הטיסה…</div><div style="font-size:14px;opacity:.6">מכין את המפה והרחפן</div>';
+      document.body.appendChild(e);
+    }
     document.querySelectorAll('[data-launch]').forEach(b => b.addEventListener('click', () => {
+      flyLoad(true);
+      requestAnimationFrame(() => setTimeout(() => { try { flyStart(b); } catch (err) { flyLoad(false); throw err; } flyReady(); }, 30));
+    }));
+    function flyReady() {
+      const t0 = performance.now(); let fr = 0;
+      (function w() { fr++; const ok = fr > 6 && performance.now() - t0 > 500 && !cadWait(); if (ok || performance.now() - t0 > 15000) flyLoad(false); else requestAnimationFrame(w); })();
+    }
+    function flyStart(b) {
       initAudio(); state.inHub = false; document.body.classList.remove('in-hub'); applyPR(); hubMusic(false); showCursor();
       document.getElementById('hub-overlay').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
       let id = b.dataset.launch; { const ok = window.missionDrones(); if (ok && !ok.includes(id)) { id = window.missionDrone(); setTimeout(() => showToast(`המשימה הזו לא מתאימה לרחפן שנבחר — הרחפן הוחלף ל-${DRONE_SPECS[id].name}`), 300); } }
       { const needDrop = DROP_MISSIONS.includes(state.mission) || (state.mission === 'scn' && (scnGet(state.scnId) || { steps: [] }).steps.some(s => s.t === 'drop')); if (needDrop && DRONE_SPECS[id].dropper && !kitOn(id)) { setTimeout(() => showToast('במשימה יש הטלה — ערכת ההטלה לא מותקנת. אפשר להתקין אותה במסך בחירת הרחפן'), 300); } }
       try { state.spotM = {}; localStorage.setItem('dji_spotmount', '{}'); state.m5p = {}; state.m5pJob = null; state.as1 = false; state.as1Job = null; state.x1s = false; state.x1Job = null; state.x1Ang = null; } catch (e) {}   /* NOPAYLOAD1: every flight starts with no spotlight / speaker mounted */
       selectDrone(id); if (cadWait()) showToast(`הדגם של ${DRONE_SPECS[id].name} נטען ויופיע מיד`);
-    }));
+    }
     document.querySelectorAll('.map-btn[data-map]').forEach(b => b.addEventListener('click', () => {
       state.map = b.dataset.map; styleMapBtns(); if (state.map === 'israel') setIsrael(state.isr.lat, state.isr.lon, state.isr.name);
       buildWorld(); spawnMovers(); buildMission(); resetCraft();
