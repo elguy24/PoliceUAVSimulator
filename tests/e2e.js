@@ -308,12 +308,13 @@ async function suiteFlight(b) {
     await p.evaluate(() => document.querySelector('[data-launch="m300"]').click()); await p.waitForTimeout(8000);
     const wh = await p.evaluate(async () => { // RC Plus zoom wheel (axis 6 = SDK amount / 660): an amount that returns to 0, then a running position; a resting value must not keep zooming
       // Packets are sent in bursts, as they arrive after a stutter, so the result does not depend on the speed of the machine
-      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [], now = () => S.lens === 'wide' ? 0 : S.zoomIdx; let v = 0;
+      const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [], now = () => S.lens === 'wide' ? 0 : S.zoomIdx, scn = window.__phys.scene; let v = 0, fr = 0, on = true;
+      (function tick() { fr++; if (on) requestAnimationFrame(tick); })(); scn.visible = false;   // the steps are taken once per drawn frame: draw nothing, and count frames, because a slow machine can need over 8 s for one full picture
       const send = (w, n) => { v = w; for (let i = 0; i < n; i++) window.__androidRc({ a: [0, 0, 0, 0, 0, 0, v / 660, 0], b: 0, nb: 17, id: 'DJI RC', model: 'RC Plus', raw: [0, 0, 0, 0, 0, 0] }); };
-      const rec = async want => { for (let i = 0; i < 160 && now() !== want; i++) { send(v, 1); await z(50); } for (let i = 0; i < 12; i++) { send(v, 1); await z(50); } out.push(now()); };   // wait for the frame that takes the steps, then see that nothing follows
+      const rec = async want => { let f = fr; for (let i = 0; i < 2400 && (i < 160 || fr < f + 8) && now() !== want; i++) { send(v, 1); await z(50); } f = fr; for (let i = 0; i < 2400 && (i < 12 || fr < f + 3); i++) { send(v, 1); await z(50); } out.push(now()); };   // wait for the frame that takes the steps, then see that nothing follows
       send(0, 30); await rec(0); send(1, 3); send(0, 6); send(1, 3); send(0, 30); await rec(2); send(-1, 3); send(0, 30); await rec(1);
       send(40, 30); await z(1500); await rec(now()); const rest = now(); for (let i = 0; i < 20; i++) { send(40, 1); await z(50); } out[3] = now() === rest ? 'still' : 'runs';
-      S.zoomIdx = 2; send(41, 30); await rec(3); send(40, 30); await rec(2); return out; });
+      S.zoomIdx = 2; send(41, 30); await rec(3); send(40, 30); await rec(2); on = false; scn.visible = true; return out; });
     check('flight: the RC Plus scroll wheel zooms in and out', wh.join() === '0,2,1,still,3,2', wh.join());
     const pn = await p.evaluate(async () => { // RC Plus right dial: turns the camera (M300 gimbal), which stays there when the dial is let go; the gimbal of the Avata 2 cannot pan, so there it zooms
       const S = window.__state, z = ms => new Promise(r => setTimeout(r, ms)), out = [];
