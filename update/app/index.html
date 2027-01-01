@@ -2,419 +2,21 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script>window.LAZY={"models.js":"f/models.38bd802ba4.js","models2.js":"f/fc100.b4575dbbab.js","people.js":"f/people.6dab62b129.js","animals.js":"f/animals.68338b64b4.js"};</script><script id="hud-editor">
-(function () {
-  'use strict';
-  // ===== HUD editor: drag to move, − / + or pinch to resize, hide, reset; saved in LS mob_hud =====
-  // HUDED1: the layout is saved per drone (hud_layout_by); on the phone a drone without its own layout starts from the old single layout (mob_hud)
-  const HK = 'hud_layout_by'; let HL = {}, HLid = null;
-  const hlId = () => { try { return (window.__hudSize && window.__hudSize.id()) || 'x'; } catch (e) { return 'x'; } };
-  const hlAll = () => { try { return JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) { return {}; } };
-  function hlLoad() {
-    const id = hlId(), tag = id + (window.__MOBILE ? '|m' : ''); if (tag === HLid) return; HLid = tag;
-    let v = hlAll()[id];
-    if (!v && window.__MOBILE) { try { v = JSON.parse(localStorage.getItem('mob_hud') || '{}'); } catch (e) {} }
-    HL = v || {}; hudCss();
-  }
-  const hst = document.createElement('style'); hst.id = 'mhud-st'; document.head.appendChild(hst);
-  const esc = v => (window.CSS && CSS.escape) ? CSS.escape(v) : v;
-  function keyOf(el) {
-    if (el.vkey) return el.vkey;
-    if (el.id) return '#' + esc(el.id);
-    const parts = []; let q = el;
-    while (q && !q.id && q !== document.body) {
-      const par = q.parentElement; if (!par) break;
-      const cls = (q.classList[0] && /^[a-z][\w-]*$/i.test(q.classList[0])) ? '.' + esc(q.classList[0]) : '';
-      parts.unshift(q.tagName.toLowerCase() + cls + ':nth-child(' + ([...par.children].indexOf(q) + 1) + ')'); q = par;
-    }
-    return (q && q.id ? '#' + esc(q.id) : 'body') + ' > ' + parts.join(' > ');
-  }
-  function hudCss() {
-    let t = '';
-    for (const k in HL) {
-      const v = HL[k]; if (!v || k[0] === '@') continue;   // '@' = a group drawn on a canvas, it reads the layout itself
-      t += k + '{translate:' + (v.x || 0).toFixed(1) + 'px ' + (v.y || 0).toFixed(1) + 'px!important;scale:' + (v.s || 1).toFixed(3) + '!important}\n';
-      if (v.h) t += 'body:not(.mhud-edit) ' + k + '{visibility:hidden!important}\nbody.mhud-edit ' + k + '{opacity:.35!important}\n';
-    }
-    hst.textContent = t;
-  }
-  function hudSave() { try { const m = hlAll(); if (Object.keys(HL).length) m[hlId()] = HL; else delete m[hlId()]; localStorage.setItem(HK, JSON.stringify(m)); } catch (e) {} hudCss(); }
-  hlLoad(); setInterval(() => { if (!E.on) hlLoad(); }, 700);
-  const FIXED = ['#msL', '#msR', '#mbRow', '#emg-fab', '#fcx-pay', '#fcx-ops'];
-  function candidates() {
-    const out = [], seen = new Set();
-    const ok = el => { if (!el || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.width < innerWidth * 0.95 && r.height < innerHeight * 0.95; };
-    const walk = (el, d) => {
-      for (const c of el.children) {
-        if (c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || !c.getClientRects().length) continue;   // the compass of the real-app screens is a canvas inside #hud
-        const cs = getComputedStyle(c);
-        if ((cs.position === 'absolute' || cs.position === 'fixed') && ok(c)) { out.push(c); continue; }
-        if (d < 6) walk(c, d + 1);
-      }
-    };
-    const bar = document.getElementById('au-bar'); if (bar && bar.getClientRects().length) out.push(bar);   // full-width toolbar of the Autel screen; first, so the buttons over it stay selectable
-    const hud = document.getElementById('hud'); if (hud) walk(hud, 0);
-    for (const s of FIXED) { const e = document.querySelector(s); if (ok(e)) out.push(e); }
-    // groups drawn on a canvas (the Avata goggles figures): the drawing code lists their rectangles in window.__hudV
-    const V = window.__hudV; if (V && document.body.classList.contains('hx-gg')) for (const id in V) out.push({ vkey: '@' + id, vname: V[id].name, classList: [], getBoundingClientRect: () => V[id].r, getClientRects: () => [V[id].r], get offsetWidth() { return V[id].r.width / ((HL['@' + id] && HL['@' + id].s) || 1); } });
-    return out.filter(e => { const k = keyOf(e); if (seen.has(k)) return false; seen.add(k); return true; });
-  }
-  const NAMES = { msL: 'ג׳ויסטיק שמאל', msR: 'ג׳ויסטיק ימין', mbRow: 'שורת כפתורים', 'emg-fab': 'חירום', 'p2-map': 'מפה', 'p2-lenstabs': 'עדשות', 'p2-views': 'תצוגות', 'p2-time': 'זמן טיסה', 'mission-brief': 'תדריך', 'hx-cmp': 'מצפן ומחוונים', 'hx-strip': 'כפתורי תצוגה', 'hg-l': 'חיבור, הודעות ומפה', 'hg-bat': 'סוללות', 'hg-gim': 'מצלמה ומצב טיסה', 'hg-sts': 'מצב וזמנים', 'hg-logo': 'כיבוי', 'hg-t': 'כלי מפה', 'hg-b': 'שורת כפתורים', 'hg-sc': 'קנה מידה', 'hg-pfd': 'אופק ומצפן', 'hg-kb': 'מקשים', 'hg-qr': 'העתקת מיקום', 'hx-nat': 'סרגל DJI', 'hx-mapic': 'כפתור מפה', 'p2-pip': 'תמונה בתוך תמונה', 'p2-lenstabs': 'עדשות', 'p2-back': 'חזרה', 'p2-warnnum': 'מספר אזהרות', 'p2-warntxt': 'שורת אזהרה', 'p2-status': 'מצב טיסה', 'p2-rthmk': 'סמן RTH', 'btn-shutter': 'צילום', 'btn-pv': 'תמונה/וידאו', 'btn-gal': 'גלריה', 'fcx-pay': 'סרגל מטען ומצנח', 'fcx-ops': 'כפתורי כננת', 'au-bar': 'סרגל כלים', 'au-lens': 'עדשות', 'au-gc': 'גימבל', 'au-st': 'מצב טיסה', 'au-split': 'פיצול תמונה', 'au-rc': 'צילום והקלטה', 'au-ball': 'מצפן ומחוונים', 'au-bl': 'סוללה וגובה', 'vy-views': 'כפתורי תצוגה', 'vy-left': 'כפתורי צד', 'vy-prev': 'מפה', 'vy-tele': 'מחוונים', 'vy-lh': 'סמן בית', 'vy-lb': 'סמן סוללה', 'vy-lt': 'זמן טיסה', 'hf-fm': 'מצב טיסה', 'hx-fcd': 'מגירת כפתורים', 'gg-cross': 'כוונת כיוון' };
-  function nameOf(el) {
-    if (el.vname) return el.vname;
-    if (el.id && NAMES[el.id]) return NAMES[el.id];
-    const c = el.classList[0] || ''; const m = { bk: 'חזרה', rt: 'סטטוס וסוללה', st: 'הגדרות', nm: 'שם הכטב"מ', it: 'נתון סטטוס', 'hg-md': 'מצב טיסה', 'p2-left': 'עמודה שמאלית', 'p2-rightcol': 'עמודה ימנית', 'p2-right': 'סוללה ושלט', hxx: 'מעקב', 'p2-pfd': 'מחוונים', msgc: 'הודעות' };
-    return m[c] || el.id || c || el.tagName.toLowerCase();
-  }
-  const E = { on: false, layer: null, bar: null, boxes: [], sel: null, raf: 0, t: 0 };
-  function cur(k) { return HL[k] || (HL[k] = { x: 0, y: 0, s: 1, h: 0 }); }
-  function zoomOf(el, k) {   // CSS px in the element's own space per screen px (ancestor zoom/UI scale)
-    const r = el.getBoundingClientRect(), w = el.offsetWidth || r.width; const s = cur(k).s || 1;
-    const z = r.width / (w * s); return (z > 0.2 && z < 5) ? z : 1;
-  }
-  function selBox(b) {
-    E.sel = b; E.boxes.forEach(x => x.d.classList.toggle('on', x === b));
-    E.bar.querySelector('#mhN').textContent = b ? nameOf(b.el) : 'בחר רכיב כדי לערוך אותו (גרור להזזה, גלגלת/צביטה לגודל)';
-    E.bar.querySelectorAll('.mhs').forEach(x => x.style.display = b ? '' : 'none');
-    if (b) E.bar.querySelector('#mhH').textContent = cur(b.k).h ? '👁 הצג' : '🚫 הסתר';
-  }
-  function rebuild() {
-    const els = candidates(); const keep = [];
-    for (const el of els) {
-      const k = keyOf(el); let b = E.boxes.find(x => x.k === k);
-      if (!b) {
-        const d = document.createElement('div'); d.className = 'mhb'; d.innerHTML = '<span></span>'; d.firstChild.textContent = nameOf(el);
-        b = { el, k, d, pts: new Map(), st: null }; wireBox(b); E.layer.appendChild(d);
-      }
-      b.el = el; keep.push(b);
-    }
-    E.boxes.filter(x => !keep.includes(x)).forEach(x => x.d.remove());
-    E.boxes = keep; if (E.sel && !keep.includes(E.sel)) selBox(null);
-  }
-  function place() {
-    for (const b of E.boxes) {
-      const r = b.el.getBoundingClientRect();
-      Object.assign(b.d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    }
-  }
-  function wireBox(b) {
-    const d = b.d;
-    d.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation(); d.setPointerCapture(e.pointerId); selBox(b);
-      b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) };
-    });
-    d.addEventListener('pointermove', e => {
-      if (!b.pts.has(e.pointerId) || !b.st) return; b.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const v = cur(b.k), s0 = b.st, ids = [...b.pts.keys()];
-      if (ids.length >= 2 && s0.pts.size >= 2) {   // pinch
-        const a0 = s0.pts.get(ids[0]), b0 = s0.pts.get(ids[1]), a1 = b.pts.get(ids[0]), b1 = b.pts.get(ids[1]);
-        if (a0 && b0) { const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y); if (d0 > 10) v.s = Math.min(2.5, Math.max(0.35, s0.v.s * d1 / d0)); }
-      } else {
-        const p0 = s0.pts.get(e.pointerId); if (!p0) return;
-        v.x = s0.v.x + (e.clientX - p0.x) / s0.z; v.y = s0.v.y + (e.clientY - p0.y) / s0.z;
-      }
-      hudCss(); place();
-    });
-    const up = e => { if (!b.pts.has(e.pointerId)) return; b.pts.delete(e.pointerId); const v = cur(b.k); b.st = { v: { ...v }, z: zoomOf(b.el, b.k), pts: new Map([...b.pts].map(([i, p]) => [i, { ...p }])) }; hudSave(); };
-    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
-    d.addEventListener('wheel', e => { e.preventDefault(); selBox(b); const v = cur(b.k); v.s = Math.min(2.5, Math.max(0.35, Math.round(v.s * (e.deltaY < 0 ? 1.06 : 1 / 1.06) * 100) / 100)); hudSave(); place(); }, { passive: false });
-  }
-  function hudEdit(on) {
-    if (on === E.on) return; E.on = on;
-    document.body.classList.toggle('mhud-edit', on);
-    if (on) {
-      E.layer = document.createElement('div'); E.layer.id = 'mhud';
-      E.bar = document.createElement('div'); E.bar.id = 'mhbar';
-      E.bar.innerHTML = '<b id="mhN"></b><div class="mbtn mhs" id="mhM">−</div><div class="mbtn mhs" id="mhP">+</div><div class="mbtn mhs" id="mhH"></div><div class="mbtn mhs" id="mhR">↺</div><div class="mbtn" id="mhA">איפוס הכל</div><div class="mbtn" id="mhD" style="background:rgba(21,128,61,.85)">✓ סיום</div>';
-      const bt = (id, f) => E.bar.querySelector(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
-      const sc = m => { if (!E.sel) return; const v = cur(E.sel.k); v.s = Math.min(2.5, Math.max(0.35, Math.round((v.s * m) * 100) / 100)); hudSave(); place(); };
-      bt('#mhM', () => sc(1 / 1.1)); bt('#mhP', () => sc(1.1));
-      bt('#mhH', () => { if (!E.sel) return; const v = cur(E.sel.k); v.h = v.h ? 0 : 1; hudSave(); selBox(E.sel); });
-      bt('#mhR', () => { if (!E.sel) return; delete HL[E.sel.k]; hudSave(); place(); selBox(E.sel); });
-      bt('#mhA', () => { if (!confirm('לאפס את כל המיקומים והגדלים של ה-HUD?')) return; HL = {}; hudSave(); place(); selBox(E.sel); });
-      bt('#mhD', () => hudEdit(false));
-      E.layer.addEventListener('pointerdown', e => { if (e.target === E.layer) selBox(null); });
-      document.body.appendChild(E.layer); document.body.appendChild(E.bar);
-      rebuild(); place(); selBox(null);
-      const loop = t => { if (!E.on) return; if (t - E.t > 1000) { E.t = t; rebuild(); } place(); E.raf = requestAnimationFrame(loop); };
-      E.raf = requestAnimationFrame(loop);
-    } else {
-      cancelAnimationFrame(E.raf); E.layer && E.layer.remove(); E.bar && E.bar.remove(); E.boxes = []; E.sel = null; hudSave();
-    }
-  }
-  window.__mobHud = window.__hudEd = { edit: hudEdit, get on() { return E.on; }, get layout() { return HL; } };
-  addEventListener('keydown', e => { if (E.on && (e.code === 'Escape' || e.key === 'Escape')) { e.stopImmediatePropagation(); e.preventDefault(); hudEdit(false); } }, true);
-  const ecss = document.createElement('style');
-  ecss.textContent = `
-  #mhud{position:fixed;inset:0;z-index:96;background:rgba(2,6,23,.25);touch-action:none}
-  .mhb{position:fixed;border:2px dashed rgba(56,189,248,.9);border-radius:8px;background:rgba(56,189,248,.08);touch-action:none;box-sizing:border-box}
-  .mhb span{position:absolute;left:2px;top:2px;font:700 10px sans-serif;color:#e0f2fe;background:rgba(2,6,23,.7);padding:1px 4px;border-radius:4px;white-space:nowrap;pointer-events:none;direction:rtl}
-  .mhb.on{border:2px solid #facc15;background:rgba(250,204,21,.14)}
-  .mhb.on span{background:#a16207}
-  #mhbar{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(2,6,23,.92);border:1px solid #38bdf8;direction:rtl;touch-action:none;max-width:96vw;flex-wrap:wrap;justify-content:center}
-  #mhbar b{color:#fff;font:700 13px sans-serif;padding:0 6px;white-space:nowrap}
-  #mhbar .mbtn{pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;position:static;height:36px;min-width:40px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 13px sans-serif}
-  #mhbar .mbtn:hover{background:rgba(59,130,246,.75)}
-  `;
-  if (!window.AndroidApk && !window.__MOBILE && !/[?&]phone=1/.test(location.search)) ecss.textContent += '#mhbar{top:30%}';   // on the computer the bar sits in the free part of the picture, over no control
-  document.head.appendChild(ecss);
-})();
-</script>
-<script>/* RCSCROLL1: Android touch screens that are not the phone app (the controller app: RC Plus / RC Pro screen) can scroll the menus with a finger; the body has touch-action:none for the flight sticks */
-(function () {
-  try {
-    if (window.AndroidApk || window.__MOBILE || !/Android/.test(navigator.userAgent) || !(navigator.maxTouchPoints > 0)) return;
-    // RCVIEW1: the controller's WebView reports a small CSS screen (under 900 px wide), which switches the flight screens to the old small-screen layout; lay the page out as a 1280-px-wide window like the computer's
-    if (/; wv\)/.test(navigator.userAgent)) { const fixVp = () => { let m = document.querySelector('meta[name=viewport]'); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); } m.content = 'width=1280, user-scalable=no'; }; fixVp(); document.addEventListener('DOMContentLoaded', fixVp); }
-    const st = document.createElement('style'); st.id = 'rcscroll-css';
-    st.textContent = `
-  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
-  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*="max-h"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-  #menu,#djim>*,.dji-dd,.dji-menu,[id$="-menu"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
-  .axs{overflow-y:auto;touch-action:pan-y}
-  #djim-tabs,#djim-content,.ih-body,#admin,#modal-pilot,#gallery,#modal-scn,#emg-list,#ac-list,#db-ev,#hub-main,.hub-scroll{touch-action:pan-y}`;
-    document.head.appendChild(st);
-  } catch (e) {}
-})();
-</script>
-<script>/* Police UAV Simulator — phone layer (Android APK). Injected into the full simulator page; adds virtual sticks and a phone graphics preset. */
-(function () {
-  'use strict';
-  // phone app only: the Android app defines window.AndroidApk before the page runs (?phone=1 forces it for testing on a PC)
-  if (!window.AndroidApk && !window.__MOBILE && !/[?&]phone=1/.test(location.search)) return;
-  window.__MOBILE = true;
-  // --- phone graphics preset on first run (the sim's own auto-tune/pixel cap still apply) ---
-  try {
-    if (!localStorage.getItem('dji_sim_gfx')) {
-      localStorage.setItem('dji_sim_gfx', JSON.stringify({ aa: false, vsync: 1, res: 0.6, shadow: 0, sdist: 50, veg: 0.25, view: 0.6, pip: 1, grass: false, env: false, clouds: false, ao: false, fx: false, post: false, dyn: true, fps: false }));
-    }
-  } catch (e) {}
-
-  // first run on the phone: no pre-flight checklist popup over the picture (the ☰ menu can turn it back on)
-  try { if (!localStorage.getItem('mob_init')) { localStorage.setItem('mob_init', '1'); localStorage.setItem('dji_pfc_off', 'true'); } } catch (e) {}
-  try { if (localStorage.getItem('mob_biggpu') === '1') window.__BIGGPU = true; } catch (e) {}
-  const V = { lx: 0, ly: 0, rx: 0, ry: 0, dial: 0, used: 0, held: 0 };
-  window.__vpad = {
-    on: () => V.held > 0 || V.dial !== 0 || performance.now() - V.used < 1200,   // a finger resting on a stick must keep control (no events fire while it holds still)
-    pad() {
-      const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
-      return { id: 'Touch sticks', connected: true, axes: [V.lx, -V.ly, V.rx, -V.ry], buttons: b, dial: V.dial };
-    }
-  };
-
-  const css = document.createElement('style');
-  css.textContent = `
-  #mob{position:fixed;inset:0;z-index:60;pointer-events:none;direction:ltr;-webkit-user-select:none;user-select:none;touch-action:none}
-  #mob.hid{display:none}
-  .mstick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:min(34vh,190px);height:min(34vh,190px);border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
-  .mstick i{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21%;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.9)}
-  .mstick b{position:absolute;left:0;right:0;top:-1.3em;text-align:center;font:600 11px sans-serif;color:#fff;opacity:.7}
-  #msL{left:max(22px,env(safe-area-inset-left))} #msR{right:max(22px,env(safe-area-inset-right))}
-  .mbtn{pointer-events:auto;touch-action:none;position:absolute;min-width:44px;height:44px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 14px sans-serif;display:flex;align-items:center;justify-content:center}
-  .mbtn:active,.mbtn.dn{background:rgba(59,130,246,.75)}
-  #mbRow{position:absolute;left:50%;top:54px;transform:translateX(-62%);display:flex;gap:6px;pointer-events:none}
-  #mbRow .mbtn{position:static;height:38px;min-width:40px;padding:0 9px;font-size:13px;background:rgba(15,23,42,.6)}
-  #mbRow #mbArm{min-width:64px;background:rgba(21,128,61,.75)}
-  #msL{left:max(70px,calc(env(safe-area-inset-left) + 62px))!important} #msR{right:max(70px,calc(env(safe-area-inset-right) + 62px))!important}
-  #mbFs{left:50%;top:6px;transform:translateX(-50%);opacity:.6;height:32px}
-  button,.p2-lbtn,.p2-ic{touch-action:manipulation}
-  .p2-map{left:auto!important;right:84px!important;top:54px!important;bottom:auto!important;width:150px!important;height:96px!important;opacity:.85}
-  #p2-lenstabs{margin-left:128px;margin-bottom:-42px}
-  .p2-left{scale:.86;transform-origin:top left;max-height:calc(100dvh - 62px)!important}
-  .p2-lenstabs{max-height:calc(100dvh - 130px)!important;top:100px!important;left:60px!important;scale:.82;transform-origin:top left}
-  .p2-views,.p2-pip{display:none!important}
-  .p2-pfd{scale:.68;transform-origin:50% 100%}
-  .mapbtns button:not(#map-size){display:none!important}
-  #los-zoom{left:50%!important;right:auto!important;top:100px!important;bottom:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;width:auto!important;height:auto!important;padding:4px 8px!important;gap:4px!important;align-items:center}
-  #los-zoom button{min-width:34px!important;height:30px!important;font-size:12px!important;margin:0!important}
-  .mstick{width:min(32vh,150px)!important;height:min(32vh,150px)!important;background:rgba(15,23,42,.22)!important}
-  `;
-  document.head.appendChild(css);
-
-  function key(code) { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); }
-  function mkStick(id, label, cb) {
-    const el = document.createElement('div'); el.className = 'mstick'; el.id = id; el.innerHTML = '<b>' + label + '</b><i></i>';
-    const knob = el.firstChild.nextSibling; let pid = null, cx = 0, cy = 0, R = 1;
-    const upd = e => {
-      let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-      knob.style.transform = `translate(${dx * R * 0.9}px,${dy * R * 0.9}px)`; cb(dx, -dy); V.used = performance.now();
-    };
-    el.addEventListener('pointerdown', e => { if (pid !== null) return; pid = e.pointerId; V.held++; el.setPointerCapture(pid); const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width / 2; upd(e); e.preventDefault(); try { window.initAudio && initAudio(); } catch (x) {} });
-    el.addEventListener('pointermove', e => { if (e.pointerId === pid) upd(e); });
-    const end = e => { if (e.pointerId !== pid) return; pid = null; V.held = Math.max(0, V.held - 1); knob.style.transform = ''; cb(0, 0); V.used = performance.now(); };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    return el;
-  }
-  function mkBtn(id, text, down, up) {
-    const b = document.createElement('div'); b.className = 'mbtn'; b.id = id; b.textContent = text;
-    b.addEventListener('pointerdown', e => { b.classList.add('dn'); b.setPointerCapture(e.pointerId); e.preventDefault(); down && down(); });
-    const u = () => { b.classList.remove('dn'); up && up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u);
-    return b;
-  }
-
-  // ===== device scan: measures real FPS at several graphics levels and keeps the best one that holds the display refresh rate =====
-  const LV = [
-    { n: 'נמוכה', p: 'low', big: 0 }, { n: 'בינונית-נמוכה', p: 'laptop', big: 0 }, { n: 'בינונית', p: 'med', big: 1 }, { n: 'גבוהה', p: 'high', big: 1 }
-  ];
-  const raf = () => new Promise(r => requestAnimationFrame(r));
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  async function measure(ms) {
-    const t = []; let last = await raf(); const t0 = last;
-    while (last - t0 < ms) { const n = await raf(); t.push(n - last); last = n; }
-    const avg = t.reduce((a, b) => a + b, 0) / t.length, s = t.slice().sort((a, b) => b - a), w = s.slice(0, Math.max(1, Math.floor(s.length * 0.02)));
-    return { fps: 1000 / avg, low: 1000 / (w.reduce((a, b) => a + b, 0) / w.length) };
-  }
-  async function refreshRate() { const m = await measure(1000); const r = m.fps; return [30, 48, 60, 72, 90, 120, 144].reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); }
-  function box(html) { let b = document.getElementById('mscan'); if (!b) { b = document.createElement('div'); b.id = 'mscan'; b.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(2,6,23,.92);border:1px solid #38bdf8;border-radius:14px;padding:14px 18px;color:#fff;font:600 14px/1.5 sans-serif;direction:rtl;text-align:right;max-width:86vw;max-height:88vh;overflow:auto;pointer-events:auto'; document.body.appendChild(b); } b.innerHTML = html; return b; }
-  let scanning = false;
-  async function scan() {
-    const G = window.__MGFX, S = window.__MST; if (!G || !S || scanning) return;
-    if (S.inHub) { box('<b>סריקת יכולות</b><br>התחל טיסה (כפתור "טוס!") ואז הפעל שוב את הסריקה מהכפתור 📊 בתוך הטיסה.<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>').querySelector('#mscx').onclick = () => document.getElementById('mscan').remove(); return; }
-    scanning = true; const gfx = G.gfx, saved = JSON.parse(JSON.stringify(gfx)), res = [];
-    const info = { gpu: G.gpu || '?', cores: navigator.hardwareConcurrency || '?', mem: navigator.deviceMemory || '?', dpr: devicePixelRatio, scr: screen.width + 'x' + screen.height };
-    box('<b>סריקת יכולות הטלפון</b><br>אל תיגע במסך ואל תזיז את הרחפן (כחצי דקה)...');
-    gfx.dyn = false; gfx.fps = true; gfx.fgen = false;
-    await sleep(500); const hz = await refreshRate(), target = hz * 0.9; let best = -1;
-    for (let i = 0; i < LV.length; i++) {
-      window.__BIGGPU = !!LV[i].big;
-      Object.assign(gfx, { aa: false, post: false, fgen: false }, G.PRESETS[LV[i].p]); gfx.dyn = false;
-      box('<b>סריקת יכולות</b><br>בודק רמה: ' + LV[i].n + ' (' + (i + 1) + '/' + LV.length + ')');
-      try { G.applyGfx(true); } catch (e) { console.warn(e); }
-      await sleep(1500); const m = await measure(3000); res.push({ n: LV[i].n, fps: m.fps, low: m.low });
-      if (m.fps >= target && m.low >= target * 0.7) best = i; else if (best >= 0 || i >= 1) break;
-    }
-    const pick = Math.max(0, best), L = LV[pick];
-    Object.assign(gfx, { aa: false, post: false, fgen: false }, G.PRESETS[L.p]); gfx.dyn = true; gfx.fps = false; window.__BIGGPU = !!L.big;
-    try { localStorage.setItem('mob_biggpu', L.big ? '1' : '0'); localStorage.setItem('dji_sim_gfx', JSON.stringify(gfx)); localStorage.setItem('mob_scan', JSON.stringify({ info, hz, res, pick: L.n })); } catch (e) {}
-    try { G.applyGfx(true); G.fillGfx(); } catch (e) {}
-    scanning = false;
-    const rows = res.map(r => r.n + ': ' + Math.round(r.fps) + ' FPS (מינימום ' + Math.round(r.low) + ')').join('<br>');
-    const b = box('<b>סריקה הסתיימה</b><br>GPU: ' + info.gpu + '<br>ליבות: ' + info.cores + ' · זיכרון: ' + info.mem + ' GB · מסך: ' + info.scr + ' · רענון: ' + hz + ' Hz<br><br>' + rows + '<br><br><b>נבחרה רמה: ' + L.n + '</b> (נשמרה; אפשר לשנות בתפריט הגרפיקה)<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>');
-    b.querySelector('#mscx').onclick = () => b.remove();
-  }
-  window.__mobScan = scan;
-
-  // ===== scrollable menus on the phone screen (modal cards, in-flight ☰, DJI ••• menus, admin) =====
-  const scss = document.createElement('style');
-  scss.textContent = `
-  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
-  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*="max-h"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-  #menu,#djim>*,.dji-dd,.dji-menu,[id$="-menu"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
-  .axs{overflow-y:auto;touch-action:pan-y}
-  #mscan{touch-action:pan-y}
-  `;
-  document.head.appendChild(scss);
-
-  { const m = document.createElement('style'); m.textContent = 'body.mhud-edit #mob{display:block!important}'; document.head.appendChild(m); }
-  function build() {
-    const root = document.createElement('div'); root.id = 'mob'; root.className = 'hid';
-    // Mode 2: left = throttle (up/down) + yaw, right = pitch (up/down) + roll
-    root.appendChild(mkStick('msL', 'גובה / סיבוב', (x, y) => { V.lx = x; V.ly = y; }));
-    root.appendChild(mkStick('msR', 'קדימה / צד', (x, y) => { V.rx = x; V.ry = y; }));
-    const row = document.createElement('div'); row.id = 'mbRow'; root.appendChild(row);
-    row.appendChild(mkBtn('mbScan', '📊', () => scan()));
-    row.appendChild(mkBtn('mbHud', '✏️ HUD', () => window.__hudEd.edit(!window.__hudEd.on)));
-    row.appendChild(mkBtn('mbV', 'VIEW', () => key('KeyV')));
-    row.appendChild(mkBtn('mbArm', 'ARM', () => key('Space')));
-    row.appendChild(mkBtn('mbR', 'RESET', () => key('KeyR')));
-    row.appendChild(mkBtn('mbGd', '🎥▼', () => { V.dial = -1; V.used = performance.now(); }, () => { V.dial = 0; }));
-    row.appendChild(mkBtn('mbGu', '🎥▲', () => { V.dial = 1; V.used = performance.now(); }, () => { V.dial = 0; }));
-    document.body.appendChild(root);
-    setInterval(() => {
-      let inHub = true; try { inHub = !window.__MST || !!window.__MST.inHub; } catch (e) {}
-      const openM = ['modal-env', 'modal-gfx', 'modal-rc', 'modal-help', 'modal-pin', 'modal-scn', 'modal-emg', 'djim', 'menu', 'admin', 'gallery'].some(i => { const el = document.getElementById(i); return el && !el.classList.contains('hidden') && el.getClientRects().length > 0; });
-      root.classList.toggle('hid', (inHub || openM) && !window.__hudEd.on);
-      if (V.dial === 0 && V.lx === 0 && V.ly === 0 && V.rx === 0 && V.ry === 0) V.used = V.used; // sticks centred: pad stays on for 1.2 s then keyboard resumes
-    }, 250);
-  }
-  // fullscreen on first touch (the APK is already immersive; this helps in a normal browser)
-  addEventListener('pointerdown', function f() { removeEventListener('pointerdown', f, true); try { if (!window.AndroidApk && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} }, true);
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', build); else build();
-})();
-</script>
-<script id="ideas-errlog">
-(function(){
-  var KEY='dji_sim_errs',MAX=40;
-  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];}}
-  function add(m,src){
-    try{var l=load(),last=l[l.length-1],s=String(m).slice(0,300);
-      if(last&&last.m===s){last.n=(last.n||1)+1;}else{l.push({t:new Date().toISOString(),m:s,s:String(src||'').slice(0,200),n:1});}
-      if(l.length>MAX)l=l.slice(-MAX);localStorage.setItem(KEY,JSON.stringify(l));}catch(e){}
-  }
-  window.addEventListener('error',function(e){if(e.message)add(e.message,(e.filename||'')+':'+e.lineno+':'+e.colno);});
-  window.addEventListener('unhandledrejection',function(e){var r=e.reason;add('promise: '+(r&&r.message||r),r&&r.stack&&r.stack.split('\n')[1]);});
-  function gpu(){try{var c=document.createElement('canvas'),g=c.getContext('webgl'),x=g.getExtension('WEBGL_debug_renderer_info');return x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'?';}catch(e){return '?';}}
-  function report(){
-    var d={app:'PoliceUAVSimulator',kind:'error-report',date:new Date().toISOString(),ua:navigator.userAgent,gpu:gpu(),
-      screen:screen.width+'x'+screen.height+'@'+devicePixelRatio,mem:navigator.deviceMemory||null,cores:navigator.hardwareConcurrency||null,
-      gfx:(function(){try{return JSON.parse(localStorage.getItem('dji_sim_gfx')||'null');}catch(e){return null;}})(),errors:load()};
-    var b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download='uav-sim-error-report.json';document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
-  }
-  window.uavErrReport=report;
-  document.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest('[data-act="errrep"]');if(!b)return;
-    e.stopPropagation();var m=document.getElementById('menu');if(m)m.classList.add('hidden');report();
-  },true);
-
-  // search box in the graphics modal: filters the <label> rows by their text
-  function addSearch(){
-    var m=document.getElementById('modal-gfx');if(!m||m.querySelector('#gfx-find'))return;
-    var grid=m.querySelector('.grid');if(!grid)return;
-    var inp=document.createElement('input');inp.id='gfx-find';inp.className='fld w-full';inp.type='search';
-    inp.placeholder='🔎 חיפוש הגדרה…';inp.setAttribute('aria-label','חיפוש הגדרה');
-    grid.parentNode.insertBefore(inp,grid);
-    inp.addEventListener('input',function(){
-      var q=inp.value.trim().toLowerCase();
-      m.querySelectorAll('label').forEach(function(l){l.style.display=(!q||l.textContent.toLowerCase().indexOf(q)>=0)?'':'none';});
-    });
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSearch);else addSearch();
-})();
-</script>
+<script>window.LAZY={"models.js":"f/models.38bd802ba4.js","models2.js":"f/fc100.b4575dbbab.js","people.js":"f/people.151302762b.js","animals.js":"f/animals.bd99cf0d86.js"};</script><script id="hud-editor">!function(){'use strict';const t='hud_layout_by';let e={},n=null;const o=()=>{try{return window.__hudSize&&window.__hudSize.id()||'x'}catch(t){return'x'}},i=()=>{try{return JSON.parse(localStorage.getItem(t)||'{}')||{}}catch(t){return{}}};function s(){const t=o(),s=t+(window.__MOBILE?'|m':'');if(s===n)return;n=s;let r=i()[t];if(!r&&window.__MOBILE)try{r=JSON.parse(localStorage.getItem('mob_hud')||'{}')}catch(t){}e=r||{},c()}const r=document.createElement('style');r.id='mhud-st',document.head.appendChild(r);const a=t=>window.CSS&&CSS.escape?CSS.escape(t):t;function d(t){if(t.vkey)return t.vkey;if(t.id)return'#'+a(t.id);const e=[];let n=t;for(;n&&!n.id&&n!==document.body;){const t=n.parentElement;if(!t)break;const o=n.classList[0]&&/^[a-z][\w-]*$/i.test(n.classList[0])?'.'+a(n.classList[0]):'';e.unshift(n.tagName.toLowerCase()+o+':nth-child('+([...t.children].indexOf(n)+1)+')'),n=t}return(n&&n.id?'#'+a(n.id):'body')+' > '+e.join(' > ')}function c(){let t='';for(const n in e){const o=e[n];o&&'@'!==n[0]&&(t+=n+'{translate:'+(o.x||0).toFixed(1)+'px '+(o.y||0).toFixed(1)+'px!important;scale:'+(o.s||1).toFixed(3)+'!important}\n',o.h&&(t+='body:not(.mhud-edit) '+n+'{visibility:hidden!important}\nbody.mhud-edit '+n+'{opacity:.35!important}\n'))}r.textContent=t}function l(){try{const n=i();Object.keys(e).length?n[o()]=e:delete n[o()],localStorage.setItem(t,JSON.stringify(n))}catch(t){}c()}s(),setInterval(()=>{m.on||s()},700);const p=['#msL','#msR','#mbRow','#emg-fab','#fcx-pay','#fcx-ops'];const h={msL:'ג׳ויסטיק שמאל',msR:'ג׳ויסטיק ימין',mbRow:'שורת כפתורים','emg-fab':'חירום','p2-map':'מפה','p2-lenstabs':'עדשות','p2-views':'תצוגות','p2-time':'זמן טיסה','mission-brief':'תדריך','hx-cmp':'מצפן ומחוונים','hx-strip':'כפתורי תצוגה','hg-l':'חיבור, הודעות ומפה','hg-bat':'סוללות','hg-gim':'מצלמה ומצב טיסה','hg-sts':'מצב וזמנים','hg-logo':'כיבוי','hg-t':'כלי מפה','hg-b':'שורת כפתורים','hg-sc':'קנה מידה','hg-pfd':'אופק ומצפן','hg-kb':'מקשים','hg-qr':'העתקת מיקום','hx-nat':'סרגל DJI','hx-mapic':'כפתור מפה','p2-pip':'תמונה בתוך תמונה','p2-lenstabs':'עדשות','p2-back':'חזרה','p2-warnnum':'מספר אזהרות','p2-warntxt':'שורת אזהרה','p2-status':'מצב טיסה','p2-rthmk':'סמן RTH','btn-shutter':'צילום','btn-pv':'תמונה/וידאו','btn-gal':'גלריה','fcx-pay':'סרגל מטען ומצנח','fcx-ops':'כפתורי כננת','au-bar':'סרגל כלים','au-lens':'עדשות','au-gc':'גימבל','au-st':'מצב טיסה','au-split':'פיצול תמונה','au-rc':'צילום והקלטה','au-ball':'מצפן ומחוונים','au-bl':'סוללה וגובה','vy-views':'כפתורי תצוגה','vy-left':'כפתורי צד','vy-prev':'מפה','vy-tele':'מחוונים','vy-lh':'סמן בית','vy-lb':'סמן סוללה','vy-lt':'זמן טיסה','hf-fm':'מצב טיסה','hx-fcd':'מגירת כפתורים','gg-cross':'כוונת כיוון'};function u(t){if(t.vname)return t.vname;if(t.id&&h[t.id])return h[t.id];const e=t.classList[0]||'';return{bk:'חזרה',rt:'סטטוס וסוללה',st:'הגדרות',nm:'שם הכטב"מ',it:'נתון סטטוס','hg-md':'מצב טיסה','p2-left':'עמודה שמאלית','p2-rightcol':'עמודה ימנית','p2-right':'סוללה ושלט',hxx:'מעקב','p2-pfd':'מחוונים',msgc:'הודעות'}[e]||t.id||e||t.tagName.toLowerCase()}const m={on:!1,layer:null,bar:null,boxes:[],sel:null,raf:0,t:0};function f(t){return e[t]||(e[t]={x:0,y:0,s:1,h:0})}function b(t,e){const n=t.getBoundingClientRect(),o=t.offsetWidth||n.width,i=f(e).s||1,s=n.width/(o*i);return s>.2&&s<5?s:1}function g(t){m.sel=t,m.boxes.forEach(e=>e.d.classList.toggle('on',e===t)),m.bar.querySelector('#mhN').textContent=t?u(t.el):'בחר רכיב כדי לערוך אותו (גרור להזזה, גלגלת/צביטה לגודל)',m.bar.querySelectorAll('.mhs').forEach(e=>e.style.display=t?'':'none'),t&&(m.bar.querySelector('#mhH').textContent=f(t.k).h?'👁 הצג':'🚫 הסתר')}function x(){const t=function(){const t=[],n=new Set,o=t=>{if(!t||!t.getClientRects().length)return!1;const e=t.getBoundingClientRect();return e.width>10&&e.height>10&&e.width<.95*innerWidth&&e.height<.95*innerHeight},i=(e,n)=>{for(const s of e.children){if('SCRIPT'===s.tagName||'STYLE'===s.tagName||!s.getClientRects().length)continue;const e=getComputedStyle(s);'absolute'!==e.position&&'fixed'!==e.position||!o(s)?n<6&&i(s,n+1):t.push(s)}},s=document.getElementById('au-bar');s&&s.getClientRects().length&&t.push(s);const r=document.getElementById('hud');r&&i(r,0);for(const e of p){const n=document.querySelector(e);o(n)&&t.push(n)}const a=window.__hudV;if(a&&document.body.classList.contains('hx-gg'))for(const n in a)t.push({vkey:'@'+n,vname:a[n].name,classList:[],getBoundingClientRect:()=>a[n].r,getClientRects:()=>[a[n].r],get offsetWidth(){return a[n].r.width/(e['@'+n]&&e['@'+n].s||1)}});return t.filter(t=>{const e=d(t);return!n.has(e)&&(n.add(e),!0)})}(),n=[];for(const e of t){const t=d(e);let o=m.boxes.find(e=>e.k===t);if(!o){const n=document.createElement('div');n.className='mhb',n.innerHTML='<span></span>',n.firstChild.textContent=u(e),o={el:e,k:t,d:n,pts:new Map,st:null},v(o),m.layer.appendChild(n)}o.el=e,n.push(o)}m.boxes.filter(t=>!n.includes(t)).forEach(t=>t.d.remove()),m.boxes=n,m.sel&&!n.includes(m.sel)&&g(null)}function y(){for(const t of m.boxes){const e=t.el.getBoundingClientRect();Object.assign(t.d.style,{left:e.left+'px',top:e.top+'px',width:e.width+'px',height:e.height+'px'})}}function v(t){const e=t.d;e.addEventListener('pointerdown',n=>{n.preventDefault(),n.stopPropagation(),e.setPointerCapture(n.pointerId),g(t),t.pts.set(n.pointerId,{x:n.clientX,y:n.clientY});const o=f(t.k);t.st={v:{...o},z:b(t.el,t.k),pts:new Map([...t.pts].map(([t,e])=>[t,{...e}]))}}),e.addEventListener('pointermove',e=>{if(!t.pts.has(e.pointerId)||!t.st)return;t.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=f(t.k),o=t.st,i=[...t.pts.keys()];if(i.length>=2&&o.pts.size>=2){const e=o.pts.get(i[0]),s=o.pts.get(i[1]),r=t.pts.get(i[0]),a=t.pts.get(i[1]);if(e&&s){const t=Math.hypot(e.x-s.x,e.y-s.y),i=Math.hypot(r.x-a.x,r.y-a.y);t>10&&(n.s=Math.min(2.5,Math.max(.35,o.v.s*i/t)))}}else{const t=o.pts.get(e.pointerId);if(!t)return;n.x=o.v.x+(e.clientX-t.x)/o.z,n.y=o.v.y+(e.clientY-t.y)/o.z}c(),y()});const n=e=>{if(!t.pts.has(e.pointerId))return;t.pts.delete(e.pointerId);const n=f(t.k);t.st={v:{...n},z:b(t.el,t.k),pts:new Map([...t.pts].map(([t,e])=>[t,{...e}]))},l()};e.addEventListener('pointerup',n),e.addEventListener('pointercancel',n),e.addEventListener('wheel',e=>{e.preventDefault(),g(t);const n=f(t.k);n.s=Math.min(2.5,Math.max(.35,Math.round(n.s*(e.deltaY<0?1.06:1/1.06)*100)/100)),l(),y()},{passive:!1})}function w(t){if(t!==m.on)if(m.on=t,document.body.classList.toggle('mhud-edit',t),t){m.layer=document.createElement('div'),m.layer.id='mhud',m.bar=document.createElement('div'),m.bar.id='mhbar',m.bar.innerHTML='<b id="mhN"></b><div class="mbtn mhs" id="mhM">−</div><div class="mbtn mhs" id="mhP">+</div><div class="mbtn mhs" id="mhH"></div><div class="mbtn mhs" id="mhR">↺</div><div class="mbtn" id="mhA">איפוס הכל</div><div class="mbtn" id="mhD" style="background:rgba(21,128,61,.85)">✓ סיום</div>';const t=(t,e)=>m.bar.querySelector(t).addEventListener('pointerdown',t=>{t.preventDefault(),t.stopPropagation(),e()}),n=t=>{if(!m.sel)return;const e=f(m.sel.k);e.s=Math.min(2.5,Math.max(.35,Math.round(e.s*t*100)/100)),l(),y()};t('#mhM',()=>n(1/1.1)),t('#mhP',()=>n(1.1)),t('#mhH',()=>{if(!m.sel)return;const t=f(m.sel.k);t.h=t.h?0:1,l(),g(m.sel)}),t('#mhR',()=>{m.sel&&(delete e[m.sel.k],l(),y(),g(m.sel))}),t('#mhA',()=>{confirm('לאפס את כל המיקומים והגדלים של ה-HUD?')&&(e={},l(),y(),g(m.sel))}),t('#mhD',()=>w(!1)),m.layer.addEventListener('pointerdown',t=>{t.target===m.layer&&g(null)}),document.body.appendChild(m.layer),document.body.appendChild(m.bar),x(),y(),g(null);const o=t=>{m.on&&(t-m.t>1e3&&(m.t=t,x()),y(),m.raf=requestAnimationFrame(o))};m.raf=requestAnimationFrame(o)}else cancelAnimationFrame(m.raf),m.layer&&m.layer.remove(),m.bar&&m.bar.remove(),m.boxes=[],m.sel=null,l()}window.__mobHud=window.__hudEd={edit:w,get on(){return m.on},get layout(){return e}},addEventListener('keydown',t=>{!m.on||'Escape'!==t.code&&'Escape'!==t.key||(t.stopImmediatePropagation(),t.preventDefault(),w(!1))},!0);const k=document.createElement('style');k.textContent="\n  #mhud{position:fixed;inset:0;z-index:96;background:rgba(2,6,23,.25);touch-action:none}\n  .mhb{position:fixed;border:2px dashed rgba(56,189,248,.9);border-radius:8px;background:rgba(56,189,248,.08);touch-action:none;box-sizing:border-box}\n  .mhb span{position:absolute;left:2px;top:2px;font:700 10px sans-serif;color:#e0f2fe;background:rgba(2,6,23,.7);padding:1px 4px;border-radius:4px;white-space:nowrap;pointer-events:none;direction:rtl}\n  .mhb.on{border:2px solid #facc15;background:rgba(250,204,21,.14)}\n  .mhb.on span{background:#a16207}\n  #mhbar{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(2,6,23,.92);border:1px solid #38bdf8;direction:rtl;touch-action:none;max-width:96vw;flex-wrap:wrap;justify-content:center}\n  #mhbar b{color:#fff;font:700 13px sans-serif;padding:0 6px;white-space:nowrap}\n  #mhbar .mbtn{pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;position:static;height:36px;min-width:40px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 13px sans-serif}\n  #mhbar .mbtn:hover{background:rgba(59,130,246,.75)}\n  ",window.AndroidApk||window.__MOBILE||/[?&]phone=1/.test(location.search)||(k.textContent+='#mhbar{top:30%}'),document.head.appendChild(k)}();</script>
+<script>!function(){try{if(window.AndroidApk||window.__MOBILE||!/Android/.test(navigator.userAgent)||!(navigator.maxTouchPoints>0))return;if(/; wv\)/.test(navigator.userAgent)){const t=()=>{let t=document.querySelector('meta[name=viewport]');t||(t=document.createElement('meta'),t.name='viewport',document.head.appendChild(t)),t.content='width=1280, user-scalable=no'};t(),document.addEventListener('DOMContentLoaded',t)}const t=document.createElement('style');t.id='rcscroll-css',t.textContent="\n  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}\n  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*=\"max-h\"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}\n  #menu,#djim>*,.dji-dd,.dji-menu,[id$=\"-menu\"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}\n  .axs{overflow-y:auto;touch-action:pan-y}\n  #djim-tabs,#djim-content,.ih-body,#admin,#modal-pilot,#gallery,#modal-scn,#emg-list,#ac-list,#db-ev,#hub-main,.hub-scroll{touch-action:pan-y}",document.head.appendChild(t)}catch(t){}}();</script>
+<script>!function(){'use strict';if(!window.AndroidApk&&!window.__MOBILE&&!/[?&]phone=1/.test(location.search))return;window.__MOBILE=!0;try{localStorage.getItem('dji_sim_gfx')||localStorage.setItem('dji_sim_gfx',JSON.stringify({aa:!1,vsync:1,res:.6,shadow:0,sdist:50,veg:.25,view:.6,pip:1,grass:!1,env:!1,clouds:!1,ao:!1,fx:!1,post:!1,dyn:!0,fps:!1}))}catch(t){}try{localStorage.getItem('mob_init')||(localStorage.setItem('mob_init','1'),localStorage.setItem('dji_pfc_off','true'))}catch(t){}try{'1'===localStorage.getItem('mob_biggpu')&&(window.__BIGGPU=!0)}catch(t){}const t={lx:0,ly:0,rx:0,ry:0,dial:0,used:0,held:0};window.__vpad={on:()=>t.held>0||0!==t.dial||performance.now()-t.used<1200,pad(){const n=Array.from({length:17},()=>({pressed:!1,value:0}));return{id:'Touch sticks',connected:!0,axes:[t.lx,-t.ly,t.rx,-t.ry],buttons:n,dial:t.dial}}};const n=document.createElement('style');function e(t){window.dispatchEvent(new KeyboardEvent('keydown',{code:t,bubbles:!0})),window.dispatchEvent(new KeyboardEvent('keyup',{code:t,bubbles:!0}))}function o(n,e,o){const i=document.createElement('div');i.className='mstick',i.id=n,i.innerHTML='<b>'+e+'</b><i></i>';const a=i.firstChild.nextSibling;let r=null,d=0,s=0,p=1;const c=n=>{let e=(n.clientX-d)/p,i=(n.clientY-s)/p;const r=Math.hypot(e,i);r>1&&(e/=r,i/=r),a.style.transform=`translate(${e*p*.9}px,${i*p*.9}px)`,o(e,-i),t.used=performance.now()};i.addEventListener('pointerdown',n=>{if(null!==r)return;r=n.pointerId,t.held++,i.setPointerCapture(r);const e=i.getBoundingClientRect();d=e.left+e.width/2,s=e.top+e.height/2,p=e.width/2,c(n),n.preventDefault();try{window.initAudio&&initAudio()}catch(t){}}),i.addEventListener('pointermove',t=>{t.pointerId===r&&c(t)});const l=n=>{n.pointerId===r&&(r=null,t.held=Math.max(0,t.held-1),a.style.transform='',o(0,0),t.used=performance.now())};return i.addEventListener('pointerup',l),i.addEventListener('pointercancel',l),i}function i(t,n,e,o){const i=document.createElement('div');i.className='mbtn',i.id=t,i.textContent=n,i.addEventListener('pointerdown',t=>{i.classList.add('dn'),i.setPointerCapture(t.pointerId),t.preventDefault(),e&&e()});const a=()=>{i.classList.remove('dn'),o&&o()};return i.addEventListener('pointerup',a),i.addEventListener('pointercancel',a),i}n.textContent="\n  #mob{position:fixed;inset:0;z-index:60;pointer-events:none;direction:ltr;-webkit-user-select:none;user-select:none;touch-action:none}\n  #mob.hid{display:none}\n  .mstick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:min(34vh,190px);height:min(34vh,190px);border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}\n  .mstick i{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21%;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.9)}\n  .mstick b{position:absolute;left:0;right:0;top:-1.3em;text-align:center;font:600 11px sans-serif;color:#fff;opacity:.7}\n  #msL{left:max(22px,env(safe-area-inset-left))} #msR{right:max(22px,env(safe-area-inset-right))}\n  .mbtn{pointer-events:auto;touch-action:none;position:absolute;min-width:44px;height:44px;padding:0 10px;border-radius:12px;background:rgba(15,23,42,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 14px sans-serif;display:flex;align-items:center;justify-content:center}\n  .mbtn:active,.mbtn.dn{background:rgba(59,130,246,.75)}\n  #mbRow{position:absolute;left:50%;top:54px;transform:translateX(-62%);display:flex;gap:6px;pointer-events:none}\n  #mbRow .mbtn{position:static;height:38px;min-width:40px;padding:0 9px;font-size:13px;background:rgba(15,23,42,.6)}\n  #mbRow #mbArm{min-width:64px;background:rgba(21,128,61,.75)}\n  #msL{left:max(70px,calc(env(safe-area-inset-left) + 62px))!important} #msR{right:max(70px,calc(env(safe-area-inset-right) + 62px))!important}\n  #mbFs{left:50%;top:6px;transform:translateX(-50%);opacity:.6;height:32px}\n  button,.p2-lbtn,.p2-ic{touch-action:manipulation}\n  .p2-map{left:auto!important;right:84px!important;top:54px!important;bottom:auto!important;width:150px!important;height:96px!important;opacity:.85}\n  #p2-lenstabs{margin-left:128px;margin-bottom:-42px}\n  .p2-left{scale:.86;transform-origin:top left;max-height:calc(100dvh - 62px)!important}\n  .p2-lenstabs{max-height:calc(100dvh - 130px)!important;top:100px!important;left:60px!important;scale:.82;transform-origin:top left}\n  .p2-views,.p2-pip{display:none!important}\n  .p2-pfd{scale:.68;transform-origin:50% 100%}\n  .mapbtns button:not(#map-size){display:none!important}\n  #los-zoom{left:50%!important;right:auto!important;top:100px!important;bottom:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;width:auto!important;height:auto!important;padding:4px 8px!important;gap:4px!important;align-items:center}\n  #los-zoom button{min-width:34px!important;height:30px!important;font-size:12px!important;margin:0!important}\n  .mstick{width:min(32vh,150px)!important;height:min(32vh,150px)!important;background:rgba(15,23,42,.22)!important}\n  ",document.head.appendChild(n);const a=[{n:'נמוכה',p:'low',big:0},{n:'בינונית-נמוכה',p:'laptop',big:0},{n:'בינונית',p:'med',big:1},{n:'גבוהה',p:'high',big:1}],r=()=>new Promise(t=>requestAnimationFrame(t)),d=t=>new Promise(n=>setTimeout(n,t));async function s(t){const n=[];let e=await r();const o=e;for(;e-o<t;){const t=await r();n.push(t-e),e=t}const i=n.reduce((t,n)=>t+n,0)/n.length,a=n.slice().sort((t,n)=>n-t),d=a.slice(0,Math.max(1,Math.floor(.02*a.length)));return{fps:1e3/i,low:1e3/(d.reduce((t,n)=>t+n,0)/d.length)}}function p(t){let n=document.getElementById('mscan');return n||(n=document.createElement('div'),n.id='mscan',n.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(2,6,23,.92);border:1px solid #38bdf8;border-radius:14px;padding:14px 18px;color:#fff;font:600 14px/1.5 sans-serif;direction:rtl;text-align:right;max-width:86vw;max-height:88vh;overflow:auto;pointer-events:auto',document.body.appendChild(n)),n.innerHTML=t,n}let c=!1;async function l(){const t=window.__MGFX,n=window.__MST;if(!t||!n||c)return;if(n.inHub)return void(p('<b>סריקת יכולות</b><br>התחל טיסה (כפתור "טוס!") ואז הפעל שוב את הסריקה מהכפתור 📊 בתוך הטיסה.<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>').querySelector('#mscx').onclick=()=>document.getElementById('mscan').remove());c=!0;const e=t.gfx,o=(JSON.parse(JSON.stringify(e)),[]),i={gpu:t.gpu||'?',cores:navigator.hardwareConcurrency||'?',mem:navigator.deviceMemory||'?',dpr:devicePixelRatio,scr:screen.width+'x'+screen.height};p('<b>סריקת יכולות הטלפון</b><br>אל תיגע במסך ואל תזיז את הרחפן (כחצי דקה)...'),e.dyn=!1,e.fps=!0,e.fgen=!1,await d(500);const r=await async function(){const t=(await s(1e3)).fps;return[30,48,60,72,90,120,144].reduce((n,e)=>Math.abs(e-t)<Math.abs(n-t)?e:n)}(),l=.9*r;let m=-1;for(let n=0;n<a.length;n++){window.__BIGGPU=!!a[n].big,Object.assign(e,{aa:!1,post:!1,fgen:!1},t.PRESETS[a[n].p]),e.dyn=!1,p('<b>סריקת יכולות</b><br>בודק רמה: '+a[n].n+' ('+(n+1)+'/'+a.length+')');try{t.applyGfx(!0)}catch(t){console.warn(t)}await d(1500);const i=await s(3e3);if(o.push({n:a[n].n,fps:i.fps,low:i.low}),i.fps>=l&&i.low>=.7*l)m=n;else if(m>=0||n>=1)break}const u=Math.max(0,m),h=a[u];Object.assign(e,{aa:!1,post:!1,fgen:!1},t.PRESETS[h.p]),e.dyn=!0,e.fps=!1,window.__BIGGPU=!!h.big;try{localStorage.setItem('mob_biggpu',h.big?'1':'0'),localStorage.setItem('dji_sim_gfx',JSON.stringify(e)),localStorage.setItem('mob_scan',JSON.stringify({info:i,hz:r,res:o,pick:h.n}))}catch(t){}try{t.applyGfx(!0),t.fillGfx()}catch(t){}c=!1;const b=o.map(t=>t.n+': '+Math.round(t.fps)+' FPS (מינימום '+Math.round(t.low)+')').join('<br>'),g=p('<b>סריקה הסתיימה</b><br>GPU: '+i.gpu+'<br>ליבות: '+i.cores+' · זיכרון: '+i.mem+' GB · מסך: '+i.scr+' · רענון: '+r+' Hz<br><br>'+b+'<br><br><b>נבחרה רמה: '+h.n+'</b> (נשמרה; אפשר לשנות בתפריט הגרפיקה)<br><button id="mscx" style="margin-top:8px;padding:6px 14px;border-radius:8px;background:#0369a1;color:#fff">סגור</button>');g.querySelector('#mscx').onclick=()=>g.remove()}window.__mobScan=l;const m=document.createElement('style');m.textContent="\n  .fixed.inset-0{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}\n  .fixed.inset-0 .dji-card,.fixed.inset-0>div>div[class*=\"max-h\"],#modal-scn>div{max-height:calc(100dvh - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}\n  #menu,#djim>*,.dji-dd,.dji-menu,[id$=\"-menu\"]:not(#mob){max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}\n  .axs{overflow-y:auto;touch-action:pan-y}\n  #mscan{touch-action:pan-y}\n  ",document.head.appendChild(m);{const t=document.createElement('style');t.textContent='body.mhud-edit #mob{display:block!important}',document.head.appendChild(t)}function u(){const n=document.createElement('div');n.id='mob',n.className='hid',n.appendChild(o('msL','גובה / סיבוב',(n,e)=>{t.lx=n,t.ly=e})),n.appendChild(o('msR','קדימה / צד',(n,e)=>{t.rx=n,t.ry=e}));const a=document.createElement('div');a.id='mbRow',n.appendChild(a),a.appendChild(i('mbScan','📊',()=>l())),a.appendChild(i('mbHud','✏️ HUD',()=>window.__hudEd.edit(!window.__hudEd.on))),a.appendChild(i('mbV','VIEW',()=>e('KeyV'))),a.appendChild(i('mbArm','ARM',()=>e('Space'))),a.appendChild(i('mbR','RESET',()=>e('KeyR'))),a.appendChild(i('mbGd','🎥▼',()=>{t.dial=-1,t.used=performance.now()},()=>{t.dial=0})),a.appendChild(i('mbGu','🎥▲',()=>{t.dial=1,t.used=performance.now()},()=>{t.dial=0})),document.body.appendChild(n),setInterval(()=>{let e=!0;try{e=!window.__MST||!!window.__MST.inHub}catch(t){}const o=['modal-env','modal-gfx','modal-rc','modal-help','modal-pin','modal-scn','modal-emg','djim','menu','admin','gallery'].some(t=>{const n=document.getElementById(t);return n&&!n.classList.contains('hidden')&&n.getClientRects().length>0});n.classList.toggle('hid',(e||o)&&!window.__hudEd.on),0===t.dial&&0===t.lx&&0===t.ly&&0===t.rx&&0===t.ry&&(t.used=t.used)},250)}addEventListener('pointerdown',function t(){removeEventListener('pointerdown',t,!0);try{window.AndroidApk||document.fullscreenElement||document.documentElement.requestFullscreen().catch(()=>{})}catch(t){}},!0),'loading'===document.readyState?addEventListener('DOMContentLoaded',u):u()}();</script>
+<script id="ideas-errlog">!function(){var e='dji_sim_errs';function t(){try{return JSON.parse(localStorage.getItem(e)||'[]')}catch(e){return[]}}function n(n,r){try{var a=t(),o=a[a.length-1],i=String(n).slice(0,300);o&&o.m===i?o.n=(o.n||1)+1:a.push({t:(new Date).toISOString(),m:i,s:String(r||'').slice(0,200),n:1}),a.length>40&&(a=a.slice(-40)),localStorage.setItem(e,JSON.stringify(a))}catch(e){}}function r(){try{var e=document.createElement('canvas').getContext('webgl'),t=e.getExtension('WEBGL_debug_renderer_info');return t?e.getParameter(t.UNMASKED_RENDERER_WEBGL):'?'}catch(e){return'?'}}function a(){var e={app:'PoliceUAVSimulator',kind:'error-report',date:(new Date).toISOString(),ua:navigator.userAgent,gpu:r(),screen:screen.width+'x'+screen.height+'@'+devicePixelRatio,mem:navigator.deviceMemory||null,cores:navigator.hardwareConcurrency||null,gfx:function(){try{return JSON.parse(localStorage.getItem('dji_sim_gfx')||'null')}catch(e){return null}}(),errors:t()},n=new Blob([JSON.stringify(e,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(n),a.download='uav-sim-error-report.json',document.body.appendChild(a),a.click(),setTimeout(function(){URL.revokeObjectURL(a.href),a.remove()},500)}function o(){var e=document.getElementById('modal-gfx');if(e&&!e.querySelector('#gfx-find')){var t=e.querySelector('.grid');if(t){var n=document.createElement('input');n.id='gfx-find',n.className='fld w-full',n.type='search',n.placeholder='🔎 חיפוש הגדרה…',n.setAttribute('aria-label','חיפוש הגדרה'),t.parentNode.insertBefore(n,t),n.addEventListener('input',function(){var t=n.value.trim().toLowerCase();e.querySelectorAll('label').forEach(function(e){e.style.display=!t||e.textContent.toLowerCase().indexOf(t)>=0?'':'none'})})}}}window.addEventListener('error',function(e){e.message&&n(e.message,(e.filename||'')+':'+e.lineno+':'+e.colno)}),window.addEventListener('unhandledrejection',function(e){var t=e.reason;n('promise: '+(t&&t.message||t),t&&t.stack&&t.stack.split('\n')[1])}),window.uavErrReport=a,document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-act="errrep"]')){e.stopPropagation();var t=document.getElementById('menu');t&&t.classList.add('hidden'),a()}},!0),'loading'===document.readyState?document.addEventListener('DOMContentLoaded',o):o()}();</script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סימולטור מדור כטב"מ</title>
-  <script>/*THEME1*/
-window.UI_THEMES=[['classic','כהה'],['light','שמיים'],['sand','דיונות'],['map','מפת שטח'],['green','ראיית לילה'],['radar','מכ״ם'],['police','משטרתי']];
-/*DARKCOL1: colours of the dark theme: [id, name, tile picture, two chip colours]. The theme stays 'classic'; the colour is kept in dji_dark ('' = the original look, no data-th)*/
-window.UI_DARK=[["","מקורי","linear-gradient(115deg,transparent 38%,#ff8a1f4d 38% 52%,transparent 52% 62%,#22c8ff40 62% 78%,transparent 78%),radial-gradient(#1b2740,#070a10)","#ff8a1f","#22c8ff"],["dred","אדום","linear-gradient(115deg,transparent 38%,rgba(255,59,59,.34) 38% 52%,transparent 52% 62%,rgba(255,157,77,.27) 62% 78%,transparent 78%),radial-gradient(#4a1a22,#080305)","#ff3b3b","#ff9d4d"],["dblue","כחול","linear-gradient(115deg,transparent 38%,rgba(47,139,255,.34) 38% 52%,transparent 52% 62%,rgba(69,224,255,.27) 62% 78%,transparent 78%),radial-gradient(#17407c,#030812)","#2f8bff","#45e0ff"],["dpurple","סגול","linear-gradient(115deg,transparent 38%,rgba(165,92,255,.34) 38% 52%,transparent 52% 62%,rgba(255,98,200,.27) 62% 78%,transparent 78%),radial-gradient(#3d2170,#07040f)","#a55cff","#ff62c8"],["dgreen","ירוק","linear-gradient(115deg,transparent 38%,rgba(37,216,128,.34) 38% 52%,transparent 52% 62%,rgba(184,240,74,.27) 62% 78%,transparent 78%),radial-gradient(#15543a,#030b07)","#25d880","#b8f04a"],["dteal","טורקיז","linear-gradient(115deg,transparent 38%,rgba(23,211,200,.34) 38% 52%,transparent 52% 62%,rgba(91,157,255,.27) 62% 78%,transparent 78%),radial-gradient(#125058,#02090b)","#17d3c8","#5b9dff"],["dgold","זהב","linear-gradient(115deg,transparent 38%,rgba(234,176,68,.34) 38% 52%,transparent 52% 62%,rgba(255,240,196,.27) 62% 78%,transparent 78%),radial-gradient(#4c3a18,#080603)","#eab044","#fff0c4"],["dpink","מג׳נטה","linear-gradient(115deg,transparent 38%,rgba(255,61,152,.34) 38% 52%,transparent 52% 62%,rgba(143,123,255,.27) 62% 78%,transparent 78%),radial-gradient(#561a48,#0a0309)","#ff3d98","#8f7bff"],["dsteel","פלדה","linear-gradient(115deg,transparent 38%,rgba(213,222,233,.34) 38% 52%,transparent 52% 62%,rgba(143,166,192,.27) 62% 78%,transparent 78%),radial-gradient(#3a434f,#07080a)","#d5dee9","#8fa6c0"]];
-window.uiDark=function(){var c='';try{c=localStorage.getItem('dji_dark')||''}catch(e){}return window.UI_DARK.filter(function(x){return x[0]===c})[0]||window.UI_DARK[0]};
-window.setUiDark=function(c){try{localStorage.setItem('dji_dark',c)}catch(e){}window.setUiTheme('classic')};
-window.uiTheme=function(){var t;try{t=localStorage.getItem('dji_theme');if(!t)t=localStorage.getItem('dji_civil')==='1'?'light':'classic'}catch(e){t='classic'}try{if(t==='police'&&localStorage.getItem('dji_civil')==='1')t='light'}catch(e){}return window.UI_THEMES.some(function(x){return x[0]===t})?t:'classic'};
-window.setUiTheme=function(t,keep){if(!keep)try{localStorage.setItem('dji_theme',t)}catch(e){}if(t==='classic')t=window.uiDark()[0];if(!t)document.documentElement.removeAttribute('data-th');else document.documentElement.setAttribute('data-th',t)};
-window.setUiTheme(window.uiTheme(),true);</script>
-  <script>/*CIVIL1: civil mode (drone master). Set from the settings screen (admin code). Flag + text cleanup of police wording*/
-(function(){try{window.CIVIL=localStorage.getItem('dji_civil')==='1'}catch(e){window.CIVIL=false}
-if(!window.CIVIL)return;
-var N='DRONE MASTER',R=[
-[/משטרת ישראל\s*[·•]\s*מדור כטב(?:"|״|&quot;)[מם]/g,N+' · סימולטור להטסת רחפנים'],
-[/סימולטור מדור כטב(?:"|״|&quot;)[מם](?:\s*·\s*משטרת ישראל)?/g,N+' סימולטור להטסת רחפנים'],
-[/מדור כטב(?:"|״|&quot;)[מם]\s*[·—-]\s*/g,''],[/מדור כטב(?:"|״|&quot;)[מם]/g,N],
-[/משטרה! עצור במקום!/g,'שימו לב! רחפן באוויר'],[/הרימו ידיים/g,'פנו את האזור'],
-[/לשרת המדור/g,'לשרת ההדרכה'],[/שרת המדור/g,'שרת ההדרכה'],[/חשבון המדור/g,'חשבון ההדרכה'],[/המדור/g,'מרכז ההדרכה'],
-[/רחפן הניידת:\s*/g,'רחפן נייד: '],[/איתור חשודים במנוסה וליווי כוחות/g,'איתור נעדרים וסקירת אירועים'],[/מעקב אחרי חשודים/g,'סריקות ביטחון ושטח'],
-[/הניידת/g,'הרכב'],[/ניידת/g,'רכב'],[/\s*[·•]?\s*משטרת ישראל/g,''],[/משטרה\s*/g,''],[/רחפן מבצעי/g,'רחפן מקצועי'],[/^(\s*)tactical\b/i,'$1PRO'],[/זירת אירוע/g,'אזור אירוע'],[/רחפן איסוף טקטי שקט/g,'רחפן שקט ארוך טווח'],[/רחפן איסוף שקט לתצפית סמויה ממרחק, מעקב ממושך ומבצעים מיוחדים — שקט וקשה לגילוי מ-250 מ׳\./g,'רחפן שקט לצילום ממרחק ולשהייה ממושכת באוויר.'],[/לתצפית סמויה ולתיעוד אירועים/g,'לצילום ולתיעוד'],[/סריקות ביטחון ושטח/g,'סריקות שטח'],[/לנ״צ של מטרה/g,'לנ״צ של נקודה'],[/לזיהוי פנים ולוחיות רישוי ממרחק/g,'לצפייה בפרטים ממרחק'],[/לפני כניסת כוח/g,'לפני כניסה'],[/רימוני סימון/g,'קפסולות סימון בעשן'],[/\s*\bISR\b/g,'']];
-var T=/משטר|מדור|ניידת|חשודים|הרימו ידיים|מבצעי|tactical|זירת אירוע|איסוף|סמוי|ביטחון ושטח|מטרה|לוחיות|כניסת כוח|רימוני|ISR/i;
-window.civilText=function(t){if(!t||!T.test(t))return t;for(var i=0;i<R.length;i++)t=t.replace(R[i][0],R[i][1]);return t};
-var SKIP=/^(SCRIPT|STYLE|TEXTAREA)$/,AT=['value','title','placeholder','data-tip','aria-label','label','alt','content'];
-function txt(n){var p=n.parentNode;if(p&&SKIP.test(p.nodeName))return;var v=n.nodeValue,w=window.civilText(v);if(w!==v)n.nodeValue=w}
-function el(e){if(SKIP.test(e.nodeName))return;for(var i=0;i<AT.length;i++){var v=e.getAttribute&&e.getAttribute(AT[i]);if(v){var w=window.civilText(v);if(w!==v)e.setAttribute(AT[i],w)}}
-if(e.nodeName==='INPUT'&&e.value){var c=window.civilText(e.value);if(c!==e.value)e.value=c}}
-function walk(n){if(n.nodeType===3)txt(n);else if(n.nodeType===1){if(SKIP.test(n.nodeName))return;el(n);for(var c=n.firstChild;c;c=c.nextSibling)walk(c)}}
-new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')txt(m.target);else if(m.type==='attributes')el(m.target);else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j])}})
-.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
-document.addEventListener('DOMContentLoaded',function(){walk(document.documentElement)});
-document.documentElement.classList.add('civil');window.CIVIL_MAPS_OFF=['urban','israel','judea','eilat','galil'];window.CIVIL_MIS_OFF=['shooters','cache','mtnj','mtne','fcrj','fcre','fcaj','fcae','plh','plj','plc','plb','plo','pls','plk','plf','plm','plr','plw','ply','scn'];
-})();</script>
+  <script>window.UI_THEMES=[['classic','כהה'],['light','שמיים'],['sand','דיונות'],['map','מפת שטח'],['green','ראיית לילה'],['radar','מכ״ם'],['police','משטרתי']],window.UI_DARK=[["","מקורי","linear-gradient(115deg,transparent 38%,#ff8a1f4d 38% 52%,transparent 52% 62%,#22c8ff40 62% 78%,transparent 78%),radial-gradient(#1b2740,#070a10)","#ff8a1f","#22c8ff"],["dred","אדום","linear-gradient(115deg,transparent 38%,rgba(255,59,59,.34) 38% 52%,transparent 52% 62%,rgba(255,157,77,.27) 62% 78%,transparent 78%),radial-gradient(#4a1a22,#080305)","#ff3b3b","#ff9d4d"],["dblue","כחול","linear-gradient(115deg,transparent 38%,rgba(47,139,255,.34) 38% 52%,transparent 52% 62%,rgba(69,224,255,.27) 62% 78%,transparent 78%),radial-gradient(#17407c,#030812)","#2f8bff","#45e0ff"],["dpurple","סגול","linear-gradient(115deg,transparent 38%,rgba(165,92,255,.34) 38% 52%,transparent 52% 62%,rgba(255,98,200,.27) 62% 78%,transparent 78%),radial-gradient(#3d2170,#07040f)","#a55cff","#ff62c8"],["dgreen","ירוק","linear-gradient(115deg,transparent 38%,rgba(37,216,128,.34) 38% 52%,transparent 52% 62%,rgba(184,240,74,.27) 62% 78%,transparent 78%),radial-gradient(#15543a,#030b07)","#25d880","#b8f04a"],["dteal","טורקיז","linear-gradient(115deg,transparent 38%,rgba(23,211,200,.34) 38% 52%,transparent 52% 62%,rgba(91,157,255,.27) 62% 78%,transparent 78%),radial-gradient(#125058,#02090b)","#17d3c8","#5b9dff"],["dgold","זהב","linear-gradient(115deg,transparent 38%,rgba(234,176,68,.34) 38% 52%,transparent 52% 62%,rgba(255,240,196,.27) 62% 78%,transparent 78%),radial-gradient(#4c3a18,#080603)","#eab044","#fff0c4"],["dpink","מג׳נטה","linear-gradient(115deg,transparent 38%,rgba(255,61,152,.34) 38% 52%,transparent 52% 62%,rgba(143,123,255,.27) 62% 78%,transparent 78%),radial-gradient(#561a48,#0a0309)","#ff3d98","#8f7bff"],["dsteel","פלדה","linear-gradient(115deg,transparent 38%,rgba(213,222,233,.34) 38% 52%,transparent 52% 62%,rgba(143,166,192,.27) 62% 78%,transparent 78%),radial-gradient(#3a434f,#07080a)","#d5dee9","#8fa6c0"]],window.uiDark=function(){var a='';try{a=localStorage.getItem('dji_dark')||''}catch(a){}return window.UI_DARK.filter(function(r){return r[0]===a})[0]||window.UI_DARK[0]},window.setUiDark=function(a){try{localStorage.setItem('dji_dark',a)}catch(a){}window.setUiTheme('classic')},window.uiTheme=function(){var a;try{(a=localStorage.getItem('dji_theme'))||(a='1'===localStorage.getItem('dji_civil')?'light':'classic')}catch(r){a='classic'}try{'police'===a&&'1'===localStorage.getItem('dji_civil')&&(a='light')}catch(a){}return window.UI_THEMES.some(function(r){return r[0]===a})?a:'classic'},window.setUiTheme=function(a,r){if(!r)try{localStorage.setItem('dji_theme',a)}catch(a){}'classic'===a&&(a=window.uiDark()[0]),a?document.documentElement.setAttribute('data-th',a):document.documentElement.removeAttribute('data-th')},window.setUiTheme(window.uiTheme(),!0);</script>
+  <script>!function(){try{window.CIVIL='1'===localStorage.getItem('dji_civil')}catch(e){window.CIVIL=!1}if(window.CIVIL){var e='DRONE MASTER',t=[[/משטרת ישראל\s*[·•]\s*מדור כטב(?:"|״|&quot;)[מם]/g,e+' · סימולטור להטסת רחפנים'],[/סימולטור מדור כטב(?:"|״|&quot;)[מם](?:\s*·\s*משטרת ישראל)?/g,e+' סימולטור להטסת רחפנים'],[/מדור כטב(?:"|״|&quot;)[מם]\s*[·—-]\s*/g,''],[/מדור כטב(?:"|״|&quot;)[מם]/g,e],[/משטרה! עצור במקום!/g,'שימו לב! רחפן באוויר'],[/הרימו ידיים/g,'פנו את האזור'],[/לשרת המדור/g,'לשרת ההדרכה'],[/שרת המדור/g,'שרת ההדרכה'],[/חשבון המדור/g,'חשבון ההדרכה'],[/המדור/g,'מרכז ההדרכה'],[/רחפן הניידת:\s*/g,'רחפן נייד: '],[/איתור חשודים במנוסה וליווי כוחות/g,'איתור נעדרים וסקירת אירועים'],[/מעקב אחרי חשודים/g,'סריקות ביטחון ושטח'],[/הניידת/g,'הרכב'],[/ניידת/g,'רכב'],[/\s*[·•]?\s*משטרת ישראל/g,''],[/משטרה\s*/g,''],[/רחפן מבצעי/g,'רחפן מקצועי'],[/^(\s*)tactical\b/i,'$1PRO'],[/זירת אירוע/g,'אזור אירוע'],[/רחפן איסוף טקטי שקט/g,'רחפן שקט ארוך טווח'],[/רחפן איסוף שקט לתצפית סמויה ממרחק, מעקב ממושך ומבצעים מיוחדים — שקט וקשה לגילוי מ-250 מ׳\./g,'רחפן שקט לצילום ממרחק ולשהייה ממושכת באוויר.'],[/לתצפית סמויה ולתיעוד אירועים/g,'לצילום ולתיעוד'],[/סריקות ביטחון ושטח/g,'סריקות שטח'],[/לנ״צ של מטרה/g,'לנ״צ של נקודה'],[/לזיהוי פנים ולוחיות רישוי ממרחק/g,'לצפייה בפרטים ממרחק'],[/לפני כניסת כוח/g,'לפני כניסה'],[/רימוני סימון/g,'קפסולות סימון בעשן'],[/\s*\bISR\b/g,'']],a=/משטר|מדור|ניידת|חשודים|הרימו ידיים|מבצעי|tactical|זירת אירוע|איסוף|סמוי|ביטחון ושטח|מטרה|לוחיות|כניסת כוח|רימוני|ISR/i;window.civilText=function(e){if(!e||!a.test(e))return e;for(var i=0;i<t.length;i++)e=e.replace(t[i][0],t[i][1]);return e};var i=/^(SCRIPT|STYLE|TEXTAREA)$/,n=['value','title','placeholder','data-tip','aria-label','label','alt','content'];new MutationObserver(function(e){for(var t=0;t<e.length;t++){var a=e[t];if('characterData'===a.type)l(a.target);else if('attributes'===a.type)r(a.target);else for(var i=0;i<a.addedNodes.length;i++)o(a.addedNodes[i])}}).observe(document.documentElement,{subtree:!0,childList:!0,characterData:!0,attributes:!0,attributeFilter:n}),document.addEventListener('DOMContentLoaded',function(){o(document.documentElement)}),document.documentElement.classList.add('civil'),window.CIVIL_MAPS_OFF=['urban','israel','judea','eilat','galil'],window.CIVIL_MIS_OFF=['shooters','cache','mtnj','mtne','fcrj','fcre','fcaj','fcae','plh','plj','plc','plb','plo','pls','plk','plf','plm','plr','plw','ply','scn']}function l(e){var t=e.parentNode;if(!t||!i.test(t.nodeName)){var a=e.nodeValue,n=window.civilText(a);n!==a&&(e.nodeValue=n)}}function r(e){if(!i.test(e.nodeName)){for(var t=0;t<n.length;t++){var a=e.getAttribute&&e.getAttribute(n[t]);if(a){var l=window.civilText(a);l!==a&&e.setAttribute(n[t],l)}}if('INPUT'===e.nodeName&&e.value){var r=window.civilText(e.value);r!==e.value&&(e.value=r)}}}function o(e){if(3===e.nodeType)l(e);else if(1===e.nodeType){if(i.test(e.nodeName))return;r(e);for(var t=e.firstChild;t;t=t.nextSibling)o(t)}}}();</script>
 <meta name="claude:search" content="A 3D drone flight simulator for police UAV pilot training, with a Hebrew interface. The trainee picks a map, a mission and a DJI-style enterprise drone, then flies it with keyboard, gamepad or remote controller through a realistic camera HUD. Includes weather, wind, thermal camera, emergencies, people, vehicles, animals and an instructor dashboard.">
   <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.visible{visibility:visible}.invisible{visibility:hidden}.collapse{visibility:collapse}.static{position:static}.\!fixed{position:fixed!important}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-2{bottom:.5rem}.left-2{left:.5rem}.right-2{right:.5rem}.top-2{top:.5rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[200\]{z-index:200}.z-\[65\]{z-index:65}.z-\[70\]{z-index:70}.z-\[72\]{z-index:72}.col-span-2{grid-column:span 2/span 2}.col-span-full{grid-column:1/-1}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.-mt-1{margin-top:-.25rem}.mb-1{margin-bottom:.25rem}.mb-3{margin-bottom:.75rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-2{height:.5rem}.h-28{height:7rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-28{max-height:7rem}.max-h-56{max-height:14rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.max-h-96{max-height:24rem}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0}.min-h-4{min-height:1rem}.min-h-\[300px\]{min-height:300px}.w-1\/2{width:50%}.w-14{width:3.5rem}.w-16{width:4rem}.w-24{width:6rem}.w-36{width:9rem}.w-5{width:1.25rem}.w-72{width:18rem}.w-\[110px\]{width:110px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[200px\]{min-width:200px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-none{flex:none}.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.border-collapse{border-collapse:collapse}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\[1fr_110px\]{grid-template-columns:1fr 110px}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252/var(--tw-border-opacity,1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.border-slate-700\/70{border-color:rgba(51,65,85,.7)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-fuchsia-400{--tw-bg-opacity:1;background-color:rgb(232 121 249/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-800\/70{background-color:rgba(30,41,59,.7)}.bg-slate-800\/80{background-color:rgba(30,41,59,.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pl-1{padding-left:.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-3{line-height:.75rem}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-\[0\.5em\]{letter-spacing:.5em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.grayscale{--tw-grayscale:grayscale(100%)}.grayscale,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.\[out\:json\]{out:json}.\[timeout\:120\]{timeout:120}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/50:hover{background-color:rgba(30,41,59,.5)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
-  <script src="f/three.39b6e65671.js" charset="utf-8"></script>
-  <script src="f/cars.e373d9d7da.js" charset="utf-8"></script>
-<script src="f/gltf.e4b001d0f3.js" charset="utf-8"></script>
+  <script src="f/three.7b018d0962.js" charset="utf-8"></script>
+  <script src="f/cars.b7a1ce51fc.js" charset="utf-8"></script>
+<script src="f/gltf.b5e4f0a229.js" charset="utf-8"></script>
   <link rel="stylesheet" href="f/fonts.76a2445492.css">
   <link rel="stylesheet" href="f/ui.56ba07ef30.css">
 <style>.vjoy-wrap,.vgimb-wrap,#rotate-prompt{display:none!important}</style></head>
@@ -431,29 +33,14 @@ html.civil #boot-title b+b{font-size:1em;line-height:.98;margin-top:0}</style>
 <i id='boot-glow'></i><i id='boot-fleet'></i>
 <div style='font-size:14px;color:#7dd3fc;font-weight:700;letter-spacing:.04em'>משטרת ישראל · מדור כטב&quot;מ</div>
 <div id='boot-title'><b>סימולטור</b><b>מדור כטב&quot;מ</b></div>
-<script>if(window.CIVIL)(function(){var t=document.getElementById('boot-title');t.innerHTML='<b>DRONE</b><b>MASTER</b>';t.dir='ltr';t.previousElementSibling.textContent='סימולטור להטסת רחפנים'})()</script>
+<script>window.CIVIL&&function(){var t=document.getElementById('boot-title');t.innerHTML='<b>DRONE</b><b>MASTER</b>',t.dir='ltr',t.previousElementSibling.textContent='סימולטור להטסת רחפנים'}();</script>
 <div style='width:min(380px,76vw);margin-top:8px'>
 <div style='height:6px;border-radius:99px;background:#1e293b;overflow:hidden'><i id='boot-bar' style='display:block;height:100%;background:linear-gradient(270deg,#0ea5e9,#7dd3fc);transform-origin:100% 50%;transform:scaleX(.02);will-change:transform'></i></div>
 <div style='display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:9px'><span id='boot-msg' style='font-size:15px;font-weight:600;color:#e2e8f0'>טוען את הסימולטור…</span><b id='boot-pct' dir='ltr' style='font-size:14px;color:#7dd3fc;font-variant-numeric:tabular-nums'>2%</b></div>
 </div>
 <div id='boot-tip' style='max-width:min(540px,88vw);margin-top:22px;padding:11px 18px;border:1px solid #1e3a5f;border-radius:12px;background:#0b1628cc;font-size:14.5px;color:#cbd5e1;line-height:1.55;transition:opacity .35s'><b style='color:#fbbf24'>טיפ:</b> <span id='boot-tip-t'>אפשר לחבר את שלט ה-DJI או את הג׳ויסטיק עוד לפני שהסימולטור עולה.</span></div>
 </div>
-<script>
-(function(){var t0=Date.now(),cur=0.02,bar=document.getElementById('boot-bar'),pct=document.getElementById('boot-pct'),msg=document.getElementById('boot-msg');
-var tips=['אפשר לחבר את שלט ה-DJI או את הג׳ויסטיק עוד לפני שהסימולטור עולה.','מקש T: המראה או נחיתה אוטומטית. מקש רווח: הנעה וכיבוי של המנועים.','מקשים 1 עד 4 מחליפים מצלמה: מעקב, גימבל, FPV ועין המטיס.','מקש H: חזרה הביתה (RTH).','מקש B: החלפת סוללה, אחרי נחיתה על המנחת וכיבוי המנועים.','בסוף משימה אפשר לצפות בתחקיר הטיסה: מסלול, גרפים והילוך חוזר בתלת-ממד.','מדריכים: מרכז הקורסים והמטיסים נפתח מהכפתור 🎓 במסך הפתיחה.'],ti=0;
-var tipEl=document.getElementById('boot-tip'),tipT=document.getElementById('boot-tip-t');
-var iv=setInterval(function(){ti=(ti+1)%tips.length;tipEl.style.opacity='0';setTimeout(function(){tipT.textContent=tips[ti];tipEl.style.opacity='1'},350)},5200);
-function now(){try{var m=getComputedStyle(bar).transform.match(/matrix\(([^,]+)/);return m?+m[1]:cur}catch(e){return cur}}
-/* p: progress reached now (0-100); next/ms: where the following checkpoint is expected and in how long. The bar keeps moving toward it on the
-   compositor while the page is busy building, and never goes backwards. */
-(function tick(){if(!document.getElementById('boot'))return;var v=Math.round(Math.max(cur,now())*100)+'%';if(pct.textContent!==v)pct.textContent=v;requestAnimationFrame(tick)})();
-window.bootStep=function(p,m,next,ms){p=Math.max(cur,p/100);if(m)msg.textContent=m;pct.textContent=Math.round(p*100)+'%';
-  var a=Math.max(now(),cur);cur=p;var n=Math.max(p,(next||p)/100);
-  try{bar.getAnimations().forEach(function(x){x.cancel()});bar.animate([{transform:'scaleX('+a+')'},{transform:'scaleX('+p+')',offset:next?Math.min(.3,250/(ms||1000)):1},{transform:'scaleX('+(next?p+(n-p)*.92:p)+')'}],{duration:next?(ms||1000):250,easing:'ease-out',fill:'forwards'})}catch(e){bar.style.transform='scaleX('+p+')'}};
-window.hideBoot=function(){clearInterval(iv);var b=document.getElementById('boot');if(!b)return;window.bootStep(100,'מוכן');window.bootStep=function(){};var d=Math.max(0,700-(Date.now()-t0));setTimeout(function(){b.style.opacity='0';setTimeout(function(){b.remove()},650)},d)};
-setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
-})();
-</script>
+<script>!function(){var t=Date.now(),e=.02,o=document.getElementById('boot-bar'),n=document.getElementById('boot-pct'),a=document.getElementById('boot-msg'),i=['אפשר לחבר את שלט ה-DJI או את הג׳ויסטיק עוד לפני שהסימולטור עולה.','מקש T: המראה או נחיתה אוטומטית. מקש רווח: הנעה וכיבוי של המנועים.','מקשים 1 עד 4 מחליפים מצלמה: מעקב, גימבל, FPV ועין המטיס.','מקש H: חזרה הביתה (RTH).','מקש B: החלפת סוללה, אחרי נחיתה על המנחת וכיבוי המנועים.','בסוף משימה אפשר לצפות בתחקיר הטיסה: מסלול, גרפים והילוך חוזר בתלת-ממד.','מדריכים: מרכז הקורסים והמטיסים נפתח מהכפתור 🎓 במסך הפתיחה.'],m=0,r=document.getElementById('boot-tip'),c=document.getElementById('boot-tip-t'),u=setInterval(function(){m=(m+1)%i.length,r.style.opacity='0',setTimeout(function(){c.textContent=i[m],r.style.opacity='1'},350)},5200);function d(){try{var t=getComputedStyle(o).transform.match(/matrix\(([^,]+)/);return t?+t[1]:e}catch(t){return e}}!function t(){if(document.getElementById('boot')){var o=Math.round(100*Math.max(e,d()))+'%';n.textContent!==o&&(n.textContent=o),requestAnimationFrame(t)}}(),window.bootStep=function(t,i,m,r){t=Math.max(e,t/100),i&&(a.textContent=i),n.textContent=Math.round(100*t)+'%';var c=Math.max(d(),e);e=t;var u=Math.max(t,(m||t)/100);try{o.getAnimations().forEach(function(t){t.cancel()}),o.animate([{transform:'scaleX('+c+')'},{transform:'scaleX('+t+')',offset:m?Math.min(.3,250/(r||1e3)):1},{transform:'scaleX('+(m?t+.92*(u-t):t)+')'}],{duration:m?r||1e3:250,easing:'ease-out',fill:'forwards'})}catch(e){o.style.transform='scaleX('+t+')'}},window.hideBoot=function(){clearInterval(u);var e=document.getElementById('boot');if(e){window.bootStep(100,'מוכן'),window.bootStep=function(){};var o=Math.max(0,700-(Date.now()-t));setTimeout(function(){e.style.opacity='0',setTimeout(function(){e.remove()},650)},o)}},setTimeout(function(){window.hideBoot&&window.hideBoot()},9e4)}();</script>
 <link rel="stylesheet" href="f/bootart.939c688355.css">
 
   <canvas id="sim-canvas"></canvas>
@@ -1319,25 +906,25 @@ setTimeout(function(){window.hideBoot&&window.hideBoot()},90000);
       </details>
     </div>
   </div>
-  <script>window.bootStep&&bootStep(3,'טוען את מפות העולם…',6,600)</script>
-<script src="f/sites.2eed658419.js" charset="utf-8"></script>
-<script src="f/textures.d246f607bc.js" charset="utf-8"></script>
-<script>window.bootStep&&bootStep(6,'טוען את דגמי הרחפנים…',22,600)</script>
+  <script>window.bootStep&&bootStep(3,'טוען את מפות העולם…',6,600);</script>
+<script src="f/sites.c950f1ee77.js" charset="utf-8"></script>
+<script src="f/textures.75b2f0fb96.js" charset="utf-8"></script>
+<script>window.bootStep&&bootStep(6,'טוען את דגמי הרחפנים…',22,600);</script>
 
-<script>window.bootStep&&bootStep(22,'טוען דגמים תלת-ממדיים…',32,600)</script>
+<script>window.bootStep&&bootStep(22,'טוען דגמים תלת-ממדיים…',32,600);</script>
 
-<script>window.bootStep&&bootStep(32,'טוען דמויות וכלי רכב…',36,600)</script>
+<script>window.bootStep&&bootStep(32,'טוען דמויות וכלי רכב…',36,600);</script>
 
-<script>window.bootStep&&bootStep(36,'טוען בעלי חיים וצלילים…',38,600)</script>
+<script>window.bootStep&&bootStep(36,'טוען בעלי חיים וצלילים…',38,600);</script>
 
-<script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600)</script>
-<script src="f/voice.1786d37763.js" charset="utf-8"></script>
-<script>if(window.CIVIL&&window.VOX_CLIPS)window.VOX_CLIPS=window.VOX_CLIPS.filter(c=>!/משטרה|משטרת|נשק|שכב|ידיים מורמות|הרימו ידיים|נהג|התקהלות/.test(c[0]));</script>
-<script src="f/gunsfx.7be1f331a0.js" charset="utf-8"></script>
-<script src="f/assets_city.ae1c75a83d.js" charset="utf-8"></script>
-<script src="f/assets_nature.7fc3d02cd5.js" charset="utf-8"></script>
-<script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600)</script>
-<script src="f/app.5716bf3739.js" charset="utf-8"></script>
+<script>window.bootStep&&bootStep(37,'טוען צלילים…',38,600);</script>
+<script src="f/voice.fcb8951624.js" charset="utf-8"></script>
+<script>window.CIVIL&&window.VOX_CLIPS&&(window.VOX_CLIPS=window.VOX_CLIPS.filter(w=>!/משטרה|משטרת|נשק|שכב|ידיים מורמות|הרימו ידיים|נהג|התקהלות/.test(w[0])));</script>
+<script src="f/gunsfx.6047f60d96.js" charset="utf-8"></script>
+<script src="f/assets_city.199d9d8650.js" charset="utf-8"></script>
+<script src="f/assets_nature.883475d2d9.js" charset="utf-8"></script>
+<script>window.bootStep&&bootStep(38,'מכין את מנוע הסימולטור…',55,2600);</script>
+<script src="f/app.2c26fb8b0a.js" charset="utf-8"></script>
 <div id="g3d-credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;pointer-events:none;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000;direction:ltr;display:none;gap:8px;align-items:center"><span style="font:700 14px Arial,sans-serif">Google Maps</span><span id="g3d-credit-t"></span></div>
 <style id="ui-polish">
 /* ===== UI polish (menus, HUD, graphics dialog) ===== */
@@ -1417,175 +1004,13 @@ body.hud-min .p2-map { opacity: .72; width: 220px; height: 140px; }
 .gfx-pane .col-span-full { grid-column: 1 / -1; }
 #gfx-sum { background: rgba(14, 165, 233, .1); border: 1px solid rgba(14, 165, 233, .35); border-radius: 10px; padding: 8px 12px; color: #bae6fd; font-size: 13px; font-weight: 700; }
 </style>
-<script id="ui-polish-js">
-/* ===== UI polish: DOM-only helpers (no dependency on the simulator's internals) ===== */
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id), LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const once = (fn) => { try { fn(); } catch (e) { console.warn('ui-polish', e); } };
-
-  // 1 + 2: mission buttons grouped into tabs, locked buttons explained
-  const GROUPS = [['טיסה ראשונה וחופשית', ['tut', 'free']], ['אימוני הטסה וחישוקים', ['course1', 'course2', 'course3', 'course4', 'dr1', 'dr2', 'dr3', 'dr4', 'dr5', 'dr6', 'dr7', 'dr8', 'dr9', 'dr10', 'dr11', 'dr12', 'dr13', 'dr14']], ['משימות משטרה', ['shooters', 'cache', 'plh', 'plj', 'plc', 'plb', 'plo', 'pls', 'plm', 'plk', 'plf', 'plr', 'plw', 'ply']], ['חילוץ, הצלה וסיוע', ['search', 'night', 'mtnj', 'mtne', 'rescue', 'buoy', 'fcrj', 'fcre', 'fcaj', 'fcae', 'fcfa', 'fcfd']], ['תרחישי מדריך', ['scn']]];   // MORDER1: by purpose: start, training, police, rescue, instructor scenarios
-  function buildMissionTabs() {
-    const host = $('hub-mbtns'); if (!host || host.dataset.mg) return; const btns = [...host.querySelectorAll('[data-mission]')].filter(b => { if (b.dataset.mission === 'screen' || b.dataset.mission === 'orient' || (window.CIVIL && window.CIVIL_MIS_OFF.includes(b.dataset.mission))) { b.style.display = 'none'; return false; } return true; }); if (!btns.length) return; host.dataset.mg = '1'; host.style.display = 'block';
-    const tabs = document.createElement('div'), grids = [], tabEls = [], used = new Set(); tabs.className = 'mg-tabs';
-    const GR = window.CIVIL ? GROUPS.map(([t, ids]) => [t, ids.filter(i => !window.CIVIL_MIS_OFF.includes(i))]).filter(g => g[1].length) : GROUPS;
-    GR.forEach(([title, ids], gi) => {
-      const g = document.createElement('div'); g.className = 'mg-grid'; ids.forEach(id => { const b = btns.find(x => x.dataset.mission === id); if (b) { g.appendChild(b); used.add(b); } });
-      btns.filter(b => !used.has(b) && gi === GR.length - 1).forEach(b => { g.appendChild(b); used.add(b); });
-      const t = document.createElement('button'); t.type = 'button'; t.className = 'mg-tab'; t.innerHTML = title + '<small>' + g.children.length + '</small>'; t.addEventListener('click', () => show(gi));
-      tabs.appendChild(t); tabEls.push(t); grids.push(g);
-    });
-    { const adm = document.createElement('button'); adm.type = 'button'; adm.className = 'mg-tab'; adm.style.cssText = 'margin-inline-start:auto;border-color:#f59e0b;color:#fcd34d'; adm.innerHTML = '🔐 כלי מדריך'; adm.addEventListener('click', () => window.admTools && window.admTools()); if (window.CIVIL) adm.style.display = 'none'; tabs.appendChild(adm); }
-    host.appendChild(tabs); grids.forEach(g => host.appendChild(g));
-    function curGroup() { const i = grids.findIndex(g => [...g.children].some(b => /bg-sky-500/.test(b.className))); return i < 0 ? 0 : i; }
-    function show(i) { grids.forEach((g, k) => { g.classList.toggle('on', k === i); tabEls[k].classList.toggle('on', k === i); }); mark(); }
-    function mark() { const c = curGroup(); tabEls.forEach((t, k) => t.classList.toggle('cur', k === c)); }
-    show(curGroup());
-    new MutationObserver(mark).observe(host, { attributes: true, attributeFilter: ['class'], subtree: true });
-  }
-  function lockTips() {
-    const hub = $('hub-overlay'); if (!hub) return;
-    const tip = () => hub.querySelectorAll('[data-lock="1"]').forEach(b => { if (!b.title) b.title = 'נעול — התחבר או הירשם כדי לפתוח'; });
-    new MutationObserver(tip).observe(hub, { attributes: true, attributeFilter: ['data-lock'], subtree: true }); tip();
-  }
-
-  // 3: highlight the drone flown last
-  function lastDrone() {
-    const cards = $('hub-cards'); if (!cards) return;
-    const mark = () => { const id = LS.get('ui_last_drone'); cards.querySelectorAll('.hub-card').forEach(c => c.classList.toggle('sel', !!id && !!c.querySelector('[data-launch="' + id + '"]'))); };
-    new MutationObserver(mark).observe(cards, { childList: true }); mark();
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-launch]'); if (b && b.dataset.lock !== '1') LS.set('ui_last_drone', b.dataset.launch); }, true);
-  }
-
-  // 5: minimal HUD
-  function minHud() {
-    const right = document.querySelector('.p2-right'); if (!right || $('ui-min')) return;
-    const b = document.createElement('button'); b.className = 'p2-ic'; b.id = 'ui-min'; b.type = 'button'; b.title = 'מצב מינימלי — מסתיר כפתורים צדדיים [Shift+`]'; b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v16" opacity=".6"/></svg>'; right.insertBefore(b, $('p2-adm') || right.firstChild);
-    const set = on => { document.body.classList.toggle('hud-min', on); b.classList.toggle('on', on); LS.set('ui_min', on ? '1' : '0'); };
-    b.addEventListener('click', () => set(!document.body.classList.contains('hud-min')));
-    document.addEventListener('keydown', e => { if (e.code === 'Backquote' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { set(!document.body.classList.contains('hud-min')); e.preventDefault(); } });
-    set(LS.get('ui_min') === '1');
-  }
-
-  // 7: interface scale
-  function uiScale() {
-    // HUDSC1: "גודל ה-HUD" is separate from the menu size. On the flight screens laid out like the real apps (body.hx) it scales the whole layout (hxSync, --u); on the old layout it is added to the #hud zoom
-    const apply = v => { if (v != null) LS.set('ui_scale', +v || 1); v = +LS.get('ui_scale') || 1; const hs = (window.__hudSize && window.__hudSize.get()) || +LS.get('hud_scale') || 1, hx = document.body.classList.contains('hx');
-      // the hub is scaled on its content column, not on the fixed full-screen overlay: CSS zoom on the overlay broke its backdrop blur/tint into a dark band (Guy, 1.9.22)
-      const ho = $('hub-overlay'), hc = ho && ho.querySelector(':scope > .max-w-6xl'); if (ho) { ho.style.zoom = ''; ho.style.setProperty('--hubs', String(v)); } const hz = v * (hx ? 1 : hs);
-      [[$('hud'), hz], [hc, v]].forEach(([e, z]) => { if (e) e.style.zoom = z === 1 ? '' : z; }); };
-    window.__uiApply = () => apply(null); apply(null); return apply;
-  }
-
-  // 8: warning badge colour follows the state (0 = green, caution = amber, alert = red)
-  function warnBadge() {
-    const n = $('p2-warnnum'), t = $('p2-warntxt'); if (!n || !t) return;
-    const upd = () => { const v = parseInt(n.textContent, 10) || 0, err = t.classList.contains('err'); n.classList.toggle('zero', v === 0 && !err); n.classList.toggle('err', err); n.classList.toggle('warn', v > 0 && !err); };
-    new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true }); new MutationObserver(upd).observe(t, { attributes: true, attributeFilter: ['class'] }); upd();
-  }
-
-  // 9: graphics dialog in three tabs with a live summary
-  function gfxTabs(applyScale) {
-    const m = $('modal-gfx'); if (!m || m.dataset.tabs) return; const card = m.querySelector('.dji-card'); if (!card) return; m.dataset.tabs = '1';
-    const L = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const panes = [['תמונה', ['gfx-res', 'gfx-msaa', 'gfx-shadow', 'gfx-sdist', 'gfx-view', 'gfx-veg']], ['ביצועים', ['gfx-vsync', 'gfx-api', 'gfx-pip', 'gfx-dyn', 'gfx-fgen', 'gfx-fps', 'upd-box']], ['אפקטים', ['gfx-hq', 'gfx-grass', 'gfx-env', 'gfx-clouds', 'gfx-ao', 'gfx-fx', 'gfx-pssao', 'gfx-pbloom', 'gfx-pdof', 'gfx-prays', 'gfx-phaze', 'gfx-plens']]];
-    const tabs = document.createElement('div'); tabs.className = 'gfx-tabs'; const sum = document.createElement('div'); sum.id = 'gfx-sum';
-    const els = panes.map(([title, ids], i) => {
-      const p = document.createElement('div'); p.className = 'gfx-pane'; ids.forEach(id => { const e = L(id); if (e) p.appendChild(e); });
-      const t = document.createElement('button'); t.type = 'button'; t.className = 'gfx-tab'; t.textContent = title; t.addEventListener('click', () => sel(i)); tabs.appendChild(t); return [t, p];
-    });
-    const lab = document.createElement('label'); lab.className = 'space-y-1'; lab.innerHTML = '<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>';
-    els[0][1].appendChild(lab);
-    const lh = document.createElement('label'); lh.className = 'space-y-1'; lh.innerHTML = '<span class="text-slate-400">גודל ה-HUD במסך הטיסה</span><select id="hud-scale" class="fld w-full">' + [50, 60, 70, 75, 80, 90, 100, 110, 125, 150].map(n => '<option value="' + n / 100 + '">' + n + '%</option>').join('') + '</select>';
-    els[0][1].appendChild(lh); const hh = lh.querySelector('select'), hl = lh.querySelector('span');
-    // shows the size of the drone being flown (in the menu: the selected drone)
-    const hsShow = () => { const H = window.__hudSize; if (!H) return; const id = H.id(), sp = window.DRONE_SPECS && window.DRONE_SPECS[id], t = document.querySelector('#ax-d .tile[data-id="' + id + '"]'); hl.textContent = 'גודל ה-HUD במסך הטיסה' + (t ? ' · ' + t.textContent.trim() : sp && sp.name ? ' · ' + sp.name : ''); hh.value = String(H.get()); if (hh.selectedIndex < 0) hh.value = '1'; };
-    hsShow(); new MutationObserver(hsShow).observe(m, { attributes: true, attributeFilter: ['class'] });
-    hh.addEventListener('change', () => { if (window.__hudSize) window.__hudSize.set(hh.value); window.__uiApply && window.__uiApply(); });
-    const ss = lab.querySelector('select'); ss.value = String(LS.get('ui_scale') || 1); if (ss.value !== String(LS.get('ui_scale') || 1)) ss.value = '1'; ss.addEventListener('change', () => applyScale(ss.value));
-    // "הכל": every setting on one page
-    const all = document.createElement('button'); all.type = 'button'; all.className = 'gfx-tab'; all.textContent = 'הכל'; all.addEventListener('click', () => sel(-1)); tabs.appendChild(all);
-    function sel(i) { els.forEach(([t, p], k) => { t.classList.toggle('on', i === -1 || k === i); p.classList.toggle('on', i === -1 || k === i); }); all.classList.toggle('on', i === -1); LS.set('ui_gfx_tab', i); }
-    const note = [...card.children].find(c => c.tagName === 'P'), anchor = note || card.lastElementChild;
-    card.insertBefore(sum, anchor); card.insertBefore(tabs, anchor); els.forEach(([, p]) => card.insertBefore(p, anchor)); sel(Math.max(-1, Math.min(2, parseInt(LS.get('ui_gfx_tab'), 10) || 0)));
-    [...card.querySelectorAll(':scope > .grid')].forEach(g => { if (!g.children.length) g.remove(); });
-    const txt = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent : ''; };
-    const upd = () => { sum.textContent = 'רזולוציה: ' + txt('gfx-res') + ' · צללים: ' + txt('gfx-shadow') + ' · טווח ראייה: ' + txt('gfx-view') + ' · דינמית: ' + ($('gfx-dyn') && $('gfx-dyn').checked ? 'פעילה' : 'כבויה'); };
-    card.addEventListener('change', upd); new MutationObserver(upd).observe(m, { attributes: true, attributeFilter: ['class'] }); upd();
-  }
-
-  function init() {
-    once(() => { const ap = uiScale(); once(minHud); once(warnBadge); once(() => gfxTabs(ap)); });
-    once(lockTips); once(lastDrone);
-    let n = 0; const iv = setInterval(() => { once(buildMissionTabs); if (($('hub-mbtns') && $('hub-mbtns').dataset.mg) || ++n > 60) clearInterval(iv); }, 150);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
-</script>
+<script id="ui-polish-js">!function(){'use strict';const e=e=>document.getElementById(e),t=e=>{try{return localStorage.getItem(e)}catch(e){return null}},n=(e,t)=>{try{localStorage.setItem(e,t)}catch(e){}},s=e=>{try{e()}catch(e){console.warn('ui-polish',e)}},o=[['טיסה ראשונה וחופשית',['tut','free']],['אימוני הטסה וחישוקים',['course1','course2','course3','course4','dr1','dr2','dr3','dr4','dr5','dr6','dr7','dr8','dr9','dr10','dr11','dr12','dr13','dr14']],['משימות משטרה',['shooters','cache','plh','plj','plc','plb','plo','pls','plm','plk','plf','plr','plw','ply']],['חילוץ, הצלה וסיוע',['search','night','mtnj','mtne','rescue','buoy','fcrj','fcre','fcaj','fcae','fcfa','fcfd']],['תרחישי מדריך',['scn']]];function a(){const t=e('hub-mbtns');if(!t||t.dataset.mg)return;const n=[...t.querySelectorAll('[data-mission]')].filter(e=>!('screen'===e.dataset.mission||'orient'===e.dataset.mission||window.CIVIL&&window.CIVIL_MIS_OFF.includes(e.dataset.mission))||(e.style.display='none',!1));if(!n.length)return;t.dataset.mg='1',t.style.display='block';const s=document.createElement('div'),a=[],c=[],l=new Set;s.className='mg-tabs';const i=window.CIVIL?o.map(([e,t])=>[e,t.filter(e=>!window.CIVIL_MIS_OFF.includes(e))]).filter(e=>e[1].length):o;i.forEach(([e,t],o)=>{const r=document.createElement('div');r.className='mg-grid',t.forEach(e=>{const t=n.find(t=>t.dataset.mission===e);t&&(r.appendChild(t),l.add(t))}),n.filter(e=>!l.has(e)&&o===i.length-1).forEach(e=>{r.appendChild(e),l.add(e)});const u=document.createElement('button');u.type='button',u.className='mg-tab',u.innerHTML=e+'<small>'+r.children.length+'</small>',u.addEventListener('click',()=>d(o)),s.appendChild(u),c.push(u),a.push(r)});{const e=document.createElement('button');e.type='button',e.className='mg-tab',e.style.cssText='margin-inline-start:auto;border-color:#f59e0b;color:#fcd34d',e.innerHTML='🔐 כלי מדריך',e.addEventListener('click',()=>window.admTools&&window.admTools()),window.CIVIL&&(e.style.display='none'),s.appendChild(e)}function r(){const e=a.findIndex(e=>[...e.children].some(e=>/bg-sky-500/.test(e.className)));return e<0?0:e}function d(e){a.forEach((t,n)=>{t.classList.toggle('on',n===e),c[n].classList.toggle('on',n===e)}),u()}function u(){const e=r();c.forEach((t,n)=>t.classList.toggle('cur',n===e))}t.appendChild(s),a.forEach(e=>t.appendChild(e)),d(r()),new MutationObserver(u).observe(t,{attributes:!0,attributeFilter:['class'],subtree:!0})}function c(){const t=e('hub-overlay');if(!t)return;const n=()=>t.querySelectorAll('[data-lock="1"]').forEach(e=>{e.title||(e.title='נעול — התחבר או הירשם כדי לפתוח')});new MutationObserver(n).observe(t,{attributes:!0,attributeFilter:['data-lock'],subtree:!0}),n()}function l(){const s=e('hub-cards');if(!s)return;const o=()=>{const e=t('ui_last_drone');s.querySelectorAll('.hub-card').forEach(t=>t.classList.toggle('sel',!!e&&!!t.querySelector('[data-launch="'+e+'"]')))};new MutationObserver(o).observe(s,{childList:!0}),o(),document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-launch]');t&&'1'!==t.dataset.lock&&n('ui_last_drone',t.dataset.launch)},!0)}function i(){const s=document.querySelector('.p2-right');if(!s||e('ui-min'))return;const o=document.createElement('button');o.className='p2-ic',o.id='ui-min',o.type='button',o.title='מצב מינימלי — מסתיר כפתורים צדדיים [Shift+`]',o.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v16" opacity=".6"/></svg>',s.insertBefore(o,e('p2-adm')||s.firstChild);const a=e=>{document.body.classList.toggle('hud-min',e),o.classList.toggle('on',e),n('ui_min',e?'1':'0')};o.addEventListener('click',()=>a(!document.body.classList.contains('hud-min'))),document.addEventListener('keydown',e=>{'Backquote'!==e.code||!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target&&e.target.tagName||'')||(a(!document.body.classList.contains('hud-min')),e.preventDefault())}),a('1'===t('ui_min'))}function r(){const t=e('p2-warnnum'),n=e('p2-warntxt');if(!t||!n)return;const s=()=>{const e=parseInt(t.textContent,10)||0,s=n.classList.contains('err');t.classList.toggle('zero',0===e&&!s),t.classList.toggle('err',s),t.classList.toggle('warn',e>0&&!s)};new MutationObserver(s).observe(t,{childList:!0,characterData:!0,subtree:!0}),new MutationObserver(s).observe(n,{attributes:!0,attributeFilter:['class']}),s()}function d(s){const o=e('modal-gfx');if(!o||o.dataset.tabs)return;const a=o.querySelector('.dji-card');if(!a)return;o.dataset.tabs='1';const c=document.createElement('div');c.className='gfx-tabs';const l=document.createElement('div');l.id='gfx-sum';const i=[['תמונה',['gfx-res','gfx-msaa','gfx-shadow','gfx-sdist','gfx-view','gfx-veg']],['ביצועים',['gfx-vsync','gfx-api','gfx-pip','gfx-dyn','gfx-fgen','gfx-fps','upd-box']],['אפקטים',['gfx-hq','gfx-grass','gfx-env','gfx-clouds','gfx-ao','gfx-fx','gfx-pssao','gfx-pbloom','gfx-pdof','gfx-prays','gfx-phaze','gfx-plens']]].map(([t,n],s)=>{const o=document.createElement('div');o.className='gfx-pane',n.forEach(t=>{const n=(t=>{const n=e(t);return n&&(n.closest('label')||n)})(t);n&&o.appendChild(n)});const a=document.createElement('button');return a.type='button',a.className='gfx-tab',a.textContent=t,a.addEventListener('click',()=>h(s)),c.appendChild(a),[a,o]}),r=document.createElement('label');r.className='space-y-1',r.innerHTML='<span class="text-slate-400">גודל הממשק</span><select id="ui-scale" class="fld w-full"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select>',i[0][1].appendChild(r);const d=document.createElement('label');d.className='space-y-1',d.innerHTML='<span class="text-slate-400">גודל ה-HUD במסך הטיסה</span><select id="hud-scale" class="fld w-full">'+[50,60,70,75,80,90,100,110,125,150].map(e=>'<option value="'+e/100+'">'+e+'%</option>').join('')+'</select>',i[0][1].appendChild(d);const u=d.querySelector('select'),p=d.querySelector('span'),f=()=>{const e=window.__hudSize;if(!e)return;const t=e.id(),n=window.DRONE_SPECS&&window.DRONE_SPECS[t],s=document.querySelector('#ax-d .tile[data-id="'+t+'"]');p.textContent='גודל ה-HUD במסך הטיסה'+(s?' · '+s.textContent.trim():n&&n.name?' · '+n.name:''),u.value=String(e.get()),u.selectedIndex<0&&(u.value='1')};f(),new MutationObserver(f).observe(o,{attributes:!0,attributeFilter:['class']}),u.addEventListener('change',()=>{window.__hudSize&&window.__hudSize.set(u.value),window.__uiApply&&window.__uiApply()});const g=r.querySelector('select');g.value=String(t('ui_scale')||1),g.value!==String(t('ui_scale')||1)&&(g.value='1'),g.addEventListener('change',()=>s(g.value));const m=document.createElement('button');function h(e){i.forEach(([t,n],s)=>{t.classList.toggle('on',-1===e||s===e),n.classList.toggle('on',-1===e||s===e)}),m.classList.toggle('on',-1===e),n('ui_gfx_tab',e)}m.type='button',m.className='gfx-tab',m.textContent='הכל',m.addEventListener('click',()=>h(-1)),c.appendChild(m);const b=[...a.children].find(e=>'P'===e.tagName)||a.lastElementChild;a.insertBefore(l,b),a.insertBefore(c,b),i.forEach(([,e])=>a.insertBefore(e,b)),h(Math.max(-1,Math.min(2,parseInt(t('ui_gfx_tab'),10)||0))),[...a.querySelectorAll(':scope > .grid')].forEach(e=>{e.children.length||e.remove()});const v=t=>{const n=e(t);return n&&n.selectedOptions&&n.selectedOptions[0]?n.selectedOptions[0].textContent:''},x=()=>{l.textContent='רזולוציה: '+v('gfx-res')+' · צללים: '+v('gfx-shadow')+' · טווח ראייה: '+v('gfx-view')+' · דינמית: '+(e('gfx-dyn')&&e('gfx-dyn').checked?'פעילה':'כבויה')};a.addEventListener('change',x),new MutationObserver(x).observe(o,{attributes:!0,attributeFilter:['class']}),x()}function u(){s(()=>{const o=function(){const s=s=>{null!=s&&n('ui_scale',+s||1),s=+t('ui_scale')||1;const o=window.__hudSize&&window.__hudSize.get()||+t('hud_scale')||1,a=document.body.classList.contains('hx'),c=e('hub-overlay'),l=c&&c.querySelector(':scope > .max-w-6xl');c&&(c.style.zoom='',c.style.setProperty('--hubs',String(s)));const i=s*(a?1:o);[[e('hud'),i],[l,s]].forEach(([e,t])=>{e&&(e.style.zoom=1===t?'':t)})};return window.__uiApply=()=>s(null),s(null),s}();s(i),s(r),s(()=>d(o))}),s(c),s(l);let o=0;const u=setInterval(()=>{s(a),(e('hub-mbtns')&&e('hub-mbtns').dataset.mg||++o>60)&&clearInterval(u)},150)}'loading'===document.readyState?document.addEventListener('DOMContentLoaded',u):u()}();</script>
 
 <style id="ideas-a11y-settings">
 :focus-visible{outline:2px solid #ffb02e!important;outline-offset:2px!important;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
-<script>
-(function(){
-  // ---- settings export / import (preferences only: no logbook, PIN, keys, server tokens)
-  var SKIP=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs|hidden)|dji_dbhist)/;
-  var KEEP=/^(dji_|ui_|avataVariant)/;
-  function collect(){var o={},i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(KEEP.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k);}return o;}
-  function toast(t){try{if(typeof logEvent==='function'){logEvent(t);return;}}catch(e){}alert(t);}
-  function exp(){
-    var data={app:'PoliceUAVSimulator',kind:'settings',v:1,date:new Date().toISOString(),items:collect()};
-    var b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download='uav-sim-settings.json';document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
-    toast('ההגדרות יוצאו ('+Object.keys(data.items).length+' פריטים)');
-  }
-  function imp(){
-    var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-    inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
-      r.onload=function(){try{var d=JSON.parse(r.result);
-        if(!d||d.kind!=='settings'||!d.items)throw 0;var n=0;
-        Object.keys(d.items).forEach(function(k){if(KEEP.test(k)&&!SKIP.test(k)&&typeof d.items[k]==='string'){localStorage.setItem(k,d.items[k]);n++;}});
-        toast('יובאו '+n+' הגדרות. טוען מחדש…');setTimeout(function(){location.reload();},900);
-      }catch(e){toast('קובץ הגדרות לא תקין');}};
-      r.readAsText(f);};
-    inp.click();
-  }
-  document.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest('[data-act="cfgexp"],[data-act="cfgimp"]');if(!b)return;
-    e.stopPropagation();var m=document.getElementById('menu');if(m)m.classList.add('hidden');
-    b.getAttribute('data-act')==='cfgexp'?exp():imp();
-  },true);
-  window.uavSettingsExport=exp;window.uavSettingsImport=imp;
-
-  // ---- keyboard / screen-reader accessibility
-  var SEL='[data-act],[data-launch],[data-lock],.hub-card,.ax-vs,.card[onclick],div[onclick],span[onclick],li[onclick]';
-  function scan(root){
-    (root||document).querySelectorAll(SEL).forEach(function(el){
-      if(el.tagName==='BUTTON'||el.tagName==='A'||el.tagName==='INPUT'||el.tagName==='SELECT')return;
-      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
-      if(!el.hasAttribute('role'))el.setAttribute('role','button');
-      el.setAttribute('data-a11y','1');
-    });
-    document.querySelectorAll('[id^="modal-"]').forEach(function(m){
-      if(!m.hasAttribute('role')){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');}
-      if(!m.hasAttribute('aria-label')){var t=m.querySelector('h1,h2,h3,b');if(t&&t.textContent)m.setAttribute('aria-label',t.textContent.trim().slice(0,60));}
-    });
-    document.querySelectorAll('button').forEach(function(b){
-      if(!b.hasAttribute('aria-label')&&!b.textContent.replace(/[\s\u200f]/g,'')&&b.title)b.setAttribute('aria-label',b.title);
-    });
-  }
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Tab'&&!window.__a11yScanned){window.__a11yScanned=1;scan();}
-    var t=e.target;
-    if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('data-a11y')){e.preventDefault();t.click();}
-  },true);
-  setTimeout(scan,2500);
-  document.addEventListener('focusin',function(e){if(!window.__a11yScanned){window.__a11yScanned=1;scan();}},true);
-})();
-</script>
+<script>!function(){var t=/^(dji_sim_log|dji_sim_pin|dji_gkey|dji_g3d_url|thumb_mlen|uavw_|uavp_|dji_sim_adm|dji_orient_packs|dji_sim_screen|dji_net_|sb-|dji_sim_(users|recs|cur|lastid|access|assign|courses|errs|hidden)|dji_dbhist)/,e=/^(dji_|ui_|avataVariant)/;function a(){var a,i,n={};for(a=0;a<localStorage.length;a++)i=localStorage.key(a),e.test(i)&&!t.test(i)&&(n[i]=localStorage.getItem(i));return n}function i(t){try{if('function'==typeof logEvent)return void logEvent(t)}catch(t){}alert(t)}function n(){var t={app:'PoliceUAVSimulator',kind:'settings',v:1,date:(new Date).toISOString(),items:a()},e=new Blob([JSON.stringify(t,null,1)],{type:'application/json'}),n=document.createElement('a');n.href=URL.createObjectURL(e),n.download='uav-sim-settings.json',document.body.appendChild(n),n.click(),setTimeout(function(){URL.revokeObjectURL(n.href),n.remove()},500),i('ההגדרות יוצאו ('+Object.keys(t.items).length+' פריטים)')}function o(){var a=document.createElement('input');a.type='file',a.accept='.json,application/json',a.onchange=function(){var n=a.files&&a.files[0];if(n){var o=new FileReader;o.onload=function(){try{var a=JSON.parse(o.result);if(!a||'settings'!==a.kind||!a.items)throw 0;var n=0;Object.keys(a.items).forEach(function(i){e.test(i)&&!t.test(i)&&'string'==typeof a.items[i]&&(localStorage.setItem(i,a.items[i]),n++)}),i('יובאו '+n+' הגדרות. טוען מחדש…'),setTimeout(function(){location.reload()},900)}catch(t){i('קובץ הגדרות לא תקין')}},o.readAsText(n)}},a.click()}document.addEventListener('click',function(t){var e=t.target.closest&&t.target.closest('[data-act="cfgexp"],[data-act="cfgimp"]');if(e){t.stopPropagation();var a=document.getElementById('menu');a&&a.classList.add('hidden'),'cfgexp'===e.getAttribute('data-act')?n():o()}},!0),window.uavSettingsExport=n,window.uavSettingsImport=o;function r(t){(t||document).querySelectorAll("[data-act],[data-launch],[data-lock],.hub-card,.ax-vs,.card[onclick],div[onclick],span[onclick],li[onclick]").forEach(function(t){'BUTTON'!==t.tagName&&'A'!==t.tagName&&'INPUT'!==t.tagName&&'SELECT'!==t.tagName&&(t.hasAttribute('tabindex')||t.setAttribute('tabindex','0'),t.hasAttribute('role')||t.setAttribute('role','button'),t.setAttribute('data-a11y','1'))}),document.querySelectorAll('[id^="modal-"]').forEach(function(t){if(t.hasAttribute('role')||(t.setAttribute('role','dialog'),t.setAttribute('aria-modal','true')),!t.hasAttribute('aria-label')){var e=t.querySelector('h1,h2,h3,b');e&&e.textContent&&t.setAttribute('aria-label',e.textContent.trim().slice(0,60))}}),document.querySelectorAll('button').forEach(function(t){t.hasAttribute('aria-label')||t.textContent.replace(/[\s\u200f]/g,'')||!t.title||t.setAttribute('aria-label',t.title)})}document.addEventListener('keydown',function(t){'Tab'!==t.key||window.__a11yScanned||(window.__a11yScanned=1,r());var e=t.target;('Enter'===t.key||' '===t.key)&&e&&e.getAttribute&&e.getAttribute('data-a11y')&&(t.preventDefault(),e.click())},!0),setTimeout(r,2500),document.addEventListener('focusin',function(t){window.__a11yScanned||(window.__a11yScanned=1,r())},!0)}();</script>
 <style id="ui-trial-a">
 /* ===== TRIAL A "זירה": game-style hub skin. CSS transform/opacity only, no blur / backdrop-filter ===== */
 #hub-overlay{--p:calc(min(.0625vw,.1111vh)*var(--hubs,1));--o:#ff8a1f;--y:#ffd21f;--c:#22c8ff;--r:#ff3b3b}
@@ -1980,29 +1405,7 @@ html body #admin .adm-sec{grid-column:2;margin-top:20px;max-width:1080px}
 @media (max-width:900px){html body #admin .adm-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 </style>
 <link rel="stylesheet" href="f/style.96994ce58b.css" id="ui-themes">
-<script id="ui-admin-order-js">
-/* ADMIN ORDER: group headings inside the admin sections (DOM insert only, no element is moved or renamed) */
-(function(){function go(){try{
- var A=document.getElementById('admin');if(!A||A.dataset.ord)return;A.dataset.ord='1';
- function head(sel,txt){var e=A.querySelector(sel);if(!e)return;var t=e.closest('label,div.grid,div.space-y-3,div.flex')||e;if(t.id==='wind-presets'||sel==='#wind-presets')t=e;var h=document.createElement('div');h.className='adm-sub';h.textContent=txt;t.parentNode.insertBefore(h,t);}
- // wind
- head('#wind-presets','מצב מוכן');
- head('#wind-dir','כיוון ועוצמה');
- head('#wind-drift','התנהגות הרוח');
- head('#wind-turb','מערבולות והשפעות על הכלי');
- head('#hub-scrwind','רוח במבחן המיון');
- // management
- head('#adm-batt','מצב הרחפן');
- var rep=A.querySelector('[data-adm=repair]');if(rep){var g=rep.parentNode,h=document.createElement('div');h.className='adm-sub';h.textContent='פעולות מהירות';g.parentNode.insertBefore(h,g);}
- // permissions
- var sc=document.getElementById('ac-scope');if(sc){var d=sc.parentNode,h2=document.createElement('div');h2.className='adm-sub';h2.textContent='למי לפתוח';d.parentNode.insertBefore(h2,d);}
- var ag=document.getElementById('ac-grid');if(ag){var h3=document.createElement('div');h3.className='adm-sub';h3.textContent='מה לפתוח';ag.parentNode.insertBefore(h3,ag);}
- head('#ac-instr','מצב מנהל');head('#adm-px','גיבוי וכלים');
- // log
- head('#adm-events','אירועים אחרונים');head('#adm-log','משימות אחרונות');
-}catch(e){console.warn('admin-order',e)}}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
-</script>
+<script id="ui-admin-order-js">!function(){function e(){try{var e=document.getElementById('admin');if(!e||e.dataset.ord)return;function t(t,d){var a=e.querySelector(t);if(a){var n=a.closest('label,div.grid,div.space-y-3,div.flex')||a;'wind-presets'!==n.id&&'#wind-presets'!==t||(n=a);var r=document.createElement('div');r.className='adm-sub',r.textContent=d,n.parentNode.insertBefore(r,n)}}e.dataset.ord='1',t('#wind-presets','מצב מוכן'),t('#wind-dir','כיוון ועוצמה'),t('#wind-drift','התנהגות הרוח'),t('#wind-turb','מערבולות והשפעות על הכלי'),t('#hub-scrwind','רוח במבחן המיון'),t('#adm-batt','מצב הרחפן');var d=e.querySelector('[data-adm=repair]');if(d){var a=d.parentNode,n=document.createElement('div');n.className='adm-sub',n.textContent='פעולות מהירות',a.parentNode.insertBefore(n,a)}var r=document.getElementById('ac-scope');if(r){var o=r.parentNode,i=document.createElement('div');i.className='adm-sub',i.textContent='למי לפתוח',o.parentNode.insertBefore(i,o)}var s=document.getElementById('ac-grid');if(s){var c=document.createElement('div');c.className='adm-sub',c.textContent='מה לפתוח',s.parentNode.insertBefore(c,s)}t('#ac-instr','מצב מנהל'),t('#adm-px','גיבוי וכלים'),t('#adm-events','אירועים אחרונים'),t('#adm-log','משימות אחרונות')}catch(m){console.warn('admin-order',m)}}'loading'===document.readyState?document.addEventListener('DOMContentLoaded',e):e()}();</script>
 <style id="mobilefit1">
 /* MOBILEFIT1 (Guy 2026-12-21): on phones every menu, panel and dialog fits the screen or scrolls inside it.
    Desktop sizes are untouched: the height caps below only bite when a panel is taller than the window, and the
@@ -2083,17 +1486,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   #admin .adm-wrap{max-width:100%}
 }
 </style>
-<script>
-/* MOBILEFIT1: on a short screen the HUD's left button column ends above the mini-map, whatever map size the pilot picked (the map's size is set inline) */
-(function () {
-  const m = document.getElementById('p2-map'); if (!m) return;
-  const set = () => { if (innerHeight > 500) return; const r = m.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--mf-map', Math.max(0, Math.round(innerHeight - r.top + 6)) + 'px'); };
-  try { new ResizeObserver(set).observe(m); } catch (e) {}
-  addEventListener('resize', set); addEventListener('orientationchange', () => setTimeout(set, 300));
-})();
-</script>
-<script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600)</script>
-<script src="f/hubart.3a8299caea.js" charset="utf-8" id="ui-trial-a-js"></script>
+<script>!function(){const e=document.getElementById('p2-map');if(!e)return;const t=()=>{if(innerHeight>500)return;const t=e.getBoundingClientRect();t.height&&document.documentElement.style.setProperty('--mf-map',Math.max(0,Math.round(innerHeight-t.top+6))+'px')};try{new ResizeObserver(t).observe(e)}catch(e){}addEventListener('resize',t),addEventListener('orientationchange',()=>setTimeout(t,300))}();</script>
+<script>window.bootStep&&bootStep(56,'מכין את מסך הפתיחה…',58,600);</script>
+<script src="f/hubart.2eae824adc.js" charset="utf-8" id="ui-trial-a-js"></script>
 <style id="ux-more">
 #score-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.62)}
 #score-card.hidden{display:none!important}
@@ -2125,25 +1520,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 body.ui-basic :is(#btn-beacon,#btn-spot,#btn-stealth,#btn-tele,#btn-aux,#btn-rng,#btn-track,#btn-pal){display:none!important}
 body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"],[data-tip^="Brightness"],[title^="Defog"],[data-tip^="Defog"],[title^="Waypoint"],[data-tip^="Waypoint"],[title^="Missions"],[data-tip^="Missions"]){display:none!important}
 </style>
-<script>
-// Hebrew hover help for the flight-screen buttons: quick, in Hebrew first, keys shown as keys
-(function(){
-  var tip=document.createElement('div');tip.id='uxtip';document.body.appendChild(tip);
-  var EX={'WIDE':'עדשה רחבה [5]','ZOOM':'עדשת זום [6]','IR':'מצלמה תרמית [7]','NIGHT':'מצב לילה','+':'זום פנימה [Z]','−':'זום החוצה [X]','AUTO':'זום אוטומטי','1מצלמת מעקב':'מצלמת מעקב מאחורי הרחפן [1]','2מצלמת גימבל':'מצלמת הגימבל [2]','3מצלמת FPV':'מצלמת FPV קדמית [3]','4עין המטיס':'מבט מעיני המטיס על הקרקע [4]'};
-  var cur=null,tm=0;
-  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function txt(el){var a=el.getAttribute('title');if(a){el.setAttribute('data-tip',a);el.removeAttribute('title');}
-    var t=el.getAttribute('data-tip');if(t===null){var k=(el.textContent||'').replace(/\s+/g,'').trim();t=EX[k]||(/^\d+×$/.test(k)?'זום '+k:'');el.setAttribute('data-tip',t);}return t;}
-  function fmt(t){var m=t.match(/^([A-Za-z][A-Za-z0-9 .&\/()+-]*?)\s*[—:]\s*(.+)$/);if(m&&/[\u0590-\u05FF]/.test(m[2])&&!/[\u0590-\u05FF]/.test(m[1]))t=m[2]+' · '+m[1];
-    return esc(t).replace(/\[([^\]]+)\]/g,function(s,k){return '<kbd>'+k+'</kbd>'});}
-  function hide(){clearTimeout(tm);cur=null;tip.style.display='none';}
-  function show(el,t){if(!el.isConnected)return;tip.innerHTML=fmt(t);tip.style.display='block';var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x,y;
-    if(r.left<170){x=r.right+10;y=r.top+r.height/2-h/2;}else if(r.right>innerWidth-170){x=r.left-w-10;y=r.top+r.height/2-h/2;}else{x=r.left+r.width/2-w/2;y=r.top-h-8;if(y<4)y=r.bottom+8;}
-    tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';tip.style.top=Math.max(4,Math.min(innerHeight-h-4,y))+'px';}
-  document.addEventListener('mouseover',function(e){var el=e.target.closest&&e.target.closest('#hud button,#hud [title],#hud [data-tip]');if(el&&el.closest('#bbg'))el=null;if(el===cur)return;hide();if(!el)return;var t=txt(el);if(!t)return;cur=el;tm=setTimeout(function(){show(el,t)},280);});
-  document.addEventListener('mousedown',hide,true);document.addEventListener('keydown',hide,true);
-})();
-</script>
+<script>!function(){var t=document.createElement('div');t.id='uxtip',document.body.appendChild(t);var e={WIDE:'עדשה רחבה [5]',ZOOM:'עדשת זום [6]',IR:'מצלמה תרמית [7]',NIGHT:'מצב לילה','+':'זום פנימה [Z]','−':'זום החוצה [X]',AUTO:'זום אוטומטי','1מצלמת מעקב':'מצלמת מעקב מאחורי הרחפן [1]','2מצלמת גימבל':'מצלמת הגימבל [2]','3מצלמת FPV':'מצלמת FPV קדמית [3]','4עין המטיס':'מבט מעיני המטיס על הקרקע [4]'},n=null,i=0;function r(t){var e=t.match(/^([A-Za-z][A-Za-z0-9 .&\/()+-]*?)\s*[—:]\s*(.+)$/);return e&&/[\u0590-\u05FF]/.test(e[2])&&!/[\u0590-\u05FF]/.test(e[1])&&(t=e[2]+' · '+e[1]),function(t){return String(t).replace(/[&<>"]/g,function(t){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[t]})}(t).replace(/\[([^\]]+)\]/g,function(t,e){return'<kbd>'+e+'</kbd>'})}function u(){clearTimeout(i),n=null,t.style.display='none'}document.addEventListener('mouseover',function(o){var a=o.target.closest&&o.target.closest('#hud button,#hud [title],#hud [data-tip]');if(a&&a.closest('#bbg')&&(a=null),a!==n&&(u(),a)){var d=function(t){var n=t.getAttribute('title');n&&(t.setAttribute('data-tip',n),t.removeAttribute('title'));var i=t.getAttribute('data-tip');if(null===i){var r=(t.textContent||'').replace(/\s+/g,'').trim();i=e[r]||(/^\d+×$/.test(r)?'זום '+r:''),t.setAttribute('data-tip',i)}return i}(a);d&&(n=a,i=setTimeout(function(){!function(e,n){if(e.isConnected){t.innerHTML=r(n),t.style.display='block';var i,u,o=e.getBoundingClientRect(),a=t.offsetWidth,d=t.offsetHeight;o.left<170?(i=o.right+10,u=o.top+o.height/2-d/2):o.right>innerWidth-170?(i=o.left-a-10,u=o.top+o.height/2-d/2):(i=o.left+o.width/2-a/2,(u=o.top-d-8)<4&&(u=o.bottom+8)),t.style.left=Math.max(6,Math.min(innerWidth-a-6,i))+'px',t.style.top=Math.max(4,Math.min(innerHeight-d-4,u))+'px'}}(a,d)},280))}}),document.addEventListener('mousedown',u,!0),document.addEventListener('keydown',u,!0)}();</script>
 <style id="ux-more2">
 #mission-brief .mb-ok{pointer-events:auto;margin-top:8px;padding:6px 18px;border-radius:10px;border:0;background:#0ea5e9;color:#04111c;font:800 14px Heebo,sans-serif;cursor:pointer}
 #mission-brief .mb-ok:hover{filter:brightness(1.12)}
@@ -2172,58 +1549,7 @@ body.ui-basic #au :is([title^="RECOG"],[data-tip^="RECOG"],[title^="Brightness"]
 .plp-b i{font-style:normal;font-size:22px}.plp-b b{font-size:13px}.plp-b small{font-size:11px;color:#64748b;line-height:1.3}
 @media print{.plp-b{opacity:1;filter:none}.plp-b:not(.on){display:none}}
 </style>
-<script id="ux-stat-he">
-/* The top bar keeps DJI's English texts (as on the real controller); hovering shows what they mean in Hebrew. */
-(function(){
-  var HE=[
-    [/^Aircraft normal/,'הרחפן תקין. אין התרעות'],
-    [/^Ready to GO \(GPS\)/,'מוכן להמראה. קליטת GPS תקינה'],
-    [/^Ready to GO \(ATTI\)/,'מוכן להמראה בלי GPS (מצב ATTI): הרחפן לא יחזיק מקום ויסחף ברוח'],
-    [/^Aircraft crashed/,'הרחפן התרסק'],[/out of control/,'הרחפן איבד שליטה'],[/^Crash detected/,'זוהתה התרסקות. המנועים נעצרו'],
-    [/^RC signal lost/,'הקשר עם השלט אבד. הרחפן יבצע את הפעולה שהוגדרה לאובדן קשר (בדרך כלל חזרה הביתה)'],
-    [/^Weak RC/,'אות חלש מהשלט או בשידור הווידאו. כוון את האנטנות לכיוון הרחפן'],
-    [/^GNSS signal weak/,'קליטת לוויינים חלשה, מצב ATTI: הרחפן לא מחזיק מקום ונסחף ברוח'],
-    [/^GNSS positioning abnormal/,'מיקום הלוויינים לא תקין (ייתכן שיבוש). טוס בזהירות'],
-    [/^Compass error/,'שגיאת מצפן. צא ממצב P-GPS וטוס בשליטה ידנית'],
-    [/^IMU error/,'שגיאה בחיישן התנועה (IMU). נחת מוקדם ככל האפשר'],
-    [/^Battery cell voltage/,'מתח לא תקין באחד מתאי הסוללה. נחת בהקדם'],
-    [/^Critically low battery/,'סוללה במצב קריטי. הרחפן נוחת מעצמו'],
-    [/^Critical low battery/,'סוללה במצב קריטי. נחת מיד'],
-    [/[Ll]ow battery/,'סוללה נמוכה. חזור הביתה'],
-    [/^Vortex ring/,'מצב טבעת מערבולת: הרחפן שוקע באוויר של עצמו. צא בתנועה אופקית ולא בעלייה'],
-    [/^Video transmission lost/,'אבד שידור הווידאו'],
-    [/^Vision system error/,'שגיאה במערכת הראייה. חישת המכשולים כבויה'],
-    [/^Propeller damaged/,'מדחף פגוע. רעידות חריגות'],
-    [/^Gimbal disconnected/,'הג׳ימבל מנותק'],[/^Gimbal motor overload/,'עומס על מנוע הג׳ימבל'],
-    [/^Strong wind/,'רוח חזקה מדי. חזור הביתה מיד'],[/^High wind/,'רוח חזקה'],
-    [/^Max flight altitude/,'הגעת לגובה הטיסה המרבי שהוגדר'],[/^Max flight distance/,'הגעת למרחק הטיסה המרבי שהוגדר'],
-    [/^Obstacle detected/,'זוהה מכשול. הרחפן בולם'],
-    [/^Environment too dark/,'חשוך מדי. חישת המכשולים האופקית לא זמינה'],
-    [/^Obstacle within braking/,'מכשול בטווח הבלימה. הרחפן ייעצר'],
-    [/^Obstacle within warning/,'מכשול בטווח האזהרה. האט ושים לב לסביבה'],
-    [/^Temperature outside/,'הטמפרטורה מחוץ לטווח ההפעלה של הרחפן'],
-    [/^Low battery temperature/,'הסוללה קרה. חמם אותה לפני ההמראה'],
-    [/not rain-resistant/,'הרחפן לא עמיד לגשם. נחת עכשיו'],
-    [/^Wind exceeds takeoff/,'הרוח חזקה מהמגבלה להמראה ולנחיתה'],
-    [/^Service ceiling/,'הגעת לגובה המרבי מעל פני הים שהרחפן מסוגל לו'],
-    [/^Obstacle avoidance OFF/,'מניעת התנגשות כבויה'],
-    [/^Returning to Home/,'חוזר הביתה (RTH)'],[/^Landing/,'נוחת'],[/^Taking off/,'ממריא'],
-    [/^Hovering — RC lost/,'מרחף במקום. הקשר עם השלט אבד'],
-    [/Motors started/,'המנועים מונעים'],
-    [/mode - GPS/,'מצב טיסה רגיל עם GPS: הרחפן מחזיק מקום ונעצר כשעוזבים את המקלות'],
-    [/mode - Sport/,'מצב ספורט: מהירות גבוהה, מניעת ההתנגשות כבויה'],
-    [/mode - Attitude/,'מצב ATTI: בלי GPS, הרחפן לא מחזיק מקום ונסחף ברוח'],
-    [/mode - Manual/,'מצב ידני מלא (M): בלי ייצוב אוטומטי']
-  ];
-  var FIX={'p2-rtk':'RTK: מיקום מדויק בדיוק של סנטימטרים','p2-sat':'מספר הלוויינים שהרחפן קולט','p2-rc':'עוצמת הקשר עם השלט','p2-batt':'סוללת הרחפן וסוללת השלט (באחוזים)','p2-warnnum':'מספר ההתרעות הפעילות'};
-  function he(t){t=(t||'').trim();for(var i=0;i<HE.length;i++)if(HE[i][0].test(t))return HE[i][1];return '';}
-  setInterval(function(){
-    ['p2-warntxt','p2-status'].forEach(function(id){var el=document.getElementById(id);if(!el)return;var t=(el.textContent||'').trim(),h=he(t);var v=h?t+' — '+h:'';if(el.getAttribute('data-tip')!==v)el.setAttribute('data-tip',v);});
-    for(var id in FIX){var el=document.getElementById(id);if(el&&!el.getAttribute('data-tip'))el.setAttribute('data-tip',FIX[id]);}
-  },500);
-  window.__statHe=he;
-})();
-</script>
+<script id="ux-stat-he">!function(){var t=[[/^Aircraft normal/,'הרחפן תקין. אין התרעות'],[/^Ready to GO \(GPS\)/,'מוכן להמראה. קליטת GPS תקינה'],[/^Ready to GO \(ATTI\)/,'מוכן להמראה בלי GPS (מצב ATTI): הרחפן לא יחזיק מקום ויסחף ברוח'],[/^Aircraft crashed/,'הרחפן התרסק'],[/out of control/,'הרחפן איבד שליטה'],[/^Crash detected/,'זוהתה התרסקות. המנועים נעצרו'],[/^RC signal lost/,'הקשר עם השלט אבד. הרחפן יבצע את הפעולה שהוגדרה לאובדן קשר (בדרך כלל חזרה הביתה)'],[/^Weak RC/,'אות חלש מהשלט או בשידור הווידאו. כוון את האנטנות לכיוון הרחפן'],[/^GNSS signal weak/,'קליטת לוויינים חלשה, מצב ATTI: הרחפן לא מחזיק מקום ונסחף ברוח'],[/^GNSS positioning abnormal/,'מיקום הלוויינים לא תקין (ייתכן שיבוש). טוס בזהירות'],[/^Compass error/,'שגיאת מצפן. צא ממצב P-GPS וטוס בשליטה ידנית'],[/^IMU error/,'שגיאה בחיישן התנועה (IMU). נחת מוקדם ככל האפשר'],[/^Battery cell voltage/,'מתח לא תקין באחד מתאי הסוללה. נחת בהקדם'],[/^Critically low battery/,'סוללה במצב קריטי. הרחפן נוחת מעצמו'],[/^Critical low battery/,'סוללה במצב קריטי. נחת מיד'],[/[Ll]ow battery/,'סוללה נמוכה. חזור הביתה'],[/^Vortex ring/,'מצב טבעת מערבולת: הרחפן שוקע באוויר של עצמו. צא בתנועה אופקית ולא בעלייה'],[/^Video transmission lost/,'אבד שידור הווידאו'],[/^Vision system error/,'שגיאה במערכת הראייה. חישת המכשולים כבויה'],[/^Propeller damaged/,'מדחף פגוע. רעידות חריגות'],[/^Gimbal disconnected/,'הג׳ימבל מנותק'],[/^Gimbal motor overload/,'עומס על מנוע הג׳ימבל'],[/^Strong wind/,'רוח חזקה מדי. חזור הביתה מיד'],[/^High wind/,'רוח חזקה'],[/^Max flight altitude/,'הגעת לגובה הטיסה המרבי שהוגדר'],[/^Max flight distance/,'הגעת למרחק הטיסה המרבי שהוגדר'],[/^Obstacle detected/,'זוהה מכשול. הרחפן בולם'],[/^Environment too dark/,'חשוך מדי. חישת המכשולים האופקית לא זמינה'],[/^Obstacle within braking/,'מכשול בטווח הבלימה. הרחפן ייעצר'],[/^Obstacle within warning/,'מכשול בטווח האזהרה. האט ושים לב לסביבה'],[/^Temperature outside/,'הטמפרטורה מחוץ לטווח ההפעלה של הרחפן'],[/^Low battery temperature/,'הסוללה קרה. חמם אותה לפני ההמראה'],[/not rain-resistant/,'הרחפן לא עמיד לגשם. נחת עכשיו'],[/^Wind exceeds takeoff/,'הרוח חזקה מהמגבלה להמראה ולנחיתה'],[/^Service ceiling/,'הגעת לגובה המרבי מעל פני הים שהרחפן מסוגל לו'],[/^Obstacle avoidance OFF/,'מניעת התנגשות כבויה'],[/^Returning to Home/,'חוזר הביתה (RTH)'],[/^Landing/,'נוחת'],[/^Taking off/,'ממריא'],[/^Hovering — RC lost/,'מרחף במקום. הקשר עם השלט אבד'],[/Motors started/,'המנועים מונעים'],[/mode - GPS/,'מצב טיסה רגיל עם GPS: הרחפן מחזיק מקום ונעצר כשעוזבים את המקלות'],[/mode - Sport/,'מצב ספורט: מהירות גבוהה, מניעת ההתנגשות כבויה'],[/mode - Attitude/,'מצב ATTI: בלי GPS, הרחפן לא מחזיק מקום ונסחף ברוח'],[/mode - Manual/,'מצב ידני מלא (M): בלי ייצוב אוטומטי']],e={'p2-rtk':'RTK: מיקום מדויק בדיוק של סנטימטרים','p2-sat':'מספר הלוויינים שהרחפן קולט','p2-rc':'עוצמת הקשר עם השלט','p2-batt':'סוללת הרחפן וסוללת השלט (באחוזים)','p2-warnnum':'מספר ההתרעות הפעילות'};function a(e){e=(e||'').trim();for(var a=0;a<t.length;a++)if(t[a][0].test(e))return t[a][1];return''}setInterval(function(){for(var t in['p2-warntxt','p2-status'].forEach(function(t){var e=document.getElementById(t);if(e){var r=(e.textContent||'').trim(),i=a(r),o=i?r+' — '+i:'';e.getAttribute('data-tip')!==o&&e.setAttribute('data-tip',o)}}),e){var r=document.getElementById(t);r&&!r.getAttribute('data-tip')&&r.setAttribute('data-tip',e[t])}},500),window.__statHe=a}();</script>
 <link rel="stylesheet" href="f/style.60ad373fc8.css" id="hx-css">
 </body>
 </html>

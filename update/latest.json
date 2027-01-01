@@ -1,36 +1,36 @@
 {
- "version": "1.9.453",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.453.html",
- "sha256": "75c540e936c0b6fdc25c93d3d1a1d6e52d89cd650387e8d1fefda9c943a3a120",
- "size": 143784300,
- "notes": "מדריך בזמן אמת: מסוק או מטוס ריסוס נכנסים למרחב האווירי ומחייבים פינוי (התראה, מרחק הפרדה, זמן תגובה וציון בתחקיר), הוראות רדיו למטיס עם אישור, ורוח/מזג אוויר מהטלפון. הפקדים בדף המדריך בסימולטור ובאפליקציית הטלפון",
+ "version": "1.9.454",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.454.html",
+ "sha256": "ffb98b0cd35e3b326a6a8eae92b6e0a07112d5ee046bf4db298622701edf9409",
+ "size": 142425531,
+ "notes": "הגנה על קוד הסימולטור: הקבצים שמגיעים למחשב ולטלפון מעורפלים. אין שינוי בתפעול",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "2d7a84c0c0079c2858353b62937d48367861d468fc90dabe046a09bb390f3cf4",
-    "size": 328274
+    "sha256": "a09b99efc148e33f10dfb73a4a17ae84cb1765a618b1c076a129ed12641949d5",
+    "size": 314684
    },
    {
-    "p": "f/animals.68338b64b4.js",
-    "sha256": "68338b64b41afdaa5f83c0d5699ad35a3be8001d3f29222dce44c6137a0e0aa8",
-    "size": 1239521
+    "p": "f/animals.bd99cf0d86.js",
+    "sha256": "bd99cf0d86cc126da51a21fa762e3e9fbbb739f547020350e9abcd1e43298771",
+    "size": 1239119
    },
    {
-    "p": "f/app.5716bf3739.js",
-    "sha256": "5716bf3739dfd35ab647eeb3d2ce5db66db28341febcd191b7b1ce908ca91486",
-    "size": 5059066
+    "p": "f/app.2c26fb8b0a.js",
+    "sha256": "2c26fb8b0a1406e90b7275e23540437885b0f9d78c0583f55512f394a0359a7b",
+    "size": 3788080
    },
    {
-    "p": "f/assets_city.ae1c75a83d.js",
-    "sha256": "ae1c75a83d15dee03a13a8b1f3ff7efa2a282014985452c844f17283ed48b26d",
-    "size": 1117536
+    "p": "f/assets_city.199d9d8650.js",
+    "sha256": "199d9d865022f727c17e6e2ecd63507138542e3d1594fa8ffe379bddbe9e2741",
+    "size": 1117212
    },
    {
-    "p": "f/assets_nature.7fc3d02cd5.js",
-    "sha256": "7fc3d02cd57a59a58afda5b0bd8f07beec5c8d917dd06f5e8d4e3caad69315ff",
-    "size": 983339
+    "p": "f/assets_nature.883475d2d9.js",
+    "sha256": "883475d2d96259839b73dcefc15d7e89e8cfdd7a166a810b6ca6e5d76c33713a",
+    "size": 983069
    },
    {
     "p": "f/bootart.939c688355.css",
@@ -38,9 +38,9 @@
     "size": 139556
    },
    {
-    "p": "f/cars.e373d9d7da.js",
-    "sha256": "e373d9d7da272def35761fa7331c3ecb4dd3d2b74e4bba2be86d39740ccbcfcd",
-    "size": 8047595
+    "p": "f/cars.b7a1ce51fc.js",
+    "sha256": "b7a1ce51fc9e03be43761131b632b81149ac80bea8d9b53890fb6401ae0c6cd7",
+    "size": 8045691
    },
    {
     "p": "f/fc100.b4575dbbab.js",
@@ -53,19 +53,19 @@
     "size": 426093
    },
    {
-    "p": "f/gltf.e4b001d0f3.js",
-    "sha256": "e4b001d0f356731cfede02202f7cf03e58f8288cbc8662528e6df3ac95a5a220",
-    "size": 130364
+    "p": "f/gltf.b5e4f0a229.js",
+    "sha256": "b5e4f0a229d1d342440339158da995bd4d87d181ef813dce084a6685f612c193",
+    "size": 65957
    },
    {
-    "p": "f/gunsfx.7be1f331a0.js",
-    "sha256": "7be1f331a0b82eaf81bb760ca75acfd55778945cad2fd34613a65332824ff5fb",
-    "size": 259324
+    "p": "f/gunsfx.6047f60d96.js",
+    "sha256": "6047f60d9608e4c5281b1d21004b1a5bc8877f441f209e9e4ee8c25a2c45b8c9",
+    "size": 259024
    },
    {
-    "p": "f/hubart.3a8299caea.js",
-    "sha256": "3a8299caeafe80a943c7ccab1465da2b8758624c1136865b0218709ad11f4a34",
-    "size": 3699199
+    "p": "f/hubart.2eae824adc.js",
+    "sha256": "2eae824adc5bc5da24e83353c6c60deba83a861246adb97142cba6048a74bfd3",
+    "size": 3693470
    },
    {
     "p": "f/models.38bd802ba4.js",
@@ -73,14 +73,14 @@
     "size": 78794664
    },
    {
-    "p": "f/people.6dab62b129.js",
-    "sha256": "6dab62b1296ca18fd43b0e0a66a25a217cfad8623b7446b2a27b0809002a1a40",
-    "size": 7913714
+    "p": "f/people.151302762b.js",
+    "sha256": "151302762b82e4425dd8f7f4710314e1b70e4aaedc314171c2d61f421a5f1087",
+    "size": 7913442
    },
    {
-    "p": "f/sites.2eed658419.js",
-    "sha256": "2eed6584190de5cdaf8ea1c9e026abdacd5ab6358ac9ca794016cb558dc3fb39",
-    "size": 404672
+    "p": "f/sites.c950f1ee77.js",
+    "sha256": "c950f1ee77fd60a647c829a8ff662e2b2c960e33f2cd7ca8fc7df1cab2efb9a0",
+    "size": 399342
    },
    {
     "p": "f/style.60ad373fc8.css",
@@ -93,14 +93,14 @@
     "size": 952509
    },
    {
-    "p": "f/textures.d246f607bc.js",
-    "sha256": "d246f607bc69c8690eb3fcc8079c425411816c2ab3f6a990746e31aa66a526d2",
-    "size": 2827089
+    "p": "f/textures.75b2f0fb96.js",
+    "sha256": "75b2f0fb96c93c62eb36591390bfd461f70f761ccec7b8625dcd5ffac41a7a96",
+    "size": 2827034
    },
    {
-    "p": "f/three.39b6e65671.js",
-    "sha256": "39b6e65671c1cfa5008ccf97f0d626c07dd8efd9a12995ad4eac4c336cde5855",
-    "size": 604727
+    "p": "f/three.7b018d0962.js",
+    "sha256": "7b018d0962952bd0b5e12d3d7ea435792d7a4828770d6fd44d256ec424397c0d",
+    "size": 609652
    },
    {
     "p": "f/ui.56ba07ef30.css",
@@ -108,9 +108,9 @@
     "size": 144166
    },
    {
-    "p": "f/voice.1786d37763.js",
-    "sha256": "1786d3776302c31c9c5498941a78ccaed603145abfc95e89f2ec12470eccdb08",
-    "size": 311876
+    "p": "f/voice.fcb8951624.js",
+    "sha256": "fcb8951624c59a2bf0d4577e3f2d0d693af7ec07910b82b35ec5e1b273bc9e49",
+    "size": 311751
    }
   ]
  }
