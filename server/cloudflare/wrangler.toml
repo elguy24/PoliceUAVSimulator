@@ -16,3 +16,5 @@ database_id = "fcce811c-463f-42c1-bb69-f95a52af0fc0"
 # Secrets (never in this file):  npx wrangler secret put DATA_KEY          (64 hex characters)
 #                                npx wrangler secret put ADMIN_SETUP_CODE
 #                                npx wrangler secret put OWNER_EMAIL       (the system owner's sign-in address)
+#                                npx wrangler secret put LICENSE_SK        (base64 PKCS8 Ed25519 key: signs desktop installs, see tools/license_keys.mjs)
+#                                npx wrangler secret put INSTALLER_TOKEN   (what Setup.exe sends; change it to stop older Setup files from activating)

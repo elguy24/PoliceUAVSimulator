@@ -43,7 +43,7 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" "Police UAV Unit"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "${__FILEDIR__}/modern-wizard.bmp"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "ברוכים הבאים להתקנת ${NAME_HE}"
-!define MUI_WELCOMEPAGE_TEXT "האשף יתקין את ${NAME_HE} גרסה ${VERSION} במחשב.$\r$\n$\r$\nאם הסימולטור כבר מותקן, הוא יעודכן במקום. החשבונות, התוצאות וההגדרות נשמרים.$\r$\n$\r$\nהמשחק עובד גם בלי חיבור לאינטרנט. מומלץ לחבר את שלט ה-DJI או גיימפאד לפני ההפעלה.$\r$\n$\r$\nלחץ הבא כדי להמשיך."
+!define MUI_WELCOMEPAGE_TEXT "האשף יתקין את ${NAME_HE} גרסה ${VERSION} במחשב.$\r$\n$\r$\nאם הסימולטור כבר מותקן, הוא יעודכן במקום. החשבונות, התוצאות וההגדרות נשמרים.$\r$\n$\r$\nנדרש חיבור לאינטרנט בזמן ההתקנה בלבד. אחריה המשחק עובד גם בלי אינטרנט. מומלץ לחבר את שלט ה-DJI או גיימפאד לפני ההפעלה.$\r$\n$\r$\nלחץ הבא כדי להמשיך."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "הפעל את ${NAME_HE} עכשיו"
 !insertmacro MUI_PAGE_WELCOME
@@ -61,12 +61,18 @@ Section "Install"
   ; the simulator inside the app (resources\app.asar) is replaced as a whole; nothing else of the old version is needed
   Delete "$INSTDIR\resources\app.asar"
   File /r "${SRC}/*.*"
-  ; bind this install to this computer (see the install lock in main.js); a copied folder has no valid license.dat
-  Delete "$INSTDIR\license.dat"
+  ; license this computer (see the install lock in main.js): the app asks our server to sign it, so internet is needed here once.
+  ; An install that already has a valid license keeps it without internet.
+  activate:
   nsExec::Exec '"$INSTDIR\${EXE}" --uavsim-activate=${ACTKEY}'
   Pop $0
-  IfFileExists "$INSTDIR\license.dat" +2 0
-    MessageBox MB_OK|MB_ICONSTOP "לא ניתן היה לרשום את ההתקנה במחשב הזה, והסימולטור לא יופעל. נסה להריץ את ההתקנה שוב."
+  StrCmp $0 "0" activated
+  StrCmp $0 "3" refused
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "רישום ההתקנה במחשב הזה דורש חיבור לאינטרנט, פעם אחת בלבד. התחבר לאינטרנט ולחץ נסה שוב.$\r$\n$\r$\nבלי הרישום הסימולטור לא יופעל." /SD IDCANCEL IDRETRY activate
+  Goto activated
+  refused:
+  MessageBox MB_OK|MB_ICONSTOP "השרת סירב לרשום את ההתקנה, והסימולטור לא יופעל. יש להוריד קובץ התקנה חדש." /SD IDOK
+  activated:
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\PoliceUAVSimulator" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${NAME_HE} (Police UAV Simulator)"

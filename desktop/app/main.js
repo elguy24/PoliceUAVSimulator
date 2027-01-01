@@ -11,26 +11,42 @@ const log = (...a) => { try { fs.mkdirSync(path.dirname(LOG), { recursive: true 
 process.on('uncaughtException', e => { log('uncaught', e && e.stack || e); try { require('electron').dialog.showErrorBox('Police UAV Simulator', 'שגיאה בהפעלה:\n' + (e && e.message) + '\n\nפרטים נשמרו ב-' + LOG); } catch (e2) {} });
 log('start', app.getVersion(), process.versions.electron, process.platform, process.arch);
 // ---------- install lock: the app runs only on the computer where the installer set it up ----------
-// The installer runs "Police UAV Simulator.exe --uavsim-activate=<key>" once after copying the files. That writes license.dat next to the
-// exe: an HMAC of this computer's Windows MachineGuid. Copying the installed folder to another computer brings a license that does not
-// match that computer's MachineGuid, so the app refuses to start there; only the installer can create a valid one.
-// Only enforced in the packed Windows build (running main.js from the repo, as the tests do, is never blocked). Offline, so it stops
-// copying, not someone who reverse-engineers the app; a server-side check would be needed for that.
+// The installer runs "Police UAV Simulator.exe --uavsim-activate=<installer token>" once after copying the files. That sends this computer's
+// Windows MachineGuid to our server, which signs it with a private key (Ed25519), and the signature is saved in license.dat next to the exe.
+// Every start checks the signature here, offline, with the public key only: a copy of the app holds nothing that can make a license, and a
+// folder copied to another computer brings a license for the wrong MachineGuid. Internet is needed once, while installing.
+// Only enforced in the packed Windows build (running main.js from the repo, as the tests do, is never blocked).
 const crypto = require('crypto');
-const LIC_SECRET = ['uav', 'sim', 'lock', 'v1', 'e7c4'].join('-'), LIC_FILE = path.join(path.dirname(process.execPath), 'license.dat');
-const licHmac = (what, id) => crypto.createHmac('sha256', LIC_SECRET).update(what + '|' + id).digest('hex');
-const ACT_KEY = licHmac('activate', 'installer');
+const LIC_URL = 'https://police-uav-sim.police-uav-sim-server.workers.dev/api/license/sign';
+const LIC_PUB = 'MCowBQYDK2VwAyEA6S/Vs9wnEA+0K33m34XeCQ/QNUgiJe0eGeY1zrBjbHU=';   // base64 SPKI; its private half is only the server secret LICENSE_SK
+const LIC_FILE = path.join(path.dirname(process.execPath), 'license.dat');
 function machineId() {
   try { const o = require('child_process').execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { timeout: 5000, windowsHide: true }).toString(); const m = o.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]{16,})/); if (m) return m[1].toLowerCase(); } catch (e) {}
   return '';
 }
-const actArg = (process.argv.find(a => a.startsWith('--uavsim-activate=')) || '').split('=')[1] || '';
-if (actArg) {   // run by the installer
-  let code = 1;
-  try { const id = machineId(); if (actArg === ACT_KEY && id) { fs.writeFileSync(LIC_FILE, licHmac('license', id)); code = 0; } } catch (e) {}
-  app.exit(code);
+function licValid(id, sig) {
+  try { return !!id && crypto.verify(null, Buffer.from('license|v2|' + id), crypto.createPublicKey({ key: Buffer.from(LIC_PUB, 'base64'), format: 'der', type: 'spki' }), Buffer.from(sig, 'hex')); } catch (e) { return false; }
 }
-const licenseOk = () => { if (process.platform !== 'win32' || !app.isPackaged) return true; try { const id = machineId(); return !!id && fs.readFileSync(LIC_FILE, 'utf8').trim() === licHmac('license', id); } catch (e) { return false; } };
+const licSaved = () => { try { return fs.readFileSync(LIC_FILE, 'utf8').trim(); } catch (e) { return ''; } };
+const actArg = (process.argv.find(a => a.startsWith('--uavsim-activate=')) || '').split('=')[1] || '';
+// run by the installer. Exit code: 0 licensed, 2 the server was not reached, 3 the server refused, 1 anything else
+async function activate() {
+  const id = machineId();
+  if (licValid(id, licSaved())) return 0;   // an update over a licensed install needs no internet
+  try { fs.unlinkSync(LIC_FILE); } catch (e) {}
+  if (!id) { log('activate: no MachineGuid'); return 1; }
+  let code = 2;
+  for (let n = 0; n < 3; n++) {
+    try {
+      const r = await net.fetch(LIC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineId: id, token: actArg }), signal: AbortSignal.timeout(12000) });
+      if (r.ok) { const sig = String((await r.json()).sig || ''); if (!licValid(id, sig)) { log('activate: bad signature'); return 1; } fs.writeFileSync(LIC_FILE, sig); return 0; }
+      log('activate: server answered', r.status); code = 3; if (r.status < 500) return code;
+    } catch (e) { log('activate:', e && e.message); code = 2; }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  return code;
+}
+const licenseOk = () => process.platform !== 'win32' || !app.isPackaged || licValid(machineId(), licSaved());
 const CFG = path.join(app.getPath('userData'), 'config.json');
 const cfg = (() => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch (e) { return {}; } })();
 const saveCfg = () => { try { fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2)); } catch (e) {} };
@@ -179,7 +195,8 @@ async function checkUpdate0(manual) {
     return info;
   } catch (e) { log('update: failed', e && e.message); return { state: /checksum|manifest/.test(e && e.message) ? 'error' : 'offline', msg: e && e.message }; }
 }
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (actArg) { let c = 1; try { c = await activate(); } catch (e) { log('activate', e && e.message); } app.exit(c); return; }
   if (!licenseOk()) { log('license: missing or for another computer - exiting'); require('electron').dialog.showErrorBox('סימולטור מדור כטב"מ', 'ההתקנה הזו אינה מורשית במחשב הזה.\nיש להתקין את הסימולטור במחשב בעזרת קובץ ההתקנה (Setup).\n\nThis copy was not installed on this computer. Please run the installer.'); app.exit(1); return; }
   const root = path.join(__dirname, 'www');
   protocol.handle('app', req => { let p = decodeURIComponent(new URL(req.url).pathname);
