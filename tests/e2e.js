@@ -485,7 +485,8 @@ async function suiteWeb(b) {   // the folder tools/build_web.py makes for the cl
 
 const sayInit = () => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 700); }; };
 const flyFree = async (p, d) => { await p.evaluate(() => { const s = document.getElementById('hub-mission'); s.value = 'free'; s.dispatchEvent(new Event('change')); }); await p.waitForTimeout(1500);
-  await p.evaluate(d => document.querySelector(`[data-launch="${d}"]`).click(), d); await p.waitForTimeout(8000); };
+  const shown = await p.evaluate(d => { document.querySelector(`[data-launch="${d}"]`).click(); return !!document.getElementById('fly-load'); }, d); await p.waitForTimeout(8000);
+  const gone = await p.waitForFunction(() => !document.getElementById('fly-load'), null, { timeout: 25000, polling: 250 }).then(() => true, () => false); return { shown, gone }; };   // FLYLOAD1: the loading screen covers the controls until the aircraft is drawn (many seconds in software rendering)
 async function suiteVoice(b) { await Promise.all([suiteVoiceAs1(b), suiteVoiceLp12(b).then(() => suiteVoiceAs2(b)), suiteVoiceDu4(b).then(() => suiteVoiceX10(b))]); }
 async function suiteVoiceAs1(b) {   // loudspeaker messages (VOICE1): AS1 on the M4T, LP12 on the M30T
   const { p, ctx, errors } = await page(b, { seed: { dji_sim_users: [{ id: 'u1', name: 'Test Pilot', num: '1234567' }] }, init: sayInit }); await flyFree(p, 'm4t');
@@ -610,14 +611,14 @@ async function suiteMobileApk(b) {
   { // APKUPD1: the "עדכוני תוכנה" settings row / #upd-box use the app's updater: version from AndroidApk.version(), auto checkbox, check -> callback, ready -> relaunch
     const r = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), o = {};
       document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); document.querySelector('#ax-h [data-a="settings"]').click(); await w(300);
-      const row = document.querySelector('#ax-s .srow[data-s="upd"]'), txt = () => row.querySelector('b').textContent.replace(/[\u2068\u2069]/g, ''), box = document.getElementById('upd-box');
-      o.shown = row.getBoundingClientRect().height > 0; o.ver = document.getElementById('upd-ver').textContent; o.auto = document.getElementById('upd-auto').checked;
+      const row = () => document.querySelector('#ax-s .srow[data-s="upd"]'), txt = () => row().querySelector('b').textContent.replace(/[\u2068\u2069]/g, ''), box = document.getElementById('upd-box');   // row(): the menu rebuilds its settings rows 1.5 s and 5 s after start, so a kept row goes stale
+      o.shown = row().getBoundingClientRect().height > 0; o.ver = document.getElementById('upd-ver').textContent; o.auto = document.getElementById('upd-auto').checked;
       const au = document.getElementById('upd-auto'); au.checked = false; au.dispatchEvent(new Event('change'));
-      window.__apkCalls.length = 0; row.click(); await w(200); o.afterTap = window.__apkCalls.join(); o.checking = box.dataset.st;
+      window.__apkCalls.length = 0; row().click(); await w(200); o.afterTap = window.__apkCalls.join(); o.checking = box.dataset.st;
       window.__apkUpdate({ state: 'latest', version: '1.9.300' }); await w(200); o.latest = [box.dataset.st, txt(), document.getElementById('upd-msg').textContent];
       document.getElementById('upd-check').click(); await w(100); window.__apkUpdate({ state: 'offline' }); await w(200); o.offline = [box.dataset.st, document.getElementById('upd-msg').textContent];
       window.__apkUpdate({ state: 'ready', version: '1.9.400', notes: 'בדיקה' }); await w(200); o.ready = [box.dataset.st, txt(), !!document.querySelector('#upd-msg button')];
-      window.__apkCalls.length = 0; row.click(); await w(200); o.afterReadyTap = window.__apkCalls.join();
+      window.__apkCalls.length = 0; row().click(); await w(200); o.afterReadyTap = window.__apkCalls.join();
       document.querySelector('#ax .axs.on [data-a="hub"]')?.click(); return o; });
     check('mobile app: update row shows the app\'s simulator version and auto-update setting', r.shown && r.ver === 'גרסה 1.9.300' && r.auto === true, JSON.stringify(r));
     check('mobile app: tapping the update row calls AndroidApk.checkUpdate (auto-update toggle reaches the app)', /auto:false/.test(await p.evaluate(() => 'auto:' + window.AndroidApk.getAutoUpdate())) && r.afterTap === 'check' && r.checking === 'checking', JSON.stringify(r));
@@ -751,7 +752,7 @@ async function suiteHud(b) {   // the flight screens laid out like each aircraft
       $('#au-split [data-sp="1"]').click(); await z(1500); o.two = panes(); o.names = [...document.querySelectorAll('#au-panes b')].slice(0, 2).map(e => e.textContent).join(); $('#au-split [data-sp="2"]').click(); await z(1500); o.three = panes(); $('#au-split [data-sp="2"]').click(); await z(800); o.off = panes() === '' && !document.body.classList.contains('au-sp'); return o; })()`);
     check('hud EVO Max 4N: payload button mounts the DU4 on the pad, the speaker button shows only with it, both open the DU4', r.seen && r.pick && r.spk && r.pay && r.shut, JSON.stringify(r));
     check('hud EVO Max 4N: both split buttons really divide the picture', r.two === '50,50' && /IR/.test(r.names) && r.three === '68,32,32' && r.off, JSON.stringify(r)); noErrors('hud EVO Max 4N', errors); await ctx.close(); };
-  const edit = async () => { const { p, ctx, errors } = await page(b, { seed }); await flyFree(p, 'm4t');   // HUDED1: the HUD editor on the computer (mouse), saved per drone
+  const edit = async () => { const { p, ctx, errors } = await page(b, { seed }); const fl = await flyFree(p, 'm4t'); check('hud: the flight loading screen shows at the press and closes by itself', fl.shown && fl.gone, JSON.stringify(fl));   // HUDED1: the HUD editor on the computer (mouse), saved per drone
     await p.evaluate(() => document.querySelector('#menu [data-act="hudedit"]').click()); await p.waitForTimeout(1200);
     const boxes = await p.evaluate(() => [...document.querySelectorAll('#mhud .mhb')].map(d => { const r = d.getBoundingClientRect(); return { n: d.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }));
     if (process.env.HUD_SHOT) await p.screenshot({ path: process.env.HUD_SHOT });
