@@ -48,3 +48,20 @@ def html(s):
     for tag, attrs, a, bs, be, z in build_split.blocks(s):
         if wants(tag, attrs): parts += [s[last:bs], js(s[bs:be])]; last = be
     return ''.join(parts) + s[last:]
+
+def folder(src, out):
+    """minify an already built folder (index.html + f/*.js): same files, new hashed names. Model data is copied as is."""
+    if os.path.exists(out): sys.exit(out + ' exists')
+    os.makedirs(os.path.join(out, 'f')); idx = open(os.path.join(src, 'index.html'), encoding='utf-8', newline='').read(); idx = html(idx)
+    for p in sorted(set(re.findall(r'f/[A-Za-z0-9_]+\.[0-9a-f]{10}\.(?:js|css)', idx))):   # only what the page uses, not files of older builds
+        b = open(os.path.join(src, p), 'rb').read(); q = p
+        if p.endswith('.js') and os.path.basename(p).split('.')[0] not in ('gaza', 'models', 'models3', 'models4', 'fc100'):
+            b = js(b.decode('utf-8')).encode('utf-8'); q = 'f/%s.%s.js' % (os.path.basename(p).split('.')[0], hashlib.sha256(b).hexdigest()[:10])
+        open(os.path.join(out, q), 'wb').write(b); idx = idx.replace(p, q)
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8', newline='').write(idx)
+    for p in os.listdir(src):
+        if p == 'version.json': shutil.copyfile(os.path.join(src, p), os.path.join(out, p))
+
+if __name__ == '__main__':
+    if len(sys.argv) != 4 or sys.argv[1] != 'folder': sys.exit('usage: minify.py folder <built folder> <new folder>')
+    sys.path.insert(0, T); folder(sys.argv[2], sys.argv[3])
