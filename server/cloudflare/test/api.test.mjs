@@ -2,11 +2,14 @@
 import { spawn, execFileSync } from "node:child_process";
 import { rmSync, writeFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
+import { generateKeyPairSync, verify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const dir = fileURLToPath(new URL("..", import.meta.url));
 const port = 8799, base = `http://127.0.0.1:${port}`, state = ".state/test";
 const vars = ["--var", `DATA_KEY:${"ab".repeat(32)}`, "--var", "ADMIN_SETUP_CODE:setup-test", "--var", "OWNER_EMAIL:owner@invalid.test"];
+const lic = generateKeyPairSync("ed25519");
+vars.push("--var", `LICENSE_SK:${lic.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64")}`, "--var", "INSTALLER_TOKEN:inst-test");
 rmSync(dir + state, { recursive: true, force: true });
 execFileSync("npx", ["wrangler", "d1", "execute", "police-uav-sim", "--local", "--persist-to", state, "--file=schema.sql"], { cwd: dir, stdio: "ignore" });
 const srv = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", state, ...vars], { cwd: dir, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -147,6 +150,14 @@ try {
   assert.equal((await ok("/api/admin/access", { token: owner })).shared.length, 3);
   assert.equal((await ok("/api/admin/access", { token: owner })).access[0], undefined);
   assert.equal((await api("/api/admin/access/shared", { token: a.token, body: { grants: [] } })).s, 403);
+
+  // desktop install license: signed only for the installer's token, for one computer only
+  const mid = "0f8fad5b-d9cb-469f-a165-70867728950e", L = await ok("/api/license/sign", { body: { machineId: mid, token: "inst-test" } });
+  const good = (id) => verify(null, Buffer.from("license|v2|" + id), lic.publicKey, Buffer.from(L.sig, "hex"));
+  assert.ok(good(mid) && !good(mid.replace("0f", "1f")));
+  assert.equal((await api("/api/license/sign", { body: { machineId: mid, token: "wrong" } })).s, 403);
+  assert.equal((await api("/api/license/sign", { body: { machineId: mid } })).s, 403);
+  assert.equal((await api("/api/license/sign", { body: { machineId: "x|y", token: "inst-test" } })).s, 400);
 
   // passwords
   const rc = await ok(`/api/admin/users/${a.id}/reset-code`, { token: owner, body: {} });

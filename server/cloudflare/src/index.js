@@ -49,6 +49,14 @@ const parse = (s) => {
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" });
 const israelDay = (time = now()) => dayFormat.format(time);
 const sha = async (v) => hex(await crypto.subtle.digest("SHA-256", te.encode(v)));
+
+// Desktop install license (v2): the server holds the Ed25519 private key and signs "license|v2|<machineId>".
+// The desktop app embeds only the public key and verifies offline, so nobody can forge a license from a copy of the app.
+// LICENSE_SK: base64 PKCS8 Ed25519 private key (wrangler secret). INSTALLER_TOKEN: shared token the installer presents.
+async function signLicense(skPkcs8B64, msg) {
+  const key = await crypto.subtle.importKey("pkcs8", unb64(skPkcs8B64), { name: "Ed25519" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, key, te.encode(msg)));
+}
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 
 function sameText(a, b) {
@@ -388,6 +396,24 @@ route("POST", /^\/api\/daily-code\/verify$/, async ({ S, req, ip }) => {
   const ok = sameText(String(b.code).trim().toUpperCase(), await S.dailyCode(date));
   await S.audit(null, ok ? "daily_code_ok" : "daily_code_fail", null, ip);
   return send(200, { ok, date });
+});
+
+// Desktop installer asks for a signed license for this computer. Gated by INSTALLER_TOKEN (held by the installer, not by the
+// app at rest) and rate-limited; the private key never leaves the server, so a stolen copy of the app cannot mint licenses.
+route("POST", /^\/api\/license\/sign$/, async ({ S, req, ip, env }) => {
+  if (!env.LICENSE_SK || !env.INSTALLER_TOKEN) return send(503, { error: "licensing not configured" });
+  if (await S.limited("lic:" + ip, 200, 3600e3)) // a whole unit may install behind one address
+     return send(429, { error: "יותר מדי ניסיונות. נסה שוב מאוחר יותר." });
+  const b = await body(req, 500);
+  const mid = String(b.machineId || "").trim().toLowerCase();
+  if (!/^[0-9a-f-]{16,64}$/.test(mid)) return send(400, { error: "bad machineId" });
+  if (!sameText(String(b.token || ""), env.INSTALLER_TOKEN)) {
+    await S.audit(null, "license_bad_token", null, ip, mid);
+    return send(403, { error: "הפעלה נדחתה" });
+  }
+  const sig = await signLicense(env.LICENSE_SK, "license|v2|" + mid);
+  await S.audit(null, "license_sign", null, ip, mid);
+  return send(200, { v: 2, alg: "ed25519", sig: hex(sig) });
 });
 
 // ---------- signed in ----------
@@ -1021,7 +1047,7 @@ export default {
         if (!A) return send(401, { error: "נדרשת התחברות מחדש" });
         if (r.admin && A.u.role !== "admin") return send(403, { error: "נדרשת הרשאת מדריך" });
       }
-      return await r.fn({ S, req, ip, url, m: path.match(r.re), A });
+      return await r.fn({ S, req, ip, url, env, m: path.match(r.re), A });
     } catch (e) {
       const c = e.code;
       if (!c) console.error(e);
