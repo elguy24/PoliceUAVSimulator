@@ -1211,8 +1211,9 @@ async function suiteServer(b) {   // instructor logged in to the section server:
   check('server: logged in as instructor', await p.evaluate(() => document.getElementById('net-gate').classList.contains('hidden')));
   check('server: pilot courses cached', /cS1/.test(await p.evaluate(() => localStorage.getItem('dji_sim_mycourses'))));
   check('server: offline code cache keeps rounds', await p.evaluate(() => JSON.parse(localStorage.getItem('dji_pin_days') || '[]')[0].rounds) === 25);
-  await p.evaluate(() => window.ihubOpen('cr')); await p.waitForTimeout(4000);
-  const L = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).map(c => c.id + ':' + c.members.join('/')).join(' '));
+  await p.evaluate(() => window.ihubOpen('cr'));
+  let L = '';   // wait for the sync itself: on a slow machine it takes longer than 4 s
+  for (let i = 0; i < 60; i++) { L = await p.evaluate(() => JSON.parse(localStorage.getItem('dji_sim_courses')).map(c => c.id + ':' + c.members.join('/')).join(' ')); if (L === 'cL1:n2/u9 cS1:n2') break; await p.waitForTimeout(500); }
   check('server: local course shared, server course received, deleted course removed', L === 'cL1:n2/u9 cS1:n2', L);
   check('server: only server pilots are sent', SRV.posts.length === 1 && JSON.stringify(SRV.posts[0].data.members) === '[2]', JSON.stringify(SRV.posts.map(q => q.data.members)));
   await p.click('[data-ihsel="cL1"]'); await p.waitForTimeout(400); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(200); await p.click('[data-ihx="delc"]'); await p.waitForTimeout(2500);

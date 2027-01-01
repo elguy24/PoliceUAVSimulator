@@ -54,8 +54,16 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" "Police UAV Unit"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Hebrew"
 
+; The app starts its bundled adb.exe (controller over USB), which keeps running after the app closes and locks its own files.
+; kill-server is what the app itself runs on every start (main.js); an adb of Android Studio simply starts again when needed.
+!macro StopAdb
+  nsExec::Exec /TIMEOUT=8000 '"$INSTDIR\resources\vendor\platform-tools\win\adb.exe" kill-server'
+  Pop $0
+!macroend
+
 Section "Install"
   nsExec::Exec 'taskkill /F /IM "${EXE}"'
+  !insertmacro StopAdb
   Sleep 800
   SetOutPath "$INSTDIR"
   ; the simulator inside the app (resources\app.asar) is replaced as a whole; nothing else of the old version is needed
@@ -91,6 +99,7 @@ SectionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /F /IM "${EXE}"'
+  !insertmacro StopAdb
   Sleep 800
   RMDir /r "$INSTDIR"
   Delete "$DESKTOP\${NAME_HE}.lnk"
