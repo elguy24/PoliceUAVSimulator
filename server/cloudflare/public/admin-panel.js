@@ -65,10 +65,10 @@
     if (confirmText && !confirm(confirmText)) return;
     try { await api(`/api/admin/users/${id}/${a}`, {}); await loadUsers(); show(tab); } catch (e) { alert(e.message); }
   }
-  const userRow = (u, actions) => `<tr><td><span class="dot ${u.online ? 'on' : ''}"></span> <b>${esc(u.name)}</b>${u.role === 'admin' ? ' <span class="pill st-approved">מדריך</span>' : ''}</td><td>${esc(u.unit)}</td><td class="ltr">${esc(u.num)}</td>
+  const userRow = (u, actions) => `<tr><td><span class="dot ${u.online ? 'on' : ''}"></span> <b>${esc(u.name)}</b>${u.role === 'admin' ? ' <span class="pill st-approved">מדריך</span>' : ''}</td>
     <td class="hide-sm ltr">${esc(u.email)}</td><td class="hide-sm ltr">${esc(u.phone || '')}</td><td><span class="pill st-${u.status}">${ST[u.status] || u.status}</span></td>
     <td class="hide-sm">${u.flights} · ${fmtDur(u.flightTime)}</td><td>${actions(u)}</td></tr>`;
-  const head = `<tr><th>שם</th><th>יחידה</th><th>מספר אישי</th><th class="hide-sm">מייל</th><th class="hide-sm">טלפון</th><th>סטטוס</th><th class="hide-sm">טיסות</th><th></th></tr>`;
+  const head = `<tr><th>שם</th><th class="hide-sm">מייל</th><th class="hide-sm">טלפון</th><th>סטטוס</th><th class="hide-sm">טיסות</th><th></th></tr>`;
   function bind(root) {
     root.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, a] = b.dataset.act.split(':'); const u = users.find(x => x.id === +id);
       const txt = { remove: `להסיר את ${u.name}? הוא לא יוכל להיכנס לסימולטור. הנתונים נשמרים.`, purge: `למחוק לצמיתות את ${u.name} וכל הטיסות שלו? לא ניתן לבטל.`, reject: `לדחות את בקשת ההרשמה של ${u.name}?`, suspend: `להשעות את ${u.name}?`, 'make-admin': `להפוך את ${u.name} למדריך עם גישה לפאנל הניהול?` }[a];
@@ -84,7 +84,7 @@
   function renderUsers() {
     const el = $('t-users');
     const f = (el.querySelector('#u-filter') || {}).value || 'all', s = ((el.querySelector('#u-search') || {}).value || '').trim();
-    const list = users.filter(u => (f === 'all' || u.status === f) && (!s || (u.name + u.unit + u.num + u.email).includes(s)));
+    const list = users.filter(u => (f === 'all' || u.status === f) && (!s || (u.name + u.email).includes(s)));
     el.innerHTML = `<div class="tools"><b style="flex:1">כל המטיסים (${users.length})</b><input id="u-search" placeholder="חיפוש…" value="${esc(s)}"><select id="u-filter">${['all', 'approved', 'pending', 'suspended', 'removed', 'rejected'].map(x => `<option value="${x}" ${x === f ? 'selected' : ''}>${x === 'all' ? 'הכל' : ST[x]}</option>`).join('')}</select></div>
       <table>${head}${list.map(u => userRow(u, u => `<button class="btn" data-pilot="${u.id}">טיסות</button> ` + (u.id === me.id ? '' :
         (u.status === 'approved' ? `<button class="btn" data-act="${u.id}:suspend">השעה</button> <button class="btn bad" data-act="${u.id}:remove">הסר</button>` : `<button class="btn ok" data-act="${u.id}:approve">${u.status === 'pending' ? 'אשר' : 'החזר'}</button> `) +
@@ -145,7 +145,7 @@
     try { l = (await api('/api/admin/live')).live; } catch (e) { return; }
     setBadge('b-live', l.length);
     if (!l.length) { el.innerHTML = '<div class="card muted">אין כרגע מטיסים מחוברים לסימולטור.</div>'; return; }
-    el.innerHTML = `<div class="grid">${l.map(v => `<div class="card"><div style="display:flex;gap:8px;align-items:center"><span class="dot on"></span><b style="flex:1">${esc(v.name)}</b><span class="muted">${esc(v.unit)}</span></div>
+    el.innerHTML = `<div class="grid">${l.map(v => `<div class="card"><div style="display:flex;gap:8px;align-items:center"><span class="dot on"></span><b style="flex:1">${esc(v.name)}</b></div>
       <div class="muted">${esc(v.drone)} · ${esc(MIS[v.mission] || v.mission)} · ${v.armed ? (v.crashed ? '<span style="color:var(--bad)">התרסק</span>' : 'באוויר / חמוש') : 'על הקרקע'}</div>
       <div class="kv" style="grid-template-columns:repeat(4,1fr)"><div>גובה<b>${v.alt ?? '—'}</b></div><div>מהירות<b>${v.spd != null ? Math.round(v.spd * 3.6) : '—'}</b></div><div>סוללה<b>${v.bat != null ? Math.round(v.bat) + '%' : '—'}</b></div><div>מרחק<b>${v.dist != null ? Math.round(v.dist) : '—'}</b></div></div>
       ${v.emg && v.emg.length ? `<div style="color:var(--warn)">⚠ ${v.emg.map(esc).join(', ')}</div>` : ''}<canvas data-trail="${v.uid}" width="520" height="300"></canvas></div>`).join('')}</div>`;
@@ -162,9 +162,9 @@
     const v = id => $(id).value.trim(); $('s-err').textContent = '';
     if ($('s-pw').value !== $('s-pw2').value) { $('s-err').textContent = 'אימות הסיסמה אינו תואם'; return; }
     try {
-      const r = await fetch(API + '/api/setup-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: v('s-name'), num: v('s-num'), email: v('s-email'), password: $('s-pw').value, code: v('s-code') }) });
+      const r = await fetch(API + '/api/setup-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: v('s-name'), email: v('s-email'), password: $('s-pw').value, code: v('s-code') }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error || 'שגיאה');
-      $('l-id').value = v('s-num'); $('l-pw').value = $('s-pw').value; $('setup').classList.add('hidden'); $('login').classList.remove('hidden'); login();
+      $('l-id').value = v('s-email'); $('l-pw').value = $('s-pw').value; $('setup').classList.add('hidden'); $('login').classList.remove('hidden'); login();
     } catch (e) { $('s-err').textContent = e.message; }
   };
   if (tok) start();

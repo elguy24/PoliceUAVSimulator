@@ -107,7 +107,8 @@ function validReg(b, minPw = 8) {
     phone = str(b.phone, 20),
     pw = typeof b.password === "string" ? b.password : "";
   if (name.length < 4 || !name.includes(" ")) return { err: "הזן שם מלא (פרטי ומשפחה)" };
-  if (!/^\d{4,10}$/.test(num)) return { err: "מספר אישי — ספרות בלבד (4–10)" };
+  // Unit and personal number are no longer asked; an old client may still send them.
+  if (num && !/^\d{4,10}$/.test(num)) return { err: "מספר אישי — ספרות בלבד (4–10)" };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { err: "כתובת מייל לא תקינה" };
   if (phone && !/^[\d+\-\s]{9,15}$/.test(phone)) return { err: "מספר טלפון לא תקין" };
   if (pw.length < minPw || !/[A-Za-zא-ת]/.test(pw) || !/\d/.test(pw))
@@ -276,7 +277,7 @@ route("POST", /^\/api\/setup-admin$/, async ({ S, req, ip }) => {
   if (!code || !sameText(str(b.code, 100), code)) return send(403, { error: "קוד ההגדרה שגוי" });
   const v = validReg({ ...b, phone: "" }, 10);
   if (v.err) return send(400, { error: v.err });
-  const ex = await S.findBy(v.num);
+  const ex = await S.findBy(v.num || v.email);
   if (ex)
     await S.run(
       "UPDATE sim_users SET role = 'admin', status = 'approved', pw = ?, approved = ? WHERE id = ?",
@@ -286,7 +287,7 @@ route("POST", /^\/api\/setup-admin$/, async ({ S, req, ip }) => {
     await S.run(
       `INSERT INTO sim_users (name, unit, num_enc, num_idx, email_enc, email_idx, pw, role, status, created, approved)
        VALUES (?,?,?,?,?,?,?,'admin','approved',?,?)`,
-      v.name, str(b.unit, 60) || 'מדור כטב"מ', await S.enc(v.num), await S.idx(v.num),
+      v.name, str(b.unit, 60) || 'מדור כטב"מ', await S.enc(v.num), v.num ? await S.idx(v.num) : null,
       await S.enc(v.email), await S.idx(v.email), await pwHash(v.pw), now(), now(),
     );
   await S.audit(null, "setup_admin", null, ip, v.name);
@@ -299,15 +300,14 @@ route("POST", /^\/api\/register$/, async ({ S, req, ip }) => {
   const b = await body(req, 8e3),
     v = validReg(b);
   if (v.err) return send(400, { error: v.err });
-  if (!str(b.unit, 60)) return send(400, { error: "הזן יחידה" });
-  const ni = await S.idx(v.num),
+  const ni = v.num ? await S.idx(v.num) : null,
     ei = await S.idx(v.email);
-  if (await S.one("SELECT id FROM sim_users WHERE num_idx = ? OR email_idx = ? LIMIT 1", ni, ei))
-    return send(409, { error: "מספר אישי או מייל זה כבר רשומים. אם נרשמת — המתן לאישור המדריך." });
+  if (await S.one("SELECT id FROM sim_users WHERE email_idx = ?" + (ni ? " OR num_idx = ?" : "") + " LIMIT 1", ...(ni ? [ei, ni] : [ei])))
+    return send(409, { error: "המייל הזה כבר רשום. אם נרשמת — המתן לאישור המדריך." });
   const r = await S.run(
     `INSERT INTO sim_users (name, unit, num_enc, num_idx, email_enc, email_idx, phone_enc, pw, role, status, created)
      VALUES (?,?,?,?,?,?,?,?,'pilot','pending',?)`,
-    v.name, v.unit, await S.enc(v.num), ni, await S.enc(v.email), ei, await S.enc(v.phone), await pwHash(v.pw), now(),
+    v.name, v.unit || null, await S.enc(v.num), ni, await S.enc(v.email), ei, await S.enc(v.phone), await pwHash(v.pw), now(),
   );
   await S.audit(null, "register", r.last_row_id, ip, v.name);
   return send(201, {
