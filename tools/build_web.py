@@ -38,7 +38,7 @@ def version_info(src):
     try:
         m = json.load(open(os.path.join(ROOT, 'update', 'latest.json'), encoding='utf-8'))
         v = m['version']
-        if os.path.abspath(src) == os.path.join(ROOT, 'update', 'UAV_Simulator.html') and sha(srcpack.assemble_text(srcpack.read(src)).encode('utf-8', 'surrogateescape')) != m.get('sha256'):
+        if os.path.abspath(src) == os.path.join(ROOT, 'update', 'UAV_Simulator.html') and sha(srcpack.dist_text().encode('utf-8', 'surrogateescape')) != m.get('sha256'):
             v += '+dev'; print('warning: the html differs from the released one (latest.json); version marked', v)
     except Exception as e: print('warning: no update/latest.json:', e)
     try: commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
