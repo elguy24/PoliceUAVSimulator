@@ -18,7 +18,7 @@ log('start', app.getVersion(), process.versions.electron, process.platform, proc
 // Only enforced in the packed Windows build (running main.js from the repo, as the tests do, is never blocked).
 const crypto = require('crypto');
 const LIC_URL = 'https://police-uav-sim.police-uav-sim-server.workers.dev/api/license/sign';
-const LIC_PUB = '@LICENSE_PUBLIC_KEY@';   // base64 SPKI; its private half is only the server secret LICENSE_SK
+const LIC_PUB = 'MCowBQYDK2VwAyEA6S/Vs9wnEA+0K33m34XeCQ/QNUgiJe0eGeY1zrBjbHU=';   // base64 SPKI; its private half is only the server secret LICENSE_SK
 const LIC_FILE = path.join(path.dirname(process.execPath), 'license.dat');
 function machineId() {
   try { const o = require('child_process').execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { timeout: 5000, windowsHide: true }).toString(); const m = o.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]{16,})/); if (m) return m[1].toLowerCase(); } catch (e) {}
