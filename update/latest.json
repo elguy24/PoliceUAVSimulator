@@ -1,16 +1,16 @@
 {
- "version": "1.9.458",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.458.html",
- "sha256": "a9d3fee76e7fa1ebf8d6a3e9684afea3ac011b64b19e18aef971e86b93fabadd",
- "size": 142486366,
- "notes": "ארבע ערכות נושא חדשות בסגנון משחק: לילה מבצעי, שקיעה, האנגר, מעל העננים (הכהה המקורית לא השתנתה)",
+ "version": "1.9.459",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.459.html",
+ "sha256": "7b31f658a016e8204ccdcf4c0385147c90278cc568548c1c914d692b1d2d79eb",
+ "size": 142492747,
+ "notes": "ערכת נושא חדשה: פחם וכתום (משטח פחם, פס כתום אלכסוני, כרטיסים בקו דק, לשוניות עם קו תחתון כתום) בבורר ערכות הנושא",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "b3919c546d37952e82135ea3749ad7802d96f14d25ecd78f47f5e73d6179fb9a",
-    "size": 320580
+    "sha256": "dc9ab8d8b94df5c1f118aa549970689e84d06ea9e2fbdf5abf7d0c9c3f4c9ec3",
+    "size": 320776
    },
    {
     "p": "f/animals.bd99cf0d86.js",
@@ -83,14 +83,14 @@
     "size": 399342
    },
    {
-    "p": "f/style.3bd1bef488.css",
-    "sha256": "3bd1bef48802923d61fabc2766ba416153f65a5eb73dae7c64b42075c9cfd63b",
-    "size": 54193
-   },
-   {
     "p": "f/style.60ad373fc8.css",
     "sha256": "60ad373fc813296c95849a9c534450c4b23c780000374d71a841e3e807f3a478",
     "size": 44333
+   },
+   {
+    "p": "f/style.72eb578cb9.css",
+    "sha256": "72eb578cb95a8656c94c6b0baa906b5e1a966439a083c6aaa36a7dd1323cfd8f",
+    "size": 60378
    },
    {
     "p": "f/style.96994ce58b.css",

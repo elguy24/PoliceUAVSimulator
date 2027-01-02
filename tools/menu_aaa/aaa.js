@@ -11,6 +11,7 @@ for(let i=0;i<14;i++)cl+='<i class="cl" style="left:'+R(-10,100)+'%;top:'+P+R(56
 const sc=mk('aa-sc','<div class="aa-n">'+bok+'<u class="hz"></u><u class="gr"></u><u class="sr"></u><u class="sb"></u><u class="sp"></u><u class="pl"></u>'+rain+'<u class="vg"></u><u class="lb"></u></div>'+
  '<div class="aa-g"><u class="sun"></u><u class="gr"></u><u class="fl"></u><u class="vg"></u></div>'+
  '<div class="aa-h"><u class="rb"></u><u class="st" style="left:14%"></u><u class="st" style="left:43%"></u><u class="st" style="left:72%"></u><u class="gr"></u><u class="tw"><u class="t2"></u><u class="tt"></u><u class="t3"></u></u><u class="sn"></u><u class="vg"></u></div>'+
+ '<div class="aa-f"><u class="gl"></u><u class="pn"><u class="s3"></u><u class="s1"></u><u class="s2"></u></u><u class="vg"></u></div>'+
  '<div class="aa-c"><u class="sun"></u>'+cl+'<u class="vg"></u></div>');
 const bg=q('.ax-bg'); ax.insertBefore(sc,bg?bg.nextSibling:ax.firstChild);
 const K=t=>'<i class="aa-k">'+t+'</i>';
@@ -26,7 +27,7 @@ const set=(e,k,v)=>{if(e&&e[k]!==v)e[k]=v}, txt=s=>{const e=q(s); return e?e.tex
 function view(){const s=q('.axs.on'); return (s&&VIEW[s.id])||'hub'}
 function sync(){
   if(!aa())return; const v=view(), th=aa(); if(ax.dataset.v!==v)ax.dataset.v=v;
-  const s={ops:'night',dusk:'gold',hangar:'hangar',sky:'clouds'}[th]||'night'; sc.classList.toggle('aa-civ',!!window.CIVIL); if(sc.dataset.s!==s)sc.dataset.s=s;
+  const s={ops:'night',dusk:'gold',hangar:'hangar',sky:'clouds',forge:'forge'}[th]||'night'; sc.classList.toggle('aa-civ',!!window.CIVIL); if(sc.dataset.s!==s)sc.dataset.s=s;
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===v));
   const name=txt('.ax-name h1'), w=name.split(' '), esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   set(nm.children[1],'innerHTML',w.length>1?esc(w.slice(0,-1).join(' '))+' <em>'+esc(w[w.length-1])+'</em>':esc(name));

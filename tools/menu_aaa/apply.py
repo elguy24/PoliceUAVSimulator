@@ -6,7 +6,7 @@ h=open(src,encoding='utf-8').read()
 h=re.sub(r'<!--AAA1-->.*?<!--/AAA1-->\n?','',h,flags=re.S)
 css=open(d+'/aaa.css',encoding='utf-8').read()
 css=re.sub(r'(-?\d+(?:\.\d+)?)u\b',r'calc(var(--p)*\1)',css)
-for k,v in (('D','dusk'),('G','hangar'),('S','sky'),('O','ops')): css=re.sub(r'(?<![\w#-])'+k+r'(?=[ \[{,:#.])','html[data-aa='+v+'] #ax',css)
+for k,v in (('D','dusk'),('G','hangar'),('S','sky'),('O','ops'),('F','forge')): css=re.sub(r'(?<![\w#-])'+k+r'(?=[ \[{,:#.])','html[data-aa='+v+'] #ax',css)
 css=re.sub(r'(?<![\w#-])P(?=[ \[{,:#.])','html[data-aa] #ax',css)
 thumbs=open(d+'/thumbs.css',encoding='utf-8').read()
 kf=''.join(re.findall(r'@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})+\s*\}',css)); body=re.sub(r'@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})+\s*\}','',css)
@@ -16,9 +16,9 @@ a=h.index('<script id="ui-trial-a-js">'); e=h.index('</script>',a)+len('</script
 assert h.count('<script id="ui-trial-a-js">')==1
 h=h[:e]+'\n'+block+h[e:].lstrip('\n')
 # themes list + setter (idempotent)
-T0="['police','משטרתי']];"; T1="['police','משטרתי'],['ops','לילה מבצעי'],['dusk','שקיעה'],['hangar','האנגר'],['sky','מעל העננים']];"
-h=re.sub(r"\['police','משטרתי'\](,\['(ops|dusk|hangar|sky)','[^']*'\])*\];",T1,h,count=1); assert T1 in h
+T0="['police','משטרתי']];"; T1="['police','משטרתי'],['ops','לילה מבצעי'],['dusk','שקיעה'],['hangar','האנגר'],['sky','מעל העננים'],['forge','פחם וכתום']];"
+h=re.sub(r"\['police','משטרתי'\](,\['(ops|dusk|hangar|sky|forge)','[^']*'\])*\];",T1,h,count=1); assert T1 in h
 S0="if(t==='classic')t=window.uiDark()[0];if(!t)document.documentElement.removeAttribute('data-th')"
-S1="var A=/^(ops|dusk|hangar|sky)$/.test(t)?t:'';/*AAA1: game-menu themes keep the dark palette (no data-th) and set data-aa*/if(A){document.documentElement.setAttribute('data-aa',A);t=''}else document.documentElement.removeAttribute('data-aa');"+S0
+S1="var A=/^(ops|dusk|hangar|sky|forge)$/.test(t)?t:'';/*AAA1: game-menu themes keep the dark palette (no data-th) and set data-aa*/if(A){document.documentElement.setAttribute('data-aa',A);t=''}else document.documentElement.removeAttribute('data-aa');"+S0
 h=re.sub(r"var A=[^;]*;/\*AAA1:.*?removeAttribute\('data-aa'\);",'',h,flags=re.S); assert h.count(S0)==1; h=h.replace(S0,S1)
 open(out,'w',encoding='utf-8').write(h); print('ok',len(block))

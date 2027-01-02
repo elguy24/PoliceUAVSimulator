@@ -157,3 +157,47 @@ P #ax-s .h2{top:96u}P #ax-s .srow{transform:none;clip-path:polygon(0 0,100% 0,10
 P #ax-s .srow:hover{background:linear-gradient(270deg,var(--sel1),var(--sel2));color:var(--seltx)}P #ax-s .srow:hover b{color:var(--sela)}
 @media (prefers-reduced-motion:reduce){P .aa-sc *,P .ax-hero,P .ax-go:after{animation:none!important}}
 P .aa-civ :is(.sr,.sb,.lb){display:none}
+/* ===== forge: charcoal + orange, product-page look (Guy 2027-01-02, a little brighter than the reference) ===== */
+F{--a1:#ff7a33;--cta1:#ff8d4d;--cta2:#ff5d1a;--ctx:#1d0b02;--pn1:#2c3037f2;--pn2:#23272ee6;--ln:#ffffff2e;--sel1:#ff7f3a;--sel2:#ff5d1a;--seltx:#1d0b02;--sela:#1d0b02;--sub:#c1c5cf;--glow:#ff6a2b55;--mk:#ff7a33}
+P .aa-sc[data-s=forge] .aa-f{display:block}
+F .aa-sc{background:#17191d}
+F .aa-f{background:radial-gradient(ellipse 80% 70% at 28% 12%,#3b3f49 0,#2a2d34 40%,#1a1c21 100%)}
+F .aa-f .gl{right:-200u;bottom:-260u;width:1100u;height:800u;background:radial-gradient(ellipse,#ff6a2b44,#0000 65%);animation:aaFg 9s ease-in-out infinite;will-change:opacity}
+@keyframes aaFg{50%{opacity:.45}}
+F .aa-f .vg{background:linear-gradient(#0008,#0000 12%,#0000 86%,#000a)}
+F .aa-f .pn{left:40u;top:104u;width:1520u;height:564u;border:1px solid #ffffff30;border-radius:20u;overflow:hidden;background:linear-gradient(115deg,#343841,#2a2e35 55%,#24272d);box-shadow:0 30u 60u #0007;animation:aaUp .6s both}
+F .aa-f .pn u{top:-40u;height:660u;transform:skewX(-22deg)}
+F .aa-f .s3{left:860u;width:120u;background:linear-gradient(#1a1c21,#14161a)}
+F .aa-f .s1{left:990u;width:300u;background:linear-gradient(170deg,#ff8a45,#ff5a1a 70%,#e24a0e);animation:aaSt .9s .2s cubic-bezier(.2,.8,.2,1) both}
+F .aa-f .s2{left:1300u;width:36u;background:#ff6a2b;opacity:.9;animation:aaSt 1s .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes aaSt{from{transform:skewX(-22deg) translateX(calc(var(--p)*260));opacity:0}}
+F:not([data-v=hub]) .aa-f .pn{display:none}
+F .aa-f .pn:after{content:"";position:absolute;top:0;bottom:0;left:0;width:180u;background:linear-gradient(100deg,#0000,#ffffff18,#0000);animation:aaSh 6s 1.2s infinite;will-change:transform}
+/* tabs, logo */
+F .ax-logo b{color:var(--a1)}
+F .aa-tabs button{font:700 18u Heebo}F .aa-tabs button:after{clip-path:none;height:3u;bottom:-14u;left:8u;right:8u;box-shadow:none}
+F .aa-tabs button.on{color:var(--a1)}
+F .aa-k{border-radius:6px;border-color:#fff5}
+/* home: hero panel, catalog cards */
+F #ax-h .ax-hero{left:520u;top:100u;width:960u;filter:drop-shadow(0 30u 26u #000a)}
+F .aa-nm{left:84u;top:150u}F .aa-nm small{color:var(--a1);letter-spacing:.3em}
+F .aa-nm h1{font:900 100u/.9 'Roboto Condensed',Rubik,Heebo;font-style:normal;text-shadow:none;letter-spacing:0}
+F .aa-nm h1 em{font-style:normal;-webkit-text-stroke:0;color:#fff}
+F .aa-nm div{max-width:460u;justify-content:flex-start;direction:ltr}
+F .aa-nm div span{clip-path:none;border-radius:8px;border:1px solid #ffffff33;background:#0003;color:#e6e9ef}
+F #ax-h .ax-go{left:84u;right:auto;top:560u;bottom:auto;width:250u;height:66u;clip-path:none;border-radius:10px;font:800 26u Heebo;font-style:normal;box-shadow:0 10u 30u #ff5d1a66}
+F #ax-h .ax-go:after{display:none}
+F .aa-fl{left:auto;right:70u;top:572u;bottom:auto;gap:10u}
+F .aa-fl .tile{background:#1d2025cc;border-radius:10px;border-color:#ffffff30}F .aa-fl .tile.sel{border-color:var(--a1);box-shadow:0 0 22u #ff6a2b77}
+F .ax-menu{left:40u;right:40u;top:704u;width:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:14u}
+F .mb{height:122u;clip-path:none;border-radius:14px;background:linear-gradient(160deg,#30343c,#262a31);border:1px solid #ffffff2e;font:800 26u Heebo}
+F .mb.ex{height:122u}F .mb.ex:hover{background:linear-gradient(160deg,#ff5a5a,#c92a2a)}
+F .mb:hover,F .mb.act{transform:translateY(calc(var(--p)*-5));border-color:var(--a1);box-shadow:0 0 0 1px var(--a1),0 14u 30u #ff6a2b33;background:linear-gradient(160deg,#ff8240,#ff5d1a)}
+F .mb:hover .aa-l,F .mb.act .aa-l{color:#1d0b02}
+/* other screens: rounded thin-outline cards, plain orange buttons */
+F #ax-d .stats,F #ax-d .tile,F #ax-m .brief,F #ax-m .mt,F #ax-m .ml,F #ax-s .srow{clip-path:none;border-radius:14px}
+F #ax-d .stats h2{font:900 56u/1 'Roboto Condensed',Rubik,Heebo;font-style:normal;text-transform:uppercase}
+F #ax-d .okb,F #ax-m .okm{clip-path:none;border-radius:12px;font:800 28u Heebo;font-style:normal}
+F #ax-d .chips span{border-radius:6px}
+F #ax-d .tile.sel,F #ax-m .mt.sel{border-color:var(--a1)}
+F #ax-s .srow{border-radius:12px}
