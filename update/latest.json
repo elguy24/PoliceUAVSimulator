@@ -1,16 +1,16 @@
 {
- "version": "1.9.457",
- "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.457.html",
- "sha256": "b5163161a6ced786d587b97791c8b0055c8f13f5bd07da504e34c4522907879d",
- "size": 142425798,
- "notes": "הרשמה: הוסרו השדות יחידה ומספר אישי; כניסה לפי מייל",
+ "version": "1.9.458",
+ "html": "https://github.com/elguy24/PoliceUAVSimulator/releases/download/sim-html/UAV_Simulator-1.9.458.html",
+ "sha256": "a9d3fee76e7fa1ebf8d6a3e9684afea3ac011b64b19e18aef971e86b93fabadd",
+ "size": 142486366,
+ "notes": "ארבע ערכות נושא חדשות בסגנון משחק: לילה מבצעי, שקיעה, האנגר, מעל העננים (הכהה המקורית לא השתנתה)",
  "app": {
   "base": "app/",
   "files": [
    {
     "p": "index.html",
-    "sha256": "28e4148f30db1a026025f7de487ffd675a9a42b3b8c4d019367d16a7b8d1ce0f",
-    "size": 314149
+    "sha256": "b3919c546d37952e82135ea3749ad7802d96f14d25ecd78f47f5e73d6179fb9a",
+    "size": 320580
    },
    {
     "p": "f/animals.bd99cf0d86.js",
@@ -81,6 +81,11 @@
     "p": "f/sites.c950f1ee77.js",
     "sha256": "c950f1ee77fd60a647c829a8ff662e2b2c960e33f2cd7ca8fc7df1cab2efb9a0",
     "size": 399342
+   },
+   {
+    "p": "f/style.3bd1bef488.css",
+    "sha256": "3bd1bef48802923d61fabc2766ba416153f65a5eb73dae7c64b42075c9cfd63b",
+    "size": 54193
    },
    {
     "p": "f/style.60ad373fc8.css",

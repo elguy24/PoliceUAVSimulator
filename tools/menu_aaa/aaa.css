@@ -1,0 +1,159 @@
+/* AAA1 (Guy 2027-01-02): premium-game menus on the original dark look. Only transform / opacity animate. Units: Nu = N/1600 of the hub width. */
+P{--a1:#7fa2ff;--cta1:#ffdf8a;--cta2:#f2a900;--ctx:#171004;--pn1:#101a30ee;--pn2:#101a3066;--ln:#ffffff22;--sel1:#fff;--sel2:#dfe8ff;--seltx:#08101f;--sela:#1f5bff;--sub:#b8c4da;--glow:#3b6bff88;--mk:#ffd27a}
+D{--a1:#ffd9a0;--cta1:#ffb35a;--cta2:#d0562a;--ctx:#1c0d04;--pn1:#2a2030ee;--pn2:#15101acc;--ln:#ffffff1f;--sel1:#fff;--sel2:#ffe9cf;--seltx:#1c0d04;--sela:#c2541a;--sub:#e9d9c9;--glow:#ff9a4a66;--mk:#ffb35a}
+G{--a1:#7af0dc;--cta1:#ffb25a;--cta2:#f26a00;--ctx:#170a00;--pn1:#0e2228f2;--pn2:#0e2228b0;--ln:#7af0dc44;--sel1:#2a1a0e;--sel2:#1a1008;--seltx:#fff;--sela:#ff8a2a;--sub:#b9d6d2;--glow:#7af0dc66;--mk:#ff8a2a}
+S{--a1:#ffe2a0;--cta1:#fff;--cta2:#dfeaff;--ctx:#0b2a5e;--pn1:#07152ce6;--pn2:#0b1c3ab0;--ln:#ffffff55;--sel1:#fff;--sel2:#dfeaff;--seltx:#0b2a5e;--sela:#2f6fc0;--sub:#d6e6ff;--glow:#0b2a5e88;--mk:#fff}
+P .ax-bg,P .ax-cop,P .big,P .ax-name,P .ax-vs{display:none}
+P{font-family:Heebo,sans-serif}
+P .aa-sc{display:block;position:absolute;inset:0;overflow:hidden;background:#05070b;pointer-events:none}
+P .aa-sc>div{position:absolute;inset:0;display:none}
+P .aa-sc[data-s=night] .aa-n,P .aa-sc[data-s=gold] .aa-g,P .aa-sc[data-s=hangar] .aa-h,P .aa-sc[data-s=clouds] .aa-c{display:block}
+P .aa-sc i,P .aa-sc b,P .aa-sc u{position:absolute;display:block}
+/* night apron */
+P .aa-n{background:linear-gradient(#04060c,#0b1426 34%,#16223a 55%,#0b1220 56%,#04060a)}
+P .aa-n .bk{border-radius:50%;opacity:.5;animation:aaTw 4s ease-in-out infinite}
+P .aa-n .hz{left:0;right:0;top:440u;height:120u;background:linear-gradient(#0000,#1b2c4d88 45%,#0000)}
+P .aa-n .gr,P .aa-h .gr,P .aa-g .gr{left:-30%;right:-30%;top:500u;height:900u;transform-origin:50% 0;transform:perspective(600u) rotateX(66deg);background:repeating-linear-gradient(90deg,#0000 0 298u,#ffffff10 298u 300u),repeating-linear-gradient(0deg,#0000 0 298u,#ffffff10 298u 300u)}
+P .aa-n .sr,P .aa-n .sb{top:330u;width:1000u;height:620u;will-change:opacity}
+P .aa-n .sr{left:-300u;background:radial-gradient(ellipse at 40% 45%,#ff1f3d99 0,#ff1f3d33 30%,#0000 62%);animation:aaS1 1.4s steps(1) infinite}
+P .aa-n .sb{right:-300u;background:radial-gradient(ellipse at 60% 45%,#1f5bffaa 0,#1f5bff33 30%,#0000 62%);animation:aaS2 1.4s steps(1) infinite}
+P .aa-n .sp{left:300u;top:-60u;width:1000u;height:760u;background:linear-gradient(#cfe0ff40,#cfe0ff00 90%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+P .aa-n .pl{left:420u;top:630u;width:760u;height:130u;border-radius:50%;background:radial-gradient(ellipse,#cfe0ff40,#0000 70%)}
+P .aa-n .rn{top:-120u;width:1.5px;height:110u;background:linear-gradient(#0000,#cfe0ff);transform:rotate(12deg);animation:aaRn linear infinite;will-change:translate}
+P .aa-sc .vg{inset:0;background:radial-gradient(ellipse at 50% 55%,#0000 40%,#000d 100%),linear-gradient(#000a,#0000 16%,#0000 78%,#000c)}
+P .aa-sc .lb{left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#ff1f3d,#ff1f3d 48%,#fff 50%,#1f5bff 52%,#1f5bff)}
+@keyframes aaTw{50%{opacity:.18}}
+@keyframes aaS1{0%,12%,24%{opacity:.85}6%,18%,30%,100%{opacity:.12}}
+@keyframes aaS2{50%,62%,74%{opacity:.9}0%,56%,68%,80%{opacity:.12}}
+@keyframes aaRn{to{translate:-12vw 120vh}}
+/* golden hour */
+P .aa-g{background:linear-gradient(#1a1626,#5a3a4a 30%,#f0a35a 52%,#ffd9a0 55.5%,#3a2a2c 56%,#0d0a0c)}
+P .aa-g .sun{left:380u;top:350u;width:300u;height:300u;border-radius:50%;background:radial-gradient(#fff6d8,#ffb35a 35%,#ff7a2a00 70%)}
+P .aa-g .fl{left:0;top:0;width:100%;height:100%;background:linear-gradient(100deg,#ffd9a040,#0000 70%)}
+/* hangar */
+P .aa-h{background:radial-gradient(ellipse 55% 60% at 32% 45%,#16323a 0,#0a1519 55%,#04080a 100%)}
+P .aa-h .rb{inset:0 0 340u 0;background:repeating-linear-gradient(90deg,#0000 0 156u,#00000066 156u 170u,#ffffff0a 170u 172u);-webkit-mask-image:linear-gradient(#000,#0000);mask-image:linear-gradient(#000,#0000)}
+P .aa-h .st{top:0;height:12u;width:220u;background:#d8fff6;box-shadow:0 0 60u 20u #7af0dc66}
+P .aa-h .gr{top:560u;background:repeating-linear-gradient(90deg,#0000 0 198u,#7af0dc14 198u 200u),repeating-linear-gradient(0deg,#0000 0 198u,#7af0dc14 198u 200u)}
+P .aa-h .tw{left:150u;top:290u;width:680u;height:680u;transform:rotateX(78deg)}
+P .aa-h .tw u{border-radius:50%}
+P .aa-h .tt{inset:0;border:3px solid #7af0dc;box-shadow:0 0 40u #7af0dc88,inset 0 0 60u #7af0dc33}
+P .aa-h .t2{inset:-50u;border:4px dashed #7af0dc55;animation:aaSp 40s linear infinite}
+P .aa-h .t3{inset:50u;border:8u solid #ff8a2a;border-left-color:#0000;border-right-color:#0000;opacity:.8;animation:aaSp 9s linear infinite reverse}
+P .aa-h .sn{left:110u;width:760u;height:2px;top:0;background:#7af0dc;box-shadow:0 0 24u 6u #7af0dc;animation:aaSl 4.5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes aaSp{to{transform:rotate(360deg)}}
+@keyframes aaSl{0%{transform:translateY(calc(var(--p)*230));opacity:0}10%{opacity:1}80%{opacity:1}90%,100%{transform:translateY(calc(var(--p)*640));opacity:0}}
+/* above the clouds */
+P .aa-c{background:linear-gradient(#0b2a5e 0,#2f6fc0 34%,#8fc4ee 58%,#ffe2b8 68%,#fff 72%,#dfeaf6 80%,#9db8d6)}
+P .aa-c .sun{left:980u;top:330u;width:420u;height:420u;border-radius:50%;background:radial-gradient(#fff,#fff3cf 25%,#ffd58a55 45%,#0000 70%)}
+P .aa-c .cl{border-radius:50%;background:radial-gradient(ellipse,#fff 0,#fffffff0 30%,#ffffff00 70%);animation:aaCd linear infinite;will-change:translate}
+P .aa-c .vg{background:linear-gradient(#071a3add,#0000 18%,#0000 40%,#0a1c3a99 70%,#0a1c3aee 100%)}
+@keyframes aaCd{from{translate:20vw 0}to{translate:-32vw 0}}
+/* top bar */
+P .ax-top{height:74u;padding:0 40u;justify-content:flex-start;gap:8u;top:3px}
+P .ax-logo{font:italic 900 24u Rubik,Heebo;margin-inline-end:26u}P .ax-logo b{color:var(--a1)}
+P .aa-tabs{display:flex;align-items:center;gap:6u}P .hub-tools{margin-inline-start:auto}
+P .aa-k{font:700 12u 'Roboto Condensed',sans-serif;border:1.5px solid #fff8;border-radius:4px;padding:1u 7u;color:#fffc;font-style:normal;direction:ltr;display:inline-block}
+P .aa-tabs button{padding:8u 20u;font:600 19u Rubik,Heebo;color:#9fb0cc;position:relative;cursor:pointer;background:none;transition:color .15s}
+P .aa-tabs button:hover{color:#fff}P .aa-tabs button.on{color:#fff}
+P .aa-tabs button:after{content:"";position:absolute;left:12u;right:12u;bottom:-12u;height:4u;background:var(--aa,#fff);box-shadow:0 0 18u var(--aa,var(--a1));clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);transform:scaleX(0);transition:transform .2s}
+P .aa-tabs button.on:after{transform:none}
+P .hub-tool{transform:none;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding-inline:16u}P .hub-tool>*{transform:none}
+/* bottom key bar */
+P .aa-keys{position:absolute;left:0;right:0;bottom:0;height:50u;display:flex;align-items:center;gap:26u;padding:0 40u;background:#000a;border-top:1px solid #fff2;font:500 14u Heebo;color:#c8d2e6;z-index:6}
+P .aa-keys span{display:flex;gap:8u;align-items:center}
+/* ===== home: night lobby ===== */
+P #ax-h .ax-hero{left:330u;top:170u;width:940u;filter:drop-shadow(0 0 2u #9fc0ffaa) drop-shadow(0 40u 30u #000);animation:aaHv 6s ease-in-out infinite}
+@keyframes aaHv{50%{translate:0 calc(var(--p)*-12)}}
+P .aa-nm{display:block;position:absolute;left:60u;top:112u;direction:ltr;text-align:left;z-index:4;animation:aaUp .7s .15s both}
+P .aa-nm small{display:block;font:700 15u 'Roboto Condensed',sans-serif;letter-spacing:.32em;color:var(--a1);direction:rtl;text-align:left}
+P .aa-nm h1{font:italic 900 104u/.92 Rubik,Heebo;letter-spacing:-.01em;text-shadow:0 0 40u var(--glow);text-transform:uppercase;white-space:nowrap}
+P .aa-nm h1 em{font-style:italic;color:#0000;-webkit-text-stroke:2px #fff}
+P .aa-nm div{display:flex;gap:10u;margin-top:16u;flex-wrap:wrap;max-width:640u;direction:rtl;justify-content:flex-end}
+P .aa-nm div span{font:600 14u Heebo;color:#dbe6ff;border:1px solid var(--a1)66;background:#0b142499;padding:4u 12u;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+@keyframes aaUp{from{opacity:0;transform:translateY(calc(var(--p)*24))}}
+@keyframes aaLf{from{opacity:0;transform:translateX(calc(var(--p)*40))}}
+P .ax-menu{right:40u;top:112u;width:400u;gap:10u}
+P .mb{height:104u;padding:14u 20u;flex-direction:column;align-items:flex-start;justify-content:center;transform:none;background:linear-gradient(270deg,var(--pn1),var(--pn2));border:1px solid var(--ln);border-right:1px solid var(--ln);clip-path:polygon(0 0,100% 0,100% calc(100% - 16u),calc(100% - 16u) 100%,0 100%);font:800 28u Rubik,Heebo;position:relative;transition:transform .15s,background .15s;animation:aaLf .5s both}
+P .mb:nth-child(2){animation-delay:.08s}P .mb:nth-child(3){animation-delay:.16s}P .mb:nth-child(4){animation-delay:.24s}
+P .mb>*{transform:none}P .mb .ic{position:absolute;left:18u;top:50%;translate:0 -50%;opacity:.5;width:34u;height:34u}P .mb .ic svg{width:100%;height:100%}
+P .mb .aa-s{display:block;font:500 13u Heebo;color:var(--sub);margin-top:2u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300u}
+P .mb .aa-l{display:block;font:700 12u 'Roboto Condensed',Heebo;letter-spacing:.25em;color:var(--a1)}
+P .mb:hover,P .mb.act{background:linear-gradient(270deg,var(--sel1),var(--sel2));color:var(--seltx);border-color:#fff;transform:translateX(calc(var(--p)*-10))}
+P .mb:hover .aa-s,P .mb.act .aa-s{color:var(--seltx)}P .mb:hover .aa-l,P .mb.act .aa-l{color:var(--sela)}
+P .mb.ex{height:60u;border-right:1px solid var(--ln)}P .mb.ex:hover{background:linear-gradient(270deg,#ff5a5a,#c92a2a);color:#fff;border-color:#ff8a8a}
+P #ax-h .ax-go{left:auto;right:40u;bottom:74u;width:400u;height:92u;transform:none;background:linear-gradient(180deg,var(--cta1),var(--cta2));color:var(--ctx);font:italic 900 46u Rubik,Heebo;clip-path:polygon(16u 0,100% 0,100% 100%,0 100%,0 16u);overflow:hidden;transition:transform .15s;animation:aaLf .5s .32s both}
+P #ax-h .ax-go>span{transform:none}P #ax-h .ax-go:hover{transform:scale(1.03)}
+P #ax-h .ax-go:after{content:"";position:absolute;top:0;bottom:0;left:0;width:90u;background:linear-gradient(100deg,#0000,#fffc,#0000);animation:aaSh 3s 1.5s infinite;will-change:transform}
+@keyframes aaSh{0%{transform:translateX(calc(var(--p)*-160))}55%,100%{transform:translateX(calc(var(--p)*460))}}
+P .aa-fl{position:absolute;left:60u;bottom:74u;display:flex;gap:10u;z-index:4;animation:aaUp .7s .4s both}
+P .aa-fl .tile{width:150u;height:84u;border:1px solid #fff3;background:#0b1424cc;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s}
+P .aa-fl .tile:hover{transform:translateY(calc(var(--p)*-5));border-color:#fff}
+P .aa-fl .tile img{position:absolute;inset:2u 6u 14u;width:calc(100% - var(--p)*12);height:calc(100% - var(--p)*16);object-fit:contain}
+P .aa-fl .tile span{position:absolute;left:8u;right:8u;bottom:4u;font:700 12u 'Roboto Condensed',Heebo;letter-spacing:.06em;direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+P .aa-fl .tile.sel{border:2px solid var(--mk);box-shadow:0 0 24u var(--mk)66}
+/* ===== home variant: golden-hour tiles ===== */
+D #ax-h .ax-hero{left:40u;top:190u;width:900u;filter:drop-shadow(0 0 2u #ffd9a0) drop-shadow(0 40u 30u #000)}
+D .aa-nm{top:100u}D .aa-nm small{color:#ffd9a0}D .aa-nm h1{font:800 80u/.95 Rubik,Heebo;text-shadow:none}D .aa-nm h1 em{font-style:normal;font-weight:400;color:#ffd9a0;-webkit-text-stroke:0}
+D .aa-nm div span{border-color:#ffd9a066;background:#1a101099}
+D .ax-menu{right:44u;top:100u;width:600u;height:680u;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:10u}
+D .mb{height:auto;clip-path:none;justify-content:flex-end;background:linear-gradient(160deg,#2a2030ee,#15101aee);border:1px solid #ffffff1f}
+D .mb:nth-child(1){grid-column:1;grid-row:1/3;background:linear-gradient(160deg,#243a6a,#121c36)}
+D .mb:nth-child(2){grid-column:1/3;grid-row:3/5;background:var(--aa-tq) center 30%/78% no-repeat,linear-gradient(160deg,#2a2030ee,#15101aee)}
+D .mb:nth-child(3){grid-column:3;grid-row:3}D .mb.ex{grid-column:3;grid-row:4;height:auto}
+D .mb .ic{left:auto;right:18u;top:18u;translate:none}D .mb .aa-l{color:#ffd9a0}D .mb .aa-s{max-width:100%;white-space:normal}
+D .mb:hover{transform:scale(1.02);background:linear-gradient(160deg,#fff,#ffe9cf);color:#1c0d04}D .mb:nth-child(2):hover{background:var(--aa-tq) center 30%/78% no-repeat,linear-gradient(160deg,#fff,#ffe9cf)}D .mb:hover .aa-l{color:#c2541a}
+D #ax-h .ax-go{right:248u;top:100u;bottom:auto;width:396u;height:335u;clip-path:none;border:3px solid #fff;background:var(--aa-tq) center 28%/92% no-repeat,linear-gradient(160deg,#ffb35a,#d0562a);box-shadow:0 0 50u #ff9a4a99;font:italic 900 64u Rubik,Heebo;color:#1c0d04;display:flex;align-items:flex-end;padding:0 20u 14u;z-index:5}
+D .aa-fl .tile.sel{border-color:#ffb35a;box-shadow:0 0 24u #ffb35a88}
+/* ===== drone select (all four themes) ===== */
+P{--aa:var(--a1)}
+P #ax-d .h2,P #ax-m .h2{display:none}P .back{display:none}
+P #ax-d :is(.ax-hero,.ax-live){left:40u;top:128u;filter:drop-shadow(0 0 2u #ffffff88) drop-shadow(0 40u 26u #000)}
+P #ax-d .stats{right:44u;top:104u;width:500u;background:linear-gradient(270deg,var(--pn1),var(--pn2));border:1px solid var(--ln);padding:22u 24u;clip-path:polygon(0 0,calc(100% - 16u) 0,100% 16u,100% 100%,16u 100%,0 calc(100% - 16u));animation:aaLf .5s both}
+P #ax-d .stats h2{font:italic 900 58u/1 Rubik,Heebo;text-shadow:0 0 30u var(--glow)}
+P #ax-d .tag{background:none;color:var(--a1);transform:none;padding:0;font:700 14u 'Roboto Condensed',Heebo;letter-spacing:.2em}
+P #ax-d .desc{color:#e6ecf5;font-size:16u}
+P #ax-d .chips span{background:#0006;border:1px solid var(--ln);border-right:3px solid var(--mk);color:#fff}
+P #ax-d .cams{color:var(--sub)}
+P #ax-d .okb{transform:none;height:80u;background:linear-gradient(180deg,var(--cta1),var(--cta2));color:var(--ctx);font:italic 900 34u Rubik,Heebo;clip-path:polygon(16u 0,100% 0,100% 100%,0 100%,0 16u);transition:transform .15s}P #ax-d .okb>span{transform:none}P #ax-d .okb:hover{transform:scale(1.03)}
+P #ax-d .tiles{left:40u;right:40u;bottom:64u;gap:8u}
+P #ax-d .tile{transform:none;height:108u;background:linear-gradient(160deg,var(--pn1),var(--pn2));border:1px solid var(--ln);clip-path:polygon(0 0,calc(100% - 10u) 0,100% 10u,100% 100%,0 100%);transition:transform .15s,border-color .15s}
+P #ax-d .tile:hover{transform:translateY(calc(var(--p)*-6));border-color:var(--a1)}P #ax-d .tile img,P #ax-d .tile span{transform:none}
+P #ax-d .tile.sel{border:2px solid var(--mk);box-shadow:inset 0 0 30u var(--glow)}
+P #ax-d .tile span{background:#000a;font-family:'Roboto Condensed',Rubik,Heebo}
+/* ===== missions (all four themes) ===== */
+P #ax-m .brief{left:44u;top:100u;bottom:140u;width:520u;background:var(--pn1);border:1px solid var(--ln);border-top:3px solid var(--a1);animation:aaUp .5s both}
+P #ax-m .brief h4{color:var(--a1);font-style:italic}
+P #ax-m .mmap{top:108u;right:44u}P #ax-m .h2s{display:none}P #ax-m .mgrid{top:300u;right:44u}
+P #ax-m .mt{transform:none;background:linear-gradient(160deg,var(--pn1),var(--pn2));border:1px solid var(--ln);transition:transform .15s,background .15s}
+P #ax-m .mt>*{transform:none}P #ax-m .mt:hover{transform:translateY(calc(var(--p)*-6));border-color:var(--a1)}
+P #ax-m .mt.sel{background:linear-gradient(160deg,var(--sel1),var(--sel2));color:var(--seltx);border:2px solid var(--mk);box-shadow:0 0 40u var(--glow)}P #ax-m .mt.sel:after{display:none}
+P #ax-m .mt.sel p{color:var(--seltx);opacity:.75}P #ax-m .mt p{color:var(--sub)}
+P #ax-m .ml{background:#0006;border-right:4px solid var(--ln)}P #ax-m .ml:hover{background:#fff2}P #ax-m .ml.sel{background:linear-gradient(90deg,var(--sel1),var(--sel2));color:var(--seltx);border-right-color:var(--mk)}
+P #ax-m .okm{transform:none;left:44u;bottom:64u;width:520u;height:66u;background:linear-gradient(180deg,var(--cta1),var(--cta2));color:var(--ctx);font:italic 900 30u Rubik,Heebo;clip-path:polygon(16u 0,100% 0,100% 100%,0 100%,0 16u)}P #ax-m .okm>span{transform:none}P #ax-m .okm:hover{transform:scale(1.02)}
+/* scene pieces follow the drone: centred on the home screen, left on the select screen */
+P[data-v=drone] .aa-n :is(.sp,.pl){translate:calc(var(--p)*-310) 0}
+P .aa-h .tw{left:460u}P[data-v=drone] .aa-h .tw{left:150u}P .aa-h .sn{left:420u}P[data-v=drone] .aa-h .sn{left:110u}
+P:is([data-v=mission],[data-v=settings]) .aa-h :is(.tw,.sn){display:none}
+/* ===== home: hangar theme (cards either side of the drone on the turntable) ===== */
+G #ax-h .ax-hero{left:330u;top:150u;width:940u;filter:drop-shadow(0 0 2u #aef5e8aa) drop-shadow(0 40u 26u #000)}
+G .aa-nm{left:0;right:0;top:96u;text-align:center}G .aa-nm small{text-align:center}G .aa-nm h1{font-size:72u}G .aa-nm div{justify-content:center;max-width:none}
+G .ax-menu{right:40u;left:40u;top:250u;width:auto;display:grid;grid-template-columns:300u 300u;justify-content:space-between;gap:20u}
+G .mb{clip-path:polygon(0 0,calc(100% - 14u) 0,100% 14u,100% 100%,14u 100%,0 calc(100% - 14u))}G .mb.ex{height:104u}
+G .mb:hover,G .mb.act{border:2px solid var(--mk);transform:none;box-shadow:inset 0 0 30u #ff8a2a55}G .mb:hover .aa-s{color:#fff}
+G .aa-fl{left:40u}
+/* ===== home: sky theme (big cards along the bottom, fly in the middle) ===== */
+S #ax-h .ax-hero{left:300u;top:90u;width:1000u;filter:drop-shadow(0 60u 40u #1a3a6a66)}
+S .aa-nm h1{text-shadow:0 6u 40u #0b2a5e88}S .aa-nm small{color:#fff}
+S .ax-menu{left:60u;right:60u;top:auto;bottom:74u;width:auto;display:grid;grid-template-columns:1fr 1fr 330u 1fr 1fr;gap:16u;align-items:end}
+S .mb{height:170u;clip-path:none;justify-content:flex-end;box-shadow:0 20u 40u #0a1c3a66}S .mb.ex{height:170u}
+S .mb:nth-child(1){grid-column:2}S .mb:nth-child(2){grid-column:4;grid-row:1}S .mb:nth-child(3){grid-column:5;grid-row:1}S .mb.ex{grid-column:1;grid-row:1}
+S .mb .ic{top:30u;translate:none}S .mb:hover,S .mb.act{transform:translateY(calc(var(--p)*-8))}
+S #ax-h .ax-go{right:auto;left:635u;bottom:74u;width:330u;height:236u;clip-path:none;border:3px solid #fff;box-shadow:0 0 60u #ffffffaa;font-size:56u}
+S .aa-fl{left:auto;right:60u;top:120u;bottom:auto;flex-direction:column}S .aa-fl .tile{background:#0b1c3acc}
+S .aa-tabs button{color:#d6e6ff}S .ax-logo b{color:#ffe2a0}
+/* settings on the night scene */
+P #ax-s .h2{top:96u}P #ax-s .srow{transform:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 12u),calc(100% - 12u) 100%,0 100%);background:linear-gradient(270deg,var(--pn1),var(--pn2));border:1px solid var(--ln)}P #ax-s .srow>*{transform:none}
+P #ax-s .srow:hover{background:linear-gradient(270deg,var(--sel1),var(--sel2));color:var(--seltx)}P #ax-s .srow:hover b{color:var(--sela)}
+@media (prefers-reduced-motion:reduce){P .aa-sc *,P .ax-hero,P .ax-go:after{animation:none!important}}
+P .aa-civ :is(.sr,.sb,.lb){display:none}
