@@ -21,12 +21,12 @@ const SUB=[['משימה','mission'],['רחפן','drone'],['מערכת','settings
 ax.querySelectorAll('.ax-menu .mb').forEach((b,i)=>{const s=b.querySelector('span'); if(!s||b.querySelector('.aa-l'))return; const l=document.createElement('em'); l.className='aa-l'; l.textContent=(SUB[i]||[''])[0]; const u=document.createElement('em'); u.className='aa-s'; b.insertBefore(l,s); s.after(u)});
 const VIEW={'ax-h':'hub','ax-m':'mission','ax-d':'drone','ax-s':'settings'}, ORDER=['hub','mission','drone','settings'];
 const KEYS={hub:[['ENTER','טוס'],['Q / E','מעבר בין מסכים']],mission:[['ESC','חזרה'],['Q / E','מעבר בין מסכים']],drone:[['ESC','חזרה'],['Q / E','מעבר בין מסכים']],settings:[['ESC','חזרה'],['Q / E','מעבר בין מסכים']]};
-let home='lobby'; try{home=localStorage.getItem('ui_home')==='tiles'?'tiles':'lobby'}catch(e){}
+const DE=document.documentElement, aa=()=>DE.getAttribute('data-aa')||'';
 const set=(e,k,v)=>{if(e&&e[k]!==v)e[k]=v}, txt=s=>{const e=q(s); return e?e.textContent.trim():''};
 function view(){const s=q('.axs.on'); return (s&&VIEW[s.id])||'hub'}
 function sync(){
-  const v=view(); if(ax.dataset.v!==v)ax.dataset.v=v; if(ax.dataset.home!==home)ax.dataset.home=home;
-  const s=v==='drone'?'hangar':v==='mission'?'clouds':v==='hub'&&home==='tiles'?'gold':'night'; if(sc.dataset.s!==s)sc.dataset.s=s;
+  if(!aa())return; const v=view(), th=aa(); if(ax.dataset.v!==v)ax.dataset.v=v;
+  const s={ops:'night',dusk:'gold',hangar:'hangar',sky:'clouds'}[th]||'night'; sc.classList.toggle('aa-civ',!!window.CIVIL); if(sc.dataset.s!==s)sc.dataset.s=s;
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===v));
   const name=txt('.ax-name h1'), w=name.split(' '), esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   set(nm.children[1],'innerHTML',w.length>1?esc(w.slice(0,-1).join(' '))+' <em>'+esc(w[w.length-1])+'</em>':esc(name));
@@ -36,13 +36,13 @@ function sync(){
   const T=[...ax.querySelectorAll('#ax-d .tiles .tile')], si=Math.max(0,T.findIndex(t=>t.classList.contains('sel'))), a=Math.max(0,Math.min(si-1,T.length-4));
   set(fl,'innerHTML',T.slice(a,a+4).map(t=>{const im=t.querySelector('img'), sp=t.querySelector('span'); return '<div class="tile'+(t.classList.contains('sel')?' sel':'')+(t.classList.contains('lock')?' lock':'')+'" data-id="'+t.dataset.id+'"><img src="'+(im?im.src:'')+'" alt=""><span>'+esc(sp?sp.textContent:'')+'</span></div>'}).join(''));
   const st=T[si]&&T[si].querySelector('img'); const tq=st?'url("'+st.src+'")':'none'; if(ax.style.getPropertyValue('--aa-tq')!==tq)ax.style.setProperty('--aa-tq',tq);
-  set(keys,'innerHTML',(KEYS[v]||[]).map(k=>'<span>'+K(k[0])+k[1]+'</span>').join('')+(v==='hub'?'<button type="button" data-aa="home">תצוגת בית: '+(home==='tiles'?'אריחים':'לובי')+' ⇄</button>':''));
+  set(keys,'innerHTML',(KEYS[v]||[]).map(k=>'<span>'+K(k[0])+k[1]+'</span>').join(''));
 }
 let pend=0; const kick=()=>{if(pend)return; pend=1; requestAnimationFrame(()=>{pend=0; try{sync()}catch(e){console.warn(e)}})};
 new MutationObserver(kick).observe(ax,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','src']});
-keys.addEventListener('click',e=>{const b=e.target.closest('[data-aa="home"]'); if(!b)return; home=home==='tiles'?'lobby':'tiles'; try{localStorage.setItem('ui_home',home)}catch(err){} sync()});
+new MutationObserver(kick).observe(DE,{attributes:true,attributeFilter:['data-aa']});
 const busy=e=>{const t=e.target; return ov.classList.contains('hidden')||(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))||e.ctrlKey||e.altKey||e.metaKey||[...document.querySelectorAll('[id^=modal-],#admin,#net-gate,#boot,#fly-load')].some(m=>m.getClientRects().length>0&&getComputedStyle(m).visibility!=='hidden')};
-document.addEventListener('keydown',e=>{ if(busy(e)||!matchMedia('(min-width:901px) and (min-height:501px)').matches||document.documentElement.hasAttribute('data-th'))return;
+document.addEventListener('keydown',e=>{ if(busy(e)||!matchMedia('(min-width:901px) and (min-height:501px)').matches||!aa())return;
   if(e.code==='KeyQ'||e.code==='KeyE'){const i=ORDER.indexOf(view()), n=ORDER[(i+(e.code==='KeyE'?1:ORDER.length-1))%ORDER.length], b=tabs.querySelector('[data-a="'+n+'"]'); if(b)b.click(); e.preventDefault()}
   else if(e.key==='Enter'&&view()==='hub'&&!(e.target&&e.target.closest&&e.target.closest('button,a'))){const g=q('#ax-h .ax-go'); if(g){g.click(); e.preventDefault()}} });
 sync();
